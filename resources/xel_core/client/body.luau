@@ -428,8 +428,9 @@ function Body.scene(sc)
 	-- No new look while they are moved and the camera is set: a ped made in between
 	-- left the picture black.
 	Look.paused = true
-	-- A step away (after a /logout): a blink, and no words.
-	Page.loading(true, Body.gen > 0 and not far(sc.at))
+	-- A step away (after a /logout): a blink, and no words. Back from playing: a spinner;
+	-- the city's name only on joining.
+	Page.loading(true, Body.gen > 0 and not far(sc.at), Body.gen > 0)
 	XEL.thread(function()
 		fade(1, 250)
 		XEL.wait(300)
@@ -501,7 +502,7 @@ function Body.leaving()
 	if scene_now and scene_now.sky then
 		return -- the scene stays in sight until the camera goes up
 	end
-	Page.loading(true)
+	Page.loading(true, false, true)
 	fade(1, 250)
 end
 function Body.stay()
@@ -583,7 +584,14 @@ net.on("xel:client:spawn", function(where)
 			return
 		end
 		if where.position and teleport then
-			go_to(where.position, 10, current, not where.dead, sky and function() end or nil)
+			local up = sky and function() end or nil
+			local there = go_to(where.position, 10, current, not where.dead, up)
+			-- Their last spot can't be reached (under the map, a building that never
+			-- loads): where new characters start instead.
+			if not there and current() and type(where.fallback) == "table" then
+				trace("spawn: last spot out of reach, going to the start")
+				go_to(where.fallback, 10, current, not where.dead, up)
+			end
 		end
 		if not current() then
 			return
@@ -743,7 +751,8 @@ net.on("xel:client:death", function(d)
 	if d.visible then
 		Body.down = true
 		respawn_at = now() + d.seconds
-		d.key = Page.keyLabel("interact")
+		d.key = Page.keyLabel("hospital")
+		d.spawnKey = Page.keyLabel("respawn")
 		death_shown = d
 		Page.dismiss()
 		Page.show("death", d)
@@ -759,16 +768,35 @@ end)
 
 Page.onInput(function()
 	if death_shown and respawn_at then
-		death_shown.key = Page.keyLabel("interact")
+		death_shown.key = Page.keyLabel("hospital")
+		death_shown.spawnKey = Page.keyLabel("respawn")
 		death_shown.seconds = math.max(0, respawn_at - now())
 		Page.show("death", death_shown)
 	end
 end)
 
+-- The hospital key (E, D-pad left): paid before the time is up, free after. The respawn
+-- key (G, D-pad right): where new characters start, always paid. The server checks both.
+local asked_at = 0
+local function ask(where: string)
+	if now() - asked_at < 5 then
+		return -- asked; again in a moment if nothing came of it
+	end
+	asked_at = now()
+	net.emit("xel:respawn", where)
+end
+Body.respawn = ask
+
 on("tick", function()
-	if respawn_at and now() >= respawn_at and Page.pressed("interact") then
-		respawn_at = now() + 5 -- asked; again in a moment if nothing came of it
-		net.emit("xel:respawn")
+	local d = death_shown
+	if not d or not respawn_at then
+		return
+	end
+	local paid = d.canPay == true
+	if Page.pressed("hospital") and (now() >= respawn_at or paid) then
+		ask("hospital")
+	elseif paid and d.spawn == true and Page.pressed("respawn") then
+		ask("spawn")
 	end
 end)
 
@@ -777,11 +805,36 @@ net.on("xel:body:revive", function(at)
 		return
 	end
 	XEL.thread(function()
+		-- Taken somewhere else (the hospital, the spawn): the loading screen hides the
+		-- trip, as on the way from the character screen. Got up where they lie: none.
+		local from = here()
+		local far = at ~= nil and from ~= nil and not near(at, from)
+		if far then
+			Page.loading(true, false, true)
+			fade(1, 250)
+			XEL.wait(300)
+		end
+		local function arrived()
+			if not far then
+				return
+			end
+			local till = now() + 25
+			repeat
+				XEL.wait(250)
+				local p = here()
+				-- On the map only: the game may set them down a little higher or lower.
+				local there = p ~= nil and math.abs(p.x - at.x) < 8 and math.abs(p.y - at.y) < 8
+					and (not teleport or not teleport.busy() or view_on_them())
+			until there or now() > till
+			XEL.wait(400) -- standing still before it lifts
+			fade(0, 400)
+			Page.loading(false)
+		end
 		-- Still dead for the game: both at once. Else they were only lying there.
 		for _ = 1, 4 do
 			local ok = if at then health.revive(at.x, at.y, at.z) else health.revive()
 			if ok then
-				return
+				return arrived()
 			end
 			XEL.wait(250)
 		end
@@ -789,6 +842,7 @@ net.on("xel:body:revive", function(at)
 		if at and teleport then
 			jump(at.x, at.y, at.z)
 		end
+		arrived()
 	end)
 end)
 

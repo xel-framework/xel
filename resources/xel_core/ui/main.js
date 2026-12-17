@@ -39,6 +39,9 @@ const DEFAULT_STRINGS = {
   "death_timer": "Time left",
   "death_respawn": "Go to the hospital",
   "death_respawn_fee": "Go to the hospital for {fee}",
+  "death_now": "Pay to get up now, wait for help, or go to the hospital for free when the time is up.",
+  "death_spawn_fee": "Go to the spawn for {fee}",
+  "death_broke": "You can't pay {fee} to get up now. Wait for help, or go to the hospital for free when the time is up.",
 
   "characters_title": "Choose a character",
   "characters_count": "{used} of {max}",
@@ -886,6 +889,15 @@ const UI = (() => {
     prompt.replaceChildren(h('span', { class: 'caps outlined' }, text(message.text)), ...(key ? [h('kbd', {}, key)] : []));
   };
 
+  // ---------------------------------------------------------------- safe zone
+
+  // Stays while they are in one: nobody there is hurt, and no weapon comes out.
+  const zone = document.getElementById('zone');
+  handlers.zone = (message) => {
+    zone.hidden = !message.visible;
+    if (message.visible) zone.replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'caps outlined' }, text(message.text)));
+  };
+
   // ---------------------------------------------------------------- progress
 
   // It takes no focus: the player goes on playing, and the Luau side listens for the cancel key. The page
@@ -931,32 +943,48 @@ const UI = (() => {
   // ---------------------------------------------------------------- death
 
   // `seconds` is what is left when the message leaves; the page counts down between messages. The page may
-  // not have the mouse here, so the button names the interact key, which works from the game as well.
+  // not have the mouse here, so each button names its key, which works from the game as well. Paying
+  // (`canPay`, `fee`) gets them up at once: at the hospital, or where new characters start (`spawn`). Once the
+  // time is up the hospital is free; the start always costs the fee.
   const death = document.getElementById('death');
   let down = null;
   const deathLayer = layer(death, 20, {
     key: (action) => action === 'back',
-    letter: (key) => isKey(key, 'interact') && !down?.button.hidden && (respawn(), true),
-    focus: () => focus(down?.button.hidden ? null : down?.button),
+    letter: (key) => {
+      if (isKey(key, 'hospital') && down && !down.button.hidden) return respawn('hospital'), true;
+      if (isKey(key, 'respawn') && down && !down.spawn.hidden) return respawn('spawn'), true;
+      return false;
+    },
+    focus: () => focus(down?.button.hidden ? (down?.spawn.hidden ? null : down?.spawn) : down?.button),
   });
+
+  const keyOf = (label) => text(label) ? h('kbd', {}, text(label)) : null;
 
   handlers.death = (message) => {
     clearInterval(down?.tick);
     if (!message.visible) { down = null; deathLayer.hide(); return; }
     const fee = number(message.fee);
+    const paid = message.canPay === true;
     down = {
       until: performance.now() + Math.max(0, number(message.seconds)) * 1000,
       allowed: message.canRespawn === true,
+      paid,
+      fee,
       timer: h('b', { role: 'timer' }),
       line: h('p'),
-      button: h('button', { class: 'button primary', onclick: respawn, hidden: true },
-        text(message.key) || text(keys.interact) ? h('kbd', {}, text(message.key) || text(keys.interact)) : null,
-        fee > 0 ? t('death_respawn_fee', { fee: money(fee) }) : t('death_respawn')),
+      hospitalKey: text(message.key) || text(keys.hospital),
+      label: h('span'),
+      button: null,
+      spawn: h('button', { class: 'button', onclick: () => respawn('spawn'), hidden: true },
+        keyOf(text(message.spawnKey) || text(keys.respawn)), t('death_spawn_fee', { fee: money(fee) })),
     };
+    down.button = h('button', { class: 'button primary', onclick: () => respawn('hospital'), hidden: true },
+      keyOf(down.hospitalKey), down.label);
+    down.spawn.hidden = !(paid && message.spawn === true && down.allowed);
     down.clock = h('div', { class: 'clock' }, h('span', {}, t('death_timer')), down.timer);
     death.replaceChildren(h('div', { class: 'downed frame' },
       h('div', { class: 'body' }, h('div', { class: 'words' }, h('h1', {}, t('death_title')), down.line), down.clock),
-      h('div', { class: 'acts' }, down.button)));
+      h('div', { class: 'acts' }, down.button, down.spawn)));
     down.tick = setInterval(drawDeath, 250);
     drawDeath();
     deathLayer.show();
@@ -967,22 +995,34 @@ const UI = (() => {
     const left = Math.max(0, Math.ceil((down.until - performance.now()) / 1000));
     const ready = down.allowed && left === 0;
     down.timer.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    down.line.textContent = t(ready ? 'death_ready' : 'death_wait');
+    down.line.textContent = ready ? t('death_ready')
+      : down.paid && down.allowed ? t('death_now')
+      : down.fee > 0 && down.allowed ? t('death_broke', { fee: money(down.fee) })
+      : t('death_wait');
     down.clock.hidden = left === 0;
-    const appears = ready && down.button.hidden;
-    down.button.hidden = !ready;
+    // Before the time is up the hospital costs the fee; after, it is free.
+    const free = ready;
+    down.label.textContent = free || down.fee === 0 ? t('death_respawn') : t('death_respawn_fee', { fee: money(down.fee) });
+    const show = down.allowed && (free || down.paid);
+    const appears = show && down.button.hidden;
+    down.button.hidden = !show;
     if (appears && front === deathLayer) focus(down.button);
   }
 
-  async function respawn() {
+  async function respawn(where) {
     const mine = down;
-    if (!mine || mine.button.disabled) return;
-    mine.button.disabled = true;
-    const answer = await post('respawn');
-    if (down !== mine || answer.ok) return;
-    mine.button.disabled = false;
+    const button = where === 'spawn' ? mine?.spawn : mine?.button;
+    if (!mine || !button || button.disabled) return;
+    button.disabled = true;
+    const answer = await post('respawn', { where });
+    if (down !== mine || answer.ok) {
+      // The server may still say no (not enough money): the button comes back after a moment.
+      setTimeout(() => { if (down === mine) button.disabled = false; }, 5000);
+      return;
+    }
+    button.disabled = false;
     notify({ type: 'error', text: errorText(answer.error) });
-    focus(mine.button);
+    focus(button);
   }
 
   // ---------------------------------------------------------------- start

@@ -225,7 +225,7 @@ await test('getting up without help isn\'t free', on({}, async s => {
   if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up for free');
   bob.order({ do: 'died', weapon: '0' }); await sleep(120);
   bob.move([900, 900, 10]); // the game was faster, and took them to its own hospital
-  await until('the bill', () => bob.data.money.bank === 2000, 6000);
+  await until('the bill', () => bob.data.money.cash + bob.data.money.bank === 3000 - 250, 6000);
 }));
 
 await test('killed while a character is made: all of them or nothing', on({}, async s => {

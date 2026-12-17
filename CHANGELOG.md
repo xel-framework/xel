@@ -29,6 +29,13 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Fixed: a menu opened from the pockets was under them.
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
+- Places `spawn` (where new characters start, several: one at random; also where someone goes whose last spot
+  can't be reached) and `safezone` (a radius up to 1000 m: the server cancels every hit on or from a player
+  there, weapons still come out; a steady badge while inside). Several `hospital` places by one hospital: one
+  at random.
+- Down: pay `death.fee` (250, from cash then bank, `death.payFrom`) to get up at once at the hospital (E or
+  D-pad left, `keys.hospital`) or a spawn (G or D-pad right, `keys.respawn`), or wait `death.seconds` for the
+  hospital for free. With nothing to pay with, the screen says so. A loading screen hides the trip.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 
 New scripts for everyday roleplay, each in a folder of its own, to take or leave:

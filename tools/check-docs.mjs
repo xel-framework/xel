@@ -167,7 +167,9 @@ const FREE = /^(Config\.\w+|licences|armouries|start\.\w+|duty\.never|jobless|ch
 function paths(values, before = '') {
   return Object.entries(values).flatMap(([key, v]) => {
     const path = before + key;
-    return typeof v === 'object' && !FREE.test(path) && Object.keys(v).length ? paths(v, path + '.') : [path];
+    // A list ({ "cash", "bank" }) is documented as a whole, not line by line.
+    const list = typeof v === 'object' && Object.keys(v).every((k, i) => k === String(i + 1));
+    return typeof v === 'object' && !FREE.test(path) && !list && Object.keys(v).length ? paths(v, path + '.') : [path];
   });
 }
 // What the page reads of the theme, whether or not the file has a line for it.

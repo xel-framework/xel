@@ -103,7 +103,9 @@ shows in the same place on your server. Each player can also move their whole HU
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `keys.inventory` | string | `"i"` | Opens the inventory |
-| `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
+| `keys.interact` | string | `"e"` | Uses a place |
+| `keys.hospital` | string | `"e"` | When down: goes to the hospital (paid before the wait is over, free after). D-pad left (`pad.hospital`) |
+| `keys.respawn` | string | `"g"` | When down: pays to go to a `spawn` place. D-pad right (`pad.respawn`) |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
@@ -207,13 +209,14 @@ Players are warned below 20, and reminded at zero.
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill, and no call to the ambulance |
-| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes FasterMP gets people up by itself |
-| `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
-| `death.account` | string | `"bank"` | Where it is taken |
+| `death.seconds` | number | `180` | How long before they may go to the hospital for free. 600 at most: after 10 minutes FasterMP gets people up by itself |
+| `death.fee` | number | `250` | What getting up at once costs: at the hospital before the time is up, or at a [`spawn`](../places.md) place at any time. Only someone who has it all may pay. A rescue, `/revive` or a script's revive is free |
+| `death.payFrom` | list | `{ "cash", "bank" }` | Where the fee is taken: the first account that has it all, else from them in turn |
 | `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
 | `death.rejoinDead` | boolean | `true` | Someone who leaves while down comes back down, and the wait starts again. `false`: they come back on their feet |
 
-They wake up at the nearest [`hospital`](../places.md#hospital) place. Without one, where they lie.
+They wake up at the nearest [`hospital`](../places.md#hospital) place, or one of the hospital places within
+100 metres of it, at random, a free one first. Without one, where they lie.
 
 ## Money
 

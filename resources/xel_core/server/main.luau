@@ -25,7 +25,23 @@ end
 local function start()
 	Core.registry.load()
 	Core.weapons.load()
+	-- Points other parts look up, with no prompt: where the downed get up (several near
+	-- each other: one at random), where new characters start, and where nobody is hurt.
+	-- Points other parts look up, with no prompt: where the downed get up (several near
+	-- each other: one at random), where new characters start, and where nobody is hurt.
 	Core.places.register("hospital", { label = L("hospital"), hidden = true })
+	Core.places.register("spawn", { label = L("spawn"), hidden = true })
+	Core.places.register("safezone", {
+		label = L("safezone"),
+		hidden = true,
+		fields = { radius = "metres from here, 5 to 1000" },
+	})
+	Core.places.register("spawn", { label = L("spawn"), hidden = true })
+	Core.places.register("safezone", {
+		label = L("safezone"),
+		hidden = true,
+		fields = { radius = "metres from here, 5 to 1000" },
+	})
 	if not Core.migrate() then
 		print("xel_core can't run without its database: nobody can play until this is fixed and it is restarted")
 		return

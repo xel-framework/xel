@@ -140,3 +140,47 @@ end)
 XEL.on("playerUnloaded", function()
 	set_near(nil)
 end)
+
+-- Safe zones: told when they come in and go out. Nobody is hurt there; the server
+-- cancels the hits, so this only says so.
+local zones, zone_say, inside = {}, {}, nil
+net.on("xel:client:zones", function(list, say)
+	zones = type(list) == "table" and list or {}
+	zone_say = type(say) == "table" and say or {}
+	inside = nil -- shown again from the new list
+end)
+
+-- Weapons work as anywhere (games, volleyball): the server cancels the hits instead.
+local function in_zone(on_: boolean)
+	Page.show("zone", { visible = on_, text = zone_say.badge })
+end
+
+set_interval(500, function()
+	local at = Body.placed and position()
+	if not at then
+		if inside then
+			in_zone(false)
+		end
+		inside = nil
+		return
+	end
+	local now_in = false
+	for _, z in zones do
+		local dx, dy = at.x - z.x, at.y - z.y
+		if dx * dx + dy * dy <= z.radius * z.radius then
+			now_in = true
+			break
+		end
+	end
+	-- Coming in, also by spawning there; going out only once they were in.
+	if now_in ~= inside and (now_in or inside ~= nil) then
+		local text = now_in and zone_say.enter or zone_say.leave
+		if text then
+			Page.notify({ text = text, type = now_in and "success" or "info" })
+		end
+	end
+	if now_in ~= inside then
+		in_zone(now_in)
+	end
+	inside = now_in
+end)

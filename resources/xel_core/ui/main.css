@@ -371,6 +371,25 @@ body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility
 }
 body:has(.screen:not([hidden])) #prompt { visibility: hidden; }
 
+/* Safe zone: a steady badge at the top, there as long as they are in one. */
+#zone {
+  position: fixed;
+  top: calc(var(--u) * 24 + var(--safe));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  padding: calc(var(--u) * 6) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 20);
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  color: var(--hud-text);
+  font-size: calc(var(--u) * 18);
+  pointer-events: none;
+}
+#zone .dot { width: calc(var(--u) * 10); height: calc(var(--u) * 10); border-radius: 50%; background: #4cd964; box-shadow: 0 0 calc(var(--u) * 6) #4cd964; }
+body:has(.screen:not([hidden])) #zone { visibility: hidden; }
+
 /* ------------------------------------------------------------------ notifications: upwards from the mini-map */
 
 #notes {
@@ -635,6 +654,9 @@ html:not([data-input="mouse"]) :is(input, .choose, .segments):focus, input:focus
 #loading.clear { background: none; }
 #loading > div { display: grid; justify-items: center; gap: 1rem; color: #fff; }
 #loading p { font-size: 1.125rem; color: rgb(255 255 255 / .7); }
+#loading > .spinner { width: 3rem; height: 3rem; border-radius: 50%; border: .3125rem solid rgb(255 255 255 / .18);
+  border-top-color: #fff; animation: xel-spin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { #loading > .spinner { animation-duration: 2.5s; } }
 body:has(> #loading.clear:not([hidden])) :is(#characters, #person-coming) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #characters .spinner { animation: none; } }
 #characters .button[disabled] { opacity: .5; cursor: default; }

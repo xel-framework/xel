@@ -150,6 +150,20 @@ end
 
 local told = {} -- attacker -> when they were last told
 
+-- Nobody is hurt in a safe zone, and nobody there hurts anyone: every hit on a
+-- player who stands in one, or from a player who does, is cancelled (cars too).
+on("impact", function(from, hit)
+	local target = type(hit.target) == "table" and hit.target.player
+	local victim = type(target) == "number" and player(target)
+	local attacker = type(from) == "number" and player(from)
+	if (victim and victim.pos and Core.places.safeAt(victim.pos))
+		or (victim and attacker and attacker.pos and Core.places.safeAt(attacker.pos))
+	then
+		return false
+	end
+	return nil
+end)
+
 -- Called by the server for every hit on someone else. Keep it quick.
 on("impact", function(from, hit)
 	if not Config.weapons.enforce or type(hit.weapon) ~= "number" or hit.weapon == 0 then

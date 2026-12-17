@@ -97,30 +97,89 @@ end
 
 local FAR = 30 -- metres from where they fell: the game was faster, and took them away
 
+local function fee(): number
+	return math.max(0, math.floor(tonumber(Config.death.fee) or 0))
+end
+
+local function accounts(): { string }
+	local list = Config.death.payFrom
+	return type(list) == "table" and #list > 0 and list or { "bank" }
+end
+
+-- Whether they have the fee, in their accounts together.
+local function can_pay(c): boolean
+	local have = 0
+	for _, account in accounts() do
+		have += tonumber(c.money[account]) or 0
+	end
+	return have >= fee()
+end
+
+-- Takes the fee: from the first account that has it all, else from them in turn.
+-- `partial`: what they have when it isn't enough (the game took them away first).
+local function pay(source: number, c, partial: boolean?): boolean
+	local due = fee()
+	if due == 0 then
+		return true
+	end
+	if not can_pay(c) then
+		if not partial then
+			return false
+		end
+		local have = 0
+		for _, account in accounts() do
+			have += math.max(0, tonumber(c.money[account]) or 0)
+		end
+		due = math.min(due, have)
+		if due == 0 then
+			return true
+		end
+	end
+	local from = nil
+	for _, account in accounts() do
+		if (tonumber(c.money[account]) or 0) >= due then
+			from = account
+			break
+		end
+	end
+	if from then
+		Core.money.remove(c, from, due, "hospital bill", "xel_core")
+	else
+		local left = due
+		for _, account in accounts() do
+			local part = math.min(left, tonumber(c.money[account]) or 0)
+			if part > 0 then
+				Core.money.remove(c, account, part, "hospital bill", "xel_core")
+				left -= part
+			end
+		end
+	end
+	Core.tell(source, "death.fee", { amount = XEL.money(due) }, "info")
+	return true
+end
+
+-- What the death screen offers: paying at once (the hospital or the start), or the
+-- hospital for free once the time is up.
 local function start_timer(source: number, s)
 	s.downAt = now()
 	net.emit(source, "xel:client:death", {
 		visible = true,
 		seconds = Config.death.seconds,
-		fee = Config.death.fee,
+		fee = fee(),
+		canPay = can_pay(s.character),
+		spawn = Core.places.spot("spawn") ~= nil or Core.spawnPoint ~= nil,
 		canRespawn = true,
 	})
 end
 
--- Once for each time they go down.
+-- Once for each time they go down: what they lose besides money.
 local function bill(source: number, s)
 	if s.paidFor == s.downAt then
 		return
 	end
 	s.paidFor = s.downAt
-	local c = s.character
-	local fee = math.min(Config.death.fee, c.money[Config.death.account])
-	if fee > 0 then
-		Core.money.remove(c, Config.death.account, fee, "hospital bill", "xel_core")
-		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
-	end
 	if Config.death.loseItems then
-		Core.inventory.clear(c.inventory)
+		Core.inventory.clear(s.character.inventory)
 	end
 end
 
@@ -166,29 +225,43 @@ on("player_respawned", function(p)
 			return
 		end
 		if s.fellAt and XEL.distance(who.pos, s.fellAt) > FAR then
+			-- Not the wait, nor the death screen's choice: always the fee, or what they have.
+			pay(p.id, s.character, true)
 			bill(p.id, s)
 			get_up(p.id, s, nil)
 		end
 	end)
 end)
 
--- They waited long enough and give up on being found.
-net.on("xel:respawn", function(source)
+-- They give up on being found: the hospital (free once the time is up, paid before),
+-- or where new characters start (always paid). `where`: "hospital" or "spawn".
+net.on("xel:respawn", function(source, where)
 	local s = Core.sessions[source]
 	if not s or not s.character or not s.character.metadata.isDead or not s.downAt or not XEL.cooldown(source, "respawn", 3) then
 		return
 	end
-	if now() - s.downAt < Config.death.seconds - 1 then
-		return
-	end
+	where = where == "spawn" and "spawn" or "hospital"
 	local c = s.character
+	local who = player(source)
+	local pos = who and who.pos
+	local at
+	if where == "spawn" then
+		at = Core.places.spot("spawn", pos) or Core.spawnPoint
+		if not at then
+			return Core.tell(source, "error.not_found", nil, "error")
+		end
+	else
+		at = pos and Core.places.spot("hospital", pos) -- none: they get up where they lie
+	end
+	local free = where == "hospital" and now() - s.downAt >= Config.death.seconds - 1
+	if not free and not pay(source, c) then
+		return Core.tell(source, "error.not_enough_money", nil, "error")
+	end
 	bill(source, s)
 	for _, need in { "hunger", "thirst" } do
 		Core.characters.setMeta(c, need, math.max(50, tonumber(c.metadata[need]) or 100))
 	end
-	local who = player(source)
-	local hospital = who and who.pos and Core.places.nearest("hospital", who.pos)
-	get_up(source, s, hospital and { x = hospital.x, y = hospital.y, z = hospital.z } or nil)
+	get_up(source, s, at)
 end)
 
 -- Brings someone back where they lie, or at a point.

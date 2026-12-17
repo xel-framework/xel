@@ -21,8 +21,10 @@ end
 -- The black loading screen over everything (the move to the scene, a spawn).
 -- Kept with the rest, so that a page that only now got ready shows it too (joining).
 -- `clear`: nothing over the picture, only the list out of sight (the trip through the clouds).
-function Page.loading(on_: boolean, clear: boolean?)
-	state.loading = { action = "loading", on = on_, clear = clear == true }
+-- `busy`: black with only a spinner (into the world, back to the list, the hospital): the
+-- city's name and its words only while joining.
+function Page.loading(on_: boolean, clear: boolean?, busy: boolean?)
+	state.loading = { action = "loading", on = on_, clear = clear == true, busy = busy == true }
 	send(state.loading)
 end
 
@@ -328,8 +330,8 @@ if has_page then
 	route("progressCancel", function(d)
 		answer("progress", d.id, false)
 	end)
-	route("respawn", function()
-		net.emit("xel:respawn")
+	route("respawn", function(d)
+		Body.respawn(d.where == "spawn" and "spawn" or "hospital")
 	end)
 	on("nui_unloaded", function()
 		Page.works = false

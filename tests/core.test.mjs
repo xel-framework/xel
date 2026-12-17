@@ -154,21 +154,32 @@ await test('weapons: given by item, and worthless without it', async () => {
   if (bob.events.slice(before).some(x => x.event === 'impact')) throw new Error('the rifle hit anyway');
 });
 
-await test('going down, waiting, the hospital bill', async () => {
-  const bank = bob.data.money.bank;
+await test('going down: paying to get up at once, or the hospital for free after the wait', async () => {
+  const total = () => bob.data.money.cash + bob.data.money.bank;
+  const before = total();
+  let from = bob.events.length;
   bob.order({ do: 'died', killer: ann.id, weapon: '362c337e' });
-  await bob.next('xel:client:death', a => a[0].visible, 4000, 0);
+  const shown = await bob.next('xel:client:death', a => a[0].visible, 4000, from);
+  if (shown.args[0].fee !== 250 || shown.args[0].canPay !== true) throw new Error(JSON.stringify(shown.args[0]));
   await until('bob is down', () => bob.data.metadata.isDead === true);
-  bob.emit('xel:respawn');
-  await sleep(400);
-  if (bob.data.money.bank !== bank) throw new Error('charged too early');
-  await sleep(3000);
-  const from = bob.events.length;
-  bob.emit('xel:respawn');
+  from = bob.events.length;
+  bob.emit('xel:respawn', 'hospital');
   await bob.next('xel:body:revive', () => true, 4000, from);
-  await until('the bill', () => bob.data.money.bank === bank - 500);
+  await until('the bill', () => total() === before - 250);
   bob.order({ do: 'respawned' });
   await until('bob is up', () => bob.data.metadata.isDead === false);
+  // Down again: waiting out the time costs nothing.
+  await sleep(3200); // the respawn cooldown
+  bob.order({ do: 'died', killer: ann.id, weapon: '362c337e' });
+  await until('bob is down again', () => bob.data.metadata.isDead === true);
+  await sleep(3200);
+  from = bob.events.length;
+  bob.emit('xel:respawn', 'hospital');
+  await bob.next('xel:body:revive', () => true, 4000, from);
+  await sleep(300);
+  if (total() !== before - 250) throw new Error('charged after the wait');
+  bob.order({ do: 'respawned' });
+  await until('bob is up again', () => bob.data.metadata.isDead === false);
 });
 
 await test('places: put down in game, used within reach only', async () => {

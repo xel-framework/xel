@@ -86,9 +86,11 @@ Config = {
 
 	death = {
 		enabled = true, -- false: the game's own respawn
-		seconds = 180, -- before they may respawn on their own
-		fee = 500, -- taken from the bank when they do (never below zero)
-		account = "bank",
+		seconds = 180, -- before they may go to the hospital for free
+		-- Paid at once instead of waiting: to the hospital, or to where new characters start
+		-- (a `spawn` place). Taken from the first account that has it all, then from them together.
+		fee = 250,
+		payFrom = { "cash", "bank" },
 		loseItems = false, -- true: pockets are emptied on respawn
 		rejoinDead = true, -- leaving while down doesn't save you
 	},
@@ -106,10 +108,10 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 	},
 
-	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x" },
+	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", hospital = "e", respawn = "g" },
 	-- The same on a controller, or "" for none: a, b, x, y, up, down, left, right, lb, rb,
 	-- lb+left, lb+right, rb+up, rb+down. The game keeps its own use of the button too.
-	pad = { inventory = "rb+down", interact = "right" },
+	pad = { inventory = "rb+down", interact = "right", hospital = "left", respawn = "right" },
 
 	-- The nearest places, marked on the map (the game takes 20 marks at most). style: "icon",
 	-- the game's own icon for each kind of place (a plain point on FasterMP build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.

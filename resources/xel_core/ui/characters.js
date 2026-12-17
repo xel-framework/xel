@@ -524,8 +524,11 @@
   UI.handlers.loading = (message) => {
     clearTimeout(loadingTimer);
     if (message.on) {
-      if (!message.clear) loading.replaceChildren(h('div', {}, brand(), h('p', {}, t('world_loading'))));
-      else loading.replaceChildren();
+      // busy: black with only a spinner (into the world, back to the list, the hospital);
+      // the city's name and its words only while joining.
+      if (message.clear) loading.replaceChildren();
+      else if (message.busy) loading.replaceChildren(h('span', { class: 'spinner' }));
+      else loading.replaceChildren(h('div', {}, brand(), h('p', {}, t('world_loading'))));
       loading.hidden = false;
       loading.classList.remove('going');
       loading.classList.toggle('clear', message.clear === true);

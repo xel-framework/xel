@@ -19,7 +19,7 @@ end
 
 LOAD()
 emit("resource_started", "xel_core")
-HOST.server("xel:client:init", { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" }, pad = { inventory = "rb+down", interact = "right" }, theme = {}, death = true, blips = { enabled = true, max = 3 } })
+HOST.server("xel:client:init", { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x", hospital = "e", respawn = "g" }, pad = { inventory = "rb+down", interact = "right", hospital = "left", respawn = "right" }, theme = {}, death = true, blips = { enabled = true, max = 3 } })
 
 case("says how to choose a character by chat", function()
 	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {} })

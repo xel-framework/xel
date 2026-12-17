@@ -67,8 +67,71 @@ local function for_clients()
 	return list
 end
 
+-- Safe zones: a centre and a radius in metres (a circle on the map, at any height).
+local SAFE_MIN, SAFE_MAX = 5, 1000
+local function zones()
+	local list = {}
+	for _, p in all do
+		local r = p.type == "safezone" and tonumber(p.data.radius)
+		if r then
+			table.insert(list, { x = p.x, y = p.y, radius = math.clamp(r, SAFE_MIN, SAFE_MAX) })
+		end
+	end
+	return list
+end
+
+-- Whether `pos` is inside a safe zone.
+function Places.safeAt(pos): boolean
+	if type(pos) ~= "table" or type(pos.x) ~= "number" or type(pos.y) ~= "number" then
+		return false
+	end
+	for _, z in zones() do
+		local dx, dy = pos.x - z.x, pos.y - z.y
+		if dx * dx + dy * dy <= z.radius * z.radius then
+			return true
+		end
+	end
+	return false
+end
+
+-- Somewhere to put a player among the places of `type_` (hospital beds, spawn spots):
+-- the group nearest `pos` (all places within CLUSTER metres of the nearest one), one at
+-- random, a free one first. nil when there is no place of that type.
+local CLUSTER = 100
+function Places.spot(type_: string, pos)
+	local near = nil
+	if pos then
+		near = select(1, Places.nearest(type_, pos))
+	else
+		for _, p in Places.list(type_) do
+			near = p
+			break
+		end
+	end
+	if not near then
+		return nil
+	end
+	local free, taken = {}, {}
+	for _, p in all do
+		if p.type == type_ and XEL.distance(p, near) <= CLUSTER then
+			local busy = false
+			for _, who in players() do
+				if who.pos and XEL.distance(who.pos, p) < 2 then
+					busy = true
+					break
+				end
+			end
+			table.insert(busy and taken or free, p)
+		end
+	end
+	local pick = #free > 0 and free or taken
+	local p = pick[math.random(1, #pick)]
+	return { x = p.x, y = p.y, z = p.z }
+end
+
 function Places.sendTo(source: number)
 	net.emit(source, "xel:client:places", for_clients())
+	net.emit(source, "xel:client:zones", zones(), { enter = L("safe.enter"), leave = L("safe.leave"), badge = L("safezone") })
 end
 
 local planned = false
@@ -79,10 +142,11 @@ local function tell_all()
 	planned = true
 	set_timeout(100, function()
 		planned = false
-		local list = for_clients()
+		local list, safe = for_clients(), zones()
 		for source, s in Core.sessions do
 			if s.character then
 				net.emit(source, "xel:client:places", list)
+				net.emit(source, "xel:client:zones", safe, { enter = L("safe.enter"), leave = L("safe.leave"), badge = L("safezone") })
 			end
 		end
 	end)
@@ -226,8 +290,12 @@ function Places.setData(id: any, key: string, value: any)
 	end
 	if key == "radius" and value ~= nil then
 		value = tonumber(value)
-		if not value or value < 0.5 or value > 50 then
-			return nil, "invalid_radius"
+		local low, high = 0.5, 50
+		if p.type == "safezone" then
+			low, high = SAFE_MIN, SAFE_MAX
+		end
+		if not value or value < low or value > high then
+			return nil, if p.type == "safezone" then "invalid_safe_radius" else "invalid_radius"
 		end
 	end
 	if key == "ped" and value ~= nil then

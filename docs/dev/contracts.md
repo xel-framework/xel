@@ -108,7 +108,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `menu` | `open, id, title, subtitle?, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
-| `death` | `visible, seconds, fee, canRespawn` |
+| `death` | `visible, seconds, fee, canPay, spawn, canRespawn, key, spawnKey`. `canPay`: they can pay `fee` to get up now; `spawn`: a spawn place exists. The page posts `respawn` with `{where = "hospital" or "spawn"}`. |
 
 `theme = {style, accent, surface, text, glass, radius, font, displayFont, logo, name}`, all optional; a value
 that isn't valid is left out and the skin's own default in `main.css` stays.

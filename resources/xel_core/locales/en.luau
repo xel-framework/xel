@@ -80,6 +80,10 @@ Locales.en = {
 	["ped.unknown"] = "Nobody is called \"{name}\". The names are in the documentation, under Looks.",
 
 	hospital = "Hospital",
+	spawn = "Spawn",
+	safezone = "Safe zone",
+	["safe.enter"] = "Safe zone: nobody can be hurt here.",
+	["safe.leave"] = "You left the safe zone.",
 	["death.fee"] = "The hospital charged you {amount}.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
@@ -132,6 +136,7 @@ Locales.en = {
 	["error.not_out"] = "That vehicle isn't out.",
 	["error.unknown_ped"] = "No person of that name: see the list in the documentation, or write none.",
 	["error.invalid_radius"] = "That radius isn't valid: 0.5 to 50 metres.",
+	["error.invalid_safe_radius"] = "That radius isn't valid: 5 to 1000 metres for a safe zone.",
 	["error.cuffed"] = "Not with your hands cuffed.",
 	["error.occupied"] = "Somebody is in it.",
 	["error.no_car"] = "No car here.",

@@ -130,7 +130,7 @@
         { name: 'terms', label: 'The car is mine to register', type: 'check', required: true }] });
     },
     confirm() { send({ action: 'dialog', open: true, id: 'd2', title: 'Sell the car to Marcus Webb?', text: 'You get $2,500 and lose the key.' }); },
-    death() { send({ action: 'death', visible: true, seconds: 8, fee: 500, canRespawn: true }); },
+    death() { send({ action: 'death', visible: true, seconds: 8, fee: 250, canPay: true, spawn: true, canRespawn: true }); },
   };
 
   function reset() {

@@ -57,14 +57,31 @@ name.
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
+| [`spawn`](#spawn) | `xel_core` | Nothing: it says where new characters start |
+| [`safezone`](#safezone) | `xel_core` | Nobody is hurt there |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.
 If you stop the resource while people play, its places stay on their map until the next restart, and do nothing.
 
 ### hospital
 
-Shows nothing to players. Someone who goes down and gives up wakes up at the nearest one. Without any, they
-wake up where they lie. Put one in front of each hospital: `/place add hospital main`.
+Shows nothing to players. Someone who goes down and gives up wakes up at the nearest one, or at another
+hospital place within 100 metres of it, at random, a free one first: put several by the same hospital so
+people don't land on each other (`/place add hospital main1`, `main2`...). Without any, they wake up where they
+lie.
+
+### spawn
+
+Shows nothing to players. A new character starts at one of them (several close together: one at random), and
+so does someone whose last spot can't be reached (under the map, a building that never loads). A downed
+player can pay `death.fee` to get up at the nearest. Without any, `/setspawn` or `characters.spawn` is used.
+
+### safezone
+
+A circle on the map, at any height: `/place add safezone city`, then `/place set <number> radius 60` (5 to 1000
+metres). Every hit on a player who stands in one, or from a player who does, is cancelled by the server (cars
+too); weapons still work there, for games. Players are told when they come in and go out, and a badge stays
+on screen meanwhile.
 
 ## Settings any place can have
 

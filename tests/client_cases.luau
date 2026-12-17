@@ -16,7 +16,7 @@ local PLAYER = function()
 		money = { cash = 10, bank = 20, dirty = 0 }, metadata = { hunger = 80.4, thirst = 50 }, items = {},
 	}
 end
-local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" }, pad = { inventory = "rb+down", interact = "right" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
+local INIT = { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x", hospital = "e", respawn = "g" }, pad = { inventory = "rb+down", interact = "right", hospital = "left", respawn = "right" }, theme = {}, death = true, blips = { enabled = true, max = 3 } }
 
 LOAD()
 emit("resource_started", "xel_core")
@@ -46,6 +46,7 @@ end)
 case("choosing a character: focus back to the game, HUD on, put in place", function()
 	HOST.route("characterSelect", { citizenid = "ABCD2345" })
 	eq(HOST.last("xel:char:select")[1], "ABCD2345")
+	eq(HOST.shown("loading").busy, true, "Play: a spinner, not the joining screen")
 	HOST.server("xel:client:load", PLAYER(), { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
 	HOST.server("xel:client:characters", { open = false })
 	eq(HOST.focus, false, "focus")
@@ -293,7 +294,15 @@ case("going down: everything closes, the key works only when the time is up", fu
 	HOST.wait(5.2)
 	HOST.press("e")
 	eq(HOST.count("xel:respawn"), 1)
+	eq(HOST.last("xel:respawn")[1], "hospital")
 	HOST.server("xel:body:revive", { x = 1, y = 2, z = 3 })
+	-- Taken elsewhere: the revive waits for the fade first, behind a spinner, not the joining screen.
+	local trip
+	for _, m in HOST.page do
+		if m.action == "loading" and m.on then trip = m end
+	end
+	eq(trip and trip.busy, true, "the trip shows a spinner")
+	HOST.wait(0.5)
 	eq(HOST.revived, 1)
 	HOST.server("xel:client:death", { visible = false })
 	eq(HOST.shown("death").visible, false)
