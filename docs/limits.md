@@ -7,7 +7,7 @@ clothes, marks on the ground, people at places, icons on the map and taking weap
 | What isn't possible | What XEL does |
 |---|---|
 | **A call that changes something and answers at once** | A script can [ask the core directly](getting-started/scripting.md#without-the-sdk), but such a call can't wait for the database. What changes something goes through the SDK, and answers within 10 seconds |
-| **Dressing any body** | Only the two main characters of the game can be dressed. The other looks keep the clothes they came with |
+| **Dressing any body** | Needs a FasterMP with `skin.outfit` `replace` (build 194 and later). Before it, only the two main characters of the game can be dressed |
 | **Taking ammunition away** | A script can add bullets to the weapon in hand, not remove any or count them. A weapon comes with what the game gives it |
 | **Choosing the colour of a car** | The game picks one when a vehicle is new. It keeps it from then on (build 193), but nobody can choose another yet |
 | **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |

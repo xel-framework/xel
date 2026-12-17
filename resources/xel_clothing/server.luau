@@ -48,9 +48,9 @@ local function same_model(a: any, b: string): boolean
 	return type(a) == "string" and a:lower():gsub("^0+", "") == b:lower():gsub("^0+", "")
 end
 
--- Only the bodies of Config.bodies can wear what is chosen.
+-- Any body can wear what is chosen: its own clothes come off first (FasterMP's replace).
 local function dressable(player): boolean
-	return same_model(player.model, Config.bodies[sex_of(player)])
+	return type(player.model) == "string" and player.model:match("^%x+$") ~= nil
 end
 
 -- slot -> hash: only what this server still knows, for their sex.
@@ -64,7 +64,8 @@ local function worn(player)
 	return out
 end
 
--- `strip`: something came off, and the game only puts on. Their body is set again first.
+-- What they wear is the whole look: the body's own clothes come off, so what was taken off
+-- is gone too. `strip` is kept for the message's shape; the game takes off by itself now.
 local function wear(player, clothes, strip: boolean)
 	if not player.source or not dressable(player) then
 		return
@@ -75,18 +76,19 @@ local function wear(player, clothes, strip: boolean)
 			table.insert(items, clothes[slot])
 		end
 	end
-	net.emit(player.source, "xel_clothing:wear", Config.bodies[sex_of(player)], items, strip)
+	net.emit(player.source, "xel_clothing:wear", player.model, items, strip)
 end
 
 local function price_of(slot: string): number
 	return Config.prices[slot] or 0
 end
 
--- What has to be paid: what is worn now and wasn't before. Taking off is free.
-local function bill(before, draft): number
+-- What has to be paid: what is worn now and wasn't before. Taking off is free, and so is
+-- the plain outfit given to someone who came in their body's own clothes (`given`).
+local function bill(before, draft, given): number
 	local total = 0
 	for slot, hash in draft do
-		if before[slot] ~= hash then
+		if before[slot] ~= hash and not (given and given[slot] == hash) then
 			total += price_of(slot)
 		end
 	end
@@ -184,8 +186,8 @@ local function part(player, place, draft, slot: string)
 end
 
 -- Pays and keeps it. True when they are done.
-local function pay(player, before, draft): boolean
-	local total = bill(before, draft)
+local function pay(player, before, draft, given): boolean
+	local total = bill(before, draft, given)
 	if total > 0 then
 		local ways = {}
 		for _, account in Config.accounts do
@@ -217,25 +219,36 @@ local function pay(player, before, draft): boolean
 	return true
 end
 
+-- The plain clothes (first style and colour of each slot of Config.basic) for a sex.
+local function basic(sex: string)
+	local out = {}
+	for _, slot in Config.basic do
+		local list = styles[sex][slot]
+		if list and list[1] then
+			out[slot] = list[1].colours[1]
+		end
+	end
+	return out
+end
+
 local function shop(player, place)
-	-- The looks of people of the street are sewn on: another body first.
 	if not dressable(player) then
-		if not player:confirm(say("bodyTitle"), say("bodyText")) or not near(player, place) then
-			return
-		end
-		local ok = player:setModel(Config.bodies[sex_of(player)])
-		if not ok then
-			return player:notify(say("failed"), "error")
-		end
-		XEL.wait(1500)
+		return player:notify(say("failed"), "error")
 	end
 	local before = worn(player)
 	local draft = table.clone(before)
+	-- In their body's own clothes: the first piece changed takes all of those off, so they
+	-- start from plain clothes, free, instead of a bare body.
+	local given = nil
+	if next(before) == nil then
+		given = basic(sex_of(player))
+		draft = table.clone(given)
+	end
 	local at, kept = 1, false
 	while near(player, place) do
 		local items = {}
-		if changed(before, draft) then
-			local total = bill(before, draft)
+		if changed(before, draft) and not (given and not changed(given, draft)) then
+			local total = bill(before, draft, given)
 			table.insert(items, { label = total > 0 and say("pay", { price = XEL.money(total) }) or say("keep"), icon = "check", value = "pay" })
 			table.insert(items, { label = say("undo"), icon = "cross", value = "undo" })
 		end
@@ -253,11 +266,11 @@ local function shop(player, place)
 		if not choice then
 			break
 		elseif choice == "undo" then
-			draft = table.clone(before)
+			draft = table.clone(given or before)
 			wear(player, draft, true)
 			at = 1
 		elseif choice == "pay" then
-			if near(player, place) and pay(player, before, draft) then
+			if near(player, place) and pay(player, before, draft, given) then
 				kept = true
 				break
 			end
@@ -266,7 +279,7 @@ local function shop(player, place)
 			at = 1
 		end
 	end
-	if not kept and changed(before, draft) then
+	if not kept and changed(given or before, draft) then
 		wear(player, before, true)
 		if player.source then
 			player:notify(say("putBack"), "info")
@@ -315,3 +328,33 @@ end)
 on("player_left", function(p)
 	able[p.id], shopping[p.id] = nil, nil
 end)
+
+-- The creator of xel_core dresses new characters from this list: what can be chosen, by sex,
+-- for the parts of Config.creator, with names in the server's language. Sent at start and
+-- whenever the core asks (it may start after this one).
+local function catalogue()
+	local out = {}
+	for _, sex in { "m", "f" } do
+		local slots = {}
+		for _, slot in Config.creator do
+			local list = styles[sex][slot]
+			if list then
+				local options = {}
+				for i, style in list do
+					options[i] = { label = say("style", { type = named("types", style.type), n = style.number }), colours = style.colours }
+				end
+				table.insert(slots, { id = slot, label = named("slots", slot), optional = table.find(Config.basic, slot) == nil, styles = options })
+			end
+		end
+		out[sex] = { slots = slots, basic = basic(sex) }
+	end
+	return out
+end
+
+local sent = nil
+local function offer()
+	sent = sent or catalogue()
+	emit("xel_clothing:catalogue", sent)
+end
+on("xel_clothing:catalogue_wanted", offer)
+set_timeout(0, offer)

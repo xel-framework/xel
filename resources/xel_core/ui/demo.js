@@ -68,6 +68,24 @@
     f: [{ id: 'f_casual', label: 'Casual', model: 'b1' }, { id: 'f_work', label: 'Work clothes', model: 'b2' }, { id: 'f_beach', label: 'Beach', model: 'b3' }, { id: 'f_suit', label: 'Suit', model: 'b4' }],
   };
 
+  // What a new character can wear, as the game sends it from the clothes shop's list.
+  const wear = (names) => names.map(([label, n]) => ({ label, n }));
+  const clothes = {
+    m: { slots: [
+      { id: 'top', label: 'Tops', optional: false, styles: wear([['T-shirt 1', 9], ['T-shirt 2', 1], ['Polo shirt 1', 10], ['Hoodie 1', 6]]) },
+      { id: 'jacket', label: 'Jackets', optional: true, styles: wear([['Bomber jacket 1', 4], ['Blazer 1', 7]]) },
+      { id: 'legs', label: 'Trousers and skirts', optional: false, styles: wear([['Jeans 1', 12], ['Chinos 1', 5], ['Shorts 1', 3]]) },
+      { id: 'shoes', label: 'Shoes', optional: false, styles: wear([['Trainers 1', 8], ['Boots 1', 4]]) },
+      { id: 'hat', label: 'Hats and helmets', optional: true, styles: wear([['Cap 1', 6], ['Beanie 1', 3]]) },
+      { id: 'eyes', label: 'Glasses', optional: true, styles: wear([['Aviators 1', 2]]) },
+    ] },
+    f: { slots: [
+      { id: 'top', label: 'Tops', optional: false, styles: wear([['T-shirt 1', 7], ['Crop top 1', 4]]) },
+      { id: 'legs', label: 'Trousers and skirts', optional: false, styles: wear([['Jeans 1', 9], ['Pencil skirt 1', 3]]) },
+      { id: 'shoes', label: 'Shoes', optional: false, styles: wear([['Trainers 1', 6]]) },
+    ] },
+  };
+
   // ---------------------------------------------------------------- screens
 
   const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
@@ -75,6 +93,7 @@
   const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby });
   const showCharacters = (list) => {
     send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
+    send({ action: 'characterClothes', clothes });
     if (!new URLSearchParams(location.search).has('own')) send({ action: 'characterState', ready: true, wait: 0, outfits: true });
   };
 

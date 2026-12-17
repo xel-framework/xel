@@ -43,7 +43,11 @@
   // The player's own body shows it, in the free middle of the screen.
   // preset: a character's own look (clothes and face); a new one has none yet.
   // roll: a new character's outfit at random, a new pick for each number.
-  const preview = (model, preset, roll) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll }); };
+  // extra: {sex, clothes} for a new character dressed in the creator.
+  const preview = (model, preset, roll, extra) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll, ...extra }); };
+  // What a new character can wear, by sex: {slots: [{id, label, optional, styles: [{label, n}]}]}
+  // (from the clothes shop, xel_clothing; null without it).
+  let wardrobe = null;
   let rolls = 0;
   // Whether the game can pick outfits at random and say which (people shown, peds.presets),
   // and the last one it read: {model, roll, preset}.
@@ -208,7 +212,7 @@
     if (index === current || view !== 'pick' || busy || locked()) return;
     current = index;
     pointed = index;
-    preview(person()?.model, person()?.preset);
+    preview(person()?.model, person()?.preset, undefined, person()?.items ? { items: person().items } : undefined);
     error = '';
     for (const row of panel.querySelectorAll('.row')) row.setAttribute('aria-pressed', String(Number(row.dataset.index) === current));
     drawBelow();
@@ -318,9 +322,13 @@
       const m = model();
       if (!m) return;
       const o = here();
-      if (outfits && o) preview(m.model, o.preset, o.preset ? undefined : o.roll);
+      // Clothes go on the person once the game has said who it is: dressed, it is made
+      // again, and without its look's key it would come back as someone else.
+      const extra = o?.preset && wearing() ? { sex: values.sex, clothes: wearing() } : undefined;
+      if (outfits && o) preview(m.model, o.preset, o.preset ? undefined : o.roll, extra);
       else preview(m.model);
       drawOutfit();
+      drawClothes();
     };
     const roll = () => {
       const key = `${values.sex}:${values.model}`;
@@ -366,15 +374,103 @@
         UI.choice({ options: models, value: values.model, label: t('character_look'), onchange: (id) => { values.model = id; if (!here()) roll(); else show(); } }).el);
       if (outfits && !here()) roll(); else show();
     };
+    // Clothes: the body's own, or chosen piece by piece from the clothes shop's list. Kept by
+    // sex: {slot id: [style, colour]}, numbers from 1; a part left out is worn by nobody.
+    const clothes = h('div', { class: 'field wide clothes' });
+    values.mode = { m: 'own', f: 'own' };
+    values.picks = { m: null, f: null };
+    let part = 0; // the part shown
+    const sheet = () => wardrobe?.[values.sex];
+    const wearing = () => (values.mode[values.sex] === 'choose' ? values.picks[values.sex] : null);
+    const plain = () => Object.fromEntries((sheet()?.slots || []).filter((s) => !s.optional && s.styles.length).map((s) => [s.id, [1, 1]]));
+    const spinner = (key, label, shown, step) => {
+      const arrow = (picture, by) => h('span', { class: 'turn', onclick: (e) => { e.stopPropagation(); step(by); } }, icon(picture));
+      const box = h('div', { class: 'choose', role: 'spinbutton', tabindex: 0, 'aria-label': label, 'data-key': key },
+        arrow('left', -1), h('span', { class: 'shown' }, shown), arrow('right', 1));
+      box.onAct = (action) => {
+        if (action === 'left') step(-1);
+        else if (action === 'right') step(1);
+        else return false;
+        return true;
+      };
+      return box;
+    };
+    const labelled = (key, className, control) => h('div', { class: className }, h('span', { class: 'label' }, t(key)), control);
+    const drawClothes = () => {
+      const w = sheet();
+      clothes.hidden = !w || !list(w.slots).length || !outfits || !model();
+      if (clothes.hidden) return;
+      const had = clothes.contains(document.activeElement) ? document.activeElement.closest('[data-key]')?.dataset.key : null;
+      const mode = UI.choice({
+        options: [{ value: 'own', label: t('clothes_own') }, { value: 'choose', label: t('clothes_choose') }],
+        value: values.mode[values.sex],
+        label: t('character_clothes'),
+        onchange: (v) => {
+          values.mode[values.sex] = v;
+          if (v === 'choose' && !values.picks[values.sex]) values.picks[values.sex] = plain();
+          show();
+        },
+      });
+      mode.el.dataset.key = 'mode';
+      const content = [h('span', { class: 'label' }, t('character_clothes')), mode.el];
+      if (values.mode[values.sex] === 'choose') {
+        if (!here()?.preset) {
+          content.push(h('p', { class: 'wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), t('clothes_wait')));
+        } else {
+          const picks = values.picks[values.sex];
+          part = Math.min(part, w.slots.length - 1);
+          const slot = w.slots[part];
+          const pick = picks[slot.id];
+          const styles = list(slot.styles);
+          const which = UI.choice({
+            options: w.slots.map((s, i) => ({ value: i, label: text(s.label) })),
+            value: part,
+            label: t('clothes_part'),
+            onchange: (i) => { part = i; drawClothes(); },
+          });
+          (which.el.querySelector('[tabindex]') || which.el).dataset.key = 'part'; // the box that takes focus
+          // Through the styles, round and round; "None" first for a part that can be left out.
+          const first = slot.optional ? 0 : 1;
+          const styleStep = (by) => {
+            const count = styles.length - first + 1;
+            const at = ((pick ? pick[0] : 0) - first + by + count) % count + first;
+            if (at === 0) delete picks[slot.id];
+            else picks[slot.id] = [at, 1];
+            show();
+          };
+          const style = pick && styles[pick[0] - 1];
+          const colours = style ? number(style.n, 1) : 0;
+          const colourStep = (by) => {
+            if (!pick || colours < 2) return;
+            pick[1] = ((pick[1] - 1 + by + colours) % colours) + 1;
+            show();
+          };
+          content.push(h('div', { class: 'parts' },
+            labelled('clothes_part', 'all', which.el),
+            labelled('clothes_style', '', spinner('style', t('clothes_style'), style ? text(style.label) : t('clothes_none'), styleStep)),
+            labelled('clothes_colour', '', colours > 1
+              ? spinner('colour', t('clothes_colour'), t('clothes_colour_n', { n: pick[1], count: colours }), colourStep)
+              : h('div', { class: 'choose', 'data-empty': '', 'aria-disabled': 'true' }, h('span', { class: 'shown' }, style ? t('clothes_colour_n', { n: 1, count: 1 }) : '—')))));
+        }
+      }
+      clothes.replaceChildren(...content);
+      if (had) clothes.querySelector(`[data-key="${had}"]`)?.focus();
+    };
+
     // The game read the look it picked for a roll: kept with that roll.
     const read = (r) => {
       for (const o of Object.values(seen)) {
         const hit = o.list.find((e) => e.roll === r.roll);
-        if (hit && !hit.preset) { hit.preset = text(r.preset); drawOutfit(); }
+        if (hit && !hit.preset) {
+          hit.preset = text(r.preset);
+          // The person shown is known now: dressed, if clothes were chosen.
+          if (hit === here() && wearing()) show();
+          else { drawOutfit(); drawClothes(); }
+        }
       }
     };
     // Outfits came to be pickable (the scene got ready): start with one.
-    const ready = () => { if (outfits && model() && !here()) roll(); else drawOutfit(); };
+    const ready = () => { if (outfits && model() && !here()) roll(); else { drawOutfit(); drawClothes(); } };
     const sex = UI.choice({
       options: ['m', 'f'].map((value) => ({ value, label: t(`sex_${value}`) })),
       value: values.sex,
@@ -383,7 +479,7 @@
     });
     dress();
 
-    draft = { inputs, values, read, ready, preset: () => (outfits ? here()?.preset : undefined) };
+    draft = { inputs, values, read, ready, clothes: drawClothes, wearing, preset: () => (outfits ? here()?.preset : undefined) };
     panel.replaceChildren(...[
       brand(),
       h('header', {}, h('h1', {}, t('create_title'))),
@@ -391,7 +487,7 @@
         name('firstname'), name('lastname'),
         field('character_dob', 'half', dob), field('character_sex', 'half', sex.el),
         field('character_nationality', 'wide', input('nationality', 32, { label: t('character_nationality') })),
-        look, outfit),
+        look, outfit, clothes),
       h('div', { class: 'below' })].filter(Boolean));
     drawFoot();
   }
@@ -434,6 +530,7 @@
       nationality: value('nationality'),
       model: values.model,
       preset: draft.preset?.() || undefined,
+      clothes: draft.wearing?.() || undefined,
     }, t('create_busy'));
   }
 
@@ -466,7 +563,7 @@
     view = people.length ? 'pick' : 'create';
     current = Math.max(0, Math.min(current, people.length - 1));
     pointed = -1;
-    if (view === 'pick') preview(person()?.model, person()?.preset);
+    if (view === 'pick') preview(person()?.model, person()?.preset, undefined, person()?.items ? { items: person().items } : undefined);
     draw();
     if (layer.open) land();
     else layer.show();
@@ -516,6 +613,13 @@
       loading.classList.add('going');
       loadingTimer = setTimeout(() => { loading.hidden = true; loading.classList.remove('going'); }, 600);
     }
+  };
+
+  // The clothes a new character can wear: they come once, before or after the screen opens.
+  UI.handlers.characterClothes = (message) => {
+    const c = message.clothes;
+    wardrobe = c && typeof c === 'object' ? c : null;
+    if (view === 'create') draft?.clothes?.();
   };
 
   UI.handlers.charactersError = (message) => {

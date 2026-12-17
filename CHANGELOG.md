@@ -22,6 +22,9 @@ Waits for a version of FasterMP (the new name of sixm) that can make people (`sk
 - Joining and pressing Play are quicker and quiet: every move XEL makes is one cut, never the game's sky camera.
 - With `characters.isolate`, a new player starts in a world of their own (`set_join_zone`), and joins the others only
   once their spawn is done: nobody sees them stand where the game put them, move or change their look.
+- The new-character form dresses the person picked: "Their own" clothes, or "Choose" a top, jacket, trousers or
+  skirt, shoes, hat and glasses from `xel_clothing`'s catalogue (its `creator` parts), free. Saved with the
+  character and put on at each spawn and in the list. `xel_clothing` dresses any model now.
 - Fixed: after `restart xel_core` with only a setting of the server changed, players already there were left without their character, or with an old list, until they joined again.
 
 ## 0.4.1

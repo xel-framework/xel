@@ -255,7 +255,8 @@ function Characters.create(user, name: string, who)
 		on_duty = Core.shared.jobs[start.job.name].defaultDuty and 1 or 0,
 		gang = "none",
 		gang_grade = 0,
-		metadata = json.encode({ hunger = 100, thirst = 100 }),
+		-- `clothes`: what xel_clothing puts on them, as it keeps it ({slot = hash}).
+		metadata = json.encode({ hunger = 100, thirst = 100, clothes = who.clothes }),
 		staff = user.staff,
 		name = name,
 	}

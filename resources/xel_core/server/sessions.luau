@@ -14,6 +14,52 @@ local function alive(source: number, s): boolean
 end
 
 local users = {} -- the platform's key -> {id, staff}, for those seen since the start
+
+-- What a new character can wear, from xel_clothing (nil while it isn't running): by sex,
+-- {slots = {{id, label, optional, styles = {{label, colours = {hash}}}}}, basic}. The creator
+-- shows the names; the game gets the hashes to dress the person shown.
+local clothes = nil
+on("xel_clothing:catalogue", function(list)
+	if type(list) == "table" and type(list.m) == "table" and type(list.f) == "table" then
+		if not clothes then
+			print(`clothes for the creator, from xel_clothing: {#(list.m.slots or {})} parts for men, {#(list.f.slots or {})} for women`)
+		end
+		clothes = list
+	end
+end)
+set_timeout(0, function()
+	emit("xel_clothing:catalogue_wanted")
+end)
+
+-- The clothes picked in the creator ({slot = {style, colour}}, numbers of the list above) as
+-- xel_clothing keeps them ({slot = hash}); nil for the body's own clothes; false when wrong.
+local function picked(sex: string, given)
+	if given == nil then
+		return nil
+	end
+	local list = clothes and clothes[sex]
+	if type(given) ~= "table" or not list then
+		return false
+	end
+	local out, slots = {}, {}
+	for _, slot in list.slots do
+		slots[slot.id] = true
+		local pick = given[slot.id]
+		local style = type(pick) == "table" and slot.styles[XEL.int(pick[1], 1, #slot.styles) or 0]
+		local hash = style and style.colours[XEL.int(pick[2], 1, #style.colours) or 0]
+		if hash then
+			out[slot.id] = hash
+		elseif pick ~= nil or not slot.optional then
+			return false -- a part that can't be left out, or a number not in the list
+		end
+	end
+	for id in given do
+		if not slots[id] then
+			return false
+		end
+	end
+	return out
+end
 local last_user = 0
 
 -- Waits. At start: where new ids go on from.
@@ -66,7 +112,7 @@ end
 -- Waits. The character list, as the page shows it.
 local function list_characters(s)
 	local rows, why = Core.db.all(
-		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.job, c.job_grade, c.last_played,
+		[[SELECT c.citizenid, c.firstname, c.lastname, c.dob, c.sex, c.model, c.preset, c.job, c.job_grade, c.last_played, c.metadata,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'cash') AS cash,
 			(SELECT balance FROM xel_accounts a WHERE a.citizenid = c.citizenid AND a.account = 'bank') AS bank
 			FROM xel_characters c WHERE c.user_id = ? AND c.deleted_at IS NULL ORDER BY c.id LIMIT ?]],
@@ -79,6 +125,18 @@ local function list_characters(s)
 	for i, row in rows do
 		row = Core.db.plain(row)
 		local job = Core.registry.jobOf(row.job, row.job_grade, false)
+		-- The clothes xel_clothing puts on them, shown on the person in the list too.
+		local items = nil
+		local ok, meta = pcall(json.decode, row.metadata or "")
+		if ok and type(meta) == "table" and type(meta.clothes) == "table" then
+			items = {}
+			for _, hash in meta.clothes do
+				if type(hash) == "string" and hash:match("^%x+$") and #hash <= 8 then
+					table.insert(items, hash)
+				end
+			end
+			items = #items > 0 and items or nil
+		end
 		out[i] = {
 			citizenid = row.citizenid,
 			fullname = row.firstname .. " " .. row.lastname,
@@ -90,6 +148,7 @@ local function list_characters(s)
 			lastPlayed = row.last_played,
 			model = row.model,
 			preset = row.preset,
+			items = items,
 		}
 	end
 	return out
@@ -147,6 +206,11 @@ local function show_characters(source: number, s)
 		for i, m in models_of do
 			models[sex][i] = { id = m.id, label = Core.name(m.label), model = m.model, made = m.made }
 		end
+	end
+	-- The clothes once a visit: the list is long, and the same each time.
+	if clothes and not s.clothesSent then
+		s.clothesSent = true
+		net.emit(source, "xel:client:clothes", clothes)
 	end
 	net.emit(source, "xel:client:characters", {
 		open = true,
@@ -410,6 +474,7 @@ end
 
 local naming = {} -- names being given right now
 
+
 local function create(source: number, form: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or type(form) ~= "table" or not XEL.cooldown(source, "create", 1) then
@@ -448,6 +513,10 @@ local function create(source: number, form: any)
 	-- The outfit they picked (the key of a whole look, as the game read it), or none: then
 	-- the game picks one at the first spawn, and that one is kept.
 	local preset = type(form.preset) == "string" and #form.preset == 8 and form.preset:match("^%x+$") and form.preset:lower() or nil
+	local dressed = picked(form.sex, form.clothes)
+	if dressed == false then
+		return refuse(source, "error.form")
+	end
 	s.stage = "loading"
 	XEL.thread(function()
 		if Config.characters.uniqueNames then
@@ -480,6 +549,7 @@ local function create(source: number, form: any)
 			nationality = nationality,
 			model = model,
 			preset = preset,
+			clothes = dressed,
 		})
 		if not alive(source, s) or s.stage ~= "loading" then
 			return

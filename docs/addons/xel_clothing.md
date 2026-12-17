@@ -25,9 +25,13 @@ Stand where the counter should be:
 
 ## Who can change clothes
 
-The game lets scripts dress two bodies only: its two main characters. So a character who chooses their own clothes has one of those two faces. That is the look **Your own clothes** when a character is made.
+Every look can be dressed, with a version of FasterMP that takes a body's own clothes off (`skin.outfit` with `replace`). What one wears from the shop is then the whole outfit: the look's own clothes come off.
 
-The other looks are people of the street, whose clothes can't be changed. When one of them comes to the shop, it offers the new look. The face changes too, and the shop has no way back: a script's [`setModel`](../xel_core/server/player.md#setmodel) does.
+Someone who comes in their look's own clothes starts from plain ones (`basic`), free, so the first piece they change doesn't leave them bare.
+
+## The character creator
+
+While `xel_clothing` runs, the creator of `xel_core` has a **Clothes** row: their look's own clothes, or chosen piece by piece, free, from the parts of `creator`. What they choose is kept as if bought here.
 
 ## Settings
 
@@ -38,6 +42,8 @@ The other looks are people of the street, whose clothes can't be changed. When o
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
 | `reach` | number | `6` | Who walks further away than this, in metres, is done |
 | `accounts` | list | `{ "cash", "bank" }` | How one may pay, in the order shown |
+| `creator` | list | `{ "top", "jacket", "legs", "shoes", "hat", "eyes" }` | The parts the character creator offers, in this order |
+| `basic` | list | `{ "top", "legs", "shoes" }` | Parts that can't be left out in the creator, and are worn plain by someone who starts from their look's own clothes |
 | `prices.top` | number | `35` | Tops, each. `0`: free |
 | `prices.jacket` | number | `120` | Jackets, each. `0`: free |
 | `prices.whole` | number | `90` | Dresses and overalls, each. `0`: free |

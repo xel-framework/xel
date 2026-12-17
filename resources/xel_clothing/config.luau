@@ -11,6 +11,11 @@ Config = {
 	-- The bodies that can wear them: the game lets scripts dress no others. The looks "Your own
 	-- clothes" of xel_core/config/models.luau.
 	bodies = { m = "fbf1dae41545b75d", f = "6b13b6b43f959856" },
+
+	-- What the character creator of xel_core offers, in this order (the rest only here).
+	creator = { "top", "jacket", "legs", "shoes", "hat", "eyes" },
+	-- What can't be left out, and is worn plain when someone starts from their body's own clothes.
+	basic = { "top", "legs", "shoes" },
 }
 
 Config.text = {

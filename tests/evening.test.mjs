@@ -283,32 +283,28 @@ await test('clothes: tried on at once, paid once, put back when not paid', async
   let from = bob.events.length;
   await use(bob, 'clothing'); await bob.told(/can't change clothes yet/, from);
   bob.emit('xel_clothing:hello', true);
-  // A look from the street needs another body first.
+  // In their look's own clothes: no other body, they start from the plain basics, free.
   from = bob.events.length;
-  await use(bob, 'clothing'); await bob.fill({});
-  await bob.next('xel:body:look', l => l[0] === 'fbf1dae41545b75d', 3000, from);
+  await use(bob, 'clothing');
   const cash = bob.data.money.cash;
-  const worn = () => bob.events.filter(e => e.name === 'xel_clothing:wear').at(-1)?.args;
-  await bob.choose('^Tops'); await bob.choose('^T-shirt 1$');
-  await until('a T-shirt', () => worn()?.[1].length === 1);
-  const tee = worn()[1][0];
-  await bob.choose('^Colour 3'); await until('another colour', () => worn()[1][0] !== tee && worn()[1].length === 1);
-  const third = worn()[1][0];
+  const worn = () => bob.events.slice(from).filter(e => e.name === 'xel_clothing:wear').at(-1)?.args;
+  await bob.choose('^Tops'); await bob.choose('^T-shirt 1$'); // the plain top: nothing changes yet
+  await bob.choose('^Colour 3'); await until('the basics, with another top', () => worn()?.[1].length === 3);
+  if (bob.events.slice(from).some(e => e.name === 'xel:body:look')) throw new Error('another body');
+  const third = worn()[1];
   await close(bob); await close(bob);
-  await bob.choose('^Trousers'); await bob.choose('^Jeans 1$'); await until('jeans', () => worn()[1].length === 2);
-  await close(bob); await close(bob);
-  await bob.choose('^Pay \\$95'); await bob.fill({ account: 'cash' });
-  await until('the money', () => bob.data.money.cash === cash - 95);
-  if (bob.data.metadata.clothes.top !== third) throw new Error(JSON.stringify(bob.data.metadata.clothes));
-  // A hat, not paid: everything as before, and the body set again to take it off.
-  await use(bob, 'clothing'); await bob.choose('^Hats'); await bob.choose('^Cap 1$'); await until('a cap', () => worn()[1].length === 3);
+  const menu = await until('a price', () => bob.ui.kind === 'menu' && bob.ui.def.items.find(i => /^Pay \$/.test(i.label)));
+  const price = Number(/\$(\d+)/.exec(menu.label)[1]);
+  if (price !== 35) throw new Error('the plain basics were charged: ' + menu.label); // only the top changed
+  await bob.choose('^Pay \\$'); await bob.fill({ account: 'cash' });
+  await until('the money', () => bob.data.money.cash === cash - price);
+  const kept = bob.data.metadata.clothes;
+  if (!third.includes(kept.top) || !kept.legs || !kept.shoes) throw new Error(JSON.stringify(kept));
+  // A hat, not paid: everything as before.
+  await use(bob, 'clothing'); await bob.choose('^Hats'); await bob.choose('^Cap 1$'); await until('a cap', () => worn()[1].length === 4);
   await close(bob); await close(bob); await close(bob);
-  await until('the cap gone', () => worn()[1].length === 2 && worn()[2] === true);
-  if (bob.data.money.cash !== cash - 95) throw new Error('charged for a hat that was put back');
-  // Taking off is free, and kept.
-  await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await close(bob);
-  await bob.choose('^Keep it'); await until('no top', () => bob.data.metadata.clothes.top === undefined && bob.data.metadata.clothes.legs);
-  if (bob.data.money.cash !== cash - 95) throw new Error('charged for taking off');
+  await until('the cap gone', () => worn()[1].length === 3 && worn()[2] === true);
+  if (bob.data.money.cash !== cash - price) throw new Error('charged for a hat that was put back');
 });
 
 await test('a face of one\'s own: chosen once, checked by the server, worn again after coming back', async () => {

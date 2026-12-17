@@ -282,8 +282,19 @@ if has_page then
 		local preset = type(d.preset) == "string" and #d.preset == 8 and d.preset:match("^%x+$") and d.preset:lower() or nil
 		-- `roll`: a new character's outfit at random, a new one for each number.
 		local roll = type(d.roll) == "number" and d.roll >= 1 and d.roll < 2 ^ 31 and math.floor(d.roll) or nil
+		-- Clothes: a character's own ({items}, as the server listed them), or those being chosen.
+		local items = nil
+		if type(d.items) == "table" and #d.items <= 32 then
+			items = {}
+			for _, hash in d.items do
+				if type(hash) == "string" and #hash <= 8 and hash:match("^%x+$") then
+					table.insert(items, hash:lower())
+				end
+			end
+			items = #items > 0 and items or nil
+		end
 		if look then
-			Body.point(look, preset, roll)
+			Body.point(look, preset, roll, items or Page.clothesOf(d.sex, d.clothes))
 		end
 	end)
 	route("characterDelete", function(d)
@@ -444,6 +455,50 @@ net.on("xel:client:characters", function(message)
 		Page.hide("characters")
 	end
 end)
+
+-- What a new character can wear (from xel_clothing, through the server): the hashes stay
+-- here, the page gets names and how many colours, and says {slot = {style, colour}}.
+local wardrobe = nil
+net.on("xel:client:clothes", function(list)
+	if type(list) ~= "table" then
+		return
+	end
+	wardrobe = list
+	local page = {}
+	for _, sex in { "m", "f" } do
+		local one = type(list[sex]) == "table" and list[sex] or { slots = {} }
+		local slots = {}
+		for i, slot in one.slots do
+			local styles = {}
+			for j, style in slot.styles do
+				styles[j] = { label = style.label, n = #style.colours }
+			end
+			slots[i] = { id = slot.id, label = slot.label, optional = slot.optional == true, styles = styles }
+		end
+		page[sex] = { slots = slots }
+	end
+	-- Kept with the rest, so a page that only gets ready later has it too.
+	state.characterClothes = { action = "characterClothes", clothes = page }
+	send(state.characterClothes)
+end)
+
+-- The items for what the page picked, in the order of the list's parts; nil for none.
+function Page.clothesOf(sex: any, picks: any): { string }?
+	local one = wardrobe and type(sex) == "string" and wardrobe[sex]
+	if not one or type(picks) ~= "table" then
+		return nil
+	end
+	local items = {}
+	for _, slot in one.slots do
+		local pick = picks[slot.id]
+		local style = type(pick) == "table" and type(pick[1]) == "number" and slot.styles[pick[1]]
+		local hash = style and type(pick[2]) == "number" and style.colours[pick[2]]
+		if type(hash) == "string" then
+			table.insert(items, hash)
+		end
+	end
+	return #items > 0 and items or nil
+end
 
 net.on("xel:client:charactersError", function(text)
 	Body.stay()

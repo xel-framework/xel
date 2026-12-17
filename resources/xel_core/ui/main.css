@@ -555,6 +555,10 @@ html:not([data-input="mouse"]) :is(input, .choose, .segments):focus, input:focus
 .outfit .pair { display: flex; gap: .5rem; }
 .outfit .choose { flex: 1; }
 .outfit .button { flex: none; }
+#characters .clothes .parts { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem .75rem; margin-top: .75rem; }
+#characters .clothes .parts > div { display: grid; gap: .375rem; min-width: 0; }
+#characters .clothes .parts .all { grid-column: 1 / -1; }
+#characters .clothes .wait { margin-top: .75rem; }
 .turn[aria-disabled="true"] { opacity: .35; }
 .choose { display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .choose[data-empty] .shown { color: var(--muted); }

@@ -235,7 +235,7 @@ local placed_before, placed_made = nil, false
 Preview.read = nil
 
 local function key_of(w): string
-	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "")) or ""
+	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.items and table.concat(w.items, ",") or "")) or ""
 end
 
 -- Whether the person pointed at stands there now: asked for, and made by the game
@@ -281,8 +281,9 @@ function Preview.on(): boolean
 end
 
 -- `roll`: a person in a look at random, a new one for each roll (with no preset).
-function Preview.want(model: string?, preset: string?, roll: number?)
-	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll } or nil
+-- `items`: clothes of ours on them, all of theirs off (the creator's clothes).
+function Preview.want(model: string?, preset: string?, roll: number?, items: { string }?)
+	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll, items = items } or nil
 end
 
 -- Whether a new character's outfit can be picked at random and kept.
@@ -293,10 +294,10 @@ end
 -- The character pointed at in the list: shown as a person while the scene shows people,
 -- put on their own player otherwise. Kept until the scene is ready, which decides.
 local pointed = nil
-function Body.point(model: string, preset: string?, roll: number?)
-	pointed = { model = model, preset = preset, roll = roll }
+function Body.point(model: string, preset: string?, roll: number?, items: { string }?)
+	pointed = { model = model, preset = preset, roll = roll, items = items }
 	if Preview.on() then
-		Preview.want(model, preset, roll)
+		Preview.want(model, preset, roll, items)
 	elseif not Look.paused then
 		Look.want(model, preset)
 	end
@@ -331,6 +332,9 @@ set_interval(250, function()
 		local person = { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = heading, model = w.model }
 		if w.preset then
 			person.preset = w.preset
+		end
+		if w.items then
+			person.items = w.items
 		end
 		local was = type(peds.presets) == "function" and select(2, pcall(peds.presets))
 		local placed = peds.place({ person })
@@ -405,7 +409,7 @@ function Body.scene(sc)
 		trace(there and "scene ready" or "scene: never got there, the game's camera stays")
 		scene_on, scene_now = there, there and sc or nil
 		if pointed and Preview.on() then
-			Preview.want(pointed.model, pointed.preset, pointed.roll)
+			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.items)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
