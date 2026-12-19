@@ -99,7 +99,7 @@ Choosing a character from the chat, for games that can't show the interface.
 /admin
 ```
 
-A menu for the staff: players (go to them, bring, heal, give, jobs, groups), vehicles, places, an announcement. Each
+A menu for the staff: players (go to them, bring, heal, give, jobs, groups), vehicles, places, [blips](blips.md#blips-made-in-game), an announcement. Each
 line does what the command of its name does, and shows only to those who may use that command.
 
 **Who may:** helper

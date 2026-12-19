@@ -270,6 +270,44 @@ await test('/place: a menu to put down, change, move and remove', async () => {
   ann.move([ann.at[0] - 5, ann.at[1], ann.at[2]]);
 });
 
+await test('blips: made in /admin with an icon and a colour, only on the map, for everyone or one job', async () => {
+  ann.say('/admin');
+  await ann.choose('^Blips'); await ann.choose('^New blip here');
+  const families = await ann.choose('^Shops');
+  if (families.def.items.length !== 13 || !families.def.items.every(i => i.blip)) throw new Error('families: ' + JSON.stringify(families.def.items[0]));
+  const icons = await ann.choose('^Gun shop');
+  if (icons.def.title !== 'Shops' || !icons.def.items.every(i => i.blip)) throw new Error('icons without their picture');
+  // A pin takes black, not grey: that is for icons without one.
+  const colours = await ann.choose('^Red');
+  if (colours.def.items.some(i => i.label === 'Grey') || !colours.def.items.some(i => i.label === 'Black')) throw new Error('colours of the other kind');
+  await ann.fill({ label: 'Gun store', job: '' });
+  const blip = await until('the blip', () => ann.places.find(p => p.label === 'Gun store'));
+  if (!blip.mapOnly || blip.icon !== 'blip_store_gun' || blip.colour !== 'red' || blip.pin !== true || blip.job) throw new Error(JSON.stringify(blip));
+  const list = await until('the blips again', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Blips' && ann.ui.def);
+  if (list.items.find(i => i.label === 'Gun store')?.blip !== 'blip_store_gun') throw new Error('listed without its picture');
+  await ann.choose('^Gun store'); await ann.choose('^Name and who sees it');
+  await ann.fill({ label: 'Police armoury', job: 'police' });
+  await until('the change', () => ann.places.some(p => p.id === blip.id && p.label === 'Police armoury' && p.job === 'police'));
+  await ann.choose('^Colour'); await ann.choose('^Teal');
+  await until('the colour', () => ann.places.some(p => p.id === blip.id && p.colour === 'teal'));
+  // Another kind of icon: a colour it can't take becomes white.
+  await ann.choose('^Colour'); await ann.choose('^Black');
+  await ann.choose('^Icon'); await ann.choose('^Emojis'); await ann.choose('.');
+  await until('the icon', () => ann.places.some(p => p.id === blip.id && p.icon.startsWith('blip_emoji') && p.pin === false && p.colour === 'white'));
+  // Nothing to use there: the server says no to a game that tries.
+  let mark = ann.events.length;
+  ann.emit('xel:place:use', blip.id); await sleep(500);
+  if (ann.events.slice(mark).some(e => e.name === 'xel:ui:menu' || e.name === 'xel:ui:dialog')) throw new Error('a blip was used');
+  await ann.choose('^Remove it'); await ann.fill({});
+  await until('it to be gone', () => !ann.places.some(p => p.id === blip.id));
+  await close(ann);
+  // The places' menu has none.
+  ann.say('/place');
+  const places = await until('the places', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Places' && ann.ui.def);
+  if (places.items.some(i => i.label === 'Gun store' || i.label === 'Police armoury')) throw new Error('a blip among the places');
+  await close(ann);
+});
+
 await test('gestures: the menu, a name, a word; eating has its own', async () => {
   let mark = bob.events.length;
   bob.say('/e dance_rock_high');

@@ -133,6 +133,9 @@ Then the police, and the same for `ambulance`:
 /place set <its number> job police
 ```
 
+Marks that are only on the map, such as a district or a beach, are [blips](../xel_core/blips.md#blips-made-in-game):
+`/admin`, then **Blips**.
+
 Keep at least one `garage` without a `job`: without one, nobody can buy a vehicle. Call it `central`, the name
 vehicles given by staff go to. Every type and setting: [Places](../xel_core/places.md).
 

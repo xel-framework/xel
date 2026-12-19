@@ -653,6 +653,9 @@ body:has(:is(#inventory, #characters):not([hidden])) #news { visibility: hidden;
 #menu .picture .icon { color: var(--accent-light); }
 :root[data-tone="light"] #menu .picture .icon { color: var(--accent-ink); }
 #menu .row[data-cur] .picture .icon { color: inherit; }
+/* A blip of the game's map, cut out of blips.webp. Its pins are white: they need a ground. */
+#menu .picture.blips { width: 2.25rem; }
+#menu .blip { display: block; width: 2.25rem; height: 2.25rem; flex: none; border-radius: .375rem; background-color: #7fb4d8; background-image: url(blips.webp); background-repeat: no-repeat; }
 #menu .words { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #menu .right { font-weight: 600; text-align: end; max-width: 45%; overflow-wrap: anywhere; }
 #menu .row[aria-disabled="true"] { cursor: default; opacity: .5; }
@@ -1133,6 +1136,8 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   #menu .rows { display: flex; flex-direction: column; gap: .25rem; padding: .625rem; }
   #menu .row { flex: none; }
   #menu .picture { width: 2rem; }
+  #menu .picture.blips { width: 2.5rem; }
+  #menu .blip { width: 2.5rem; height: 2.5rem; }
   #menu .picture .icon { width: 1.875rem; height: 1.875rem; color: #fff; overflow: visible; }
   #menu .picture .icon:not(.art) { width: 1.375rem; height: 1.375rem; }
   #menu .row[data-cur] .picture .icon { color: var(--dark); }

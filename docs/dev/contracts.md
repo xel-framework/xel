@@ -109,7 +109,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}]`. Sent again on each change. |
-| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
+| `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |

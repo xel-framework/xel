@@ -840,6 +840,7 @@ function Player:menu(def, cb)
 			description = item.description,
 			right = item.right,
 			icon = item.icon,
+			blip = type(item.blip) == "string" and item.blip or nil, -- a map icon's picture, by its name
 			disabled = item.disabled,
 		}
 	end

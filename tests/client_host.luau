@@ -113,7 +113,12 @@ if not NO_PAGE then
 		return true
 	end }
 end
-map = { marks = function(list) HOST.marks = list return true end }
+-- `marks_max`: a build that takes fewer (20 before build 195) raises on a longer list.
+map = { marks = function(list)
+	if HOST.marks_max and #list > HOST.marks_max then error("at most 20 race marks") end
+	HOST.marks = list
+	return true
+end }
 
 if not NO_PAGE then
 	function SendNUIMessage(m) table.insert(HOST.page, m) return true end

@@ -38,6 +38,10 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
 - `/wp`: staff go to the waypoint on their map. `/repair`: the vehicle they drive, as new.
+- Blips in `/admin`: staff put marks on the map with the game's own icons, chosen by their pictures, in the game's
+  colours, for everyone or one job. They show on the whole map and do nothing else. Scripts make the same with
+  `mapOnly = true` in a place type, and a menu row can show a map icon (`blip`).
+- The map takes 100 marks on FasterMP build 195 (20 before): blips first, then the nearest places.
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.

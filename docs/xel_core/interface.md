@@ -104,6 +104,7 @@ Waits. A list to choose from.
 | `description` | string | A second line |
 | `right` | string | At the end of the row: a price, a count |
 | `icon` | string | One of the [icons](#icons) |
+| `blip` | string | An icon of the game's map, by its [name](blips.md#all-of-them): its picture, at the start of the row |
 | `disabled` | boolean | Shown, can't be chosen |
 | `onSelect` | function | `function(player, item)`, called first when it is chosen |
 

@@ -26,6 +26,8 @@ local function start()
 	Core.registry.load()
 	Core.weapons.load()
 	Core.places.register("hospital", { label = L("hospital"), hidden = true })
+	-- What staff put on the map in /admin: a mark for everyone, or for one job, and nothing else.
+	Core.places.register("blip", { label = L("blip.type"), mapOnly = true })
 	if not Core.migrate() then
 		print("xel_core can't run without its database: nobody can play until this is fixed and it is restarted")
 		return

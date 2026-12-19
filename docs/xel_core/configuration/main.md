@@ -133,9 +133,9 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `blips.enabled` | boolean | `true` | Places are marked on the map |
-| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground |
-| `blips.max` | number | `12` | How many: the nearest ones. The game takes 20 at most, shared with every other resource that draws marks |
+| `blips.enabled` | boolean | `true` | The places near the player are marked on the map. [Blips](../blips.md#blips-made-in-game) made in `/admin` show either way |
+| `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
+| `blips.max` | number | `12` | How many places: the nearest ones. Blips made in `/admin` come first, then these. The game takes 100 at most (20 before FasterMP build 195), shared with every other resource that draws marks |
 
 ### markers
 
