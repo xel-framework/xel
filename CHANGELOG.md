@@ -38,6 +38,7 @@ Waits for a version of FasterMP that can make people (`skin.make`).
 - Joining in a car: out of it first (`seat.leave`), as moves with the game's own car are cancelled.
 - Joining is quicker and quiet: that move is one cut.
 - `/wp`: staff go to the waypoint on their map. `/repair`: the vehicle they drive, as new.
+- The setup guide says how to take the game's own map icons, story, shops and phone off a server (`empty_world`).
 - The arrows choose a character as they go, and a click on the list counts as soon as it is pressed.
 - Fixed: the people who stand at shops were missing after the character list.
 - Fixed: a menu opened from the pockets was under them.

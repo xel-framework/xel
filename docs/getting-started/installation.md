@@ -63,6 +63,35 @@ autostart = false
 | `bug` | Off with `xel_bug` | Both have a `/bug` command |
 | `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
 
+### The game's own icons and story
+
+FasterMP build 195 can take the game's own things off your server: the icons on its map, the story's tabs and
+messages, its shops, its phone and its money on the screen. In `server.toml`, set `empty_world = true` (the line
+is there, with `false`), add this at the very end of the file, then restart:
+
+```toml
+[empty_world_parts]
+block_weapon_wheel = false
+unlimited_stamina = false
+```
+
+| Part | What it takes away | On a roleplay server |
+|---|---|---|
+| `hide_map_icons` | The game's icons on the map | On: only XEL's places are left |
+| `hide_map_tabs` | The map's story tabs | On |
+| `hide_story_feeds` | The story's messages | On |
+| `hide_cash` | The game's money on the screen and the map | On: XEL shows its own |
+| `block_shops` | The game's own shops | On: XEL's shops sell instead |
+| `block_phone` | The game's phone | On: XEL has no phone yet |
+| `disable_focus` | The special ability | On |
+| `unlock_doors` | Locked doors of the game | Your choice |
+| `block_weapon_wheel` | The weapon wheel | **Off**: XEL puts a weapon in the hand from the pockets, and only the wheel puts it away |
+| `unlimited_stamina` | Getting tired from running | Off, unless you want everyone to run for ever |
+
+A part you don't name is on. With `empty_world`, everyone plays in Free Roam, and FasterMP no longer updates its own
+resources in `resources/`: take new versions from its releases by hand. Games older than build 195 keep the usual map
+([details](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/server-toml.md#empty-world-for-custom-gamemodes)).
+
 Updates of FasterMP leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
 the console lists it at each start
 ([details](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/updates.md#the-default-resources)). Use
