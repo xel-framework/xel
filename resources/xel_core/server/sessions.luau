@@ -118,6 +118,7 @@ local function send_init(source: number, s)
 	s.init = true
 	net.emit(source, "xel:client:init", {
 		locale = Core.pageText(),
+		language = Config.locale or "en",
 		currency = Config.currency,
 		keys = Config.keys,
 		pad = Config.pad,

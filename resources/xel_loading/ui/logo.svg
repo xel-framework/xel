@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 4 55 16" width="55" height="16" role="img" aria-label="XEL">
+<!-- docs/public/logo-dark.svg, written as with a pen: each letter along its strokes, one after the
+     other, inside its own outline; then the whole letters, the very shapes of the logo. The last
+     stroke runs on into the bar, which is then drawn, stays a while and goes, again and again: it
+     loads. Where the player wants no motion, the finished logo at once. -->
+<style>
+.pen { fill: none; stroke: #fff; stroke-dasharray: 1 2; stroke-dashoffset: 1.02; animation: write .3s cubic-bezier(.45, .05, .55, .95) forwards; }
+.letters { opacity: 0; animation: show 1ms 2.5s forwards; }
+.bar { animation: bar 2.8s cubic-bezier(.65, 0, .35, 1) 2.45s infinite backwards; }
+@keyframes write { to { stroke-dashoffset: 0; } }
+@keyframes show { to { opacity: 1; } }
+@keyframes bar {
+  0% { transform: scaleX(0); transform-origin: 39.68px 0; }
+  32% { transform: none; transform-origin: 39.68px 0; }
+  33%, 72% { transform: none; transform-origin: 55px 0; }
+  100% { transform: scaleX(0); transform-origin: 55px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pen, .letters, .bar { animation: none; }
+  .letters { opacity: 1; }
+}
+</style>
+<clipPath id="outline"><path id="xel" d="M27.5 4H17V20H27.5V17.6H19.85V13.2H26.25V10.8H19.85V6.4H27.5ZM0 20H3.5L7.5 14.43L11.5 20H15L9.25 12L15 4H11.5L7.5 9.57L3.5 4H0L5.75 12ZM30 20H40V17.6H32.85V4H30Z"/></clipPath>
+<path class="bar" fill="#ff9dbb" d="M55 17.6V20H39.68V17.6Z"/>
+<g clip-path="url(#outline)">
+<path class="pen" pathLength="1" stroke-width="2.9" style="animation-delay: .3s" d="M.31 2L14.69 22"/>
+<path class="pen" pathLength="1" stroke-width="2.9" style="animation-delay: .62s" d="M14.69 2L.31 22"/>
+<path class="pen" pathLength="1" stroke-width="2.9" style="animation-delay: 1s" d="M18.42 3.5V20.5"/>
+<path class="pen" pathLength="1" stroke-width="2.5" style="animation-delay: 1.28s; animation-duration: .17s" d="M18.4 5.2H27.6"/>
+<path class="pen" pathLength="1" stroke-width="2.5" style="animation-delay: 1.44s; animation-duration: .15s" d="M18.4 12H26.4"/>
+<path class="pen" pathLength="1" stroke-width="2.5" style="animation-delay: 1.58s; animation-duration: .17s" d="M18.4 18.8H27.6"/>
+<path class="pen" pathLength="1" stroke-width="2.9" style="animation-delay: 1.86s" d="M31.42 3.5V20.5"/>
+<path class="pen" pathLength="1" stroke-width="2.5" style="animation-delay: 2.16s; animation-duration: .3s" d="M31.4 18.8H40.1"/>
+</g>
+<use class="letters" href="#xel" fill="#fff"/>
+</svg>

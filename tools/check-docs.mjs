@@ -164,10 +164,12 @@ function settings(luau) {
 
 // The tables an owner fills with their own names: the table is documented, not each line.
 const FREE = /^(Config\.\w+|licences|armouries|start\.\w+|duty\.never|jobless|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts|knives|companies|color)$/;
+// A list ({"a", "b"}) is one setting too.
+const list = v => Object.keys(v).every(k => /^\d+$/.test(k));
 function paths(values, before = '') {
   return Object.entries(values).flatMap(([key, v]) => {
     const path = before + key;
-    return typeof v === 'object' && !FREE.test(path) && Object.keys(v).length ? paths(v, path + '.') : [path];
+    return typeof v === 'object' && !FREE.test(path) && Object.keys(v).length && !list(v) ? paths(v, path + '.') : [path];
   });
 }
 // What the page reads of the theme, whether or not the file has a line for it.

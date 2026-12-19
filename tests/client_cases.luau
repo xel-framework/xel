@@ -571,4 +571,110 @@ case("back to the characters: HUD off, hold let go, nothing left open", function
 	eq(HOST.held, false, "held again")
 end)
 
+case("a loading screen of another resource: the mouse is left to it while it says so, and it is told when the game is ready", function()
+	local screen = HOST.provided.loadingScreen
+	assert(screen, "nothing provided")
+	local settings = table.clone(INIT)
+	settings.language = "fr"
+	settings.theme = { accent = "#ff93b2" }
+	HOST.server("xel:client:init", settings)
+	HOST.server("xel:ui:dialog", "q", { title = "x", fields = {} })
+	HOST.wait(0.8)
+	eq(HOST.focus, true, "a form takes the mouse")
+	-- The screen takes it; while it says it is up, the core doesn't take it back.
+	HOST.focus = false
+	local answer = screen(true)
+	eq(answer.language, "fr") eq(answer.accent, "#ff93b2") eq(type(answer.joined), "boolean", "joined")
+	HOST.wait(1.5)
+	eq(HOST.focus, false, "taken back from the screen")
+	screen(true)
+	HOST.wait(1.5)
+	eq(HOST.focus, false, "taken back from the screen, said again")
+	-- Gone: back at once. A screen that stops saying so: back within a few seconds.
+	screen(false)
+	eq(HOST.focus, true, "not taken back when the screen went")
+	HOST.focus = false
+	screen(true)
+	HOST.wait(4)
+	eq(HOST.focus, true, "held for a screen that went quiet")
+	screen(nil)
+	eq(HOST.focus, true, "a question alone changed something")
+	HOST.route("dialogClose", { id = "q" })
+	HOST.server("xel:client:init", INIT)
+	-- The game was seen ready once: from then on, it is.
+	HOST.server("xel:client:death", { visible = false })
+	eq(screen(nil).joined, true, "after the world was shown")
+end)
+
+case("a loading screen asks for quiet: the camera high above its place meanwhile, back down before it goes", function()
+	local screen, cam = HOST.provided.loadingScreen, { held = false, sets = 0, clears = 0 }
+	camera = {
+		set = function(at, look, fov, ms) cam.at, cam.look, cam.fov, cam.ms, cam.held = at, look, fov, ms, true cam.sets += 1 return true end,
+		clear = function() cam.held, cam.at = false, nil cam.clears += 1 return true end,
+		held = function() return cam.held end,
+		get = function() return cam.at end,
+	}
+	local z = HOST.pos.z
+	screen(true)
+	HOST.wait(1)
+	eq(cam.sets, 0, "moved for a screen that asked nothing")
+	-- Nothing placed yet: above the player.
+	screen(true, 300)
+	eq(cam.at.x, HOST.pos.x) eq(cam.at.z, z + 300, "height") eq(cam.look.z, z + 300, "looks level")
+	screen(true, 300)
+	eq(cam.sets, 1, "set again for nothing")
+	cam.held = false -- the game took the view back
+	screen(true, 300)
+	eq(cam.sets, 2, "not set again")
+	-- The list's scene comes: its camera, as high; and down where it belongs for the picture.
+	local scene = { at = { x = HOST.pos.x, y = HOST.pos.y, z = z }, heading = 0, camera = { distance = 3, side = 0, height = 1, fov = 40 } }
+	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {}, scene = scene })
+	for _ = 1, 12 do screen(true, 300) HOST.wait(1) end
+	eq(cam.fov, 40, "not the scene's camera") eq(cam.at.z, z + 301, "the scene's camera not raised")
+	screen(true, 0)
+	eq(cam.fov, 40) eq(cam.at.z, z + 1, "still up when the picture shows")
+	local sets = cam.sets
+	screen(false)
+	HOST.wait(2)
+	eq(cam.sets, sets, "moved after the screen went") eq(cam.held, true, "the scene lost its camera")
+	-- A screen that goes quiet itself, or asks for rubbish.
+	screen(true, 300)
+	eq(cam.at.z, z + 301)
+	HOST.wait(4)
+	eq(cam.at.z, z + 1, "left up there by a screen that died")
+	for _, bad in { "high", 0 / 0, {}, -50 } do
+		screen(true, bad)
+		eq(cam.at.z, z + 1, "raised by rubbish")
+	end
+	screen(true, 1e9)
+	eq(cam.at.z, z + 1001, "no limit")
+	-- Going in one shot: from above, looking down at them, then down to the scene's camera; the
+	-- list only once it is there.
+	local function list_hidden() local l = HOST.shown("loading") return l ~= nil and l.on == true and l.clear == true end
+	screen(true, 0, 5000)
+	eq(cam.at.z, z + 111, "where the shot starts") eq(cam.look.z, z + 0.3, "not looking down at them") eq(cam.ms, nil, "the start is a cut")
+	eq(list_hidden(), true, "the list over the shot")
+	HOST.wait(0.3)
+	eq(cam.at.z, z + 1, "not on its way down") eq(cam.fov, 40) eq(cam.ms, 4900, "how long")
+	local shots = cam.sets
+	for _ = 1, 4 do screen(true, 0, 5000) HOST.wait(1) end
+	eq(cam.sets, shots, "the shot started over") eq(list_hidden(), true, "the list before the camera is there")
+	HOST.wait(1.2)
+	eq(list_hidden(), false, "no list once there")
+	screen(false)
+	-- Again, cut short: there at once, and what is left of the first shot changes nothing.
+	screen(true, 300) screen(true, 0, 5000)
+	HOST.wait(1)
+	screen(false)
+	eq(list_hidden(), false, "still hidden after it was cut short") eq(cam.at.z, z + 1) eq(cam.ms, 400, "a jump")
+	shots = cam.sets
+	HOST.wait(6)
+	eq(cam.sets, shots, "moved by the shot cut short")
+	for _, bad in { "slow", 0 / 0, -1, {} } do screen(true, 0, bad) end
+	eq(cam.sets, shots, "a shot from rubbish") eq(list_hidden(), false)
+	screen(false)
+	HOST.server("xel:client:characters", { open = false })
+	camera = nil
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

@@ -4,7 +4,7 @@ import { Server, test, finish, until, sleep, root } from './harness.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_delivery', 'xel_ads', 'xel_dice', 'xel_template'];
+const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_delivery', 'xel_ads', 'xel_dice', 'xel_loading', 'xel_template'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'

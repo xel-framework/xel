@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loading</title>
+<link rel="stylesheet" href="loading.css">
+</head>
+<body>
+<main id="screen" hidden>
+  <video id="clip" muted playsinline loop preload="auto"></video>
+  <div class="shade"></div>
+  <div id="cover" hidden><canvas id="waves"></canvas><img id="logo" alt=""></div>
+  <button id="hint" class="hint" type="button" hidden></button>
+  <div id="corner" class="status" aria-live="polite" hidden>
+    <i class="dot" aria-hidden="true"></i>
+    <span id="status"></span>
+    <span id="count"></span>
+    <button id="enter" class="enter" type="button" hidden></button>
+  </div>
+  <div class="controls">
+    <button id="play" class="icon" type="button"></button>
+    <button id="mute" class="icon" type="button"></button>
+    <input id="volume" type="range" min="0" max="100" step="1">
+    <button id="keep" class="icon" type="button" aria-pressed="false"></button>
+  </div>
+</main>
+<script src="waves.js"></script>
+<script src="loading.js"></script>
+</body>
+</html>

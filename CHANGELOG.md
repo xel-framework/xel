@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-Waits for a version of FasterMP that can make people (`skin.make`).
-
+- `xel_loading`: a loading screen while joining. XEL's logo, written as with a pen, or yours, until the game is ready;
+  or a clip and a song of yours in a loop, with pause, mute and volume, until the player presses Enter. `show` chooses
+  the logo, the clip or both; with a song, its waves move around the logo. `xel_core` leaves it the mouse while it
+  shows, and says when the game is ready (`call("xel_core", "loadingScreen", up)`). The street isn't heard under the
+  song: the camera waits high above it. On Enter the clip dissolves into the world seen from above, the music drifts
+  off, and the camera comes down to the character in one shot. A clip of good quality goes in parts, a resource each,
+  cut by `tools/loading-clip.mjs` and played without a seam. The documentation has a whole example of one of your own.
 - `xel_emotes`: 1,982 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come

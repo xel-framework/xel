@@ -4,6 +4,7 @@
 Page = {
 	works = false, -- the page has said it is there
 	given_up = false, -- it never did: menus go through TextUI
+	joined = false, -- the game has been seen ready once since joining
 }
 
 local state = {} -- action -> the last message, for those that stay on screen
@@ -24,7 +25,16 @@ end
 function Page.loading(on_: boolean, clear: boolean?)
 	state.loading = { action = "loading", on = on_, clear = clear == true }
 	send(state.loading)
+	if not on_ then
+		Page.joined = true -- the world is in sight: the list in its scene, or the character where they play
+	end
 end
+
+-- A loading screen of another resource (xel_loading) says every moment that it is up: this
+-- page leaves it the mouse and keyboard meanwhile, and takes them back when it stops saying so.
+-- `screen_quiet`: how high it wants the camera meanwhile, so that the street isn't heard.
+local screen_until, screen_quiet = 0, 0
+local screen_going = false -- it said how long the way down takes: once
 
 -- A page can have the screen and still not get the keyboard: on build 192 it only does
 -- the first time, and anyone can lose it by switching windows. So while a screen is open,
@@ -42,7 +52,7 @@ local function focus()
 	if not has_page then
 		return
 	end
-	local want = Page.works and next(modal) ~= nil
+	local want = Page.works and next(modal) ~= nil and now() >= screen_until
 	if want ~= IsNuiFocused() then
 		set_typing(false)
 		if want and type(input.overlay_busy) == "function" and input.overlay_busy() then
@@ -552,6 +562,40 @@ end)
 
 -- Focus can be lost to the console, or refused while it is open.
 set_interval(700, focus)
+
+local function keep_quiet()
+	Body.quiet(if now() < screen_until then screen_quiet else 0)
+end
+set_interval(500, keep_quiet)
+
+-- For a loading screen, in this game: up (true), gone (false), or only asking (nil). With
+-- `quiet`, the camera waits that many metres up while it is: give 0 just before the picture
+-- shows, and with `arrive` it comes down in one shot of that many milliseconds. Its answer: whether the game is ready behind it, and what it should look and read like.
+if type(provide) == "function" then
+	provide("loadingScreen", function(up, quiet, arrive)
+		if up == true then
+			screen_until = now() + 3 -- a screen that stops answering leaves by itself
+			quiet = tonumber(quiet)
+			screen_quiet = if quiet and quiet == quiet then math.clamp(quiet, 0, 1000) else 0
+			arrive = tonumber(arrive)
+			if arrive and arrive > 0 and not screen_going then
+				screen_going = true
+				Body.arrive(math.min(arrive, 10000))
+			end
+		elseif up == false then
+			screen_until, screen_going = 0, false
+			Body.land()
+		end
+		focus()
+		keep_quiet()
+		local m = Page.settings
+		return {
+			joined = Page.joined == true or XEL.player ~= nil,
+			language = m and m.language or nil,
+			accent = m and m.theme and m.theme.accent or nil,
+		}
+	end)
+end
 
 -- While the list is open: whether the character pointed at stands there yet, and how
 -- long before the next look can be put on. Said when it changes.

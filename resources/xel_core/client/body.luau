@@ -86,11 +86,15 @@ local function far(at): boolean
 	return p == nil or math.abs(p.x - at.x) > 60 or math.abs(p.y - at.y) > 60
 end
 
+-- How far above its place the camera waits, in metres, while a loading screen asks for quiet
+-- (Body.quiet): 0 otherwise.
+local raised = 0
+
 -- Whether the view is on them again. A direct move holds the view still where they
 -- left until they stand at the end, and no camera of ours shows before it hands back.
 local function view_on_them(): boolean
-	if type(camera) ~= "table" or type(camera.get) ~= "function" then
-		return true
+	if raised > 0 or type(camera) ~= "table" or type(camera.get) ~= "function" then
+		return true -- raised: the view is kept away on purpose, and covered
 	end
 	local c, p = camera.get(), here()
 	return not c or not p or (math.abs(c.x - p.x) < 20 and math.abs(c.y - p.y) < 20 and math.abs(c.z - p.z) < 20)
@@ -253,11 +257,96 @@ local function scene_camera(sc)
 	return at, look, c.fov
 end
 
+local function place_camera(sc)
+	local at, look, fov = scene_camera(sc)
+	at.z += raised
+	look.z += raised
+	return camera.set(at, look, fov)
+end
+
 -- The scene's camera made again: dropped and set, so the game renders it afresh.
 function Body.recamera()
 	if scene_on and scene_now and type(camera) == "table" and camera.held() then
 		camera.clear(0)
-		camera.set(scene_camera(scene_now))
+		place_camera(scene_now)
+	end
+end
+
+-- No script can silence the game. So while a loading screen covers the picture, the camera
+-- waits `height` metres above its place, where the people and cars of the street are too far
+-- to hear. The world below stays loaded: the game loads it around the player. Said again and
+-- again while it lasts, for a camera the game took back; 0 puts it where it belongs.
+function Body.quiet(height: number)
+	if type(camera) ~= "table" or type(camera.set) ~= "function" or type(camera.held) ~= "function" then
+		return
+	end
+	if height == raised and (raised == 0 or camera.held()) then
+		return
+	end
+	raised = height
+	if scene_on and scene_now then
+		place_camera(scene_now)
+	elseif raised > 0 then
+		local p = here()
+		if p then
+			camera.set({ x = p.x, y = p.y, z = p.z + raised }, { x = p.x, y = p.y + 10, z = p.z + raised })
+		end
+	elseif camera.held() then
+		camera.clear(0)
+	end
+end
+
+-- The loading screen goes: one shot, from high above and looking down at whoever stands in
+-- the scene, to the scene's own camera in `ms`. The street is heard as it comes nearer. The
+-- list waits out of sight until the camera is there, or until the screen is gone (Body.land).
+local arriving = false
+local arrival = 0 -- tells one from the next
+
+function Body.arrive(ms: number)
+	if type(camera) ~= "table" or type(camera.set) ~= "function" or type(camera.held) ~= "function" then
+		return
+	end
+	if not scene_on or not scene_now then
+		-- No list: they stand where they play, and the game has its camera back.
+		if raised > 0 and camera.held() then
+			raised = 0
+			camera.clear(ms)
+		end
+		return
+	end
+	raised = 0
+	local at, look, fov = scene_camera(scene_now)
+	local dx, dy = at.x - look.x, at.y - look.y
+	local d = math.max(math.sqrt(dx * dx + dy * dy), 0.1)
+	-- Still covered: a cut to where the shot starts, above and behind the camera's place.
+	camera.set({ x = at.x + dx / d * 50, y = at.y + dy / d * 50, z = at.z + 110 }, look, math.min(fov + 20, 90))
+	Page.loading(true, true)
+	arriving = true
+	arrival += 1
+	local mine = arrival
+	XEL.thread(function()
+		XEL.wait(100)
+		if mine ~= arrival or not arriving then
+			return
+		end
+		camera.set(at, look, fov, math.max(0, ms - 100))
+		XEL.wait(ms)
+		if mine == arrival then
+			Body.land()
+		end
+	end)
+end
+
+-- There, or the rest of the shot cut short: the list is shown.
+function Body.land()
+	if not arriving then
+		return
+	end
+	arriving = false
+	if scene_on and scene_now then
+		local at, look, fov = scene_camera(scene_now)
+		camera.set(at, look, fov, 400) -- from wherever it is by now
+		Page.loading(false)
 	end
 end
 
@@ -463,7 +552,7 @@ function Body.scene(sc)
 			end
 		end
 		if there and type(camera) == "table" then
-			local ok, why = camera.set(scene_camera(sc))
+			local ok, why = place_camera(sc)
 			if not ok then
 				trace("camera: " .. tostring(why))
 			end

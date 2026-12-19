@@ -59,6 +59,17 @@ comes from the core, the rest from scripts through `vehicleHud`. `client/drive.l
 
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
+`xel:client:init` has `language`, the core's `locale`.
+
+In the player's game, `call("xel_core", "loadingScreen", up, quiet, arrive)` is for a loading screen of another resource
+([`xel_loading`](../addons/xel_loading.md), or [one of your own](../addons/xel_loading.md#your-own-loading-screen)): `true` says it is up, and the core leaves it the mouse and keyboard for 3
+seconds; `false` says it is gone, and the core takes them back now; `nil` only asks. With `quiet`, the
+camera waits that many metres (1000 at most) above its place while the screen is up, out of hearing of the street: give
+`0` just before the picture shows. With `arrive` too, once, the camera comes down from above in one shot of that many
+milliseconds (10000 at most), and the list waits out of sight until it is there; `false` cuts it short. The answer: `{joined, language,
+accent}`, `joined` true once the world was in sight since joining (the character list in its scene, or the character
+where they play).
+
 ## 4. The player mirror
 
 ```

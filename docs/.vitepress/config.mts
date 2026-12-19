@@ -103,6 +103,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_school', link: '/addons/xel_school' },
       { text: 'xel_ads', link: '/addons/xel_ads' },
       { text: 'xel_dice', link: '/addons/xel_dice' },
+      { text: 'xel_loading', link: '/addons/xel_loading' },
       { text: 'xel_template', link: '/addons/xel_template' },
     ],
   },
