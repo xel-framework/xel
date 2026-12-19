@@ -137,6 +137,77 @@ case("places: their icon takes the colour asked for, and what has no pin is neve
 	end
 end)
 
+case("blips of the staff: on the map wherever they are, never a prompt or a mark on the ground", function()
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 2, style = "icon" }
+	HOST.server("xel:client:init", settings)
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local list = {
+		-- One where the player stands: a place would prompt there.
+		{ id = 100, type = "blip", label = "Here", prompt = "x", x = 100, y = 50, z = 10, radius = 2, blip = true, mapOnly = true, icon = "blip_store_gun", pin = true, colour = "red" },
+		-- The server knows it has no pin, though its name can't say.
+		{ id = 101, type = "blip", label = "Unnamed", prompt = "x", x = 9000, y = 0, z = 0, radius = 2, blip = true, mapOnly = true, icon = "0xABCDEF01", pin = false, colour = "green" },
+		{ id = 102, type = "blip", label = "Medics", prompt = "x", x = 9000, y = 9, z = 0, radius = 2, blip = true, mapOnly = true, job = "ambulance" },
+		{ id = 1, type = "bank", label = "Bank", prompt = "Open", x = 110, y = 50, z = 10, radius = 2, blip = true },
+		{ id = 2, type = "bank", label = "Bank 2", prompt = "Open", x = 111, y = 50, z = 10, radius = 2, blip = true },
+		{ id = 3, type = "bank", label = "Bank 3", prompt = "Open", x = 112, y = 50, z = 10, radius = 2, blip = true },
+	}
+	for i = 1, 25 do
+		table.insert(list, { id = 200 + i, type = "blip", label = "Far " .. i, prompt = "x", x = 5000 + i * 100, y = 0, z = 0, radius = 2, blip = true, mapOnly = true })
+	end
+	HOST.server("xel:client:places", list)
+	HOST.wait(2.5)
+	local shown = HOST.shown("prompt")
+	assert(not shown or shown.visible ~= true, "a prompt at a blip")
+	local n = HOST.count("xel:place:use")
+	HOST.press("e")
+	eq(HOST.count("xel:place:use"), n, "a blip used")
+	assert(HOST.marker.place1 and not HOST.marker.place100, "a mark on the ground at a blip")
+	local got = {}
+	for _, m in HOST.marks do
+		got[m.label] = m
+	end
+	eq(#HOST.marks, 27 + 2, "every blip of mine, and the 2 nearest places")
+	assert(got.Here and got.Unnamed and got["Far 25"] and got.Bank and got["Bank 2"], "which ones")
+	eq(got.Medics, nil, "a blip of another job")
+	eq(got["Bank 3"], nil, "more places than blips.max")
+	eq(got.Here.colour, "red") eq(got.Unnamed.icon_colour, "green") eq(got.Unnamed.colour, nil)
+	-- A game from before build 195 takes 20: the nearest blips go in.
+	HOST.marks_max = 20
+	HOST.server("xel:client:places", list)
+	HOST.wait(4.5)
+	eq(#HOST.marks, 20, "an older game's limit")
+	eq(HOST.marks[1].label, "Here", "the nearest first")
+	HOST.marks_max = nil
+	HOST.server("xel:client:places", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(2.5)
+end)
+
+case("blips of the staff keep the icon they were given, whatever the style of the places", function()
+	local settings = table.clone(INIT)
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	for style, kind in { race = "start", dot = "after" } do
+		settings.blips = { enabled = true, max = 9, style = style }
+		HOST.server("xel:client:init", settings)
+		HOST.server("xel:client:places", {
+			{ id = 100, type = "blip", label = "Beach", prompt = "x", x = 900, y = 50, z = 10, radius = 2, blip = true, mapOnly = true, icon = "blip_store_gun", pin = true, colour = "red" },
+			{ id = 1, type = "bank", label = "Bank", prompt = "Open", x = 150, y = 50, z = 10, radius = 2, blip = true, icon = "blip_location_bank", colour = "green" },
+		})
+		HOST.wait(2.5)
+		local got = {}
+		for _, m in HOST.marks do
+			got[m.label] = m
+		end
+		eq(got.Beach.kind, "place", style .. ": a staff blip") eq(got.Beach.icon, "blip_store_gun", style .. ": its icon") eq(got.Beach.colour, "red", style .. ": its colour")
+		eq(got.Bank.kind, kind, style .. ": a place") eq(got.Bank.icon, nil, style .. ": a place with an icon")
+	end
+	HOST.server("xel:client:places", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(2.5)
+end)
+
 case("the world: a mark at places near, someone where a place has one, for my job only", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
 	HOST.pos = { x = 100, y = 50, z = 10 }
@@ -442,6 +513,28 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	HOST.server("xel:client:death", { visible = false })
 	HOST.server("xel:body:revive")
 	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
+end)
+
+case("frozen by the staff: no walking or fighting, the chat and voice untouched; then free again", function()
+	HOST.server("xel:body:freeze", true)
+	assert(HOST.blocked.INPUT_MOVE_UD and HOST.blocked.INPUT_MOVE_LR and HOST.blocked.INPUT_MOVE_UP_ONLY, "can walk")
+	assert(HOST.blocked.attack and HOST.blocked.jump, "can fight")
+	assert(HOST.captured ~= true, "the keyboard held: no chat, no voice")
+	HOST.server("xel:body:freeze", "yes")
+	assert(not HOST.blocked.INPUT_MOVE_UD, "frozen by something that isn't true")
+	HOST.server("xel:body:freeze", true)
+	HOST.server("xel:body:freeze", false)
+	assert(not HOST.blocked.INPUT_MOVE_UD and not HOST.blocked.attack, "still frozen")
+end)
+
+case("a staff tool chosen in /admin runs as typed; only a command's name gets there", function()
+	local n = #HOST.executed
+	HOST.server("xel:client:run", "reports")
+	eq(HOST.executed[#HOST.executed], "reports")
+	for _, bad in { "ban 1", "kick;x", "", string.rep("a", 40), 12, { "reports" } } do
+		HOST.server("xel:client:run", bad)
+	end
+	eq(#HOST.executed, n + 1, "something else run")
 end)
 
 -- The vehicle goes at `speed` metres a second for a while, frame by frame.

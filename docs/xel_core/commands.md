@@ -16,7 +16,7 @@ everything.
 | | |
 |---|---|
 | Everyone | [`/whoami`](#whoami), [`/givecash`](#givecash), [`/logout`](#logout), [`/hudzone`](#hudzone), [`/char`](#char) |
-| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
+| Staff: people | [`/playerinfo`](#playerinfo), [`/revive`](#revive), [`/heal`](#heal), [`/tpto`](#tpto), [`/wp`](#wp), [`/tphere`](#tphere), [`/freeze`](#freeze), [`/dm`](#dm), [`/broadcast`](#broadcast), [`/setgroup`](#setgroup), [`/setjob`](#setjob), [`/setgang`](#setgang) |
 | Staff: money and items | [`/addmoney`](#addmoney), [`/removemoney`](#removemoney), [`/setmoney`](#setmoney), [`/giveitem`](#giveitem), [`/removeitem`](#removeitem), [`/clearinventory`](#clearinventory), [`/openinv`](#openinv) |
 | Staff: vehicles | [`/vehicleinfo`](#vehicleinfo), [`/impound`](#impound), [`/dv`](#dv), [`/repair`](#repair), [`/givevehicle`](#givevehicle), [`/deletevehicle`](#deletevehicle) |
 | Staff: the map | [`/place`](#place), [`/coords`](#coords), [`/setspawn`](#setspawn), [`/startspot`](#startspot), [`/startwait`](#startwait) |
@@ -99,8 +99,22 @@ Choosing a character from the chat, for games that can't show the interface.
 /admin
 ```
 
-A menu for the staff: players (go to them, bring, heal, give, jobs, groups), vehicles, places, an announcement. Each
-line does what the command of its name does, and shows only to those who may use that command.
+The staff's menu, in parts. A line does what the command of its name does, and shows only to those who may use that
+command; a part shows only when it has a line for them.
+
+| Part | What is in it |
+|---|---|
+| **Me** | Going to your waypoint, reviving and healing yourself, where you stand, another look |
+| **Players** | Find someone by name, number or citizen ID, or pick them from the list, the nearest first in distance. For one: go to them, bring them, revive, heal, [freeze](#freeze), [a message](#dm), their money, their pockets, their job, gang and group, a vehicle, put down, everything about them, and kick |
+| **Vehicles** | Bring one, chosen from the list, found by a word or typed; repair, take away, papers, impound, delete for good |
+| **Map** | [Places](places.md), [blips](blips.md#blips-made-in-game), and where people start: [new characters](#setspawn), [the character list](#startspot) |
+| **World** | The time, the clock, the weather, traffic, people on foot, names over heads, wanted levels: for everyone, until the server restarts |
+| **Server** | An announcement, saving everyone, the state of XEL, and the staff log: the last 100 things staff did, newest first |
+| **Other tools** | The staff commands of the other resources that need nothing typed after them, such as [`/reports`](../addons/xel_report.md#reports). Chosen, it runs as if typed, with the command's own rights |
+
+Three lines have no command behind them, and their own rights: **Kick** (`admin.kick`), the **World** part
+(`admin.world`) and the **staff log** (`admin.log`). Admins have them. Nobody can freeze or kick someone of a higher
+group.
 
 **Who may:** helper
 
@@ -195,6 +209,36 @@ Brings them to you.
 **Who may:** mod
 
 **Example:** `/tphere 12`
+
+### /freeze
+
+```text
+/freeze <player>
+```
+
+Keeps someone where they stand: they can't walk or fight, and still talk, write and use their phone. Again to let them
+go. It also ends when they leave or go back to their characters. They are told both times. Nobody can freeze someone
+of a higher group.
+
+It is their own game that holds them: a modified one can ignore it, and going back to the list of characters ends it. It is
+a way to talk to someone, not to stop a cheater: kick them.
+
+**Who may:** mod
+
+**Example:** `/freeze 12`
+
+### /dm
+
+```text
+/dm <player> <text>
+```
+
+A private message from the staff: a notice on their screen, and a line in their chat to read again. Up to 200
+characters.
+
+**Who may:** mod
+
+**Example:** `/dm 12 Come to the front desk, please`
 
 ### /broadcast
 

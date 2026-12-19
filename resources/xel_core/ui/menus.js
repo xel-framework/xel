@@ -7,6 +7,17 @@
   const { t, h, text, list, number } = UI;
   const PATIENCE = 1500; // then it closes by itself
 
+  // A menu item's `blip`: an icon of the game's map, by its name. blips.js says which picture of blips.webp
+  // is whose; only a name it knows draws anything.
+  const sheet = typeof BLIPS === 'object' ? BLIPS : { names: [], columns: 1, rows: 1 };
+  const blipAt = new Map(sheet.names.map((name, i) => [name, i]));
+  function blipPicture(name) {
+    const i = blipAt.get(name);
+    const x = sheet.columns > 1 ? (i % sheet.columns) / (sheet.columns - 1) * 100 : 0;
+    const y = sheet.rows > 1 ? Math.floor(i / sheet.columns) / (sheet.rows - 1) * 100 : 0;
+    return h('span', { class: 'blip', 'aria-hidden': 'true', style: `background-size: ${sheet.columns * 100}% ${sheet.rows * 100}%; background-position: ${x}% ${y}%` });
+  }
+
   // ---------------------------------------------------------------- list menu
 
   const menu = document.getElementById('menu');
@@ -25,13 +36,16 @@
     shown = { id: message.id, items, cursor: -1, busy: false, back: message.back === true, free: message.free === true };
     if (shown.free) UI.setInput(message.pad ? 'pad' : 'keys');
     const drawn = (item) => Object.hasOwn(ICONS, text(item.icon)) || Object.hasOwn(ART, text(item.icon));
-    const pictures = items.some(drawn);
+    const blipped = (item) => blipAt.has(text(item.blip));
+    const blips = items.some(blipped);
+    const pictures = blips || items.some(drawn);
     shown.rows = items.map((item, i) => h('div', {
       class: 'row', role: 'option', id: `menu-${i}`, 'aria-disabled': String(item.disabled === true),
       onmousemove: () => moveTo(i),
       onclick: () => { if (isOpen(i)) { moveTo(i); choose(); } },
     },
-      pictures ? h('span', { class: 'picture' }, drawn(item) ? UI.picture(text(item.icon)) : null) : null,
+      pictures ? h('span', { class: blips ? 'picture blips' : 'picture' },
+        blipped(item) ? blipPicture(text(item.blip)) : drawn(item) ? UI.picture(text(item.icon)) : null) : null,
       h('span', { class: 'words' }, h('span', { class: 'name' }, text(item.label)),
         text(item.description) ? h('span', { class: 'about' }, text(item.description)) : null),
       text(item.right) ? h('span', { class: 'right' }, text(item.right)) : null));

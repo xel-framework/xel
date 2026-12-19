@@ -41,5 +41,23 @@ for (const name of readdirSync(join(root, 'resources'))) {
   if (!ok) bad++;
   if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }
+// Every text the core's scripts name is in each language: one that isn't shows its key to players.
+const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));
+const locales = join(root, 'resources/xel_core/locales'), keys = {};
+for (const f of readdirSync(locales)) keys[f.slice(0, -5)] = new Set([...readFileSync(join(locales, f), 'utf8').matchAll(/\["([a-z]+\.\w+)"\] = /g)].map(m => m[1]));
+const families = new Set([...keys.en].map(k => k.split('.')[0]));
+const missing = new Set();
+for (const file of [...scripts(join(root, 'resources/xel_core/server')), ...scripts(join(root, 'resources/xel_core/client'))]) {
+  // Where a text is looked up: L("..."), Core.tell(source, "...").
+  const lines = readFileSync(file, 'utf8').split('\n').filter(l => /\bL\(|\btell\(/.test(l)).join('\n');
+  for (const [, key] of lines.matchAll(/"([a-z]+\.\w+)"/g)) {
+    // One that ends in _ is the start of several.
+    if (!families.has(key.split('.')[0]) || key.endsWith('_')) continue;
+    for (const lang in keys) if (!keys[lang].has(key)) missing.add(`${lang}: ${key}`);
+  }
+}
+for (const key of keys.en) if (!keys.fr.has(key)) missing.add(`fr: ${key}`);
+if (missing.size) bad++;
+console.log(missing.size ? `FAIL  texts missing: ${[...missing].sort().join(', ')}` : `ok    texts: ${keys.en.size} in each language`);
 rmSync(dir, { recursive: true, force: true });
 process.exit(bad ? 1 : 0);

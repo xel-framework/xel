@@ -17,11 +17,33 @@ local function staff(name: string, help: string, args, fn)
 	end)
 end
 
--- What was done, and who did it, for the server's log.
-local function log(ctx, text: string)
-	local who = ctx.isConsole and "console" or `#{ctx.source} {ctx.player and ctx.player.fullname or "?"}`
+-- What staff did, for the server's log and for /admin (Server, Staff log): the last 100.
+Core.staffDone = {}
+function Core.staffSaid(who: string, text: string)
 	print(`[staff] {who}: {text}`)
+	table.insert(Core.staffDone, { at = os.time(), who = who, text = text })
+	if #Core.staffDone > 100 then
+		table.remove(Core.staffDone, 1)
+	end
 end
+
+-- What was done, and who did it.
+local function log(ctx, text: string)
+	Core.staffSaid(ctx.isConsole and "console" or `#{ctx.source} {ctx.player and ctx.player.fullname or "?"}`, text)
+end
+
+-- Whether someone may do this to them: nobody acts on someone of a higher group, or on
+-- one of the server's own admins, unless they are one too.
+function Core.outranks(source: number, them): boolean
+	if source == 0 or is_admin(source) then
+		return true
+	end
+	local me = XEL.getPlayer(source)
+	local groups = Core.shared.groups
+	local mine, theirs = me and groups[me.group], groups[them.group]
+	return mine ~= nil and not is_admin(them.source) and (theirs == nil or theirs.level <= mine.level)
+end
+
 
 -- "Done", or the reason in words.
 local function answer(ctx, ok, why, done: string)
@@ -205,17 +227,17 @@ staff("setgroup", "Set a player's staff group", { PLAYER, { name = "group", type
 		end
 	end
 	local ok, why = Core.characters.setGroup(character(a.player), a.group)
-	answer(ctx, ok, why, `{a.player.fullname} is now in the group {a.group}`)
+	answer(ctx, ok, why, L("done.group", { name = a.player.fullname, group = a.group }))
 end)
 
 staff("setjob", "Give a job", { PLAYER, { name = "job", type = "string" }, { name = "grade", type = "int", min = 0, optional = true } }, function(ctx, a)
 	local ok, why = Core.characters.setJob(character(a.player), a.job, a.grade or 0)
-	answer(ctx, ok, why, `{a.player.fullname}: job {a.job}, grade {a.grade or 0}`)
+	answer(ctx, ok, why, L("done.job", { name = a.player.fullname, job = a.job, grade = a.grade or 0 }))
 end)
 
 staff("setgang", "Put someone in a gang", { PLAYER, { name = "gang", type = "string" }, { name = "grade", type = "int", min = 0, optional = true } }, function(ctx, a)
 	local ok, why = Core.characters.setGang(character(a.player), a.gang, a.grade or 0)
-	answer(ctx, ok, why, `{a.player.fullname}: gang {a.gang}, grade {a.grade or 0}`)
+	answer(ctx, ok, why, L("done.gang", { name = a.player.fullname, gang = a.gang, grade = a.grade or 0 }))
 end)
 
 staff("addmoney", "Give money", { PLAYER, ACCOUNT, AMOUNT }, function(ctx, a)
@@ -230,7 +252,7 @@ end)
 
 staff("setmoney", "Set an account to an amount", { PLAYER, ACCOUNT, { name = "amount", type = "int", min = 0 } }, function(ctx, a)
 	local ok, why = Core.money.set(character(a.player), a.account, a.amount, "staff", "command")
-	answer(ctx, ok, why, `{a.player.fullname}: {a.account} set to {XEL.money(a.amount)}`)
+	answer(ctx, ok, why, L("done.money", { name = a.player.fullname, account = a.account, amount = XEL.money(a.amount) }))
 end)
 
 ---------------------------------------------------------------------------
@@ -249,7 +271,7 @@ end)
 
 staff("clearinventory", "Empty someone's pockets", { PLAYER }, function(ctx, a)
 	local ok, why = Core.inventory.clear(character(a.player).inventory)
-	answer(ctx, ok, why, `{a.player.fullname}: pockets emptied`)
+	answer(ctx, ok, why, L("done.emptied", { name = a.player.fullname }))
 end)
 
 staff("openinv", "Look into someone's pockets", { PLAYER }, function(ctx, a)
@@ -258,7 +280,7 @@ staff("openinv", "Look into someone's pockets", { PLAYER }, function(ctx, a)
 	end
 	-- Your own are simply your inventory.
 	local ok, why = Core.inventory.open(ctx.source, a.player ~= ctx.player and character(a.player).inventory or nil)
-	answer(ctx, ok, why, `opened the pockets of {a.player.fullname}`)
+	answer(ctx, ok, why, L("done.pockets", { name = a.player.fullname }))
 end)
 
 local function unknown_model(name: string): string
@@ -275,7 +297,7 @@ staff("givevehicle", "Give a vehicle, parked in a garage", {
 	if why == "unknown_model" then
 		return ctx.reply(unknown_model(a.model))
 	end
-	answer(ctx, v, why, v and `{a.player.fullname} owns {v.label}, plate {v.plate} (number {v.id}), garage {v.garage}`)
+	answer(ctx, v, why, v and L("done.owns", { name = a.player.fullname, label = v.label, plate = v.plate, id = v.id, garage = v.garage }))
 end)
 
 staff("vehicleinfo", "The papers of the vehicle you are in, or of a plate", { { name = "plate", type = "text", optional = true } }, function(ctx, a)
@@ -298,7 +320,7 @@ staff("impound", "Impound the vehicle you are in, or a number", { { name = "numb
 		return ctx.reply(L("error.not_found"))
 	end
 	local ok, why = Core.vehicles.impound(id, nil, "staff")
-	answer(ctx, ok, why, `vehicle {id} impounded`)
+	answer(ctx, ok, why, L("done.impounded", { id = id }))
 end)
 
 staff("car", "Bring any vehicle of the game here: car, boat, plane, helicopter", {
@@ -311,7 +333,7 @@ staff("car", "Bring any vehicle of the game here: car, boat, plane, helicopter",
 	if why == "unknown_model" then
 		return ctx.reply(unknown_model(a.model))
 	end
-	answer(ctx, v, why, v and `{v.label} brought here`)
+	answer(ctx, v, why, v and L("done.car", { label = v.label }))
 end)
 
 staff("dv", "Take cars away: yours or the nearest one, or all of them around you", {
@@ -336,12 +358,12 @@ staff("dv", "Take cars away: yours or the nearest one, or all of them around you
 	else
 		ctx.reply(last and L("dv.garage", last) or L("dv.gone"))
 	end
-	log(ctx, `{count} vehicle(s) taken away`)
+	log(ctx, L("done.taken", { count = count }))
 end)
 
 staff("deletevehicle", "Take a vehicle from its owner for good", { { name = "number", type = "int", min = 1 } }, function(ctx, a)
 	local ok, why = Core.vehicles.delete(a.number)
-	answer(ctx, ok, why, `vehicle {a.number} deleted`)
+	answer(ctx, ok, why, L("done.deleted", { id = a.number }))
 end)
 
 ---------------------------------------------------------------------------
@@ -352,7 +374,7 @@ staff("revive", "Bring someone back", { { name = "player", type = "player", opti
 	local p = a.player or ctx.player
 	if p then
 		local ok, why = Core.life.revive(p.source)
-		answer(ctx, ok, why, `{p.fullname} revived`)
+		answer(ctx, ok, why, L("done.revived", { name = p.fullname }))
 	end
 end)
 
@@ -360,7 +382,7 @@ staff("kill", "Put someone down, to try what happens then", { { name = "player",
 	local p = a.player or ctx.player
 	if p then
 		net.emit(p.source, "xel:body:kill")
-		answer(ctx, true, nil, `{p.fullname} put down`)
+		answer(ctx, true, nil, L("done.down", { name = p.fullname }))
 	end
 end)
 
@@ -375,7 +397,7 @@ staff("heal", "Full health, no hunger or thirst", { { name = "player", type = "p
 		Core.characters.setMeta(c, "hunger", 100)
 		Core.characters.setMeta(c, "thirst", 100)
 	end
-	answer(ctx, ok, why, `{p.fullname} healed`)
+	answer(ctx, ok, why, L("done.healed", { name = p.fullname }))
 end)
 
 -- Only their game knows where they put it.
@@ -391,14 +413,14 @@ staff("repair", "Repair the vehicle you drive", {}, function(ctx)
 		return ctx.reply(L("error.offline"))
 	end
 	net.emit(ctx.source, "xel:body:repair", { done = L("repair.done"), no = L("repair.no") })
-	log(ctx, "asked to repair the vehicle they drive")
+	log(ctx, L("done.repair"))
 end)
 
 staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
 	local at = a.player:position()
 	if not ctx.isConsole and at then
 		local ok, why = Core.life.teleport(ctx.source, at)
-		answer(ctx, ok, why, `went to {a.player.fullname}`)
+		answer(ctx, ok, why, L("done.went", { name = a.player.fullname }))
 	end
 end)
 
@@ -406,7 +428,7 @@ staff("tphere", "Bring a player to you", { PLAYER }, function(ctx, a)
 	local at = not ctx.isConsole and ctx.player:position()
 	if at then
 		local ok, why = Core.life.teleport(a.player.source, at)
-		answer(ctx, ok, why, `brought {a.player.fullname}`)
+		answer(ctx, ok, why, L("done.brought", { name = a.player.fullname }))
 	end
 end)
 
@@ -452,13 +474,13 @@ staff("startwait", "Players choosing a character wait where you stand, out of th
 	if a.clear == "clear" then
 		Core.startWait = nil
 		Core.setSetting("startwait", nil)
-		return answer(ctx, true, nil, "players choosing wait behind the camera again")
+		return answer(ctx, true, nil, L("done.wait_off"))
 	end
 	local at = not ctx.isConsole and ctx.player:position()
 	if at then
 		Core.startWait = { x = at.x, y = at.y, z = at.z }
 		Core.setSetting("startwait", Core.startWait)
-		answer(ctx, true, nil, "players choosing a character wait here")
+		answer(ctx, true, nil, L("done.wait_on"))
 	end
 end)
 
@@ -467,13 +489,41 @@ staff("setspawn", "New characters start where you stand", {}, function(ctx)
 	if at then
 		Core.spawnPoint = { x = at.x, y = at.y, z = at.z }
 		Core.setSetting("spawn", Core.spawnPoint)
-		answer(ctx, true, nil, "new characters start here")
+		answer(ctx, true, nil, L("done.start"))
 	end
 end)
 
 staff("broadcast", "A notice to everyone", { { name = "text", type = "text" } }, function(ctx, a)
 	net.emit(-1, "xel:ui:notify", { text = a.text, type = "info", title = L("announce"), ms = 12000 })
-	log(ctx, "announced: " .. a.text)
+	log(ctx, L("done.announced", { text = a.text }))
+end)
+
+-- Kept where they stand, until said again: they talk, write and use their phone, they
+-- don't walk or fight. It ends when they leave or go back to their characters.
+staff("freeze", "Keep someone where they stand; again to let them go", { PLAYER }, function(ctx, a)
+	local s = Core.sessions[a.player.source]
+	if not s then
+		return
+	end
+	if not Core.outranks(ctx.source, a.player) then
+		return ctx.reply(L("error.not_allowed"))
+	end
+	s.frozen = if s.frozen then nil else true
+	net.emit(a.player.source, "xel:body:freeze", s.frozen == true)
+	Core.tell(a.player.source, if s.frozen then "freeze.on" else "freeze.off", nil, if s.frozen then "warning" else "info")
+	answer(ctx, true, nil, L(if s.frozen then "done.frozen" else "done.unfrozen", { name = a.player.fullname }))
+end)
+
+-- A word from the staff to one player: a notice, and a line in their chat to read again.
+staff("dm", "A private message from the staff", { PLAYER, { name = "text", type = "text", max = 200 } }, function(ctx, a)
+	local text = XEL.trim(a.text)
+	if text == "" then
+		return
+	end
+	local line = L("dm.from", { text = text })
+	XEL.notify(a.player.source, line, "info", 12000)
+	net.emit(a.player.source, "chat:add", { kind = "system", text = line })
+	answer(ctx, true, nil, L("done.message", { name = a.player.fullname, text = text }))
 end)
 
 ---------------------------------------------------------------------------
@@ -529,7 +579,7 @@ XEL.registerCommand("place", {
 				end
 			end
 		end
-		return answer(ctx, p, why, p and `place {p.id}: {p.type} "{p.label}"`)
+		return answer(ctx, p, why, p and L("done.place", { id = p.id, type = p.type, label = p.label }))
 	end
 	local id = XEL.int(a.what)
 	if a.action == "set" and id and a.name then
@@ -538,14 +588,14 @@ XEL.registerCommand("place", {
 			value = tonumber(value) or (if value == "true" then true elseif value == "false" then false else value)
 		end
 		local ok, why = Core.places.setData(id, a.name, value)
-		return answer(ctx, ok, why, `place {id}: {a.name} = {tostring(value)}`)
+		return answer(ctx, ok, why, L("done.place_set", { id = id, key = a.name, value = tostring(value) }))
 	elseif a.action == "remove" and id then
 		local ok, why = Core.places.remove(id)
-		return answer(ctx, ok, why, `place {id} removed`)
+		return answer(ctx, ok, why, L("done.place_removed", { id = id }))
 	elseif a.action == "goto" and id and not ctx.isConsole then
 		for _, p in Core.places.list() do
 			if p.id == id then
-				return answer(ctx, Core.life.teleport(ctx.source, p), nil, `went to place {id}`)
+				return answer(ctx, Core.life.teleport(ctx.source, p), nil, L("done.place_went", { id = id }))
 			end
 		end
 		return ctx.reply(L("error.not_found"))
@@ -600,7 +650,7 @@ XEL.registerCommand("admin", {
 end)
 
 staff("saveall", "Save every character now", {}, function(ctx)
-	answer(ctx, true, nil, `{Core.life.saveAll()} characters being saved`)
+	answer(ctx, true, nil, L("done.saved", { count = Core.life.saveAll() }))
 end)
 
 staff("xel", "The state of the framework", {}, function(ctx)

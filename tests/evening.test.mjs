@@ -235,20 +235,77 @@ await test('/admin: a menu that does what the commands do, for those who may', a
   bob.say('/admin'); await bob.told(/not allowed/, mark);
   mark = ann.events.length;
   ann.say('/admin');
-  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Give an item'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
+  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Pockets'); await ann.choose('^Give an item'); await ann.choose('^Lockpick'); await ann.fill({ n: 2 });
   await until('two lockpicks', () => bob.data.items.lockpick === 2);
   const news = await bob.next('xel:client:items', l => l[0].some(i => i.name === 'lockpick' && i.by === 2 && i.label), 4000, 0);
   if (!news) throw new Error('not told');
-  // The grades of a job are under the list of jobs, under the player, under the players, under it all.
-  await ann.choose('^Set the job'); await ann.choose('^Police');
+  await back(ann);
+  // The grades of a job are under the list of jobs, under the player's work, under the player, under the
+  // players, under it all.
+  await ann.choose('^Job, gang and group'); await ann.choose('^Set the job'); await ann.choose('^Police');
   await back(ann);
   const jobs = await until('the jobs again', () => ann.ui.kind === 'menu' && ann.ui.def);
   if (!/^Police/.test(jobs.items[jobs.at - 1].label)) throw new Error('not on the row they came from: ' + jobs.at);
-  await back(ann); await back(ann); await back(ann);
+  await back(ann); await back(ann); await back(ann); await back(ann);
   const first = await until('the first', () => ann.ui.kind === 'menu' && ann.ui.def);
   if (first.back) throw new Error('a way back from the first menu');
   await ann.choose('^Players'); await ann.choose('^Bob');
   await close(ann); await nothing(ann);
+});
+
+await test('/admin in parts: freeze, a message, the world, the staff log, other tools, a kick', async () => {
+  ann.say('/admin');
+  const top = await until('the parts', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Staff' && ann.ui.def);
+  for (const part of ['Me', 'Players', 'Vehicles', 'Map', 'World', 'Server', 'Other tools']) {
+    if (!top.items.some(i => i.label === part && i.description)) throw new Error('no ' + part + ': ' + top.items.map(i => i.label));
+  }
+  // Frozen: his game is told, he is told, the menu says it, and he may not do it himself.
+  let mark = bob.events.length;
+  await ann.choose('^Players'); await ann.choose('^Bob'); await ann.choose('^Freeze');
+  await bob.next('xel:body:freeze', l => l[0] === true, 4000, mark); await bob.told(/froze you/, mark);
+  const his = await until('his menu again', () => ann.ui.kind === 'menu' && /^Bob/.test(ann.ui.def.title) && ann.ui.def);
+  if (!his.items.some(i => i.label === 'Let them move')) throw new Error('not shown frozen');
+  mark = bob.events.length;
+  bob.say(`/freeze ${ann.id}`); await bob.told(/not allowed/, mark);
+  await ann.choose('^Let them move'); await bob.next('xel:body:freeze', l => l[0] === false, 4000, mark);
+  mark = bob.events.length;
+  await ann.choose('^Send a message'); await ann.fill({ text: 'Come to the desk' });
+  await bob.told(/^Staff: Come to the desk$/, mark);
+  await bob.next('chat:add', l => l[0]?.text === 'Staff: Come to the desk', 4000, mark);
+  await close(ann); await nothing(ann);
+  // The world, for everyone.
+  ann.say('/admin'); await ann.choose('^World'); await ann.choose('^Time'); await ann.choose('^21:00');
+  await ann.told(/Done, for everyone/);
+  const world = await until('the world again', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'World' && ann.ui.def);
+  if (!/^21:0/.test(world.items.find(i => i.label === 'Time').right)) throw new Error('time: ' + world.items.find(i => i.label === 'Time').right);
+  // Another time, and no time given after all: that is no time badly written.
+  mark = ann.events.length;
+  await ann.choose('^Time'); await ann.choose('^Another time'); await close(ann);
+  await until('the world once more', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'World');
+  if (ann.events.slice(mark).some(e => /A time is written/.test(JSON.stringify(e)))) throw new Error('told how a time is written');
+  await back(ann);
+  // What staff did, newest first, and nothing to choose in it.
+  await ann.choose('^Server'); await ann.choose('^Staff log');
+  const log = await until('the log', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Staff log' && ann.ui.def.items);
+  if (!/world: time 21:00/.test(log[0].label) || !log.some(l => /Bob .*: frozen/.test(l.label)) || !log.every(l => l.disabled)) throw new Error(JSON.stringify(log.slice(0, 3)));
+  await back(ann); await back(ann);
+  // Another resource's tool runs in her own game, and the menus go.
+  mark = ann.events.length;
+  await ann.choose('^Other tools');
+  const tools = await until('the tools', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Other tools' && ann.ui.def.items);
+  if (tools.some(i => i.label === '/me' || i.label === '/roll' || i.label === '/heal')) throw new Error('not tools of the staff: ' + tools.map(i => i.label));
+  await ann.choose('^/reports$');
+  await ann.next('xel:client:run', l => l[0] === 'reports', 4000, mark);
+  await nothing(ann);
+  // A kick, with what they are told. Someone of their own: whoever joins under a name again has its characters.
+  const kim = await s.join('kim', at.bank);
+  await kim.hello(); await kim.create('Kim', 'Rook');
+  ann.say('/admin'); await ann.choose('^Players'); await ann.choose('^Kim'); await ann.choose('^Kick');
+  await ann.fill({ reason: 'Read the rules' });
+  await until('kim to be kicked', () => kim.gone);
+  if (!/Read the rules/.test(kim.gone)) throw new Error('told: ' + kim.gone);
+  await ann.told(/was kicked/);
+  await nothing(ann);
 });
 
 await test('/place: a menu to put down, change, move and remove', async () => {
@@ -268,6 +325,44 @@ await test('/place: a menu to put down, change, move and remove', async () => {
   await until('it to be gone', () => !ann.places.some(p => p.id === place.id));
   await close(ann);
   ann.move([ann.at[0] - 5, ann.at[1], ann.at[2]]);
+});
+
+await test('blips: made in /admin with an icon and a colour, only on the map, for everyone or one job', async () => {
+  ann.say('/admin');
+  await ann.choose('^Map'); await ann.choose('^Blips'); await ann.choose('^New blip here');
+  const families = await ann.choose('^Shops');
+  if (families.def.items.length !== 13 || !families.def.items.every(i => i.blip)) throw new Error('families: ' + JSON.stringify(families.def.items[0]));
+  const icons = await ann.choose('^Gun shop');
+  if (icons.def.title !== 'Shops' || !icons.def.items.every(i => i.blip)) throw new Error('icons without their picture');
+  // A pin takes black, not grey: that is for icons without one.
+  const colours = await ann.choose('^Red');
+  if (colours.def.items.some(i => i.label === 'Grey') || !colours.def.items.some(i => i.label === 'Black')) throw new Error('colours of the other kind');
+  await ann.fill({ label: 'Gun store', job: '' });
+  const blip = await until('the blip', () => ann.places.find(p => p.label === 'Gun store'));
+  if (!blip.mapOnly || blip.icon !== 'blip_store_gun' || blip.colour !== 'red' || blip.pin !== true || blip.job) throw new Error(JSON.stringify(blip));
+  const list = await until('the blips again', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Blips' && ann.ui.def);
+  if (list.items.find(i => i.label === 'Gun store')?.blip !== 'blip_store_gun') throw new Error('listed without its picture');
+  await ann.choose('^Gun store'); await ann.choose('^Name and who sees it');
+  await ann.fill({ label: 'Police armoury', job: 'police' });
+  await until('the change', () => ann.places.some(p => p.id === blip.id && p.label === 'Police armoury' && p.job === 'police'));
+  await ann.choose('^Colour'); await ann.choose('^Teal');
+  await until('the colour', () => ann.places.some(p => p.id === blip.id && p.colour === 'teal'));
+  // Another kind of icon: a colour it can't take becomes white.
+  await ann.choose('^Colour'); await ann.choose('^Black');
+  await ann.choose('^Icon'); await ann.choose('^Emojis'); await ann.choose('.');
+  await until('the icon', () => ann.places.some(p => p.id === blip.id && p.icon.startsWith('blip_emoji') && p.pin === false && p.colour === 'white'));
+  // Nothing to use there: the server says no to a game that tries.
+  let mark = ann.events.length;
+  ann.emit('xel:place:use', blip.id); await sleep(500);
+  if (ann.events.slice(mark).some(e => e.name === 'xel:ui:menu' || e.name === 'xel:ui:dialog')) throw new Error('a blip was used');
+  await ann.choose('^Remove it'); await ann.fill({});
+  await until('it to be gone', () => !ann.places.some(p => p.id === blip.id));
+  await close(ann);
+  // The places' menu has none.
+  ann.say('/place');
+  const places = await until('the places', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Places' && ann.ui.def);
+  if (places.items.some(i => i.label === 'Gun store' || i.label === 'Police armoury')) throw new Error('a blip among the places');
+  await close(ann);
 });
 
 await test('gestures: the menu, a name, a word; eating has its own', async () => {

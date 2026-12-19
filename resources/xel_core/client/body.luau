@@ -661,6 +661,13 @@ local function stand()
 	Anim.stop()
 end
 
+-- Frozen by the staff (/freeze): no walking, no fighting; the chat, voice and phone work.
+net.on("xel:body:freeze", function(on_)
+	on_ = on_ == true
+	Body.block("frozen", WALK, on_)
+	Body.block("frozen", FIGHT, on_)
+end)
+
 -- In handcuffs, or tied up (`cuffed` is then "rope"): they walk, and that is all.
 local function follow_cuffs()
 	local p = XEL.player

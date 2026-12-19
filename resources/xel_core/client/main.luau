@@ -73,6 +73,14 @@ set_interval(300, function()
 	end
 end)
 
+-- A staff tool of another resource, chosen in /admin: run as if it had been typed. Only a
+-- command's name comes; the command asks again who may use it.
+net.on("xel:client:run", function(name)
+	if type(name) == "string" and #name <= 32 and name:match("^[%w_%-]+$") and type(execute) == "function" then
+		execute(name)
+	end
+end)
+
 -- Held down: everything the HUD has, for a look.
 on("tick", function()
 	if Page.settings then

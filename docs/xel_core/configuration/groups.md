@@ -26,14 +26,16 @@ Config.groups = {
 |---|---|
 | `user` | Nothing. Every new player has the first group of the list |
 | `helper` | `/playerinfo`, `/revive`, `/heal`, `/tpto` |
-| `mod` | `/tphere`, `/broadcast`, `/openinv`, `/vehicleinfo`, `/impound`, `/dv` |
-| `admin` | `"command.*"`: every staff command |
+| `mod` | `/tphere`, `/broadcast`, `/openinv`, `/vehicleinfo`, `/impound`, `/dv`, `/freeze`, `/dm` |
+| `admin` | `"command.*"`: every staff command, and `"admin.*"`: the lines of `/admin` that have no command |
 | `owner` | `"*"`: everything |
 
 ## Permissions
 
 - The permission of a command is `command.` and its name: `"command.setjob"`.
 - `"command.*"` covers every name that starts with `command.`. `"*"` covers everything.
+- Three lines of [`/admin`](../commands.md#admin) have no command, and a permission of their own: `admin.kick`,
+  `admin.world` (time, weather, traffic) and `admin.log` (the staff log).
 - Scripts may ask for names of their own, with [`player:can("vault.open")`](../server/player.md#can). Give such a
   name to a group here.
 

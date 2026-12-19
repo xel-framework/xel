@@ -573,6 +573,10 @@ function Sessions.release(source: number, s, reason: string)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
 	s.character, s.settled = nil, false
+	if s.frozen then
+		s.frozen = nil
+		net.emit(source, "xel:body:freeze", false)
+	end
 	Core.vehicles.holderLeft(c.citizenid, source)
 end
 

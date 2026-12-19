@@ -323,7 +323,7 @@ await test('one setting puts the whole server in French', async () => {
     const casual = p.characters.models.m.find(m => m.id === 'casual').label;
     if (casual !== 'Décontracté') throw new Error(casual);
     await p.create('Zoé', 'Dale');
-    await t.run(`setgroup ${p.id} admin`, /group admin/);
+    await t.run(`setgroup ${p.id} admin`, /est maintenant dans le groupe admin/);
     p.emit('xel:inv:open');
     const items = await until('the inventory', () => p.inventory?.player.items);
     const names = items.map(i => i.label).sort().join(',');

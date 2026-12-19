@@ -40,12 +40,22 @@ local function ped_of(p, t): string?
 	return Config.peds[name] or (type(name) == "string" and name:match("^%x+$") and #name <= 16 and name:lower()) or nil
 end
 
+-- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know.
+function Places.onPin(icon: any): boolean?
+	local b = type(icon) == "string" and Core.blips.byName[icon]
+	if b then
+		return b[3]
+	end
+	return nil
+end
+
 -- What players' games need: nothing a script keeps in `data` but who may use it.
 local function for_clients()
 	local list = {}
 	for _, p in all do
 		local t = Places.types[p.type]
 		if t and not t.hidden then
+			local icon = type(p.data.icon) == "string" and p.data.icon or t.icon
 			table.insert(list, {
 				id = p.id,
 				type = p.type,
@@ -58,7 +68,9 @@ local function for_clients()
 				heading = p.heading,
 				ped = ped_of(p, t),
 				blip = t.blip,
-				icon = type(p.data.icon) == "string" and p.data.icon or t.icon,
+				mapOnly = t.mapOnly or nil,
+				icon = icon,
+				pin = Places.onPin(icon), -- which colours it takes; the game can say it only by its name
 				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
 				job = p.data.job,
 				gang = p.data.gang,
@@ -136,6 +148,7 @@ function Places.register(type_: any, def: any)
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
+		mapOnly = def.mapOnly == true and def.hidden ~= true, -- a mark on the whole map, and nothing else
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 	}
 	tell_all()
@@ -306,7 +319,7 @@ net.on("xel:place:use", function(source, id)
 	if s.character.metadata.cuffed then
 		return Core.tell(source, "error.cuffed", nil, "error")
 	end
-	if not t or t.hidden or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
+	if not t or t.hidden or t.mapOnly or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
 		return
 	end
 	local reach = radius_of(p, t) + 3 -- the position is a moment old

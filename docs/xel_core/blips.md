@@ -21,6 +21,20 @@ end)
 Scripts choose blips since build 193 of FasterMP. Before that, places are plain points.
 :::
 
+## Blips made in game
+
+Staff put marks on the map from `/admin`, under **Blips**: choose a family, then an icon by its picture, then a colour
+it can take, then the name on the map and who sees it, everyone or one job. The blip goes where you stand.
+
+- They show on the **whole map**, wherever the player is. They do nothing else: no key, no mark on the ground.
+- The game takes 100 marks from all resources together (20 before FasterMP build 195). Blips come first, nearest
+  first, then the places near the player, as many as [`blips.max`](configuration/main.md#blips).
+- Each one can be changed from its line: name and who sees it, icon, colour, moved where you stand, or removed.
+- Who may: those who may use [`/place`](commands.md#place). They are places of the type `blip`, so `/place set` works on
+  them too.
+
+Scripts make the same kind of place with [`mapOnly = true`](places.md#registerplacetype).
+
 ## Which one to take
 
 - **On a pin**: `blip_store_gun`, `blip_garage`, `blip_activity_golf`. These are for places.

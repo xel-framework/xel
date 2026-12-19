@@ -163,7 +163,7 @@ Screen
   player:notify(text, type?, ms?)              -- type: info, success, warning, error
   player:confirm(title, text?)                 -> boolean
   player:progress({label, ms, cancel?})        -> boolean, false when they stopped it
-  player:menu({title, subtitle?, items = {{label, description?, right?, icon?, disabled?, value?}}, hold?, back?}) -> value, item
+  player:menu({title, subtitle?, items = {{label, description?, right?, icon?, blip?, disabled?, value?}}, hold?, back?}) -> value, item
       They walk and drive meanwhile; hold = true keeps them there with the mouse. Put a menu that leads to others in a
       `while` loop that returns on nil: one step back then shows it again, and closing it all ends every loop by itself.
   player:input({title, text?, fields = {{name, label, type, required?, min?, max?, default?, options?}}}) -> table or nil
@@ -172,7 +172,7 @@ Body
   player:revive(position?)   player:heal()   player:teleport({x, y, z})
 Registering
   XEL.registerItem(name, {label, weight, description?, stack?})      XEL.registerUsableItem(name, fn(player, item))
-  XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, fields?}, fn(player, place))
+  XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, mapOnly?, fields?}, fn(player, place))
   XEL.registerCommand(name, {help, permission?, group?, playersOnly?, args?}, fn(ctx, args))
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
@@ -233,6 +233,7 @@ node tools/sdk.mjs                copies sdk/xel.luau to the other resources
 node tools/defaults.mjs           after a change to config/config.luau
 node tools/names.mjs              after a change to config/vehicles.luau
 node tools/emotes.mjs             after a change to xel_emotes/emotes.luau
+node tools/blips.mjs              after a change to docs/.vitepress/theme/blips.json
 node tools/check-docs.mjs         every function, setting, command and reason is documented
 node tests/client.test.mjs        needs LUAU, the luau program
 node tests/emotes.test.mjs

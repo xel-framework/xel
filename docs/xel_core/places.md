@@ -133,6 +133,7 @@ name nobody else uses.
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
+| `mapOnly` | boolean | `true`: only a mark on the whole map, seen wherever the player is. No key, nothing on the ground, no one standing there. The staff's [blips](blips.md#blips-made-in-game) are such places |
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down |
 
 `place.data` holds what `/place set` gave: a number, a text, `true` or `false`. Admins type what they like,
