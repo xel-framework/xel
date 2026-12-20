@@ -17,6 +17,7 @@ players join it over the network and send what their games would.
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
+| `tests/drugs.test.mjs` | `xel_drugs`: dealers, buyers, the daily stock, doses, mixing, overdoses, going down, and counts a game never allowed | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |

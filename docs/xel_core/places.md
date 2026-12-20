@@ -120,6 +120,8 @@ name.
 | [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
+| [`drug_dealer`](../addons/xel_drugs.md#places) | `xel_drugs` | Buy drugs |
+| [`drug_buyer`](../addons/xel_drugs.md#places) | `xel_drugs` | Sell drugs, for dirty money |
 | [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
 | [`casino_roulette`](../addons/xel_casino.md#roulette) | `xel_casino` | Play roulette with everyone at the table |
 | [`casino_blackjack`](../addons/xel_casino.md#blackjack) | `xel_casino` | Play blackjack, five seats |

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `xel_drugs`: dirty money for anyone. Dealers sell weed, cocaine, meth, heroin and pills for cash, so many a day
+  (`dailyStock`); buyers pay dirty money at a price drawn for each sale, sometimes say no, and sometimes a sale is called
+  in to the police on duty. A dose heals, gives armour, colours the screen and changes stamina for a while, then meth and
+  heroin crash. Each dose leaves toxicity, more when drugs are mixed; too much is an overdose, and they go down. Down,
+  they lose half of the drugs they carry. Places `drug_dealer` and `drug_buyer`, put down with `/place`. Health and
+  armour need FasterMP 197.
+
 ## 1.0.1 - 2026-12-20
 
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu
