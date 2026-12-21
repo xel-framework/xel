@@ -41,6 +41,8 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_robbery`](addons/xel_robbery.md) | Hold-ups of stores, pawn shops, jewellers and banks: the clerk at gunpoint, the police told, dirty money |
+| [`xel_grow`](addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_drugs`](addons/xel_drugs.md) | Dealers, buyers who pay dirty money, doses, toxicity and overdoses |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
@@ -51,6 +53,8 @@ object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
 | [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_dev`](addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |

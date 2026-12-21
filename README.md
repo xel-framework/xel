@@ -132,6 +132,7 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_drugs`](docs/addons/xel_drugs.md) | Dealers, buyers who pay dirty money, doses, toxicity and overdoses |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
@@ -142,6 +143,8 @@ coming from FiveM get wrong.
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
+| [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |

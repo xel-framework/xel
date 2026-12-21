@@ -67,6 +67,10 @@ Config = {
 	-- long the game may try to get them in or out.
 	seat = { grade = 0, ms = 2500, reach = 6, seconds = 12 },
 
+	-- /escort and the job menu's Escort: an officer leads someone in handcuffs, who follows at
+	-- their side. far: metres apart at which it ends by itself (the officer ran or drove off).
+	escort = { grade = 0, far = 10 },
+
 	-- Service vehicles: at a "fleet" place, people on duty take one of their job's. It is
 	-- nobody's: never in a garage, never sold, nothing to pay. `name`: one of
 	-- xel_core/config/vehicles.luau. `grade`: the lowest grade that may take it. `version`:
@@ -118,6 +122,7 @@ Config.text = {
 		helpTreat = "Treat someone's wounds (ambulance)",
 		helpPutIn = "Put someone into the vehicle next to you (police, ambulance)",
 		helpTakeOut = "Take someone out of a vehicle (police, ambulance)",
+		helpEscort = "Lead someone in handcuffs at your side; alone, let go",
 		helpCall = "Call the police and the ambulance",
 
 		-- The job menu (F5 unless xel_core's Config.keys.jobmenu says otherwise)
@@ -128,6 +133,8 @@ Config.text = {
 		menuLicence = "Licences",
 		menuPutIn = "Put into the vehicle",
 		menuTakeOut = "Take out of the vehicle",
+		menuEscort = "Escort",
+		menuUnescort = "Stop escorting",
 		menuRescue = "Revive",
 		menuTreat = "Treat wounds",
 		fineAmount = "Amount",
@@ -218,7 +225,12 @@ Config.text = {
 		treated = "{name} feels better.",
 
 		-- Into a vehicle, and out of it
-		noVehicle = "No vehicle here. Only one that somebody has sat in counts.",
+		noVehicle = "No vehicle next to you.",
+		noVehicleKnown = "No vehicle here that the server knows of: it learns where one is once somebody has sat in it.",
+		targetFar = "{name} is too far from you.",
+		nobodyCuffed = "Nobody in handcuffs or down next to you, on foot.",
+		nobodyToPutIn = "Nobody on foot next to you.",
+		nobodyInVehicle = "Nobody in a vehicle next to you.",
 		vehicleFar = "{name} is too far from the vehicle.",
 		vehicleMoves = "Stop the vehicle first.",
 		inVehicle = "{name} is in a vehicle already.",
@@ -237,8 +249,32 @@ Config.text = {
 		youTakenOut = "{name} took you out of the vehicle.",
 		seatFull = "No free seat for {name}.",
 		seatMissing = "{name}'s version of FasterMP can't do that yet.",
-		seatFailed = "That didn't work. Stand closer to the vehicle and try again.",
+		seatFailed = "{name} couldn't get in: no free seat, or the vehicle isn't close enough in their game. Try again beside it.",
+		leaveFailed = "{name} couldn't get out. Try again in a moment.",
 		gotAway = "{name} got out of the vehicle!",
+
+		-- Leading someone in handcuffs
+		escorting = "You lead {name}. Walk: they follow at your side.",
+		youEscorted = "{name} leads you.",
+		escortStopped = "You let go of {name}.",
+		escortLost = "You no longer lead {name}: {why}.",
+		youReleased = "{name} let go of you.",
+		escortNone = "You aren't leading anyone.",
+		escortAlready = "You are already leading {name}.",
+		escortIsDown = "{name} is down.",
+		escortOnFoot = "Both of you have to be on foot.",
+		escortMissing = "{name}'s version of FasterMP can't be led yet (build 196 needed).",
+		escortFailed = "{name} couldn't be led. Try again.",
+		nobodyToLead = "Nobody in handcuffs next to you, on foot.",
+		escortWhy = {
+			left = "one of you left",
+			unable = "you can't any more",
+			freed = "they are out of handcuffs",
+			down = "they are down",
+			vehicle = "one of you is in a vehicle",
+			far = "too far apart",
+			stopped = "you let go",
+		},
 
 		-- Dispatch. {where} is one of the two lines that follow
 		down = "Someone is down, {where}.",
@@ -276,6 +312,7 @@ Config.text = {
 		helpTreat = "Soigner les blessures de quelqu'un (ambulance)",
 		helpPutIn = "Mettre quelqu'un dans le véhicule à côté de vous (police, ambulance)",
 		helpTakeOut = "Sortir quelqu'un d'un véhicule (police, ambulance)",
+		helpEscort = "Emmener à vos côtés quelqu'un de menotté ; sans personne, le lâcher",
 		helpCall = "Appeler la police et l'ambulance",
 
 		menuCuff = "Menotter",
@@ -285,6 +322,8 @@ Config.text = {
 		menuLicence = "Permis",
 		menuPutIn = "Mettre dans le véhicule",
 		menuTakeOut = "Sortir du véhicule",
+		menuEscort = "Escorter",
+		menuUnescort = "Arrêter d'escorter",
 		menuRescue = "Réanimer",
 		menuTreat = "Soigner",
 		fineAmount = "Montant",
@@ -368,7 +407,12 @@ Config.text = {
 		rescued = "{name} est de nouveau debout.",
 		treated = "{name} va mieux.",
 
-		noVehicle = "Pas de véhicule ici. Seul compte un véhicule où quelqu'un s'est assis.",
+		noVehicle = "Pas de véhicule à côté de vous.",
+		noVehicleKnown = "Pas de véhicule ici que le serveur connaisse : il apprend où il est quand quelqu'un s'y est assis.",
+		targetFar = "{name} est trop loin de vous.",
+		nobodyCuffed = "Personne de menotté ou à terre à côté de vous, à pied.",
+		nobodyToPutIn = "Personne à pied à côté de vous.",
+		nobodyInVehicle = "Personne dans un véhicule à côté de vous.",
 		vehicleFar = "{name} est trop loin du véhicule.",
 		vehicleMoves = "Arrêtez d'abord le véhicule.",
 		inVehicle = "{name} est déjà dans un véhicule.",
@@ -387,8 +431,31 @@ Config.text = {
 		youTakenOut = "{name} vous a sorti du véhicule.",
 		seatFull = "Pas de place libre pour {name}.",
 		seatMissing = "La version de FasterMP de {name} ne le permet pas encore.",
-		seatFailed = "Ça n'a pas marché. Rapprochez-vous du véhicule et réessayez.",
+		seatFailed = "{name} n'a pas pu monter : pas de place libre, ou le véhicule n'est pas assez près dans son jeu. Réessayez à côté.",
+		leaveFailed = "{name} n'a pas pu descendre. Réessayez dans un instant.",
 		gotAway = "{name} est sorti du véhicule !",
+
+		escorting = "Vous emmenez {name}. Marchez : la personne suit à vos côtés.",
+		youEscorted = "{name} vous emmène.",
+		escortStopped = "Vous lâchez {name}.",
+		escortLost = "Vous n'emmenez plus {name} : {why}.",
+		youReleased = "{name} vous a lâché.",
+		escortNone = "Vous n'emmenez personne.",
+		escortAlready = "Vous emmenez déjà {name}.",
+		escortIsDown = "{name} est à terre.",
+		escortOnFoot = "Il faut être à pied tous les deux.",
+		escortMissing = "La version de FasterMP de {name} ne permet pas encore de l'emmener (build 196 nécessaire).",
+		escortFailed = "Impossible d'emmener {name}. Réessayez.",
+		nobodyToLead = "Personne de menotté à côté de vous, à pied.",
+		escortWhy = {
+			left = "l'un de vous est parti",
+			unable = "vous ne pouvez plus",
+			freed = "la personne n'est plus menottée",
+			down = "la personne est à terre",
+			vehicle = "l'un de vous est dans un véhicule",
+			far = "trop loin l'un de l'autre",
+			stopped = "vous l'avez lâchée",
+		},
 
 		down = "Quelqu'un est à terre, {where}.",
 		call = "Appel de {name} (#{id}), {where} : {text}",

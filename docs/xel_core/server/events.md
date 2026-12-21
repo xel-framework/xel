@@ -18,7 +18,7 @@ The player's game has [events of its own](../client/events.md), with other argum
 | The core | [`ready`](#ready) |
 | Coming and going | [`playerLoaded`](#playerloaded), [`playerUnloaded`](#playerunloaded) |
 | Changes | [`playerUpdated`](#playerupdated), [`moneyChanged`](#moneychanged), [`jobChanged`](#jobchanged), [`gangChanged`](#gangchanged) |
-| What they do | [`itemUsed`](#itemused), [`placeUsed`](#placeused), [`vehicleEntered`](#vehicleentered), [`vehicleLeft`](#vehicleleft), [`vehicleStored`](#vehiclestored) |
+| What they do | [`itemUsed`](#itemused), [`placeUsed`](#placeused), [`placeAimed`](#placeaimed), [`vehicleEntered`](#vehicleentered), [`vehicleLeft`](#vehicleleft), [`vehicleStored`](#vehiclestored) |
 | Harm | [`playerDown`](#playerdown), [`playerRevived`](#playerrevived), [`weaponBlocked`](#weaponblocked) |
 
 ## The core
@@ -231,6 +231,33 @@ They pressed the key at a place, of any type. For your own places, use
 ```lua
 XEL.on("placeUsed", function(player, place)
 	print(player.fullname .. " at " .. place.type .. " " .. place.name)
+end)
+```
+
+### placeAimed
+
+```luau
+XEL.on("placeAimed", fn: (player: Player, place: Place) -> ())
+```
+
+They point something at the person who stands at a place (a shop's clerk, say), as their game says. Needs a FasterMP
+after build 196; before it, nobody's game says so. Only a hint: the server has checked that the place has someone,
+that they stand within 15 metres of that person, that they may use the place, are not down or in handcuffs, and hold
+something other than bare hands. Check the weapon yourself if it matters: `player(player.source).weapon`. Said again
+every 3 seconds while they keep aiming. [`XEL.placePose`](../places.md#placepose) makes the person react.
+
+**Parameters**
+
+- `player`: `Player`. Who
+- `place`: `table`. `{id, type, name, label, x, y, z, heading, data, marked}`
+
+**Example**
+
+```lua
+XEL.on("placeAimed", function(player, place)
+	if place.type == "shop" then
+		XEL.placePose(place.id, "hands_up")
+	end
 end)
 ```
 

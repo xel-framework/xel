@@ -17,6 +17,7 @@ Config.models = {
 	radio = '811a343152ca7caf',
 	lockpick = 'bf962190a070f745', -- a screwdriver
 	rope = '6df4fcdbfa3ccdf8',
+	duffelbag = 'cc8b2ec5037e818d',
 	bandage = '0298ae816e747562', -- a small first aid kit
 	medkit = 'dd14e556aeeea79f',
 	defib = '652770ec2dc070ce',

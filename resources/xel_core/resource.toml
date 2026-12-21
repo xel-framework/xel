@@ -2,6 +2,7 @@ description = "XEL framework: characters, money, jobs, items, vehicles"
 version = "1.0.1"
 server_scripts = [
     "sdk/xel.luau",
+    "files.luau",
     "config/config.luau",
     "config/permissions.luau",
     "config/jobs.luau",
@@ -33,16 +34,20 @@ server_scripts = [
     "server/blips.luau",
     "server/ui.luau",
     "server/jobmenu.luau",
+    "server/interaction.luau",
     "server/sessions.luau",
     "server/life.luau",
+    "server/dev.luau",
     "server/rpc.luau",
     "server/commands.luau",
     "server/admin.luau",
     "server/exports.luau",
+    "server/stock.luau",
     "server/main.luau",
 ]
 client_scripts = [
     "sdk/xel.luau",
+    "files.luau",
     "client/keys.luau",
     "client/textui.luau",
     "client/page.luau",
@@ -51,6 +56,7 @@ client_scripts = [
     "client/view.luau",
     "client/world.luau",
     "client/places.luau",
+    "client/interaction.luau",
     "client/labels.luau",
     "client/drops.luau",
     "client/drive.luau",

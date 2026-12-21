@@ -67,6 +67,23 @@ provide("hasPermission", function(source, permission)
 	return p ~= nil and p ~= false and p:can(permission)
 end)
 
+-- The weapons by their names here, with the numbers the platform has for them.
+provide("weapons", function()
+	local out = {}
+	for name, w in Config.weaponHashes do
+		out[name] = w.hash
+	end
+	return out
+end)
+
+-- Their game has lost weapons the core didn't take: the wheel is filled from the pockets again.
+provide("fillWheel", function(source)
+	if type(source) == "number" then
+		Core.weapons.again(source)
+	end
+	return true
+end)
+
 provide("getPlaces", function(type_)
 	return Core.places.list(type_)
 end)
@@ -85,6 +102,12 @@ provide("vehicleModels", function()
 		end
 	end
 	return list
+end)
+
+-- How players reach actions: "native" (the game's own targeting and prompts, where the platform has them) or "menus"
+-- (Config.interaction). A resource that puts prompts on its own objects follows it.
+provide("interaction", function()
+	return Core.interaction.native() and "native" or "menus"
 end)
 
 -- A gesture of config/anims.luau, such as "eat". False: there is none of that name.

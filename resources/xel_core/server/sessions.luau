@@ -140,6 +140,7 @@ local function send_init(source: number, s)
 		death = Config.death.enabled,
 		blips = Config.blips,
 		markers = Config.markers,
+		interaction = Core.interaction.native() and "native" or "menus",
 	})
 end
 
@@ -269,7 +270,7 @@ end
 local play
 
 -- Their game has our client scripts running. Also after a restart of xel_core.
-net.on("xel:hello:player", function(source, story)
+net.on("xel:hello:player", function(source, story, ways)
 	local s = Core.sessions[source]
 	if not Core.ready then
 		return -- the game asks again every few seconds
@@ -282,6 +283,7 @@ net.on("xel:hello:player", function(source, story)
 		Sessions.join(p)
 		s = Core.sessions[source]
 	end
+	s.ways = ways == true -- see Core.weapons.ways
 	if s.stage ~= "joined" or not XEL.cooldown(source, "hello", 2) then
 		return
 	end
@@ -365,6 +367,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		end)
 	end
 	Core.places.sendTo(source)
+	Core.interaction.sendTo(source)
 	net.emit(source, "xel:client:spawn", {
 		id = s.spawnId,
 		-- After a restart of the core they are already standing there.

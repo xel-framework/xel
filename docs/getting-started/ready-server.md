@@ -76,6 +76,19 @@ On Linux, step 3 is by hand: in `resources`, `ln -s xel_ground/slots/1 xel_groun
    F9 console.
 4. **Everyone:** type `who everyone`. The server goes on the public list, under F8 in every game.
 
+**On a hosting panel** (a rented server where you upload files and can't run `preparer.cmd`): XEL stops FasterMP's
+`save`, `car`, `peds`, and `chat` beside `xel_chat`, by itself at every start, and the console says so. Without that, a
+new player would skip making a character and appear somewhere at random. Turn them off for good in the panel's list of
+resources, or with `autostart = false` at the end of their `resource.toml`. Optional, your choice: `crews`, `events`,
+`race`, `sprint`, `passive`, `playerblips`, `waypoint` (it lets everyone teleport), `car-tools`. Keep `weapons` on: XEL
+needs it. [Why each](installation.md#fastermps-own-resources).
+
+If players stay on the loading screen and never see the list of characters, part of XEL didn't reach the server, often a
+file that a hosting panel's upload cut short or left out. After `giveUp` (90 seconds) the screen goes by itself, the player
+reads that the interface didn't start, and the server's console names them and the likely cause, and any file of
+`resources\xel_core\ui` that reached their game short. Upload those files again, whole. No file of XEL is above 1 MB, so a
+panel that stops uploads there takes them all.
+
 If friends can't get in, type `who`: it says what is in the way. Most often it is the router: turn on **UPnP** in its
 settings, or forward **UDP** port 30120 to the server's PC. On a rented server, let UDP 30120 through its firewall and
 set `open_port = false` in `server.toml`.

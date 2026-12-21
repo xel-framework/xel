@@ -50,6 +50,7 @@ Config.stock = {
 			{ name = "lighter", price = 8 },
 			{ name = "phone", price = 350, max = 1 },
 			{ name = "radio", price = 180, max = 1 },
+			{ name = "duffelbag", price = 120, max = 1 },
 		},
 	},
 	hardware = {

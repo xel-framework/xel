@@ -13,8 +13,12 @@ Locales.en = {
 	["item.got"] = "{name} gave you {count} {item}.",
 	["drop.label"] = "On the ground",
 	["ui.off"] = "Players can't arrange their screen on this server.",
+	-- In the game itself, when the page doesn't load (a file of ui/ missing or cut short on the server).
+	["ui.page_failed"] = "XEL's interface didn't open in your game: please tell the server's staff. Meanwhile, type /char in chat.",
 	["drop.take"] = "Pick up: {what}",
 	["drop.look"] = "Look through {count} things",
+	["drop.bag_open"] = "Open it",
+	["drop.bag_take"] = "Take the bag",
 	["cash.gave"] = "You gave {amount} to {name}.",
 	["cash.got"] = "{name} gave you {amount}.",
 
@@ -249,6 +253,8 @@ Locales.en = {
 	["admin.time_other"] = "Another time",
 	["admin.tools"] = "Other tools",
 	["admin.tools_about"] = "Staff commands of the other resources",
+	["admin.dev"] = "Dev mode",
+	["admin.dev_about"] = "Tests, errors, scripts, tryouts, put everything back",
 	["admin.tools_none"] = "Nothing more for you here.",
 	["admin.traffic"] = "Traffic",
 	["admin.unfreeze"] = "Let them move",
@@ -363,6 +369,7 @@ Locales.en = {
 
 	hospital = "Hospital",
 	["death.fee"] = "The hospital charged you {amount}.",
+	["weapon.gone"] = "That isn't in your pockets any more.",
 	["weapon.blocked"] = "That weapon isn't in your pockets: it does nothing here.",
 
 	["char.not_now"] = "You can't change character now. Use /logout first.",
@@ -379,6 +386,9 @@ Locales.en = {
 	["error.same_person"] = "That is you.",
 	["error.not_enough_items"] = "There aren't that many.",
 	["error.too_heavy"] = "Too heavy.",
+	["error.one_bag"] = "You already carry a bag.",
+	["error.bag_in_bag"] = "A bag doesn't fit into a bag.",
+	["error.bag_not_empty"] = "Empty it first.",
 	["error.no_room"] = "No room for that.",
 	["error.unknown_item"] = "No such item.",
 	["error.too_many_drops"] = "You have left too much lying around. Pick something up first.",
@@ -421,6 +431,7 @@ Locales.en = {
 	["error.cuffed"] = "Not with your hands cuffed.",
 	["jobmenu.off_duty"] = "Go on duty first.",
 	["jobmenu.nobody"] = "Nobody is close enough.",
+	["interaction.far"] = "Too far away.",
 	["error.occupied"] = "Somebody is in it.",
 	["error.no_car"] = "No car here.",
 	["error.busy"] = "Try again in a moment.",

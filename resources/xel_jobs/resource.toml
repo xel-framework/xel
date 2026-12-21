@@ -10,6 +10,7 @@ server_scripts = [
     "fleet.luau",
     "medical.luau",
     "seats.luau",
+    "escort.luau",
     "dispatch.luau",
     "jobmenu.luau",
 ]

@@ -71,6 +71,7 @@ A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
 | `vehicleModels()` | Every vehicle of [`config/vehicles.luau`](../xel_core/configuration/vehicles.md): name -> `{model, label}`, for a menu of staff |
 | `gesture(source, name)` | Plays a gesture of [`config/anims.luau`](../xel_core/configuration/anims.md) on someone, such as `"eat"`. False for a name it doesn't have |
 | `vehicleHud(source, values)` | Puts fuel, a seatbelt and the like on someone's [speedometer](../xel_core/speedometer.md#from-your-own-script) |
+| `interaction()` | `"native"` or `"menus"`: [`interaction`](../xel_core/configuration/main.md#interaction) of the config. A resource that puts the game's own prompt on its objects leaves it off with `"menus"`, and offers the same through menus |
 | `isReady()`, `version()` | Whether the core has started, and which version it is |
 
 The others only read, but for `gesture`. To give money, take an item or change anything, use the SDK: those calls wait for the core, and a direct call can't wait.

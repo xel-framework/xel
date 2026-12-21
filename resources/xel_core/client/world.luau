@@ -6,11 +6,17 @@ World = {}
 
 local has_markers = type(marker) == "table" and type(marker.set) == "function" and type(marker.clear) == "function"
 local has_people = type(peds) == "table" and type(peds.place) == "function"
+-- After build 196: a person can raise their hands or cower, and the game says who the player points a gun at.
+local has_acts = has_people and type(peds.act) == "function"
+local has_aim = has_people and type(peds.aimed) == "function"
 local MARKS, PEOPLE = 16, 16 -- what the game draws at once
 
 local drawn = {} -- the ids of the marks on the ground
 local standing = "" -- who stands where, as one text
 local there = {} -- the same people: place id -> true
+local order = {} -- the same people, in the order of the list the game has: place ids
+local poses = {} -- place id -> what a script asked of its person ("hands_up", "cower"), from the server
+local acted = {} -- place id -> what was asked of the game for them
 local asked_at = -10
 local alone = false -- a screen shows the player from near: nobody stands in the picture
 net.on("xel:client:alone", function(on)
@@ -112,7 +118,11 @@ local function stand(list, at)
 	asked_at = now()
 	local called, ok = pcall(peds.place, out)
 	if called and ok then
-		standing, there = key, ids
+		standing, there, acted = key, ids, {}
+		order = {}
+		for i, spot in people do
+			order[i] = spot.id
+		end
 	elseif not called then
 		standing = key -- a bad value stays bad: don't ask again for it
 		print("people at places: " .. tostring(ok))
@@ -122,7 +132,38 @@ end
 -- The character list shows its people with the same call, which replaces ours: once it is done,
 -- those of the places are asked for again.
 function World.again()
-	standing, there = "?", {}
+	standing, there, order, acted = "?", {}, {}, {}
+end
+
+-- What the people of places do: as asked, and "stand" once no longer asked. The game keeps an act until told
+-- otherwise, and does it again for someone it makes again.
+local function act()
+	if not has_acts then
+		return
+	end
+	for i, id in order do
+		local want = poses[id] or "stand"
+		if acted[id] ~= want and (poses[id] or acted[id]) then
+			local called, ok = pcall(peds.act, i, want)
+			if called and ok then
+				acted[id] = want
+			end
+		end
+	end
+end
+
+-- The person the player points a gun at, told to the server once, and again after a while if they keep at it.
+local aimed, aimed_told = nil, -10
+if has_aim then
+	set_interval(200, function()
+		local called, index = pcall(peds.aimed)
+		local id = called and type(index) == "number" and order[index] or nil
+		if id and (id ~= aimed or now() - aimed_told >= 3) then
+			aimed_told = now()
+			net.emit("xel:place:aimed", id)
+		end
+		aimed = id
+	end)
 end
 
 -- Called with the places this player may use.
@@ -130,10 +171,17 @@ function World.draw(list, at)
 	if not Page.settings then
 		return
 	end
+	poses = {}
+	for _, place in list do
+		if place.pose then
+			poses[place.id] = place.pose
+		end
+	end
 	if has_markers then
 		mark(at and list or {}, at)
 	end
 	if has_people and not Preview.on() then
 		stand(at and list or {}, at)
+		act()
 	end
 end

@@ -2020,7 +2020,7 @@ local function tool_list(p)
 	end
 	for _, c in commands() do
 		local typed = type(c.usage) == "string" and string.find(c.usage, "<", 1, true)
-		if c.resource ~= "xel_core" and type(c.name) == "string" and not typed and may_tool(p, c) then
+		if c.resource ~= "xel_core" and c.resource ~= "xel_dev" and type(c.name) == "string" and not typed and may_tool(p, c) then
 			table.insert(list, c)
 		end
 	end
@@ -2084,6 +2084,13 @@ function Admin.open(p)
 		part(any(p, SERVER) or allowed(p, "log"), "server", "gear", server)
 		local n = #tool_list(p)
 		part(n > 0, "tools", "tool", tools, tostring(n))
+		-- The resource xel_dev, where it runs: it says who may, and what is worth a number on the line.
+		local dev = call("xel_dev", "line", p.source)
+		part(type(dev) == "string", "dev", "toolbox", function()
+			said(p, "/dev")
+			net.emit(p.source, "xel:client:run", "dev")
+			return "close"
+		end, dev)
 		return lines
 	end, function()
 		local group = Core.shared.groups[p.group]

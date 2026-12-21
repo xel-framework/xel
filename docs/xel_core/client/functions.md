@@ -48,6 +48,20 @@ resource, and say it again at least every three seconds: if your script stops, e
 
 Menus, forms and messages still show. The game's own mini-map does too: FasterMP has no way to hide it.
 
+## Not over XEL's menus
+
+A page of your own drawn on the left of the screen would cover XEL's menus, and they it. A client script can ask whether a
+menu, a form or a page of XEL is open now, and hide its own meanwhile (`xel_dev`'s live panel does):
+
+```lua
+set_interval(250, function()
+	local ok, open = pcall(call, "xel_core", "menuOpen")
+	SendNUIMessage({ hidden = ok and open == true })
+end)
+```
+
+It answers `true` or `false`. With an older `xel_core`, which doesn't have it, the call fails: `pcall` keeps your script going.
+
 ## Blips of your own in the Map tab
 
 A client script that puts blips on the map with the platform's `map.marks` can let players choose them in [the Map

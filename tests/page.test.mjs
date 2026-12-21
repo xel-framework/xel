@@ -114,6 +114,30 @@ try {
     cases.push([]);
     console.log(`FAIL names over the world: ${e.message}`);
   }
+  // Its own files measured, as client/page.luau asks once a visit: one missing or shorter is told back, a bigger one
+  // (CRLF line ends) and names outside ui/ aren't.
+  try {
+    await open('characters');
+    const bad = await page(`(async () => {
+      const demoFetch = window.fetch;
+      const sizes = { '/ui/main.js': 500, '/ui/main.css': 900, '/ui/index.html': 2000 };
+      window.fetch = async (url, options) => {
+        if (options?.method === 'POST') return demoFetch(url, options);
+        if (!(url in sizes)) return { ok: false, arrayBuffer: async () => new ArrayBuffer(0) };
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(sizes[url]) };
+      };
+      window.postMessage({ action: 'files', files: { 'ui/main.js': 1000, 'ui/main.css': 900, 'ui/index.html': 1500, 'ui/gone.js': 10, '../x': 5 } }, '*');
+      for (let i = 0; i < 50 && !window.demo.posts.some(([route]) => route === 'files'); i++) await new Promise((done) => setTimeout(done, 20));
+      return window.demo.posts.find(([route]) => route === 'files')?.[1].bad;
+    })()`);
+    const want = [{ file: 'ui/main.js', size: 500 }, { file: 'ui/gone.js', size: -1 }];
+    if (JSON.stringify(bad) !== JSON.stringify(want)) throw new Error(`${JSON.stringify(bad)} instead of ${JSON.stringify(want)}`);
+    console.log('ok   its own files measured: the short and the missing told back, nothing else');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL its own files measured: ${e.message}`);
+  }
+  cases.push([]);
   // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
   try {
     await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });

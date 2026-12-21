@@ -16,3 +16,18 @@ CreateThread(function()
 		Wait(250)
 	end
 end)
+
+-- Hunger and thirst: `percent` of their most health, gone, and never below `least` percent. Whoever has less keeps it.
+exports("hurt", function(percent, least)
+	local me = PlayerPedId()
+	local most, health = GetEntityMaxHealth(me), GetEntityHealth(me)
+	if most <= 0 or health <= 0 or IsEntityDead(me) then
+		return false
+	end
+	local left = math.max(math.floor(health - most * percent / 100), math.ceil(most * least / 100), 0)
+	if left >= health then
+		return false
+	end
+	SetEntityHealth(me, left)
+	return true
+end)

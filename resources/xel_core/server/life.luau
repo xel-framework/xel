@@ -40,12 +40,12 @@ local function needs(source: number, s)
 	end
 	s.starving = (s.starving or 0) + 1
 	if Config.needs.deadly then
-		-- A part of their health each minute: the game itself takes them down at zero.
-		local percent = math.clamp(tonumber(Config.needs.hurt) or 10, 1, 100)
-		net.emit(source, "xel:body:hurt", percent)
+		-- A part of their health each minute, as far down as the owner lets it.
+		net.emit(source, "xel:body:hurt", math.clamp(tonumber(Config.needs.hurt) or 5, 1, 100), math.clamp(tonumber(Config.needs.least) or 0, 0, 100))
 	end
-	if s.starving % 3 == 1 then
-		Core.tell(source, "need.empty", nil, "error")
+	local remind = math.floor(tonumber(Config.needs.remind) or 10)
+	if s.starving == 1 or (remind > 0 and (s.starving - 1) % remind == 0) then
+		Core.tell(source, "need.empty", nil, "warning")
 	end
 end
 

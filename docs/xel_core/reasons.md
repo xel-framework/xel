@@ -33,6 +33,7 @@ end)
 | Reason | Meaning |
 |---|---|
 | `not_found` | No such character. Also used for a vehicle or a place that doesn't exist |
+| `not_allowed` | Only another resource may ask for it |
 | `offline` | They are not connected, or have no character chosen, and the call needs them here. Also for the pockets of someone who is away |
 | `is_down` | They are down. `player:heal` doesn't bring people back; `player:revive` does |
 | `same_person` | A transfer to oneself, or one's own pockets opened as a stash |
@@ -61,6 +62,9 @@ end)
 
 | Reason | Meaning |
 |---|---|
+| `one_bag` | They already carry a [bag](inventory.md#bags) |
+| `bag_in_bag` | A bag doesn't go into a bag |
+| `bag_not_empty` | A bag with things in it isn't destroyed |
 | `unknown_item` | No item of that name |
 | `not_enough_items` | They don't have that many, or that slot doesn't hold them |
 | `too_heavy` | It would go over the weight limit |
@@ -99,6 +103,7 @@ end)
 | `invalid_place` | A place without type, name or valid `x`, `y`, `z`. Also a wrong position for `teleport` and `revive` |
 | `name_taken` | That type already has a place of that name |
 | `in_config` | That place comes from `config/places.luau`: change it there |
+| `unknown_pose` | [`XEL.placePose`](places.md#placepose) takes `"hands_up"`, `"cower"`, `"stand"` or nil |
 
 ## Weapons
 

@@ -120,6 +120,9 @@ name.
 | [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
+| [`grow_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy seeds, pots, water, fertiliser, drying tables |
+| [`grow_buyer`](../addons/xel_grow.md#places) | `xel_grow` | Sell weed, coke, meth and pills |
+| [`lab_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy chemicals, additives, benches, stoves and mixers |
 | [`drug_dealer`](../addons/xel_drugs.md#places) | `xel_drugs` | Buy drugs |
 | [`drug_buyer`](../addons/xel_drugs.md#places) | `xel_drugs` | Sell drugs, for dirty money |
 | [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
@@ -130,6 +133,9 @@ name.
 | [`delivery`](../addons/xel_delivery.md#places) | `xel_delivery` | Take a round of parcels, or bring it back |
 | [`farm`](../addons/xel_farm.md#places) | `xel_farm` | Begin a job made with `/farm`. `/farm` puts these down itself |
 | [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
+| [`robbery`](../addons/xel_robbery.md#places) | `xel_robbery` | Nothing with the key: they hold up its clerk with a gun |
+| [`robbery_spot`](../addons/xel_robbery.md#places) | `xel_robbery` | No key: a register, a case, a safe or a vault, worked during a robbery |
+| [`fence`](../addons/xel_robbery.md#places) | `xel_robbery` | Sell what robberies give, for dirty money |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.
@@ -215,6 +221,7 @@ name nobody else uses.
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
 | `hidden` | boolean | `true`: no key, no mark. A point that scripts look up |
+| `quiet` | boolean | `true`: someone may stand there, but there is no key and, unless an admin gives one, no mark on the ground. For a resource that offers its own prompt there, only to some players or at some times (`xel_robbery`'s counters) |
 | `mapOnly` | boolean | `true`: only a mark on the whole map, seen wherever the player is. No key, nothing on the ground, no one standing there. The staff's [blips](blips.md#blips-made-in-game) are such places |
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu. Ending with a type in brackets, as in `"where they go: <garage>"`, makes it a choice of the places of that type, by name |
 | `description` | string | What players do there, in one line, for the menu of `/place` |
@@ -294,6 +301,43 @@ Waits. Removes one.
 XEL.registerCommand("nocoffee", { permission = "command.nocoffee" }, function()
 	for _, place in XEL.getPlaces("coffeecart") or {} do
 		XEL.removePlace(place.id)
+	end
+end)
+```
+
+### placePose
+
+```luau
+XEL.placePose(id: number, act: string?): (true?, string?)
+```
+
+Waits. Has the person who stands at a place raise their hands (`"hands_up"`), cower (`"cower"`), or stand again
+(`"stand"` or nil), in the game of every player near it. Their game does it on FasterMP after build 196 (`peds.act`);
+before it, they stand as always. It lasts until you change it, the place goes, or the server restarts: let them stand
+when you are done. A place without anyone standing there keeps it for when it has someone. The
+[`placeAimed`](server/events.md#placeaimed) event says when someone points a gun at that person.
+
+**Parameters**
+
+- `id`: `number`. The place's number
+- `act`: `string?`. `"hands_up"`, `"cower"`, `"stand"` or nil
+
+**Returns**
+
+- `true`, or `nil` and a reason
+
+**Reasons:** `not_found`, `unknown_pose`
+
+**Example**
+
+```lua
+XEL.on("placeAimed", function(player, place)
+	if place.type == "shop" then
+		XEL.placePose(place.id, "hands_up")
+		XEL.thread(function()
+			XEL.wait(10000)
+			XEL.placePose(place.id, "stand")
+		end)
 	end
 end)
 ```

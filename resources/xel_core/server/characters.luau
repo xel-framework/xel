@@ -440,6 +440,10 @@ function Characters.setModel(c, model: any)
 		Characters.update(c, "model")
 		if c.source then
 			net.emit(c.source, "xel:body:look", model)
+			local source = c.source
+			set_timeout(8000, function()
+				Core.weapons.again(source) -- what a body carries goes with it
+			end)
 		end
 	end
 	return true

@@ -1,7 +1,7 @@
 -- Gestures: what a character does while eating, drinking or lying on the ground.
 --
 -- dict, clip: the game's own names for it ({sex} becomes male or female).
--- ms: how long it lasts; without it, until something ends it.
+-- ms: how long it lasts; without it, until something ends it. once: to its end and no further.
 -- prop: what is in the right hand meanwhile, {model = the 64-bit hash, bone = number}.
 --
 -- An item chooses one with `use = { anim = "burger" }` in config/items.luau; without it,
@@ -43,6 +43,11 @@ Config.anims = {
 		ms = 3500,
 		prop = { model = "ff69f88bfce45d50", bone = HAND },
 	},
+	-- A duffel bag: something goes in or out of it, it is set down, and pulled up onto the back.
+	bag_in = { dict = "gameplay@interaction_prop@looting@generic@sml_item@stand@unarmed@duffle@front@rh@ground", clip = "chain_rh", ms = 2500, once = true },
+	bag_out = { dict = "gameplay@interaction_prop@looting@generic@sml_item@stand@unarmed@duffle@front@rh@ground", clip = "rf_enter", ms = 2500, once = true },
+	bag_down = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@rh@ground", clip = "base", ms = 1500, once = true },
+	bag_up = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@back@ground", clip = "enter_rf", ms = 2500, once = true },
 	coffee = {
 		dict = "ambient@iteminteraction@drink@can@righthand@male@storyped@high",
 		clip = "chug_a",

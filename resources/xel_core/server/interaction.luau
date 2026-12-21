@@ -1,0 +1,191 @@
+-- The native front end of the actions of server/jobmenu.luau: the game's own targeting (hold the target key, look,
+-- pick in the game's list), where the platform has it and Config.interaction is "native". Their game adds the
+-- actions its job may use and says which one was picked on what; nothing of that is believed. Here the server asks
+-- again what the job menu asks (character, job, grade, duty, able to act), and whether the thing is there and in
+-- reach as far as the server can know, before the action's own function runs and checks the rest.
+
+local Interaction = {}
+Core.interaction = Interaction
+
+-- Metres more than the action's reach: where the server sees someone comes a moment late.
+local SLACK = 1
+-- A car is longer than a person: someone at its boot looks at it from further than its middle.
+local CAR = 3
+
+function Interaction.native(): boolean
+	return Config.interaction ~= "menus"
+end
+
+-- What their game needs to add the actions: what each is done to, and who may use it. Never the function.
+local function for_clients()
+	local list = {}
+	for id, a in Core.jobmenu.actions do
+		if a.kind ~= "self" then
+			table.insert(list, {
+				id = id,
+				label = a.label,
+				icon = a.icon,
+				kind = a.kind,
+				jobs = a.jobs,
+				types = a.types,
+				everyone = a.everyone,
+				grade = a.grade,
+				reach = math.clamp(a.reach, 0.5, 10), -- the platform's own bounds
+				model = a.model,
+				zone = a.zone,
+				npc = a.npc,
+				car = a.car,
+				order = a.order,
+			})
+		end
+	end
+	table.sort(list, function(x, y)
+		if x.order ~= y.order then
+			return x.order < y.order
+		end
+		return x.id < y.id
+	end)
+	return list
+end
+
+function Interaction.sendTo(source: number)
+	if Interaction.native() then
+		net.emit(source, "xel:client:actions", for_clients())
+	end
+end
+
+-- An action came or changed: once for all, a moment later, as resources register several at once.
+local planned = false
+Core.jobmenu.changed = function()
+	if planned or not Interaction.native() then
+		return
+	end
+	planned = true
+	set_timeout(200, function()
+		planned = false
+		local list = for_clients()
+		for source, s in Core.sessions do
+			if s.character then
+				net.emit(source, "xel:client:actions", list)
+			end
+		end
+	end)
+end
+
+local function point(what)
+	return Core.point({ x = what.x, y = what.y, z = what.z })
+end
+
+-- What the action is done to, as the server sees it, or nil and the text to tell them (nil: say nothing).
+local function check(source: number, a, what): (any, string?)
+	local here = player(source)
+	if not here or not here.pos then
+		return nil
+	end
+	local reach = a.reach + SLACK
+	if a.kind == "player" then
+		local id = XEL.int(what.player, 1)
+		if not id or id == source then
+			return nil
+		end
+		for _, p in XEL.nearbyPlayers(source, reach) do
+			if p.source == id then
+				return id
+			end
+		end
+		return nil, XEL.getPlayer(id) and "interaction.far" or nil
+	elseif a.kind == "car" then
+		local car = what.car ~= nil and XEL.int(what.car, 0) or nil
+		if (what.car ~= nil and not car) or (a.car and car ~= a.car) then
+			return nil
+		end
+		-- The game's own traffic: only where their game says it stands.
+		local at, zone = nil, nil
+		if car then
+			at, zone = Core.vehicles.where(car)
+		end
+		at = at or point(what)
+		if not at or (zone and zone ~= here.zone) then
+			return nil
+		end
+		if XEL.distance(here.pos, at) > reach + CAR then
+			return nil, "interaction.far"
+		end
+		return { kind = "car", car = car, x = at.x, y = at.y, z = at.z }
+	elseif a.kind == "npc" then
+		if XEL.int(what.npc, 0) ~= a.npc or type(npc) ~= "table" or type(npc.get) ~= "function" then
+			return nil
+		end
+		local n = npc.get(a.npc)
+		if type(n) ~= "table" or (n.zone ~= nil and here.zone ~= nil and n.zone ~= here.zone) then
+			return nil
+		end
+		local at = point(n)
+		if not at then
+			return nil
+		end
+		if XEL.distance(here.pos, at) > reach then
+			return nil, "interaction.far"
+		end
+		return { kind = "npc", npc = a.npc, x = at.x, y = at.y, z = at.z }
+	elseif a.kind == "model" then
+		-- The server doesn't know where objects stand: where their game says, if it is next to them.
+		local model = type(what.model) == "string" and what.model:lower() or ""
+		if not model:match("^%x+$") or #model > 16 or string.rep("0", 16 - #model) .. model ~= a.model then
+			return nil
+		end
+		local at = point(what)
+		if not at then
+			return nil
+		end
+		if XEL.distance(here.pos, at) > reach then
+			return nil, "interaction.far"
+		end
+		return { kind = "model", model = a.model, x = at.x, y = at.y, z = at.z }
+	elseif a.kind == "zone" then
+		if XEL.distance(here.pos, a.zone) > a.zone.radius + reach then
+			return nil, "interaction.far"
+		end
+		return { kind = "zone", x = a.zone.x, y = a.zone.y, z = a.zone.z }
+	end
+	return nil
+end
+
+-- Their game says they picked action `id` on `what`.
+local function pick(source: number, id: any, what: any)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	if not c or not Interaction.native() or type(id) ~= "string" or type(what) ~= "table" then
+		return
+	end
+	-- The platform allows four picks a second; an action that waits on the player is asked once.
+	if not XEL.cooldown(source, "target", 0.25) then
+		return
+	end
+	local a = Core.jobmenu.actions[id]
+	if not a or a.kind == "self" or what.kind ~= a.kind then
+		return
+	end
+	local mine = false
+	for _, line in Core.jobmenu.allowed(c) do
+		mine = mine or line.id == id
+	end
+	if not mine or not Core.jobmenu.able(c) then
+		return
+	end
+	if not Core.jobmenu.ready(c, a) then
+		return Core.tell(source, "jobmenu.off_duty", nil, "error")
+	end
+	local target, why = check(source, a, what)
+	if target == nil then
+		if why then
+			Core.tell(source, why, nil, "warning")
+		end
+		return
+	end
+	emit("xel:jobAction", source, a.resource, a.name, target)
+end
+
+net.on("xel:target", function(source, id, what)
+	XEL.thread(pick, source, id, what)
+end)

@@ -122,3 +122,49 @@ XEL.registerCommand("blips", {
 	end
 	net.emit(ctx.source, "xel:client:edit", "map")
 end)
+
+---------------------------------------------------------------------------
+-- A page that didn't load in a player's game (client/page.luau). The platform refuses to start a
+-- resource with a missing file, but not one cut short, and no script here can read its own files: a
+-- player's game is where it shows. Said in this console, so that the staff learn of it without asking.
+---------------------------------------------------------------------------
+
+local function who(source: number): string
+	local s = Core.sessions[source]
+	local p = s and s.info or player(source)
+	return `#{source} {p and p.name or "?"}`
+end
+
+if type(net.limit) == "function" then
+	net.limit("xel:page:failed", 2, 60000)
+	net.limit("xel:page:files", 2, 60000)
+end
+
+net.on("xel:page:failed", function(source)
+	if type(source) ~= "number" or not XEL.cooldown(source, "page_failed", 600) then
+		return
+	end
+	print(`xel_core: its page did not load in {who(source)}'s game (no word from ui/main.js). Check that every file of resources/xel_core/ui is on the server, whole: a hosting panel may have stopped an upload. Their menus go through the chat meanwhile.`)
+end)
+
+-- One line for each file that came missing or short, once a run: a player's game may say anything,
+-- so only the page's own files, and only once each.
+local short_said = {}
+net.on("xel:page:files", function(source, list)
+	if type(source) ~= "number" or type(list) ~= "table" or not XEL.cooldown(source, "page_files", 600) then
+		return
+	end
+	for i, f in list do
+		if i > 32 then
+			break
+		end
+		local want = type(f) == "table" and type(f.file) == "string" and UiFiles[f.file]
+		local size = want and tonumber(f.size)
+		if not want or not size or short_said[f.file] or size >= want then
+			continue
+		end
+		short_said[f.file] = true
+		local got = if size < 0 then `didn't reach {who(source)}'s game` else `reached {who(source)}'s game with {math.floor(size)} bytes instead of {want}`
+		print(`xel_core: resources/xel_core/{f.file} {got}. Upload that file again, whole: a hosting panel may have cut it short.`)
+	end
+end)

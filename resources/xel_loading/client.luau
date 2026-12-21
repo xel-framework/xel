@@ -15,6 +15,9 @@ local leaving = false -- they pressed Enter: the picture is about to show
 local silent = 0 -- times in a row the page was asked if it is there, and didn't answer
 local gone_by = math.huge -- on the way in: when the page must have said it is over
 local started = now()
+local shown = false -- a screen was put up on this visit
+local joined = false -- xel_core has said the game is ready behind it
+local told = false -- the player was told the screen gave up
 local language = nil
 -- What the server shows of what it has: Config.show.
 local show_logo, show_clip = Config.show ~= "clip", Config.show ~= "logo"
@@ -203,8 +206,40 @@ local function close()
 	end
 end
 
+-- Why the game never got ready, as far as this side can see: xel_core doesn't answer here
+-- ("core"), the server never sent it its settings ("server"), its page never answered
+-- ("page"), or the page did and the list of characters never came ("list").
+local CAUSES = {
+	core = "xel_core doesn't answer in this game: it isn't running, or its client scripts failed (see the lines above)",
+	server = "the server never answered xel_core: look in the server's console for xel_core's errors (its database?)",
+	page = "xel_core's page never loaded: check that every file of resources/xel_core/ui is on the server, whole",
+	list = "the server never sent the list of characters: look in the server's console for xel_core's errors",
+}
+
+-- `giveUp` seconds and the game still isn't ready: something is broken on the server, and a
+-- screen that stays would hide it for good. The screen goes, the game is theirs again, and the
+-- player, their console and the server's console say why.
+local function give_up(answer): boolean
+	local limit = number(Config.giveUp, 0, 3600, 90)
+	if told or joined or not shown or limit <= 0 or now() - started < limit then
+		return false
+	end
+	told = true
+	close()
+	SetNuiFocus(false, false)
+	local cause = if not answer then "core" elseif answer.settings == false then "server" elseif answer.page == false then "page" else "list"
+	print(`xel_loading: {math.floor(limit)} s and xel_core never said the game is ready, so the loading screen went. Likely cause: {CAUSES[cause]}.`)
+	if type(ui) == "table" and type(ui.notify) == "function" then
+		pcall(ui.notify, words().gaveUp, 30000)
+	end
+	if type(net) == "table" and type(net.emit) == "function" then
+		pcall(net.emit, "xel_loading:gaveUp", cause, math.floor(limit))
+	end
+	return true
+end
+
 local function begin()
-	state, started = "on", now()
+	state, started, shown = "on", now(), true
 	if type(SetNuiRect) == "function" then
 		SetNuiRect(0, 0, 1, 1, true) -- pinned: above every other page, the core's included
 	end
@@ -305,16 +340,28 @@ set_interval(500, function()
 			begin()
 		end
 	end
+	if state == "off" then
+		-- Gone before the game was ready (Enter after `most`, or a page that broke): still
+		-- watched, so that the player hears why if it never gets ready.
+		if shown and not joined and not told then
+			local answer = core(nil)
+			joined = answer ~= nil and answer.joined == true
+			give_up(answer)
+		end
+		return
+	end
 	if state ~= "on" then
 		return
 	end
 	-- Until the page is there, the core keeps the mouse; a page that never comes holds nothing.
 	local answer = core(page)
+	joined = joined or (answer ~= nil and answer.joined == true)
+	if give_up(answer) then
+		return
+	end
 	if not page then
 		if now() - started > 20 then
-			state = "off"
-			SetNuiFocus(false, false)
-			core(false)
+			close() -- hidden too: a page that shows but can't answer would stay over the game
 		end
 		return
 	end

@@ -1,0 +1,3 @@
+description = "XEL dev tests: your own buttons in the dev menu, for things you are trying out"
+version = "1.0.1"
+server_scripts = ["xel.luau", "tests.luau"]

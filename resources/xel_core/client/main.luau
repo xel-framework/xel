@@ -8,7 +8,9 @@ local function hello()
 		return
 	end
 	local session = type(roster_session) == "function" and roster_session() or {}
-	net.emit("xel:hello:player", session.mode == "story")
+	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (FasterMP after p11.201).
+	local ways = type(weapon_ways) == "table" and table.find(weapon_ways, "give") ~= nil and table.find(weapon_ways, "select") ~= nil
+	net.emit("xel:hello:player", session.mode == "story", ways)
 end
 
 on("resource_started", hello)

@@ -72,6 +72,8 @@ fn main() {
                         }
                         placed = true;
                     }
+                    "face" => state.heading = o["heading"].as_f64().unwrap_or(0.0) as f32,
+                    "hold" => state.weapon = hex(&o["weapon"]),
                     "seat" => {
                         state.seat_parent = o["object"].as_u64().unwrap_or(0) as u32;
                         state.seat = o["seat"].as_i64().map_or(NO_SEAT, |s| s as i8);

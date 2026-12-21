@@ -35,7 +35,7 @@ Luau VM per side. There are no exports between resources, so everything below is
 | `xel:jobChanged` / `xel:gangChanged` | `src, new, old` |
 | `xel:itemUsed` | `src, {name, slot, count, metadata}` |
 | `xel:placeUsed` | `src, place` |
-| `xel:jobAction` | `src, resource, name, target?`: a line of the job menu was chosen; only `resource`'s SDK runs it |
+| `xel:jobAction` | `src, resource, name, target?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
@@ -62,6 +62,12 @@ resource chosen in `/admin`. Only a name of letters, digits, `-` and `_` is run.
 
 `xel:jobmenu` (client to server, no arguments) says that the key of the job menu went down. The server finds the
 lines, shows them and picks the nearest player itself: anything else the game sends with it is ignored.
+
+`xel:client:actions` (server to client, only with `Config.interaction = "native"`) lists the actions that aren't done
+to nobody: `{id, label, icon, kind, jobs, types, grade, reach, model?, zone?, npc?, car?}`, never the function. Sent
+with the character, and again a moment after an action is registered or removed. `client/interaction.luau` puts on
+the platform's `target` those of the player's job, grade and duty, if the platform has it. `xel:target` (client to
+server) with `id, what` says one was picked; `server/interaction.luau` checks it all again before `xel:jobAction`.
 
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 

@@ -666,7 +666,7 @@ XEL.registerCommand("fares", { help = function() return say("helpFares") end, pl
 end)
 
 -- In the job menu: the same as /fares. The meter and the payment need no one to do anything.
-XEL.registerJobAction("fares", {
+XEL.registerAction("fares", {
 	label = function() return say("menuFares") end,
 	description = function() return say("helpFares") end,
 	icon = "car",

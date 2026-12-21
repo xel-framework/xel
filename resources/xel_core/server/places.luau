@@ -19,6 +19,7 @@ end
 local function marked(p): boolean
 	local t = Places.types[p.type]
 	return t ~= nil and not t.hidden and not t.mapOnly and p.data.marker ~= "none" and p.data.marker ~= false
+		and not (t.quiet and p.data.marker == nil)
 end
 
 local function public(p)
@@ -100,6 +101,11 @@ local function seen_by(p, staff: boolean): string?
 	return nil
 end
 
+-- What the person of a place does, as a script asked (XEL.placePose): place id -> "hands_up" or "cower". Kept until a
+-- restart: a script that forgets to let them stand only leaves them so until then.
+local poses = {}
+local POSES = { hands_up = true, cower = true }
+
 local function for_clients(staff: boolean)
 	local list = {}
 	for _, p in all do
@@ -110,7 +116,7 @@ local function for_clients(staff: boolean)
 				id = p.id,
 				type = p.type,
 				label = label_of(p),
-				prompt = t.prompt,
+				prompt = if t.quiet then false else t.prompt, -- false: no key there
 				x = p.x,
 				y = p.y,
 				z = p.z,
@@ -118,9 +124,10 @@ local function for_clients(staff: boolean)
 				heading = p.heading,
 				ped = ped_of(p, t),
 				pedAt = stand_of(p), -- nil: on the point, facing its way
+				pose = poses[p.id],
 				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
 				seen = seen_by(p, staff), -- "everyone": its icon, not its use, for people of other jobs too
-				marker = marker_of(p),
+				marker = if t.quiet and p.data.marker == nil then false else marker_of(p), -- a quiet one is unmarked unless asked
 				mapOnly = t.mapOnly or nil,
 				icon = icon,
 				pin = Places.onPin(icon), -- which colours it takes; the game can say it only by its name
@@ -221,6 +228,7 @@ function Places.register(type_: any, def: any, resource: string?)
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
+		quiet = def.quiet == true and def.hidden ~= true, -- who stands there, but no key: the resource offers its own
 		mapOnly = def.mapOnly == true and def.hidden ~= true, -- a mark on the whole map, and nothing else
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
@@ -376,8 +384,27 @@ function Places.remove(id: any)
 		return nil, "in_config"
 	end
 	all[id] = nil
+	poses[id] = nil
 	Core.db.append("DELETE FROM xel_places WHERE id = ?", { id })
 	tell_all()
+	return true
+end
+
+-- A script has the person of a place raise their hands, cower, or stand again ("stand" or nil). Their game does it
+-- where it can (peds.act, after build 196); elsewhere they stand on.
+function Places.pose(id: any, act: any)
+	local p = type(id) == "number" and all[id]
+	if not p then
+		return nil, "not_found"
+	end
+	if act ~= nil and act ~= "stand" and not POSES[act] then
+		return nil, "unknown_pose"
+	end
+	local new = if POSES[act] then act else nil
+	if poses[id] ~= new then
+		poses[id] = new
+		tell_all()
+	end
 	return true
 end
 
@@ -429,6 +456,33 @@ local function allowed(p, c): boolean
 	return true
 end
 
+-- Their game says its player points a gun at the person of a place (peds.aimed). Only a hint: the resource that
+-- listens decides what it is worth, and checks the weapon. Here: a character, free to act, near that person, with
+-- something in hand that isn't bare hands.
+local AIM_REACH = 15 -- metres from the person: the game's aim goes further, a threat across the street doesn't count
+local BARE = tonumber("5595784f", 16)
+net.on("xel:place:aimed", function(source, id)
+	local s = Core.sessions[source]
+	local p = type(id) == "number" and all[id]
+	local who = player(source)
+	if not s or not s.character or not p or not who or not who.pos or who.zone ~= 0 then
+		return
+	end
+	local t = Places.types[p.type]
+	local c = s.character
+	if not t or t.hidden or t.mapOnly or not ped_of(p, t) or c.metadata.isDead or c.metadata.cuffed or not allowed(p, c) then
+		return
+	end
+	local hand = type(who.weapon) == "string" and tonumber(who.weapon, 16) or nil
+	if not hand or hand == BARE or not XEL.cooldown(source, "aimed", 0.5) then
+		return
+	end
+	if XEL.distance(stand_of(p) or p, who.pos) > AIM_REACH then
+		return
+	end
+	emit("xel:placeAimed", source, public(p))
+end)
+
 -- Their game says the key was pressed there. Where they are is the server's to say.
 net.on("xel:place:use", function(source, id)
 	local s = Core.sessions[source]
@@ -441,7 +495,7 @@ net.on("xel:place:use", function(source, id)
 	if s.character.metadata.cuffed then
 		return Core.tell(source, "error.cuffed", nil, "error")
 	end
-	if not t or t.hidden or t.mapOnly or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
+	if not t or t.hidden or t.mapOnly or t.quiet or s.character.metadata.isDead or not XEL.cooldown(source, "place", 0.7) then
 		return
 	end
 	local reach = radius_of(p, t) + 3 -- the position is a moment old

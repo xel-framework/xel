@@ -45,6 +45,9 @@ Config = {
 	-- off, the camera comes down from above. 10 at most; 0: a short fade
 	bars = true, -- film bars at the top and the bottom meanwhile
 	most = 120, -- seconds at most before the way in shows, even if the game hasn't said it is ready
+	giveUp = 90, -- seconds at most before the screen goes by itself while the game still isn't ready:
+	-- XEL is broken on the server (a file of xel_core missing or cut short, its database...). The
+	-- player reads `gaveUp` below, and the server's console says who and why. 0: never
 }
 
 -- What players read: the words in the corner, and the tooltips of the buttons.
@@ -60,6 +63,7 @@ Config.text = {
 		unmute = "Sound on",
 		volume = "Volume",
 		sound = "Click for sound",
+		gaveUp = "This server's XEL interface didn't start, so you can't choose a character. Please tell the server's staff.",
 	},
 	fr = {
 		loading = "Chargement",
@@ -72,5 +76,6 @@ Config.text = {
 		unmute = "Remettre le son",
 		volume = "Volume",
 		sound = "Cliquez pour le son",
+		gaveUp = "L'interface XEL de ce serveur n'a pas démarré : vous ne pouvez pas choisir de personnage. Merci de prévenir l'équipe du serveur.",
 	},
 }

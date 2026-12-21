@@ -41,6 +41,14 @@ function call(resource, name, up, options, arrive)
 	if not CORE then return nil, "not running" end
 	return table.clone(CORE)
 end
+-- The last the core was told, leaving out mere questions: once a screen went before the game was
+-- ready, it is still asked whether the game is, to give up if it never gets.
+local function last_told()
+	for i = #TOLD, 1, -1 do
+		if TOLD[i] ~= "ask" then return TOLD[i] end
+	end
+	return nil
+end
 local KVP = { xel_loading_volume = "0.30", xel_loading_muted = "1" }
 function GetResourceKvpString(key) return KVP[key] end
 function SetResourceKvp(key, value) KVP[key] = tostring(value) end
@@ -315,7 +323,7 @@ case("a page that breaks lets them go: the mouse back, the clip gone", function(
 	eq(HOST.focus, true, "the silences added up")
 	HOST.wait(5)
 	eq(HOST.focus, false, "the mouse held for good") eq(HOST.visible, false, "still over the game") eq(#sent("stop"), stops + 1, "not stopped")
-	eq(#told(1, "stop"), 1, "the clip still over the game") eq(TOLD[#TOLD], false, "the core still kept away")
+	eq(#told(1, "stop"), 1, "the clip still over the game") eq(last_told(), false, "the core still kept away")
 	HOST.wait(5)
 	eq(HOST.focus, false, "taken again")
 	BROKEN = false
@@ -329,7 +337,7 @@ case("a way in that never ends is ended", function()
 	HOST.wait(9)
 	eq(HOST.focus, true, "cut short")
 	HOST.wait(2)
-	eq(HOST.focus, false, "the mouse held") eq(HOST.visible, false, "still there") eq(TOLD[#TOLD], false, "the core still kept away")
+	eq(HOST.focus, false, "the mouse held") eq(HOST.visible, false, "still there") eq(last_told(), false, "the core still kept away")
 end)
 
 case("its page loaded again while a clip in parts plays: told so, or it would lie black over it", function()
@@ -351,7 +359,106 @@ case("a page that never comes holds nothing", function()
 	LOAD()
 	eq(#sent("open"), opens + 1, "no screen")
 	HOST.wait(21)
-	eq(HOST.focus, false, "the mouse still held") eq(TOLD[#TOLD], false, "the core still kept away")
+	eq(HOST.focus, false, "the mouse still held") eq(last_told(), false, "the core still kept away")
+end)
+
+-- What was said since `from`: to the player (ui.notify), in their F9 console ("print: ..."), and to the server.
+local function heard(from, text)
+	for i = from + 1, #HOST.notices do
+		if string.find(HOST.notices[i], text, 1, true) then return HOST.notices[i] end
+	end
+	return nil
+end
+local function gave_up(from)
+	for i = from + 1, #HOST.sent do
+		if HOST.sent[i].name == "xel_loading:gaveUp" then return HOST.sent[i].args end
+	end
+	return nil
+end
+-- Every screen of the cases above sees the game ready, so that none of them gives up in the cases below.
+local function settle()
+	CORE = { joined = true }
+	HOST.wait(1)
+end
+
+case("the game never gets ready: after giveUp the screen goes, the mouse is theirs, and the player, F9 and the server say why", function()
+	settle()
+	local notes, sent_, stops = #HOST.notices, #HOST.sent, #sent("stop")
+	DEFAULT, PARTS.count, CORE = true, 0, nil
+	LOAD()
+	DEFAULT = false
+	HOST.route("hello", {})
+	CORE = { joined = false, settings = true, page = false } -- the server answered; xel_core's page never did
+	HOST.wait(80)
+	eq(HOST.focus, true, "gone too soon") eq(gave_up(sent_), nil, "the server told too soon") eq(heard(notes, "XEL interface"), nil, "told too soon")
+	HOST.wait(11)
+	eq(HOST.focus, false, "the mouse held") eq(HOST.visible, false, "still over the game") eq(#sent("stop"), stops + 1, "not stopped")
+	assert(heard(notes, "This server's XEL interface didn't start"), "the player not told")
+	assert(heard(notes, "print: xel_loading: 90 s") and heard(notes, "resources/xel_core/ui"), "nothing in the F9 console")
+	local args = gave_up(sent_)
+	assert(args, "the server not told") eq(args[1], "page", "the cause") eq(args[2], 90, "the time")
+	eq(last_told(), false, "the core still kept away")
+	local n = #HOST.sent
+	HOST.wait(30)
+	eq(gave_up(n), nil, "said again")
+end)
+
+case("in the server's language, and a core that doesn't answer at all is named as such", function()
+	settle()
+	local notes, sent_ = #HOST.notices, #HOST.sent
+	DEFAULT, CORE = true, { joined = false, language = "fr", settings = false, page = false }
+	LOAD()
+	DEFAULT = false
+	HOST.route("hello", {})
+	HOST.wait(1)
+	CORE = nil -- gone
+	HOST.wait(91)
+	assert(heard(notes, "L'interface XEL de ce serveur n'a pas démarré"), "not in French")
+	eq(gave_up(sent_)[1], "core", "the cause")
+	assert(heard(notes, "xel_core doesn't answer in this game"), "the cause not in F9")
+end)
+
+case("the game ready in time: no word of giving up, ever", function()
+	settle()
+	local notes, sent_ = #HOST.notices, #HOST.sent
+	DEFAULT, CORE = true, nil
+	LOAD()
+	DEFAULT = false
+	HOST.route("hello", {})
+	HOST.wait(60)
+	CORE = { joined = true }
+	HOST.wait(1)
+	HOST.route("close", {})
+	HOST.wait(120)
+	eq(gave_up(sent_), nil, "the server told") eq(heard(notes, "XEL interface"), nil, "the player told")
+end)
+
+case("gone before the game is ready (Enter after `most`): still told when giveUp comes; giveUp = 0 never gives up", function()
+	settle()
+	local notes, sent_ = #HOST.notices, #HOST.sent
+	CORE, LOOK = nil, { most = 10, giveUp = 40 }
+	LOAD()
+	LOOK = nil
+	HOST.route("hello", {})
+	HOST.wait(11)
+	eq(#sent("ready") > 0, true, "the way in not shown after most")
+	HOST.route("leaving", {})
+	HOST.route("close", {})
+	eq(HOST.focus, false, "the mouse held")
+	HOST.wait(20)
+	eq(gave_up(sent_), nil, "too soon")
+	HOST.wait(10)
+	eq(gave_up(sent_)[2], 40, "not told after it went")
+	assert(heard(notes, "This server's XEL interface"), "the player not told")
+	settle()
+	sent_ = #HOST.sent
+	CORE, LOOK = nil, { giveUp = 0 }
+	LOAD()
+	LOOK = nil
+	HOST.route("hello", {})
+	HOST.wait(200)
+	eq(gave_up(sent_), nil, "gave up with 0") eq(HOST.focus, true, "the screen went with 0")
+	HOST.route("close", {})
 end)
 
 HOST.print(`{passed} passed, {failed} failed`)

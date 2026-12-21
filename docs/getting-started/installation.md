@@ -39,7 +39,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
@@ -64,6 +64,12 @@ autostart = false
 | `playerblips` | Your choice | Shows nearby players on everyone's map |
 | `bug` | Off with `xel_bug` | Both have a `/bug` command |
 | `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
+
+**On a hosting panel**, where neither `preparer.cmd` nor `tools/install.mjs` runs, XEL stops `save`, `car`, `peds`, and
+`chat` beside `xel_chat`, by itself each time it starts, and says so in the console ([`stockOff`](../xel_core/configuration/main.md#stockoff)).
+Turn them off in the panel's list of resources, or with `autostart = false`, to stop it happening at every start. The
+others in the table are your choice: `crews`, `events`, `race`, `sprint`, `passive`, `playerblips`, `waypoint`,
+`car-tools`. Keep `weapons` on: XEL needs it.
 
 Updates of FasterMP leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
 the console lists it at each start

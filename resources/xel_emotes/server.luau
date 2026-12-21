@@ -105,6 +105,18 @@ local function hindered(player): string?
 	return p and type(p.car) == "table" and "inCar" or nil
 end
 
+-- What each player does now, by its name, until their game says it is over. For other resources: hands up, say.
+local doing = {}
+provide("gesture", function(source)
+	return doing[source]
+end)
+net.on("xel_emotes:ended", function(source)
+	doing[source] = nil
+end)
+on("player_left", function(p)
+	doing[p.id] = nil
+end)
+
 local function play(player, e)
 	local why = hindered(player)
 	if why then
@@ -115,6 +127,7 @@ local function play(player, e)
 	local who = { s = s, sex = if s == "f" then "female" else "male" }
 	local dict, clip = e.dict:gsub("{(%w+)}", who), e.clip:gsub("{(%w+)}", who)
 	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000)
+	doing[player.source] = e.name
 	remember(player, e.name)
 end
 

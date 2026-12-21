@@ -34,6 +34,7 @@ local function start()
 		return
 	end
 	Core.money.prune()
+	Core.drops.load()
 	Core.spawnPoint = Core.getSetting("spawn")
 	Core.startSpot = Core.getSetting("startspot")
 	Core.startWait = Core.getSetting("startwait")

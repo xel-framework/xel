@@ -380,6 +380,7 @@ function XEL.call(method: string, ...)
 		send(method, resolve, nil, args)
 	end)
 end
+local call_resource = call -- the platform's own, which asks another resource and doesn't wait
 local call = XEL.call
 
 ---------------------------------------------------------------------------
@@ -1072,7 +1073,8 @@ end
 -- when a player presses the key there.
 -- XEL.registerPlaceType("bank", {label="Bank", prompt="Open the bank", radius=2}, function(player, place) ... end)
 -- Also: blip=false keeps it off the map; hidden=true makes it a point scripts look up
--- (no prompt); fields={stock="which catalogue"} tells admins what /place set can change.
+-- (no prompt); quiet=true: someone may stand there, but no key (your own client offers one);
+-- fields={stock="which catalogue"} tells admins what /place set can change.
 local places = {}
 function XEL.registerPlaceType(type_: string, def, fn)
 	places[type_] = fn
@@ -1088,17 +1090,49 @@ end
 function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
 end
+-- The person standing at a place raises their hands ("hands_up"), cowers ("cower") or stands again ("stand" or nil),
+-- in every player's game that can (FasterMP after build 196). The `placeAimed` event says someone points a gun at them.
+function XEL.placePose(id: number, act: string?, cb)
+	return call("place.pose", id, act, cb)
+end
 
--- A line of the job menu (Config.keys.jobmenu, F5 unless changed), for the jobs it names or the job types:
--- XEL.registerJobAction("cuff", {label="Handcuff", types={"law"}, target=true, reach=3}, function(player, target) ... end)
--- target = true: `target` is the nearest other player within `reach` metres, as the server sees them; with
--- nobody that close, the player is told and nothing runs. Shown to those on duty with at least `grade`. Run
--- the same checks as your command does: the menu is a shortcut, not a permission. Also: description, icon,
--- order (smaller first, 100 unless given).
+-- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
+-- where FasterMP has it, and the job menu (Config.keys.jobmenu, F5 unless changed). For the jobs it names or the
+-- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty):
+-- XEL.registerAction("cuff", {label="Handcuff", types={"law"}, target="player", reach=3}, function(player, target) ... end)
+-- target: "player" (`target` is that player: the one looked at, or in the job menu the nearest within `reach`),
+-- "self" (nothing, the default; job menu only), "zone" (zone={x, y, z, radius}), "car" (car=id, or every car),
+-- "npc" (npc=id) or "model" (model="hex"): for those three `target` is {kind, car?, npc?, model?, x, y, z}, and the
+-- game's targeting alone shows them. Run the same checks as your command does: a front end is a shortcut, not a
+-- permission. nearest = false: in the job menu a "player" action gets no `target` and fn picks someone itself.
+-- Also: description, icon, order (smaller first, 100 unless given).
 local job_actions = {}
-function XEL.registerJobAction(name: string, def, fn)
+function XEL.registerAction(name: string, def, fn)
 	job_actions[name] = fn
-	register("jobmenu.action", name, def)
+	register("action.register", name, def)
+end
+
+-- Takes an action of this resource away from both front ends, such as one on a thing that is gone.
+function XEL.removeAction(name: string)
+	job_actions[name] = nil
+	for i = #registrations, 1, -1 do
+		local r = registrations[i]
+		if r.method == "action.register" and r.args[1] == name then
+			table.remove(registrations, i)
+		end
+	end
+	if XEL.isReady then
+		send("action.remove", function() end, nil, { n = 1, name })
+	end
+end
+
+-- The same with target = true (the nearest player) or nothing: what came before XEL.registerAction.
+function XEL.registerJobAction(name: string, def, fn)
+	local copy = type(def) == "table" and table.clone(def) or def
+	if type(copy) == "table" then
+		copy.target = if def.target == true then "player" elseif def.target then def.target else "self"
+	end
+	XEL.registerAction(name, copy, fn)
 end
 
 -- XEL.registerCallback("getOffers", function(player, ...) return ... end)
@@ -1190,6 +1224,44 @@ on("xel:commands", function()
 		announce(name)
 	end
 end)
+
+-- A line in the dev menu (/dev, the resource xel_dev) that runs fn(player): to try a script out while it is being made.
+-- Only who may open that menu sees it, and where xel_dev doesn't run it is nowhere.
+--     XEL.registerTest("Pay me 100", "Through the same function as the shop", function(player) ... end)
+local tests = {}
+local function offer_tests()
+	local list = {}
+	for i, t in tests do
+		list[i] = { label = t.label, about = t.about }
+	end
+	call_resource("xel_dev", "tests", resource, list)
+end
+function XEL.registerTest(label: string, about: any, fn: any?)
+	if type(about) == "function" then
+		about, fn = nil, about
+	end
+	table.insert(tests, { label = tostring(label), about = about and tostring(about) or nil, fn = fn })
+	if #tests == 1 then
+		provide("xelTest", function(source, i)
+			local t, p = tests[i], XEL.getPlayer(source)
+			if not t or not p or type(t.fn) ~= "function" then
+				return false
+			end
+			XEL.thread(function()
+				local ok, why = pcall(t.fn, p)
+				if not ok then
+					report(why)
+				end
+				emit("xel:dev:done", resource, source, t.label, ok, not ok and tostring(why) or nil)
+			end)
+			return true
+		end)
+		on("xel:dev:hello", offer_tests)
+	end
+	if #tests == 1 then
+		set_timeout(0, offer_tests)
+	end
+end
 
 -- What a command gets as its first argument.
 local function context(source: number)
@@ -1474,7 +1546,16 @@ on("xel:placeUsed", function(source, place)
 	end
 end)
 
--- Chosen in the job menu. The core found the target; it may have gone since.
+-- Their game says they point something at the person of a place: a hint, checked for distance and an armed hand only.
+on("xel:placeAimed", function(source, place)
+	local p = online[source]
+	if p then
+		fire("placeAimed", p, place)
+	end
+end)
+
+-- Chosen in the job menu or the game's targeting. The core found the target, a player's number or the thing as
+-- the server sees it; a player may have gone since.
 on("xel:jobAction", function(source, owner, name, target)
 	local p = online[source]
 	local fn = owner == resource and type(name) == "string" and job_actions[name]
@@ -1482,11 +1563,13 @@ on("xel:jobAction", function(source, owner, name, target)
 		return
 	end
 	local who = nil
-	if target ~= nil then
+	if type(target) == "number" then
 		who = online[target]
 		if not who then
 			return
 		end
+	elseif type(target) == "table" then
+		who = table.clone(target)
 	end
 	follow({ source = source, menus = {}, left = 0, at = 0 }, fn, p, who)
 end)
@@ -1523,4 +1606,7 @@ end)
 
 on("resource_started", function()
 	emit("xel:hello", resource)
+end)
+on("xel:dev:hello", function()
+	emit("xel:dev:here", resource) -- the dev menu (xel_dev) asks who uses this file
 end)

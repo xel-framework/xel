@@ -31,6 +31,19 @@ Colours, corners, name and logo are settings: see [theme](configuration/main.md#
 and forms appear as text, worked with the keys; characters are chosen with
 [`/char`](commands.md#char); messages are drawn by the platform. Only the inventory doesn't open.
 
+**A page that doesn't load.** The page has 20 seconds to answer once the server has greeted the player. If it doesn't, a
+file of `resources/xel_core/ui` is most likely missing or cut short on the server: the player reads that the interface
+didn't open, their F9 console says which folder to check, and the server's console says it once with their name. When
+the page does load, it measures its files once a visit against their sizes in this version (`files.luau`, made by
+`node tools/files.mjs`), and the server's console names each one that reached a game short:
+
+```text
+xel_core: resources/xel_core/ui/blips.webp reached #3 Ann's game with 1000000 bytes instead of 982148. Upload that file again, whole: a hosting panel may have cut it short.
+```
+
+FasterMP already refuses to start a resource with a missing file, and says which; a server script can't read files, so
+one cut short only shows in a player's game. A file you changed yourself and made smaller is named too.
+
 ## Each player's own screen
 
 Every player can arrange their screen, with [`/ui`](commands.md#ui) or the gear of their pockets. The pieces get a
@@ -353,7 +366,7 @@ For the `icon` of a menu row: `parcel`, `water`, `drop`, `food`, `bread`, `coffe
 `knife`, `ammo`, `bag`, `paper`, `fuel`, `fish`, `fruit`, `smoke`, `ring`, `shirt`, `leaf`, `ore`, `rope`,
 `mask`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
 `home`, `shop`, `gear`, `heart`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
-`left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
+`search`, `left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
 
 An item in the inventory gets one of these from its name: anything with `fish` in it gets the fish. There is
 no setting for it.

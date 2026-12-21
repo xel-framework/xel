@@ -801,6 +801,16 @@ net.on("xel:body:disarm", function(hashes)
 	end)
 end)
 
+-- Out of the hand, if it is the one in it.
+net.on("xel:body:putaway", function(hash)
+	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then
+		local held = weapon.current()
+		if held and tonumber(held, 16) == tonumber(hash, 16) then
+			pcall(weapon.remove, hash)
+		end
+	end
+end)
+
 net.on("xel:body:clearStreet", function(at, radius, id)
 	local count = 0
 	if type(car) == "table" and type(car.clear_street) == "function" and type(radius) == "number" then
@@ -961,19 +971,12 @@ net.on("xel:body:heal", function()
 	end
 end)
 
--- Hunger or thirst at zero: `percent` of their most health, gone. At nothing left, they are down.
-net.on("xel:body:hurt", function(percent)
-	if not has_health or Body.down then
-		return
+-- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. Only a resource of
+-- another kind can read how much they have: xel_vitals does it. Without that resource nothing hurts.
+net.on("xel:body:hurt", function(percent, least)
+	if not Body.down and type(call) == "function" then
+		call("xel_vitals", "hurt", tonumber(percent) or 5, tonumber(least) or 0)
 	end
-	local ped = PlayerPedId()
-	local most = GetPedMaxHealth(ped)
-	local now = GetEntityHealth(ped)
-	if most <= 0 or now <= 0 then
-		return
-	end
-	local left = math.floor(now - most * math.clamp(tonumber(percent) or 10, 1, 100) / 100)
-	health.set(math.max(0, left))
 end)
 
 net.on("xel:body:kill", function()

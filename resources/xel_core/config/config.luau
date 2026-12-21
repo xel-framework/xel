@@ -5,6 +5,11 @@ Config = {
 	locale = "en", -- a file in locales/: "en", "fr"
 	currency = "$",
 	debug = false, -- true: more lines in the console
+	-- FasterMP's own save, car and peds fight with XEL (save puts a new player straight in the
+	-- world, without making a character), and chat with xel_chat. true: XEL stops those that run,
+	-- at each start of the server (chat only when xel_chat runs). A panel that never ran
+	-- preparer.cmd needs it. false: they run, and the console says so at each start.
+	stockOff = true,
 
 	-- The look of the interface. Take the two dashes off a line to change it.
 	theme = {
@@ -106,10 +111,12 @@ Config = {
 		enabled = true,
 		hungerMinutes = 100, -- minutes from full to empty
 		thirstMinutes = 70,
-		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, until they collapse.
-		-- false: it only warns them.
+		-- At zero, hunger or thirst hurts: `hurt` percent of their health each minute, down to `least` percent and never
+		-- below it. least = 0: until they collapse. deadly = false: it only warns them.
 		deadly = true,
-		hurt = 10,
+		hurt = 5,
+		least = 30,
+		remind = 10, -- minutes between two reminders at zero. 0: they are told once
 	},
 
 	death = {
@@ -132,7 +139,16 @@ Config = {
 		-- pockets: the game itself gives weapons away.
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
+		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
+		-- there, and can't be held: see config/weapons.luau). FasterMP can add one only by putting it in the hand for a moment:
+		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
+		wheel = false,
 	},
+
+	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
+	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of FasterMP that have it,
+	-- and the job menu below as well; elsewhere the job menu alone. "menus": the job menu, places and commands only.
+	interaction = "native",
 
 	-- jobmenu: the actions of one's job (cuff, treat, bill...), for those whose job has some. "" for none.
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },

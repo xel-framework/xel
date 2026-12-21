@@ -17,24 +17,30 @@ players join it over the network and send what their games would.
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
+| `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
+| `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |
 | `tests/drugs.test.mjs` | `xel_drugs`: dealers, buyers, the daily stock, doses, mixing, overdoses, going down, and counts a game never allowed | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
+| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, and the ways round them | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
 | `tests/jobcenter.test.mjs` | `xel_jobcenter`: public jobs, applications, and a public job that gets an owner | The same |
 | `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |
+| `tests/bag.test.mjs` | Bags: their own room, on the ground, taken from others, never one thing more or less; and the weapon wheel that follows the pockets | The same |
+| `tests/dev.test.mjs` | `xel_dev`: who may open it, tests scripts offer, errors, restarting scripts, and a character put back exactly as it was | The same |
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
-| `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
-| `tests/seats.test.mjs` | `/putin` and `/takeout` of `xel_jobs`: who may, from where, and games that don't do as asked | The same; `LUAU` for its last test |
+| `tests/bag_layer.test.mjs` | Taking a bag on the interaction layer: the game's targeting (a pick) and, with `Config.interaction = "menus"`, the job menu with no prompt; from behind, hands up, nothing near | A server and the test player |
+| `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
+| `tests/seats.test.mjs` | `/putin`, `/takeout` and `/escort` of `xel_jobs`: who may, from where, games that don't do as asked, and a platform that attaches players | The same; `LUAU` for its last test |
 | `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
-| `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles | `luau-compile` for the examples |
+| `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles. It also runs `tools/files.mjs --check`: no file under `resources/` above 1,000,000 bytes, since some hosting panels refuse a bigger upload, some without a word, and `xel_core/files.luau` up to date | `luau-compile` for the examples |
 | `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
 
 All need [Node.js](https://nodejs.org): 24, or 22.13 and later.

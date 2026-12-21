@@ -80,6 +80,21 @@ function Jobs.can(player, kind: string, grade: number?, target): boolean
 	return true
 end
 
+-- The nearest other player within `reach` metres for whom `fits(player, other)` is true, as the
+-- server sees where everyone stands; nil for nobody. For job menu lines that choose for themselves.
+function Jobs.nearest(player, reach: number, fits)
+	local here = record(player.source)
+	local best, least = nil, math.huge
+	for _, p in XEL.nearbyPlayers(player.source, reach) do
+		local there = record(p.source)
+		local d = here and here.pos and there and there.pos and XEL.distance(here.pos, there.pos) or math.huge
+		if d < least and fits(player, p) then
+			best, least = p, d
+		end
+	end
+	return best
+end
+
 -- Runs `fn` unless the same thing is already under way: two officers can't fine one
 -- person at once. Let go of even if `fn` fails. False when it was under way.
 local busy = {}

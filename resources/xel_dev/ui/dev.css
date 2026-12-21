@@ -1,0 +1,60 @@
+/* A quiet panel at the left, clear of the game's bars above it and its map below. It never takes the mouse.
+   Same look as XEL's other overlays (the chat): Barlow Condensed, the dark surface, the pink accent, square corners. */
+:root {
+  --accent: #f29cbd;
+  --surface: #2a2b42;
+  --text: #ffffff;
+  --glass: .72;
+  --font: "Barlow Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif;
+  --ink: #2b2d52;
+  --muted: #cdccd4;
+  --bad: #ff8fa0;
+  --note: #ffb15c;
+  --u: calc(100vh / 1080);
+  --backing: color-mix(in srgb, var(--surface) calc(var(--glass) * 100%), transparent);
+}
+
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(fonts/barlow-condensed-600-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(fonts/barlow-condensed-700-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: transparent; pointer-events: none; user-select: none; }
+body {
+  color: var(--text);
+  font: 600 calc(var(--u) * 20)/1.25 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 calc(var(--u) * 2) var(--ink);
+}
+
+#dev { position: fixed; left: calc(var(--u) * 33); top: 23vh; width: calc(var(--u) * 400); display: grid; gap: calc(var(--u) * 8); }
+
+#panel { background: var(--backing); border-left: calc(var(--u) * 4) solid var(--accent); padding: calc(var(--u) * 8) calc(var(--u) * 12) calc(var(--u) * 10); }
+#panel header {
+  display: flex; align-items: baseline; gap: calc(var(--u) * 12);
+  padding-bottom: calc(var(--u) * 6); margin-bottom: calc(var(--u) * 6);
+  border-bottom: calc(var(--u) * 2) solid color-mix(in srgb, var(--accent) 35%, transparent);
+  font-size: calc(var(--u) * 18);
+}
+#panel header b { color: var(--accent); font-weight: 700; font-size: calc(var(--u) * 22); }
+#server { display: flex; flex-wrap: wrap; gap: 0 calc(var(--u) * 12); color: var(--muted); }
+#server i { font-style: normal; color: var(--text); }
+.bad, #server i.bad { color: var(--bad); }
+
+#rows { display: grid; grid-template-columns: calc(var(--u) * 80) 1fr; gap: calc(var(--u) * 1) calc(var(--u) * 8); }
+#rows dt { color: var(--muted); }
+#rows dd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#feed { list-style: none; display: grid; gap: calc(var(--u) * 4); }
+#feed li {
+  background: var(--backing); border-left: calc(var(--u) * 4) solid var(--note);
+  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 4);
+  font-size: calc(var(--u) * 18); overflow-wrap: anywhere; animation: in .15s ease-out;
+}
+#feed li[data-kind="error"] { border-color: var(--bad); }
+#feed li time { color: var(--muted); margin-right: calc(var(--u) * 8); }
+@keyframes in { from { opacity: 0; translate: calc(var(--u) * -8) 0; } }

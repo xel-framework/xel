@@ -359,4 +359,42 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
   same(cash(), [before[0], before[1] + 100, before[2]], 'cash');
 }));
 
+await test('a game that says its player aims at a clerk: nobody there, from afar, bare hands, cuffed', on({ probe: `
+XEL.registerPlaceType("counter", { label = "Counter", prompt = "x", ped = "random" }, function() end)
+XEL.registerPlaceType("bare", { label = "Bare", prompt = "x" }, function() end)
+XEL.on("placeAimed", function(player, place) print("AIMED " .. place.type) end)
+XEL.registerCommand("tie", {}, function(ctx) for _, p in XEL.getPlayers() do p:setMeta("cuffed", true) end end)
+` }, async s => {
+  const ann = await play(s, 'ann');
+  await s.run(`setgroup ${ann.id} admin`, /group admin/);
+  const put = async line => { const from = ann.events.length; ann.say('/place add ' + line); return Number((await ann.told(/^place \d+:/, from)).match(/^place (\d+):/)[1]); };
+  const counter = await put('counter one'), bare = await put('bare one');
+  const aimed = () => s.lines.filter(l => /AIMED/.test(l)).length;
+  const hold = async w => { ann.order({ do: 'hold', weapon: w }); await sleep(200); };
+  // Bare hands, then nobody standing there, then from across the street: nothing.
+  await hold('5595784f');
+  ann.emit('xel:place:aimed', counter);
+  await hold('362c337e');
+  await sleep(600);
+  ann.emit('xel:place:aimed', bare);
+  await sleep(600);
+  ann.move([40, 0, 10]);
+  await sleep(300);
+  ann.emit('xel:place:aimed', counter);
+  await sleep(600);
+  ann.emit('xel:place:aimed', 99999);
+  await sleep(600);
+  same(aimed(), 0, 'aims believed');
+  // Near, armed and free: heard. Cuffed: no more.
+  ann.move([0, 0, 10]);
+  await sleep(300);
+  ann.emit('xel:place:aimed', counter);
+  await until('the aim heard', () => aimed() === 1);
+  ann.say('/tie');
+  await sleep(700);
+  ann.emit('xel:place:aimed', counter);
+  await sleep(600);
+  same(aimed(), 1, 'aims believed while cuffed');
+}));
+
 finish();

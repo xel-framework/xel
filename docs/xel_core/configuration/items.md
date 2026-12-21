@@ -17,6 +17,7 @@ Put lines like these at the end of the file, or write the same thing inside the 
 | `label` | string | needed | What players read |
 | `weight` | number | 0 | Grams, for one |
 | `description` | string | | A line in the inventory |
+| `holds` | table | none | `{ slots = 20, maxWeight = 25000 }` makes it a [bag](../inventory.md#bags) |
 | `stack` | boolean | `true` | `false`: one per slot, for things with their own history |
 | `use` | table | | What happens when a player uses it. Without it, nothing, unless a script handles it |
 

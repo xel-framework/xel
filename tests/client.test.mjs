@@ -24,13 +24,19 @@ let bad = 0;
 const page = readFileSync(join(root, 'docs/addons/xel_loading.md'), 'utf8').replace(/\r/g, '');
 const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, RegisterNUICallback, SetNuiVisible, SetNuiRect, call)\n${page.match(/```lua\n-- client\.luau\n([\s\S]*?)```/)[1]}\nend`;
 for (const [head, cases, resource, only, settings, extra = ''] of [
-  ['', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
+  ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
+  ['', 'dev_panel_cases.luau', 'xel_dev'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'sheets.luau', 'pieces.luau']],
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
+  ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'],
+  ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
+  ['', 'seats_cases.luau', 'xel_jobs'],
+  ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
+  ['', 'interaction_cases.luau', 'xel_core'],
   ['', 'drugs_cases.luau', 'xel_drugs'],
 ]) {
   const file = join(dir, cases);
@@ -38,6 +44,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout);
   process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// Hunger and thirst: a half of the server and one of the game, with a small stand-in of their own.
+{
+  const file = join(dir, 'needs.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function CONFIG()\n${text('resources/xel_core/config/config.luau')}\nend\nfunction LIFE()\n${text('resources/xel_core/server/life.luau')}\nend\nfunction VITALS()\n${text('resources/xel_vitals/client.lua')}\nend\n${text('tests/needs_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
 // What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than

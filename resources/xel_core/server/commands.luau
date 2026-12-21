@@ -684,6 +684,9 @@ staff("ped", "Look like anyone in the game; with nothing, like yourself again", 
 		return ctx.reply(L("ped.unknown", { name = (a.name or ""):sub(1, 60) }))
 	end
 	net.emit(ctx.source, "xel:body:look", model, preset)
+	set_timeout(8000, function()
+		Core.weapons.again(ctx.source)
+	end)
 end)
 
 XEL.registerCommand("admin", {

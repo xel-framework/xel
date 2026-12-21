@@ -8,8 +8,12 @@ Commands go by the `type` of a job (`law`, `medical`) in
 `type = "law"` has them too. Apart from `/duty` and `/call911`, all of them need the person to be **on duty**.
 
 The same work is in the [job menu](../xel_core/jobmenu.md) (F5): handcuff, search, fine, licences, put in and take out
-for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
-checks as the commands. Its words are the `menu...` lines of `Config.text`.
+and escort for the police; revive, treat, put in and take out for the ambulance. It acts on the nearest person and runs the same
+checks as the commands. **Put into the vehicle** takes the nearest person on foot who is in handcuffs or down (for the
+ambulance, anyone on foot), and **Take out of the vehicle** the nearest one in a vehicle, not simply whoever stands
+nearest: a colleague beside you is never the one. **Escort** too takes the nearest in handcuffs. On the game's own
+[targeting](../xel_core/interaction.md), where FasterMP has it, the same actions are done to the one looked at, with the
+same checks. Its words are the `menu...` lines of `Config.text`.
 
 ## Commands
 
@@ -113,16 +117,24 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 /putin <player>
 ```
 
-Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first.
-All three of you have to be close together, and the vehicle has to stand still.
+Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
+then any free passenger seat. Only seats the vehicle has are tried, as their game counts them: in a vehicle of fewer than
+three passenger seats, which has no back bench, the seat next to the driver comes first. The server's console says which
+seat their game used, of how many (`putin: #2 in seat 0 of 1 passenger seats`). All three of you have to be close together, and the vehicle has to stand still. Standing next
+to several, it is the one you last sat in, else the nearest.
 
 | | Who can be put in |
 |---|---|
 | `law` | Someone in handcuffs, or down |
 | `medical` | The same, and anyone who says yes: the others are asked |
 
-The server only knows where a vehicle is once somebody has sat in it. One that has just come out of a garage counts as soon
-as you have been inside.
+From FasterMP build 196 the server knows where every vehicle of a player or a script is, also one nobody has sat in since
+a restart; the game's own parked cars don't count. On an older server it only knows a vehicle once somebody has sat in it,
+and the officer is told so.
+
+When it doesn't work, the officer reads what is missing: no vehicle next to them, the person too far from them or from the
+vehicle, the vehicle still moving, an older FasterMP, or a person who couldn't get in (no free seat, or the vehicle not
+close enough in their game).
 
 Needs FasterMP build 194 in the game of the person who is moved. On an older one the officer is told.
 
@@ -136,9 +148,42 @@ Needs FasterMP build 194 in the game of the person who is moved. On an older one
 /takeout <player>
 ```
 
-Takes someone out of the vehicle they sit in, in any seat. The same rules.
+Takes someone out of the vehicle they sit in, in any seat. The same rules. Once out, their game sets them down a step
+from the officer (or medic), facing them, so they are within reach for `/uncuff` and the job menu. Not when they already
+stand that close, or are more than 12 m away.
 
 **Who may:** `law` and `medical`, from grade `seat.grade`
+
+### /escort
+
+```text
+/escort <player>
+/escort
+```
+
+Leads someone in handcuffs (or tied up) who stands next to you: you walk, they follow at your side. `/escort` alone, or
+**Stop escorting** in the job menu, lets go. It also ends by itself, and the officer reads why, when:
+
+- one of you leaves, or the officer goes off duty, is down or in handcuffs;
+- the handcuffs come off, or the one led is down;
+- either of you gets into a vehicle. [`/putin`](#putin) lets go first, without a word;
+- you are more than `escort.far` metres apart (10): you ran or drove off.
+
+The server checks that twice a second, and decides who may lead whom: the police on duty, from `escort.grade`, next to
+someone in handcuffs, both on foot, one officer for one person.
+
+How they follow depends on FasterMP:
+
+- **After build 196** (`attach_player`): the platform hangs them on the officer, at their right, for every game. No
+  walking animation is played on them yet.
+- **Build 196:** their own game moves them a step from the officer, ten times a second while the officer walks, in one cut
+  each time (`teleport.to` with `exact`), turned towards the officer. The others see them slide along rather than walk, a
+  little behind; on stairs and steep slopes they may drop a little after each step. Nobody has watched it in the game yet.
+- **Before build 196** their game can't, and the officer is told.
+
+**Who may:** `law`, from grade `escort.grade`
+
+**Example:** `/escort 12`
 
 ### /call911
 
@@ -202,7 +247,9 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
 | `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
 | `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
-| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one. `0` is next to the driver, `1` and `2` are in the back |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one that the vehicle has. `0` is next to the driver, `1` and `2` are in the back. With fewer than three passenger seats, `0` comes first |
+| `escort.grade` | number | `0` | Who may lead someone in handcuffs ([`/escort`](#escort)) |
+| `escort.far` | number | `10` | Metres apart at which it ends by itself |
 | `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |
 | `fleet.most` | number | `1` | How many one person may have out at once |
 | `fleet.alone` | number | `600` | Seconds a service vehicle may stand with nobody in it before it goes back |
@@ -278,7 +325,7 @@ below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on 
 |---|---|
 | Walk, run, sprint or jump | Look around |
 | Get into a vehicle, fight, aim or use a weapon | Talk, write in the chat, use their voice |
-| Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout) |
+| Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout), and led with [`/escort`](#escort) |
 | Use a bank, a shop, a garage or any other place | Drive, if they were handcuffed at the wheel |
 | Hand over cash, use the police and ambulance commands | |
 
@@ -291,7 +338,8 @@ Someone in handcuffs who sits in a vehicle has the key to get out kept from them
 **Don't count on it:** the platform takes the name of that control without promising that the game listens, and nobody has
 seen it work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
 
-The server can't move a player's character itself: their own game holds them still. See [limits](../limits.md). Other
+The server can't move a player's character itself: their own game holds them still, and moves them only to follow an
+officer who [leads them](#escort). See [limits](../limits.md). Other
 scripts can read the mark and act on it:
 
 ```lua

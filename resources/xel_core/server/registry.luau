@@ -90,6 +90,16 @@ function Registry.item(name: string, def)
 	if weight < 0 or weight ~= weight or weight == math.huge then
 		return nil, "an item's weight is in grams, from 0"
 	end
+	-- Something other things go into, such as a bag: {slots, maxWeight}.
+	local holds = nil
+	if def.holds ~= nil then
+		local slots = type(def.holds) == "table" and XEL.int(def.holds.slots, 1, 200)
+		local most = type(def.holds) == "table" and XEL.int(def.holds.maxWeight, 1, 1000000000)
+		if not slots or not most then
+			return nil, "what an item holds is { slots = 20, maxWeight = 25000 }"
+		end
+		holds = { slots = slots, maxWeight = most }
+	end
 	local use = type(def.use) == "table" and def.use or nil
 	if use and use.weapon and not Config.weaponHashes[use.weapon] then
 		return nil, `unknown weapon {use.weapon} (see config/weapons.luau)`
@@ -101,7 +111,8 @@ function Registry.item(name: string, def)
 		label = Core.name(def.label),
 		weight = weight,
 		description = Core.name(def.description),
-		stack = def.stack ~= false,
+		stack = def.stack ~= false and holds == nil, -- each bag is its own
+		holds = holds,
 		usable = use ~= nil or (old ~= nil and old.usable) or false,
 		weapon = use and use.weapon or nil,
 	}
@@ -175,5 +186,6 @@ function Registry.load()
 		keys = Config.keys,
 		theme = Config.theme, -- for other resources' pages to look the same
 		markers = Config.markers, -- and their marks on the ground
+		interaction = Config.interaction == "menus" and "menus" or "native", -- what shows the actions of jobs and others
 	}
 end

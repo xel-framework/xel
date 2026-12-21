@@ -90,8 +90,20 @@ if not NO_PAGE then
 	peds = { place = function(list)
 		if clock - (HOST.people_at or -9) < 1 then return false, "changed less than a second ago" end
 		HOST.people_at, HOST.people, HOST.people_asked = clock, list, HOST.people_asked + 1
+		HOST.acts = {}
 		return true
 	end }
+	HOST.acts = {}
+	-- After build 196 (ACTS): what a placed person does, and who the player aims at. Some scripts tell builds apart by it.
+	if ACTS then
+		peds.act = function(index, act)
+			assert(act == "hands_up" or act == "cower" or act == "stand", "a bad act")
+			if not HOST.people or not HOST.people[index] then return false, "nobody" end
+			HOST.acts[index] = act
+			return true
+		end
+		peds.aimed = function() return HOST.aimed end
+	end
 	HOST.street = 40
 	-- HOST.car: the vehicle they sit in, {model, body, lights (the driver's only), locked}.
 	car = { clear_street = function(radius, at)

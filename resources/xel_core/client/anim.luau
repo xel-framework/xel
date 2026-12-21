@@ -16,7 +16,7 @@ function Anim.play(kind: string)
 		return
 	end
 	local dict = a.dict:gsub("{sex}", XEL.player and XEL.player.sex == "f" and "female" or "male")
-	local ok, problem = pcall(anim.play, dict, a.clip, { mode = "loop", duration = a.ms, cancel_on_move = a.ms ~= nil, prop = a.prop })
+	local ok, problem = pcall(anim.play, dict, a.clip, { mode = if a.once then "once" else "loop", duration = a.ms, cancel_on_move = a.ms ~= nil, prop = a.prop })
 	if not ok then
 		print(`gesture {kind}: {problem}`)
 		known[kind] = nil

@@ -362,6 +362,43 @@ Methods["vehicle.delete"] = function(_, id)
 end
 
 -- Body
+-- For the dev menu alone.
+local function for_dev(fn)
+	local with = with_character(fn)
+	return function(from, ...)
+		if from ~= "xel_dev" then
+			return nil, "not_allowed"
+		end
+		return with(from, ...)
+	end
+end
+Methods["dev.state"] = for_dev(function(_, c)
+	return Core.dev.state(c) or false
+end)
+Methods["dev.remember"] = for_dev(function(_, c)
+	return Core.dev.remember(c)
+end)
+Methods["dev.restore"] = for_dev(function(_, c)
+	return Core.dev.restore(c)
+end)
+Methods["dev.forget"] = for_dev(function(_, c)
+	return Core.dev.forget(c)
+end)
+Methods["dev.down"] = for_dev(function(_, c)
+	if not c.source then
+		return nil, "offline"
+	end
+	net.emit(c.source, "xel:body:kill")
+	return true
+end)
+Methods["dev.hand"] = for_dev(function(_, c)
+	if not c.source then
+		return nil, "offline"
+	end
+	Core.weapons.emptyHand(c.source)
+	return true
+end)
+
 Methods["body.revive"] = function(_, source, position)
 	return Core.life.revive(source, position)
 end
@@ -388,8 +425,15 @@ end
 Methods["place.type"] = function(from, type_, def)
 	return Core.places.register(type_, def, from)
 end
+-- jobmenu.action: XEL.registerJobAction of a copy of the SDK from before XEL.registerAction.
 Methods["jobmenu.action"] = function(from, name, def)
 	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.register"] = function(from, name, def)
+	return Core.jobmenu.register(from, name, def)
+end
+Methods["action.remove"] = function(from, name)
+	return Core.jobmenu.remove(from, name)
 end
 Methods["place.add"] = function(_, def)
 	return Core.places.add(def)
@@ -399,6 +443,9 @@ Methods["place.remove"] = function(_, id)
 end
 Methods["place.list"] = function(_, type_)
 	return Core.places.list(type_)
+end
+Methods["place.pose"] = function(_, id, act)
+	return Core.places.pose(id, act)
 end
 
 ---------------------------------------------------------------------------

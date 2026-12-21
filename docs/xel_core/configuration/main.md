@@ -13,7 +13,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 
 | | |
 |---|---|
-| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`saveSeconds`](#saveseconds) |
+| General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds) |
 | Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
@@ -39,6 +39,23 @@ The sign put in front of amounts.
 Type: boolean. Default: `false`.
 
 `true` writes more lines in the console.
+
+### stockOff
+
+Type: boolean. Default: `true`.
+
+FasterMP's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
+making a character; `car` and `peds` give anyone cars and looks. `chat` does too beside
+[`xel_chat`](../../addons/xel_chat.md), which takes its place. With `true`, XEL stops those that run when it starts,
+and every ten seconds after (`chat` only while `xel_chat` runs), and the console says which:
+
+```text
+xel_core stopped FasterMP's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
+```
+
+It doesn't change their files, so it happens again at each start: turn them off for good with `autostart = false`
+([installation](../../getting-started/installation.md#fastermps-own-resources)) or in your hosting panel. With
+`false`, they run, and the console has a warning for each at every start.
 
 ### saveSeconds
 
@@ -119,6 +136,20 @@ What players see in a vehicle: [what it shows](../speedometer.md).
 | `speedometer.full.boat` | number | `120` | The same for boats |
 | `speedometer.full.air` | number | `500` | The same for aircraft |
 | `speedometer.full.pedal` | number | `60` | The same for bicycles |
+
+### interaction
+
+Type: string. Default: `"native"`.
+
+How players reach the [actions of their job](../interaction.md).
+
+| Value | |
+|---|---|
+| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job menu](../jobmenu.md) as well. On a build without it, the job menu alone |
+| `"menus"` | The job menu, places and commands only |
+
+With `"native"`, `keys.jobmenu = ""` leaves the game's targeting alone; actions done to nobody are then reached by
+their commands.
 
 ### keys
 
@@ -250,10 +281,12 @@ Hunger and thirst.
 | `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
 | `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
 | `needs.thirstMinutes` | number | `70` | The same for thirst |
-| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute until they collapse; `false`: it only warns them |
-| `needs.hurt` | number | `10` | Percent of their most health lost each minute at zero (1 to 100): 10 takes a full health down in 10 minutes |
+| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute; `false`: it only warns them. Needs the resource `xel_vitals` |
+| `needs.hurt` | number | `5` | Percent of their most health lost each minute at zero (1 to 100) |
+| `needs.least` | number | `30` | It never takes them below this percent of their health. `0`: until they collapse |
+| `needs.remind` | number | `10` | Minutes between two reminders at zero. `0`: they are told once |
 
-Players are warned below 20, and reminded at zero.
+Players are warned below 20, and at zero.
 
 ### death
 
@@ -323,3 +356,4 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
+| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. FasterMP p11.201 can add one only by putting it in the hand for a moment; a later FasterMP (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. `false`: a weapon enters the wheel when it is first used |

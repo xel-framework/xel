@@ -11,7 +11,8 @@ A car dealer selling a vehicle uses the dealership's own bill instead: see
 3. A bill kept for later stays in `/bills` until it is paid or cancelled, also through restarts.
 
 In the [job menu](../xel_core/jobmenu.md) (F5), every job of `Config.jobs` has **Give a bill**: the same form, for the
-nearest person, without the "who".
+nearest person, without the "who". Not the police by default (`menu = false`): they have **Fine** there, and `/bill` still
+works for them.
 
 A fine that is paid on the spot is still [`/fine`](xel_jobs.md#fine). A bill by the police is for someone who has to pay and
 can't, or won't, right now: they can't refuse it.
@@ -72,6 +73,7 @@ Config.jobs.mechanic = { max = 10000, share = 20 }
 | `grade` | The lowest grade that may write one. `0` if you leave it out |
 | `share` | Percent of it for who wrote it, the rest stays with the company. `0` if you leave it out |
 | `refuse` | `false`: nobody can refuse it. It counts before they see it, so leaving the server doesn't help |
+| `menu` | `false`: no **Give a bill** in that job's [job menu](../xel_core/jobmenu.md); `/bill` still works. `false` for the police by default |
 
 The name is the job's in [`config/jobs.luau`](../xel_core/configuration/jobs.md), and the job needs `society = true`.
 

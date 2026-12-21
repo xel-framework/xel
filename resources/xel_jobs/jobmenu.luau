@@ -1,5 +1,6 @@
--- The lines of this resource in the job menu (the key of xel_core's Config.keys.jobmenu). Each runs what its command
--- runs, with the nearest person as the one it is done to: every check stays in the command's function.
+-- The actions of this resource: in the job menu (the key of xel_core's Config.keys.jobmenu), done to the nearest
+-- person, and on the game's own targeting where xel_core's Config.interaction allows it, done to the one looked at.
+-- Each runs what its command runs: every check stays in the command's function.
 
 local say = Jobs.say
 local LAW, MEDICAL = { "law" }, { "medical" }
@@ -19,26 +20,26 @@ local function licence_grade(): number
 	return least == math.huge and 0 or least
 end
 
-XEL.registerJobAction("cuff", {
-	label = line("menuCuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = true, reach = Config.reach, order = 10,
+XEL.registerAction("cuff", {
+	label = line("menuCuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", reach = Config.reach, order = 10,
 }, function(officer, target)
 	Jobs.setCuffs(officer, target, true)
 end)
 
-XEL.registerJobAction("uncuff", {
-	label = line("menuUncuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = true, reach = Config.reach, order = 11,
+XEL.registerAction("uncuff", {
+	label = line("menuUncuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", reach = Config.reach, order = 11,
 }, function(officer, target)
 	Jobs.setCuffs(officer, target, false)
 end)
 
-XEL.registerJobAction("search", {
-	label = line("menuSearch"), icon = "bag", types = LAW, grade = Config.search.grade, target = true, reach = Config.reach, order = 20,
+XEL.registerAction("search", {
+	label = line("menuSearch"), icon = "bag", types = LAW, grade = Config.search.grade, target = "player", reach = Config.reach, order = 20,
 }, function(officer, target)
 	Jobs.search(officer, target)
 end)
 
-XEL.registerJobAction("fine", {
-	label = line("menuFine"), icon = "paper", types = LAW, grade = Config.fine.grade, target = true, reach = Config.reach, order = 30,
+XEL.registerAction("fine", {
+	label = line("menuFine"), icon = "paper", types = LAW, grade = Config.fine.grade, target = "player", reach = Config.reach, order = 30,
 }, function(officer, target)
 	-- Asked of the officer before the form: the form would be for nothing.
 	if target == officer or not Jobs.can(officer, LAW[1], Config.fine.grade, target) then
@@ -57,8 +58,8 @@ XEL.registerJobAction("fine", {
 	end
 end)
 
-XEL.registerJobAction("licence", {
-	label = line("menuLicence"), icon = "id", types = LAW, grade = licence_grade(), target = true, reach = Config.reach, order = 40,
+XEL.registerAction("licence", {
+	label = line("menuLicence"), icon = "id", types = LAW, grade = licence_grade(), target = "player", reach = Config.reach, order = 40,
 }, function(officer, target)
 	if target == officer or not Jobs.can(officer, LAW[1], licence_grade()) then
 		return
@@ -88,29 +89,57 @@ XEL.registerJobAction("licence", {
 	end
 end)
 
-XEL.registerJobAction("putin", {
-	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = true,
-	reach = Config.seat.reach, order = 50,
+-- These choose for themselves in the job menu (nearest = false): the nearest person they can be done to (in handcuffs
+-- or down and on foot; in a vehicle), not whoever stands nearest. On the game's targeting, the one looked at.
+XEL.registerAction("putin", {
+	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
+	nearest = false, reach = Config.seat.reach, order = 50,
 }, function(officer, target)
-	Jobs.putIn(officer, target)
+	if target then
+		Jobs.putIn(officer, target)
+	else
+		Jobs.putInNearest(officer)
+	end
 end)
 
-XEL.registerJobAction("takeout", {
-	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = true,
-	reach = Config.seat.reach, order = 51,
+XEL.registerAction("takeout", {
+	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
+	nearest = false, reach = Config.seat.reach, order = 51,
 }, function(officer, target)
-	Jobs.takeOut(officer, target)
+	if target then
+		Jobs.takeOut(officer, target)
+	else
+		Jobs.takeOutNearest(officer)
+	end
+end)
+
+-- The nearest one in handcuffs, on foot, and letting go: the server checks it twice a second.
+XEL.registerAction("escort", {
+	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player",
+	nearest = false, reach = Config.reach, order = 45,
+}, function(officer, target)
+	if target then
+		Jobs.escort(officer, target)
+	else
+		Jobs.escortNearest(officer)
+	end
+end)
+
+XEL.registerAction("unescort", {
+	label = line("menuUnescort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, order = 46,
+}, function(officer)
+	Jobs.stopEscort(officer)
 end)
 
 -- Nobody chosen: the nearest person who is down, as /rescue alone does.
-XEL.registerJobAction("rescue", {
+XEL.registerAction("rescue", {
 	label = line("menuRescue"), icon = "heart", types = MEDICAL, grade = Config.rescue.grade, order = 10,
 }, function(medic)
 	Jobs.rescue(medic, nil)
 end)
 
-XEL.registerJobAction("treat", {
-	label = line("menuTreat"), icon = "bandage", types = MEDICAL, grade = Config.treat.grade, target = true, reach = Config.reach,
+XEL.registerAction("treat", {
+	label = line("menuTreat"), icon = "bandage", types = MEDICAL, grade = Config.treat.grade, target = "player", reach = Config.reach,
 	order = 20,
 }, function(medic, target)
 	Jobs.care(medic, target, Config.treat, false)

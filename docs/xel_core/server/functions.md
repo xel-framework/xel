@@ -28,11 +28,11 @@ end)
 | | |
 |---|---|
 | Players | [`getPlayer`](#getplayer), [`getPlayers`](#getplayers), [`getPlayerByCitizenId`](#getplayerbycitizenid), [`getPlayersByJob`](#getplayersbyjob), [`getCharacter`](#getcharacter), [`nearbyPlayers`](#nearbyplayers), [`findPlayer`](#findplayer), [`notify`](#notify) |
-| Commands and callbacks | [`registerCommand`](#registercommand), [`registerCallback`](#registercallback), [`cooldown`](#cooldown) |
+| Commands and callbacks | [`registerCommand`](#registercommand), [`registerCallback`](#registercallback), [`registerTest`](#registertest), [`cooldown`](#cooldown) |
 | Events | [`on`](#on) |
 | Adding to the server | [`registerItem`](#registeritem), [`registerUsableItem`](#registerusableitem), [`registerJob`](#registerjob), [`registerGang`](#registergang) |
 | Shared accounts | [`society.balance`](#societybalance), [`society.add`](#societyadd), [`society.remove`](#societyremove), [`society.deposit`](#societydeposit), [`society.withdraw`](#societywithdraw), [`society.history`](#societyhistory), [`society.members`](#societymembers) |
-| Job menu | [`registerJobAction`](../jobmenu.md#registerjobaction) |
+| Actions of jobs | [`registerAction`](../interaction.md#registeraction), [`removeAction`](../interaction.md#removeaction), [`registerJobAction`](../jobmenu.md#registerjobaction) |
 | Places | [`registerPlaceType`](../places.md#registerplacetype), [`addPlace`](../places.md#addplace), [`removePlace`](../places.md#removeplace), [`getPlaces`](../places.md#getplaces) |
 | Vehicles | [`vehicles.get`](../vehicles.md#vehiclesget) and the rest of `XEL.vehicles` |
 | The core by name | [`call`](#call) |
@@ -246,6 +246,31 @@ XEL.notify(-1, "The harbour is closed tonight.", "warning")
 ```
 
 ## Commands and callbacks
+
+### registerTest
+
+```luau
+XEL.registerTest(label: string, about: string?, fn: (player: Player) -> ())
+```
+
+Adds a button to the [dev menu](../../addons/xel_dev.md), to try out a script while it is being made. Only who may open that menu sees it.
+Without the resource `xel_dev` it does nothing.
+
+**Parameters**
+
+- `label`: `string`. What the button says
+- `about`: `string?`. What it does, in a few words. May be left out
+- `fn`: `function`. `fn(player)`, with the [player](player.md) who pressed it. You can wait inside. An error in it is shown to them
+
+**Returns:** nothing
+
+**Example**
+
+```lua
+XEL.registerTest("Coffee for free", "Without paying, to see the gesture", function(player)
+	player:addItem("coffee", 1)
+end)
+```
 
 ### registerCommand
 

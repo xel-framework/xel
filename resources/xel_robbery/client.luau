@@ -1,0 +1,208 @@
+-- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
+-- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
+-- map. Holding a place up is aiming at its clerk (the core tells the server); where the game can't say that, or the
+-- owner chose menus, a prompt appears near the clerk while a gun is in hand. What goes back is only "this one, now".
+
+local can_prompt = type(call) == "function"
+local can_map = type(map) == "table" and type(map.marks) == "function"
+local can_mark = type(marker) == "table" and type(marker.set) == "function" and type(marker.clear) == "function"
+local can_target = type(target) == "table" and type(target.add) == "function" and type(target.remove) == "function"
+local can_aim = type(peds) == "table" and type(peds.aimed) == "function" and type(peds.act) == "function"
+
+local settings = nil -- {weapons = {hex}, start, reach, holdUp}
+local places = {} -- what can be held up: {id, x, y, z, at?, person, label}
+local state = nil -- the robbery they are in: {id, label, zone, spots, text, left, count}
+local alerts = {} -- for the police: {x, y, z, label, till}
+
+net.on("xel_robbery:config", function(c)
+	settings = type(c) == "table" and c or nil
+end)
+net.on("xel_robbery:places", function(list)
+	places = type(list) == "table" and list or {}
+end)
+net.on("xel_robbery:state", function(s)
+	state = type(s) == "table" and s or nil
+end)
+net.on("xel_robbery:alerts", function(list)
+	alerts = {}
+	for _, a in type(list) == "table" and list or {} do
+		table.insert(alerts, { x = a.x, y = a.y, z = a.z, label = a.label, till = now() + (tonumber(a.seconds) or 0) })
+	end
+end)
+
+local function position()
+	local self = me()
+	local p = self and player(self.id)
+	return p and p.pos
+end
+
+local function menus(): boolean
+	return XEL.shared ~= nil and XEL.shared.config ~= nil and XEL.shared.config.interaction == "menus"
+end
+
+local function armed(): boolean
+	if not settings or type(weapon) ~= "table" or type(weapon.current) ~= "function" then
+		return false
+	end
+	local ok, hand = pcall(weapon.current)
+	if not ok or type(hand) ~= "string" then
+		return false
+	end
+	for _, h in settings.weapons or {} do
+		if tonumber(h, 16) == tonumber(hand, 16) then
+			return true
+		end
+	end
+	return false
+end
+
+---------------------------------------------------------------------------
+-- What the key does here
+---------------------------------------------------------------------------
+
+-- The nearest spot of the robbery that can be worked, within reach.
+local function nearest_spot(at)
+	local best, least = nil, (settings and settings.reach or 2)
+	for _, s in state and state.spots or {} do
+		local d = s.state == "ready" and XEL.distance(s, at)
+		if d and d <= least then
+			best, least = s, d
+		end
+	end
+	return best
+end
+
+-- A place to hold up with our prompt: where aiming at the clerk can't do it.
+local function nearest_place(at)
+	if state or not armed() then
+		return nil
+	end
+	local best, least = nil, 3
+	for _, p in places do
+		if menus() or not can_aim or not p.person then
+			local d = math.min(XEL.distance(p, at), p.at and XEL.distance(p.at, at) or math.huge)
+			if d <= least then
+				best, least = p, d
+			end
+		end
+	end
+	return best
+end
+
+local asked = nil -- what our prompt is for: {kind, id}
+set_interval(100, function()
+	if not can_prompt then
+		return
+	end
+	local at = XEL.isLoaded() and position()
+	local spot = at and nearest_spot(at)
+	local place = at and not spot and nearest_place(at)
+	local text = spot and spot.label or place and settings and settings.holdUp or false
+	local ok, pressed = pcall(call, "xel_core", "prompt", "xel_robbery", text)
+	if not ok then
+		return
+	end
+	if pressed and asked then
+		net.emit(asked.kind == "spot" and "xel_robbery:act" or "xel_robbery:start", asked.id)
+	end
+	asked = spot and { kind = "spot", id = spot.id } or place and { kind = "place", id = place.id } or nil
+end)
+
+---------------------------------------------------------------------------
+-- The game's own targeting, on what can be worked now
+---------------------------------------------------------------------------
+
+local targeted = {} -- spot id -> the action's id
+if can_target then
+	on("target_selected", function(id)
+		for spot, action in targeted do
+			if action == id then
+				net.emit("xel_robbery:act", spot)
+			end
+		end
+	end)
+end
+
+local function retarget()
+	if not can_target then
+		return
+	end
+	local wanted = {}
+	if not menus() then
+		for _, s in state and state.spots or {} do
+			if s.state == "ready" then
+				wanted[s.id] = s
+			end
+		end
+	end
+	for spot, action in targeted do
+		if not wanted[spot] then
+			pcall(target.remove, action)
+			targeted[spot] = nil
+		end
+	end
+	for spot, s in wanted do
+		if not targeted[spot] then
+			local ok, action = pcall(target.add, {
+				kind = "zone",
+				label = s.label,
+				zone = { x = s.x, y = s.y, z = s.z, radius = 1 },
+				distance = math.clamp(settings and settings.reach or 2, 0.5, 10),
+			})
+			if ok and action then
+				targeted[spot] = action
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------------
+-- The HUD, the ground and the map
+---------------------------------------------------------------------------
+
+local drawn = {}
+local on_map = ""
+set_interval(1000, function()
+	retarget()
+	if can_prompt then
+		pcall(call, "xel_core", "task", "xel_robbery", state and { title = state.label, text = state.text, done = state.count - state.left, count = state.count } or false)
+	end
+	-- A mark on the ground at each spot that can be worked, as XEL's places have them.
+	if can_mark then
+		local wanted = {}
+		local usual = XEL.shared and XEL.shared.config and type(XEL.shared.config.markers) == "table" and XEL.shared.config.markers or {}
+		for _, s in state and usual.enabled ~= false and state.spots or {} do
+			if s.state == "ready" then
+				local id = "spot" .. s.id
+				if pcall(marker.set, id, { x = s.x, y = s.y, z = s.z - 0.95, kind = usual.kind or "cylinder", colour = "red", scale = math.clamp((tonumber(usual.scale) or 0.3) * 0.6, 0.1, 10) }) then
+					wanted[id] = true
+				end
+			end
+		end
+		for id in drawn do
+			if not wanted[id] then
+				pcall(marker.clear, id)
+			end
+		end
+		drawn = wanted
+	end
+	-- The alarm on the map, for the police.
+	if can_map then
+		local list, key = {}, ""
+		for _, a in alerts do
+			if a.till > now() then
+				table.insert(list, { x = a.x, y = a.y, z = a.z, kind = "place", icon = "blip_cash_robbery", colour = "red", label = a.label })
+				key ..= `{a.x},{a.y};`
+			end
+		end
+		if key ~= on_map then
+			on_map = key
+			if not pcall(map.marks, list) then
+				for _, m in list do
+					m.icon, m.colour, m.kind = nil, nil, "after" -- a build without icons on the map: a plain mark
+				end
+				pcall(map.marks, list)
+			end
+		end
+	end
+end)

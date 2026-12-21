@@ -18,6 +18,8 @@ Config = {
 -- Who writes bills: jobs of xel_core/config/jobs.luau with `society = true`.
 -- max: the largest bill. grade: the lowest grade that may, 0 unless given. share: percent of
 -- it for who wrote it, 0 unless given. refuse = false: nobody can say no to it.
+-- menu = false: no "Give a bill" in that job's F5 menu; /bill still works. The police have
+-- "Fine" of xel_jobs there instead.
 -- A fine that is paid on the spot is /fine of xel_jobs. A bill by the police is for someone
 -- who has to pay, and can't or won't do it now.
 Config.jobs = {
@@ -25,7 +27,7 @@ Config.jobs = {
 	mechanic = { max = 10000, share = 20 },
 	taxi = { max = 1000, share = 50 },
 	cardealer = { max = 1000000, share = 5 }, -- a vehicle with its margin must fit
-	police = { max = 10000, grade = 1, refuse = false },
+	police = { max = 10000, grade = 1, refuse = false, menu = false },
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.

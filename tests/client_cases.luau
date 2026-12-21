@@ -41,6 +41,8 @@ case("what comes before the page is ready is shown once it is", function()
 	eq(HOST.page[1].action, "init", "first message")
 	eq(HOST.shown("characters").open, true)
 	eq(HOST.focus, true, "focus")
+	-- And, once a visit, asked to measure its own files.
+	eq(HOST.shown("files").files["ui/main.js"] > 1000, true, "the page's files not measured")
 end)
 
 case("choosing a character: focus back to the game, HUD on, put in place", function()
@@ -419,6 +421,43 @@ case("the world: someone may stand beside the point, and the point keeps its mar
 	HOST.wait(3)
 end)
 
+case("the world: the person of a place raises their hands as asked, and the server hears who is aimed at", function()
+	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local function list(pose)
+		return {
+			{ id = 11, type = "shop", label = "Shop", prompt = "x", x = 104, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40" },
+			{ id = 12, type = "robbery", label = "Jeweller", prompt = false, x = 108, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40", pose = pose, marker = false },
+		}
+	end
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(3)
+	eq(#HOST.people, 2)
+	eq(HOST.acts[1], nil, "nobody asked") eq(HOST.acts[2], nil, "nobody asked")
+	HOST.server("xel:client:places", list("hands_up"))
+	HOST.wait(2)
+	eq(HOST.acts[2], "hands_up") eq(HOST.acts[1], nil, "the other one")
+	HOST.server("xel:client:places", list(nil))
+	HOST.wait(2)
+	eq(HOST.acts[2], "stand", "standing again")
+	-- Aiming at the second: the server is told its place, once, and again after a while.
+	local sent = HOST.count("xel:place:aimed")
+	HOST.aimed = 2
+	HOST.wait(1)
+	eq(HOST.count("xel:place:aimed"), sent + 1) eq(HOST.last("xel:place:aimed")[1], 12)
+	HOST.wait(3.5)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told again")
+	HOST.aimed = nil
+	HOST.wait(4)
+	eq(HOST.count("xel:place:aimed"), sent + 2, "told without an aim")
+	-- No key at a quiet place, however near.
+	HOST.pos = { x = 108.5, y = 51, z = 10 }
+	HOST.wait(1)
+	assert(not HOST.marker.place12, "a mark at a quiet place")
+	HOST.server("xel:client:places", {})
+	HOST.wait(3)
+end)
+
 case("weapons that left the pockets are taken back, once out of the car", function()
 	HOST.in_car = true
 	HOST.server("xel:body:disarm", { "13a8dc79" })
@@ -466,6 +505,20 @@ case("handcuffs: held still as by /freeze, no fighting; on the ground too", func
 	eq(next(HOST.blocked), nil)
 end)
 
+case("handcuffs in a vehicle: the hold takes nobody out of a seat, nor moves them", function()
+	local left, moved = 0, false
+	local was_seat, was_to = seat, teleport.to
+	seat = { put = function() return true end, leave = function() left += 1 return true end }
+	teleport.to = function() moved = true end
+	HOST.car = { model = "3d45e1e69ec09232" }
+	cuffed(true)
+	HOST.wait(5)
+	assert(held(), "cuffed in a car and free")
+	eq(left, 0, "taken out of the seat") eq(moved, false, "moved")
+	cuffed(false)
+	HOST.car, seat, teleport.to = nil, was_seat, was_to
+end)
+
 case("handcuffs and /freeze: neither lets go of the other", function()
 	cuffed(true)
 	HOST.server("xel:body:freeze", true)
@@ -503,6 +556,20 @@ case("menus: one at a time, the newest wins, no blink between two", function()
 	HOST.server("xel:ui:menu", "d", { title = "Late", hold = true, items = { { label = "x" } } })
 	HOST.server("xel:ui:close", "d")
 	eq(HOST.focus, false, "closed by the server")
+end)
+
+case("other resources can ask whether a menu or a page of XEL is on the screen (menuOpen)", function()
+	local open = HOST.provided.menuOpen
+	eq(open(), false, "nothing open")
+	HOST.server("xel:ui:menu", "m1", { title = "Free", items = { { label = "x" } } })
+	eq(open(), true, "a menu that leaves the player free")
+	HOST.route("menuClose", { id = "m1" })
+	HOST.wait(0.5)
+	eq(open(), false, "closed")
+	HOST.server("xel:ui:dialog", "m2", { title = "Amount", fields = { { name = "n", type = "number" } } })
+	eq(open(), true, "a form")
+	HOST.server("xel:ui:close", "m2")
+	eq(open(), false, "closed by the server")
 end)
 
 local FREE = { title = "Standing", back = true, items = { { label = "One" }, { label = "Two" } } }
@@ -1158,6 +1225,51 @@ case("the view stays still while the inventory is open", function()
 	camera = nil
 end)
 
+case("a page that never answers: said in F9 and once to the server, the player told in their language", function()
+	HOST.wait(21) -- the waits of the cases before are over
+	local notes = #HOST.notices
+	emit("nui_unloaded") -- as good as a page that never loaded: no "ready"
+	local settings = table.clone(INIT)
+	settings.locale = { page_failed = "L'interface XEL ne s'est pas ouverte." }
+	HOST.server("xel:client:init", settings)
+	Page.show("characters", { open = true }, true)
+	HOST.wait(19)
+	eq(HOST.count("xel:page:failed"), 0, "too soon")
+	HOST.wait(2)
+	eq(HOST.count("xel:page:failed"), 1, "the server not told")
+	local f9, told = nil, nil
+	for i = notes + 1, #HOST.notices do
+		local n = HOST.notices[i]
+		f9 = f9 or (string.find(n, "print: XEL's page did not load", 1, true) and string.find(n, "resources/xel_core/ui/", 1, true) and n)
+		told = told or (n == "L'interface XEL ne s'est pas ouverte." and n)
+	end
+	assert(f9, "nothing in the F9 console") assert(told, "the player not told, in French")
+	HOST.server("xel:client:init", settings)
+	HOST.wait(21)
+	eq(HOST.count("xel:page:failed"), 1, "told twice")
+	Page.hide("characters")
+	HOST.route("ready", {})
+	HOST.server("xel:client:init", INIT)
+	HOST.wait(21)
+end)
+
+case("the page measures its files once, and the short ones are said in F9 and to the server", function()
+	table.clear(HOST.page)
+	HOST.route("ready", {})
+	eq(HOST.shown("files"), nil, "asked again")
+	local notes = #HOST.notices
+	HOST.route("files", { bad = { { file = "ui/blips.webp", size = 1000 }, { file = "../secret", size = 1 }, "rubbish", { file = "ui/main.js" } } })
+	local list = HOST.last("xel:page:files")[1]
+	eq(#list, 2, "rubbish passed on") eq(list[1].file, "ui/blips.webp") eq(list[1].size, 1000) eq(list[2].size, -1, "a missing one")
+	local f9 = false
+	for i = notes + 1, #HOST.notices do
+		f9 = f9 or string.find(HOST.notices[i], "resources/xel_core/ui/blips.webp reached this game with 1000 bytes", 1, true) ~= nil
+	end
+	assert(f9, "nothing in the F9 console")
+	HOST.route("files", { bad = { { file = "ui/main.css", size = 1 } } })
+	eq(HOST.count("xel:page:files"), 1, "said twice")
+end)
+
 case("walking with the inventory open: the page has the pointer, the game its keys, and a click is no blow", function()
 	local cam = { held = false }
 	camera = {
@@ -1193,6 +1305,14 @@ case("walking with the inventory open: the page has the pointer, the game its ke
 	Page.onPad = true held("with a controller") Page.onPad = false
 	HOST.server("xel:client:init", INIT) held("switched off")
 	HOST.pos.x = x camera = nil
+end)
+
+case("starving: xel_vitals takes the health, and not from who is down", function()
+	local asked = {}
+	call = function(...) table.insert(asked, table.concat({ ... }, " ")) return true end
+	HOST.server("xel:body:hurt", 5, 30) eq(asked[1], "xel_vitals hurt 5 30")
+	Body.down = true HOST.server("xel:body:hurt", 5, 30) eq(#asked, 1) Body.down = false
+	call = nil HOST.server("xel:body:hurt", 5, 30)
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

@@ -6,6 +6,7 @@ local Defaults = {
 	locale = "en",
 	currency = "$",
 	debug = false,
+	stockOff = true,
 	theme = {
 	},
 	hud = "auto",
@@ -67,7 +68,9 @@ local Defaults = {
 		hungerMinutes = 100,
 		thirstMinutes = 70,
 		deadly = true,
-		hurt = 10,
+		hurt = 5,
+		least = 30,
+		remind = 10,
 	},
 	death = {
 		enabled = true,
@@ -85,7 +88,9 @@ local Defaults = {
 	weapons = {
 		enforce = true,
 		blockUnknown = false,
+		wheel = false,
 	},
+	interaction = "native",
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", jobmenu = "f5" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 70, style = "icon", listed = true },

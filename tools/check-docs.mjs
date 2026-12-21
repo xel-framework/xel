@@ -4,6 +4,7 @@
 //   - a relative link to a file or a heading that isn't there
 //   - a page missing from the site's menu
 //   - a ```lua block that doesn't compile (needs LUAU_COMPILE=path/to/luau-compile)
+//   - a file above 1,000,000 bytes, or an old resources/xel_core/files.luau (tools/files.mjs --check)
 //   node tools/check-docs.mjs
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -163,7 +164,7 @@ function settings(luau) {
 }
 
 // The tables an owner fills with their own names: the table is documented, not each line.
-const FREE = /^(Config\.\w+|kinds|licences|armouries|start\.\w+|duty\.never|fleet\.jobs|jobless|people|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts|knives|companies|color|companyJob|\w+\.(chips|bets|pays|reels|parts|croupiers|buyWith|cashInto))$/;
+const FREE = /^(Config\.\w+|kinds|back|takes|searches|gives|licences|armouries|start\.\w+|duty\.never|fleet\.jobs|jobless|people|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts|knives|companies|color|companyJob|\w+\.(chips|bets|pays|reels|parts|croupiers|buyWith|cashInto))$/;
 // A list ({"a", "b"}) is one setting too.
 const list = v => Object.keys(v).every(k => /^\d+$/.test(k));
 function paths(values, before = '') {
@@ -197,6 +198,20 @@ for (const [file, where] of configs) {
 const icons = read('resources/xel_core/ui/icons.js');
 for (const m of icons.slice(0, icons.indexOf('\n};')).matchAll(/^  (\w+): '/gm)) {
   if (!text['docs/xel_core/interface.md'].includes('`' + m[1] + '`')) problem(`the icon ${m[1]} isn't in docs/xel_core/interface.md`);
+}
+
+// Every `icon = "x"` in a script is a picture that exists: one of the core's (`icons.js`), one of the resource's own
+// (`ui/icons.js`), or a map icon (`blip_...`).
+{
+  const names = (source) => [...source.matchAll(/^ {2}(\w+): [\['"]/gm)].map(m => m[1]);
+  const core = new Set(names(icons));
+  for (const file of walk('resources', '.luau')) {
+    const own = file.split('/').slice(0, 2).join('/') + '/ui/icons.js';
+    const known = new Set([...core, ...(existsSync(join(root, own)) ? names(read(own)) : [])]);
+    for (const m of read(file).matchAll(/(?<![.\w])icon\s*=\s*"(\w+)"/g)) {
+      if (!known.has(m[1]) && !m[1].startsWith('blip_')) problem(`${file}: icon "${m[1]}" is not in resources/xel_core/ui/icons.js`);
+    }
+  }
 }
 
 // ---------------------------------------------------------------- commands and types of place
@@ -262,6 +277,13 @@ if (compiler) {
   }
   rmSync(dir, { recursive: true, force: true });
 } else console.log('LUAU_COMPILE is not set: the examples were not compiled.');
+
+// ---------------------------------------------------------------- the files themselves
+
+{
+  const r = spawnSync(process.execPath, [join(root, 'tools/files.mjs'), '--check'], { encoding: 'utf8' });
+  if (r.status) for (const line of r.stdout.trim().split('\n')) problem(`tools/files.mjs: ${line}`);
+}
 
 // ----------------------------------------------------------------
 

@@ -1,0 +1,4 @@
+description = "XEL bag: take somebody's bag, when they can't stop you or don't see you"
+version = "1.0.1"
+server_scripts = ["xel.luau", "config.luau", "server.luau"]
+client_scripts = ["client.luau"]

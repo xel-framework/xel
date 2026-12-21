@@ -376,7 +376,7 @@ XEL.registerPlaceType("dealership", {
 }, open)
 
 -- In the job menu (F5) of the car dealer: the catalogue of the dealership they stand at.
-XEL.registerJobAction("sell", {
+XEL.registerAction("sell", {
 	label = function() return say("sell") end,
 	description = function() return say("sellHelp") end,
 	icon = "car",

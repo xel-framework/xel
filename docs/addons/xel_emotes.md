@@ -13,6 +13,9 @@ They play on the whole body, so walking ends them. Everyone around sees them.
 gesture that begins standing looks like nothing. There is nothing to change here for it.
 :::
 
+On a FasterMP without `anim.playing`, the end of a gesture can't be seen: it is told over at once, so nobody counts as
+hands up for [`xel_bag`](xel_bag.md) there, and the stop key stops whatever plays. Nothing raises.
+
 The names come from a public list of the game's clips. Some 390 of them were played in the game: they do what they say. If
 one does nothing, leave it out with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
 

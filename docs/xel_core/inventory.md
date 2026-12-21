@@ -44,6 +44,23 @@ in the `resources` folder, which the installer makes; its README says how to mak
 - A character has 8 piles around at most. Both numbers are [settings](configuration/main.md#inventory), and so is whether
   there is any dropping at all.
 
+## Bags
+
+An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own, and opens beside the pockets
+of who carries it.
+
+- What is in it goes where the bag goes: onto the ground, into a trunk, to somebody else.
+- One for each person, and none inside another.
+- On the ground, anyone can look into it or take it as it is. Unlike other things it is saved: it still lies there after a restart, for
+  three days.
+- What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
+- It can't be destroyed with things in it.
+
+It isn't seen on the back of who carries it: FasterMP p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
+(`props.attach`).
+
+With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
+
 ## Nothing twice
 
 - All of it is decided on the server, one change after the other. Two players who reach for the same thing at the same
@@ -65,8 +82,8 @@ in the `resources` folder, which the installer makes; its README says how to mak
 | New items | [`XEL.registerItem`](server/functions.md#registeritem), [`XEL.registerUsableItem`](server/functions.md#registerusableitem) |
 | Containers | [`player:openStash`](server/player.md#openstash) |
 
-These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial` and
-`plate`. The others never leave the server: a mark you put on an item is yours alone to read.
+These metadata keys are shown to the player, with the item: `name`, `dob`, `citizenid`, `serial`,
+`plate`, `purity` (a number, in percent) and `effects` (words). The others never leave the server: a mark you put on an item is yours alone to read.
 
 ## Stashes
 

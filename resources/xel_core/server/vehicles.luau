@@ -415,6 +415,18 @@ end
 -- Cars without papers that staff asked for (/car): object -> {source, position}.
 local loose = {}
 
+-- Where the server last knew a shared car to be, and the zone of who sits in it: someone inside says it best, else
+-- where it was taken out or last left. Nil: a car the server knows nothing of, such as the game's own traffic.
+function Vehicles.where(object: number)
+	for _, p in players() do
+		if type(p.car) == "table" and p.car.object == object and p.pos then
+			return p.pos, p.zone
+		end
+	end
+	local known = out[object] or loose[object]
+	return known and known.position or nil, nil
+end
+
 -- Waits. Any vehicle of the game, for someone of the staff: no papers, gone when they
 -- leave or /dv. Staff may have as many as they ask for, beside their own vehicle: a plain
 -- car of the platform, not one handed over (handoff), which would take the empty ones
