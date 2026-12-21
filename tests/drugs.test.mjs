@@ -16,7 +16,9 @@ const s = await new Server({
   files: {
     'xel_drugs/config.luau': t => t + SETTINGS,
     // /duty is xel_jobs': a stand-in, so this test needs only the core.
-    'xel_drugs/server.luau': t => t + '\nregister_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)\n',
+    'xel_drugs/server.luau': t => t + '\nregister_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)\n'
+      // What xel_grow's benches give: an item with its purity.
+      + 'register_command("t_pure", function(_, w) XEL.thread(function() print("t_pure", XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1, { purity = tonumber(w[3]) })) end) end)\n',
   },
 }).start();
 const DEALER = [0, 0, 10], BUYER = [100, 0, 10], AWAY = [40, 0, 10];
@@ -166,7 +168,7 @@ await test('saying no to an offer, and asking again, gets the same price', async
 
 await test('a dose: the bar, the item, the effect, the toxicity', async () => {
   const from = await dose(bob, 'meth');
-  await bob.told(/Tweaking/, from);
+  await bob.told(/Tweaking\. \(60% pure\)/, from); // a dealer's: Config.purity
   await until('no meth', () => has(bob, 'meth') === 0);
   await bob.next('xel_drugs:fx', l => l[0] === 'Drug_Mandy_Spangled' && l[2] === 0.3, 3000, from);
   await until('toxicity 30', () => tox(bob) === 30);
@@ -206,6 +208,15 @@ await test('going down: half of each drug lost, toxicity gone', async () => {
   await until('1 weed and no toxicity', () => has(bob, 'weed') === 1 && has(bob, 'heroin') === 0 && tox(bob) === 0);
   await s.run(`revive ${bob.id}`);
   await until('bob up', () => !bob.data.metadata.isDead);
+});
+
+await test('the purity of the stack used', async () => {
+  await s.run(`t_pure ${bob.id} ecstasy 90`, /t_pure true/);
+  await until('the pills', () => has(bob, 'ecstasy') === 1);
+  await sleep(300);
+  const from = await dose(bob, 'ecstasy');
+  await bob.told(/Loose\. \(90% pure\)/, from);
+  await until('no pills', () => has(bob, 'ecstasy') === 0);
 });
 
 await test('nothing to sell', async () => {

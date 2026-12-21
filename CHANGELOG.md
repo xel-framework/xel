@@ -112,8 +112,9 @@
   (`dailyStock`); buyers pay dirty money at a price drawn for each sale, sometimes say no, and sometimes a sale is called
   in to the police on duty. A dose heals, gives armour, colours the screen and changes stamina for a while, then meth and
   heroin crash. Each dose leaves toxicity, more when drugs are mixed; too much is an overdose, and they go down. Down,
-  they lose half of the drugs they carry. Places `drug_dealer` and `drug_buyer`, put down with `/place`. Health and
-  armour need FasterMP 197.
+  they lose half of the drugs they carry. Places `drug_dealer` and `drug_buyer`, put down with `/place`, each of which
+  can be switched off (`places`). With `xel_grow`, it is the side that takes its drugs: `meth` and `ecstasy` are the
+  same items, and a dose is as strong as their purity. Health and armour need FasterMP 197.
 
 ## 1.0.1 - 2026-12-20
 

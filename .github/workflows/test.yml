@@ -100,7 +100,7 @@ jobs:
           SIXM_RESOURCES: ${{ github.workspace }}/built/resources
       - name: Each small resource
         shell: bash
-        run: for t in id radio report keys repair fuel fishing delivery seats bills jail taxi rope bag bag_layer jobmenu dev ads dice bug jobcenter robbery; do node tests/$t.test.mjs || exit 1; done
+        run: for t in id radio report keys repair fuel fishing delivery seats bills jail taxi rope bag bag_layer jobmenu dev ads dice bug jobcenter robbery drugs; do node tests/$t.test.mjs || exit 1; done
         env:
           SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
           SIXM_RESOURCES: ${{ github.workspace }}/built/resources

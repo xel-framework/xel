@@ -162,14 +162,7 @@ local function buy(player, place, d, count: number)
 	player:notify(say("bought", { count = count, item = label(d), price = XEL.money(d.price * count) }), "success")
 end
 
-XEL.registerPlaceType("drug_dealer", {
-	label = function() return say("dealer") end,
-	prompt = function() return say("dealerPrompt") end,
-	description = function() return say("dealerHelp") end,
-	radius = 2,
-	blip = false, -- found by word of mouth
-	group = "drugs",
-}, once(function(player, place)
+local function dealer(player, place)
 	while here(player, place) do
 		local left = stock_left(player)
 		if left <= 0 then
@@ -206,7 +199,18 @@ XEL.registerPlaceType("drug_dealer", {
 			end
 		end
 	end
-end))
+end
+
+if Config.places.dealer ~= false then
+	XEL.registerPlaceType("drug_dealer", {
+		label = function() return say("dealer") end,
+		prompt = function() return say("dealerPrompt") end,
+		description = function() return say("dealerHelp") end,
+		radius = 2,
+		blip = false, -- found by word of mouth
+		group = "drugs",
+	}, once(dealer))
+end
 
 ---------------------------------------------------------------------------
 -- Buyers
@@ -249,7 +253,7 @@ end
 -- doesn't know names.
 local function call_it_in(seller, place)
 	for _, p in XEL.getPlayers() do
-		if p ~= seller and p.job and p.job.onDuty and table.find(Config.buyer.lawTypes, p.job.type) then
+		if p ~= seller and p.job and p.job.onDuty and table.find(Config.police.types, p.job.type) then
 			p:notify(say("alert", { place = place.name or place.label }), "warning", 10000)
 		end
 	end
@@ -289,14 +293,7 @@ local function sell(player, place, d, count: number)
 	end
 end
 
-XEL.registerPlaceType("drug_buyer", {
-	label = function() return say("buyer") end,
-	prompt = function() return say("buyerPrompt") end,
-	description = function() return say("buyerHelp") end,
-	radius = 2,
-	blip = false,
-	group = "drugs",
-}, once(function(player, place)
+local function buyer(player, place)
 	while here(player, place) do
 		if is_cold(player) then
 			return player:notify(say("cold"), "warning")
@@ -329,7 +326,18 @@ XEL.registerPlaceType("drug_buyer", {
 			sell(player, place, d, count)
 		end
 	end
-end))
+end
+
+if Config.places.buyer ~= false then
+	XEL.registerPlaceType("drug_buyer", {
+		label = function() return say("buyer") end,
+		prompt = function() return say("buyerPrompt") end,
+		description = function() return say("buyerHelp") end,
+		radius = 2,
+		blip = false,
+		group = "drugs",
+	}, once(buyer))
+end
 
 ---------------------------------------------------------------------------
 -- Doses
@@ -420,7 +428,7 @@ set_interval(1000, function()
 		local rate = 0
 		if s.drug then
 			if t < s.till then
-				rate += s.drug.regen or 0
+				rate += (s.drug.regen or 0) * s.strength
 			else
 				if not s.over then
 					s.over = true
@@ -449,7 +457,13 @@ end)
 
 local using = {}
 
-local function take(player, d)
+-- 0 to 100: what the item says, or `Config.purity` for one that says nothing.
+local function purity_of(item): number
+	local metadata = type(item) == "table" and item.metadata
+	return type(metadata) == "table" and XEL.int(metadata.purity, 0, 100) or math.clamp(Config.purity, 0, 100)
+end
+
+local function take(player, d, item)
 	if not able(player) then
 		return player:notify(say("unable"), "error")
 	elseif not XEL.cooldown(player.source, "xel_drugs:use", Config.pause) then
@@ -475,7 +489,10 @@ local function take(player, d)
 	local after = before + add
 	local new = { tox = math.floor(after * 10 + 0.5) / 10, at = t, last = d.name, lastAt = t }
 	-- The dose and what it leaves in them, in one step: no toxicity without the item gone, and the other way round.
-	local ok, reason = player:exchange({ take = { { name = d.item, count = 1 } }, meta = { xel_drugs = new } }, label(d))
+	-- The stack they used, for its purity: another one may be purer or weaker.
+	local slot = type(item) == "table" and XEL.int(item.slot, 1) or nil
+	local pure = purity_of(item)
+	local ok, reason = player:exchange({ take = { { name = d.item, count = 1, slot = slot } }, meta = { xel_drugs = new } }, label(d))
 	if not ok then
 		return failed(player, reason)
 	end
@@ -483,30 +500,31 @@ local function take(player, d)
 	if after >= Config.toxicity.lethal then
 		return overdose(player)
 	end
+	local strength = pure / 100
 	if Config.effects then
-		if (d.heal or 0) > 0 then
-			nudge(player, d.heal)
+		if (d.heal or 0) * strength >= 1 then
+			nudge(player, math.floor(d.heal * strength))
 		end
-		if (d.armour or 0) > 0 then
-			add_armour(player, d.armour)
+		if (d.armour or 0) * strength >= 1 then
+			add_armour(player, math.floor(d.armour * strength))
 		end
-		active[player.citizenid] = { player = player, drug = d, till = now() + (d.seconds or 0), carry = 0 }
+		active[player.citizenid] = { player = player, drug = d, till = now() + (d.seconds or 0), carry = 0, strength = strength }
 		show(player, d)
 	end
-	player:notify(say("feel", { effect = drug_text(d.name)[2] }), "info")
+	player:notify(say("feel", { effect = drug_text(d.name)[2], purity = pure }), "info")
 	if after >= Config.toxicity.warn and before < Config.toxicity.warn then
 		player:notify(say("warn"), "warning")
 	end
 end
 
 for _, d in drugs do
-	XEL.registerUsableItem(d.item, function(player)
+	XEL.registerUsableItem(d.item, function(player, item)
 		local id = player.citizenid
 		if using[id] then
 			return
 		end
 		using[id] = true
-		local ok, problem = pcall(take, player, d)
+		local ok, problem = pcall(take, player, d, item)
 		using[id] = nil
 		if not ok then
 			error(problem, 0)

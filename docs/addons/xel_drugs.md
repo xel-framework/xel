@@ -7,6 +7,9 @@ price drawn for each sale; sometimes he says no, and sometimes someone sees it a
 dose heals, gives armour and colours the screen for a while; meth and heroin are followed by a crash. Every dose leaves
 toxicity behind. Too much at once is an overdose, and the player goes down.
 
+It works alone, or as the side that takes the drugs of [`xel_grow`](xel_grow.md): the same items, and a dose as strong as
+the purity they were made at.
+
 ## Places
 
 | Type | What players do there |
@@ -19,12 +22,13 @@ toxicity behind. Too much at once is an overdose, and the player goes down.
 /place add drug_buyer alley
 ```
 
-None are on the map: players find them by word of mouth. The name you give a buyer is what the police read when a
+Each can be switched off with `places`. None are on the map: players find them by word of mouth. The name you give a buyer is what the police read when a
 sale there is called in. More on that: [Places](../xel_core/places.md).
 
 ## Using a drug
 
-From the inventory, as any item. A short bar fills; they can stop it, and it stops if they go down or are handcuffed.
+From the inventory, as any item. The stack they use counts: heal, armour and regen go with its purity, so a dose at
+60 % does 60 % of the numbers. A drug without a purity counts as `purity`. A short bar fills; they can stop it, and it stops if they go down or are handcuffed.
 Then the item is gone and the effect starts. Down, they lose `loseOnDeath` percent of each drug they carry, and their
 toxicity starts again from nothing.
 
@@ -44,10 +48,12 @@ toxicity starts again from nothing.
 | `dailyStock` | number | `20` | What dealers sell one character in a day (UTC), all drugs together. `0`: no limit |
 | `pause` | number | `1` | Seconds between two deals, and between two doses |
 | `useSeconds` | number | `3` | How long taking a dose takes |
+| `purity` | number | `60` | The purity of a drug whose item has none: from a dealer, or given by staff. 0 to 100 |
+| `places.dealer`, `places.buyer` | boolean | `true`, `true` | `false`: that kind of place isn't there. Places already put down stay, and do nothing |
 | `buyer.refuse` | number | `0.15` | The chance, from 0 to 1, that a buyer says no |
 | `buyer.refuseMinutes` | number | `1` | After a no, no buyer deals with them for this long |
 | `buyer.heat` | number | `0.10` | The chance that a sale is called in |
-| `buyer.lawTypes` | list | `{ "law" }` | The job types that are told, when on duty |
+| `police.types` | list | `{ "law" }` | The job types told of a sale called in, when on duty. The same setting as `xel_grow`'s |
 | `toxicity.decay` | number | `2` | Toxicity lost each minute, also while they are away |
 | `toxicity.mixSeconds` | number | `300` | A dose of another drug this soon after the last counts `mix` times |
 | `toxicity.mix` | number | `1.5` | |
@@ -66,7 +72,7 @@ toxicity starts again from nothing.
 ```lua
 Config.drugs = {
 	{
-		name = "meth", enabled = true, icon = "bag", item = "meth", weight = 50,
+		name = "meth", enabled = true, icon = "bag", item = "meth", weight = 5,
 		price = 60, sell = { 150, 240 },
 		heal = 0, armour = 0, tox = 30,
 		seconds = 120, regen = 0.8, crash = { 60, 0.5 },
@@ -84,10 +90,10 @@ Config.drugs = {
 | `weight` | In grams. With it, this resource makes the item: give it a name and a description in `items` of `Config.text`. Without it, the item has to exist already |
 | `price` | What a dealer asks for one |
 | `sell` | `{lowest, highest}`: what a buyer pays for one, drawn for each sale |
-| `heal`, `armour` | Health and armour given at once, in the game's points |
+| `heal`, `armour` | Health and armour given at once, in the game's points, at 100 % purity |
 | `tox` | Toxicity one dose adds |
 | `seconds` | How long the effect lasts |
-| `regen` | Health given back each second meanwhile |
+| `regen` | Health given back each second meanwhile, at 100 % purity |
 | `crash` | `{seconds, drain}`: after the effect, how long they lose `drain` health a second. Without it, no crash |
 | `filter` | The colour of the screen while it lasts: `POSTFX_DRUG_cokeGOOD`, `MKU_drugtrip_intro` or `Drug_Mandy_Spangled`, the ones seen working. Without it, none |
 | `strength` | How strong the filter is, from 0 to 1 |
@@ -101,7 +107,15 @@ The five that come with it:
 | Cocaine | `coke` (the core's) | $80 | $120 to $180 | | | 18 | 90 s | Wired |
 | Meth | `meth` | $60 | $150 to $240 | | | 30 | 2 min, then a crash of 1 min | Tweaking |
 | Heroin | `heroin` | $90 | $140 to $210 | 25 | 25 | 40 | 2 min, then a crash of 1 min | Nodding |
-| Pills | `pills` | $15 | $25 to $45 | 15 | | 8 | 1 min | Loose |
+| Pills | `ecstasy` | $15 | $25 to $45 | 15 | | 8 | 1 min | Loose |
+
+## With xel_grow
+
+`meth` and `ecstasy` are items of both: the same names and weights, so it doesn't matter which one makes them. `weed`
+and `coke` are the core's. What `xel_grow` makes keeps its purity, and that is how strong it is here.
+
+To have every drug come from `xel_grow`'s plants and benches, and be sold at its buyer by purity and effects, set
+`places = { dealer = false, buyer = false }`. Heroin isn't made by `xel_grow`: with no dealer, only staff give it.
 
 ## Good to know
 
@@ -121,6 +135,7 @@ The five that come with it:
 
 ## For scripts
 
-Nothing to call. The drugs are ordinary items: `player:itemCount("meth")`. Toxicity is kept with the character as
+Nothing to call. The drugs are ordinary items: `player:itemCount("meth")`. A `purity` from 0 to 100 in an item's
+metadata sets the strength of a dose, as `xel_grow` writes it. Toxicity is kept with the character as
 `xel_drugs`: `{tox, at, last, lastAt}`, read with `player:getMeta("xel_drugs")`; it goes down by `toxicity.decay` a
 minute from `at` (in `os.time()`).

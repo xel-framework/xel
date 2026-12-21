@@ -15,14 +15,22 @@ Config = {
 	dailyStock = 20, -- what dealers sell one character in a day, all drugs together. 0: no limit
 	pause = 1, -- seconds between two deals, and between two doses
 	useSeconds = 3, -- how long taking a dose takes. They can stop it
+	-- What a dose does goes with the purity kept with the item (xel_grow's cooking and drying give one): heal, armour
+	-- and regen at 60 % purity are 60 % of the numbers below. A drug without a purity, from a dealer or from staff,
+	-- counts as this.
+	purity = 60,
+
+	-- The places. With xel_grow, players can make and sell drugs there instead: set them to false to keep only
+	-- the doses, so that what is taken comes from its plants, benches and buyer.
+	places = { dealer = true, buyer = true },
 
 	-- Buyers. Chances are from 0 to 1.
 	buyer = {
 		refuse = 0.15, -- the buyer says no
 		refuseMinutes = 1, -- after a no, no buyer deals with them for this long
-		heat = 0.10, -- after a sale, someone calls it in: the law on duty is told where
-		lawTypes = { "law" }, -- the job types that are told
+		heat = 0.10, -- after a sale, someone calls it in: the police on duty are told where
 	},
+	police = { types = { "law" } }, -- the job types told of a sale, on duty. The same name as xel_grow's
 
 	-- Toxicity, from 0 up. Each dose adds its `tox`; a different drug within `mixSeconds` of the last
 	-- one adds `mix` times as much. It goes down by `decay` a minute, also while they are away.
@@ -47,12 +55,13 @@ Config = {
 -- The drugs, in the order of the menus. Take one out, or set `enabled = false`, and nobody can buy, sell or
 -- take it. `item`: the item it is. weight, in grams: this resource makes the item, and its name is in
 -- Config.text.items; without one, it is an item that exists already (`weed` and `coke` are xel_core's).
+-- `meth` and `ecstasy` are xel_grow's items too, with the same weight and names: either may make them.
 -- `icon`: its picture in the menus (the list is in the documentation of the interface).
 --   price         what a dealer asks for one
 --   sell          {lowest, highest}: what a buyer pays for one, drawn for each sale
---   heal, armour  health and armour given at once, in the game's points
+--   heal, armour  health and armour given at once, in the game's points, at 100 % purity
 --   tox           toxicity one dose adds
---   seconds       how long the effect lasts, and regen the health it gives back each second meanwhile
+--   seconds       how long the effect lasts, and regen the health it gives back each second meanwhile (at 100 %)
 --   crash         {seconds, drain}: after the effect, how long they lose `drain` health a second. nil: none
 --   filter        the screen's colour while it lasts: POSTFX_DRUG_cokeGOOD, MKU_drugtrip_intro or
 --                 Drug_Mandy_Spangled, at `strength` (0 to 1). nil: none
@@ -73,7 +82,7 @@ Config.drugs = {
 		filter = "POSTFX_DRUG_cokeGOOD", strength = 0.5, stamina = 0.5,
 	},
 	{
-		name = "meth", enabled = true, icon = "bag", item = "meth", weight = 50,
+		name = "meth", enabled = true, icon = "bag", item = "meth", weight = 5,
 		price = 60, sell = { 150, 240 },
 		heal = 0, armour = 0, tox = 30,
 		seconds = 120, regen = 0.8, crash = { 60, 0.5 },
@@ -87,7 +96,7 @@ Config.drugs = {
 		filter = "MKU_drugtrip_intro", strength = 0.6,
 	},
 	{
-		name = "pills", enabled = true, icon = "pills", item = "pills", weight = 20,
+		name = "pills", enabled = true, icon = "pills", item = "ecstasy", weight = 2,
 		price = 15, sell = { 25, 45 },
 		heal = 15, armour = 0, tox = 8,
 		seconds = 60, regen = 0.1,
@@ -124,7 +133,7 @@ Config.text = {
 		slowDown = "One moment.",
 		taking = "Taking {item}",
 		stopped = "You put it away.",
-		feel = "{effect}.",
+		feel = "{effect}. ({purity}% pure)",
 		warn = "You don't feel well. Slow down.",
 		overdose = "Your heart is racing out of control...",
 		lost = "You lost {count} x {item}.",
@@ -143,9 +152,9 @@ Config.text = {
 			pills = { "Pills", "Loose" },
 		},
 		items = {
-			meth = { "Meth", "Crystal in a small bag." },
+			meth = { "Meth", "Crystals in a small bag." },
 			heroin = { "Heroin", "A folded paper." },
-			pills = { "Pills", "No label on the bottle." },
+			ecstasy = { "Pills", "Pressed, with a stamp." },
 		},
 	},
 	fr = {
@@ -176,7 +185,7 @@ Config.text = {
 		slowDown = "Un instant.",
 		taking = "Vous prenez : {item}",
 		stopped = "Vous le rangez.",
-		feel = "{effect}.",
+		feel = "{effect}. (pur à {purity} %)",
 		warn = "Vous ne vous sentez pas bien. Ralentissez.",
 		overdose = "Votre cœur s'emballe...",
 		lost = "Vous avez perdu {count} x {item}.",
@@ -197,7 +206,7 @@ Config.text = {
 		items = {
 			meth = { "Méth", "Des cristaux dans un petit sachet." },
 			heroin = { "Héroïne", "Un papier plié." },
-			pills = { "Cachets", "Pas d'étiquette sur le flacon." },
+			ecstasy = { "Cachets", "Pressés, avec un motif." },
 		},
 	},
 }
