@@ -1,4 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- The game's own shop robberies (FasterMP's `sixm:robbery`): where ours threatened a clerk is told to the server, which
+-- makes it a robbery of XEL's (police, alarm, cooldown), and the cash the game gives there (`money_changed`) is told
+-- too, to be paid in marked bills, and taken back from the game's wallet where FasterMP can (`wallet.add`).
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
 -- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
 -- map. Holding a place up: XEL's prompt near the clerk while a weapon is in hand, always, so that it works whatever the
@@ -10,7 +13,7 @@ local can_map = type(map) == "table" and type(map.marks) == "function"
 local can_mark = type(marker) == "table" and type(marker.set) == "function" and type(marker.clear) == "function"
 local can_target = type(target) == "table" and type(target.add) == "function" and type(target.remove) == "function"
 
-local settings = nil -- {start, reach, holdUp}
+local settings = nil -- {start, reach, holdUp, holdups, money, takeBack, grace}
 local places = {} -- what can be held up: {id, x, y, z, at?, person, label}
 local state = nil -- the robbery they are in: {id, label, zone, spots, text, left, count}
 local alerts = {} -- for the police: {x, y, z, label, till}
@@ -72,7 +75,7 @@ end
 -- A place to hold up with our prompt. It shows even where aiming at the clerk can do it (FasterMP after build 196): the
 -- clerk players aim at is often the game's own, not XEL's, and the aim isn't seen in every game. Never nothing.
 local function nearest_place(at)
-	if state or not holding() then
+	if state or not holding() or settings.holdups == false then
 		return nil
 	end
 	-- As far as the server lets a place be held up from: across the shop, not only at the counter.
@@ -113,12 +116,17 @@ end)
 -- lasts. Ours threatened the clerk there: the server is asked to make it one of XEL's (the nearest place, with every
 -- check, and a refusal says why). Once for a site, and again every 15 s while it lasts: police may have come on duty.
 local site_told, site_at = nil, -100
+local robbing = nil -- where ours robs one of the game's shops: {x, y, z, till}
 net.on("sixm:robbery", function(kind, robber, x, y, z)
 	local self = me()
-	if kind ~= "site" or not self or robber ~= self.id or state or not settings then
+	if kind ~= "site" or not self or robber ~= self.id or not settings then
 		return
 	end
 	if type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return
+	end
+	robbing = { x = x, y = y, z = z, till = now() + math.clamp(tonumber(settings.grace) or 20, 1, 120) }
+	if state then
 		return
 	end
 	local key = `{math.floor(x)},{math.floor(y)}`
@@ -127,6 +135,26 @@ net.on("sixm:robbery", function(kind, robber, x, y, z)
 	end
 	site_told, site_at = key, now()
 	net.emit("xel_robbery:site", x, y, z)
+end)
+
+-- The cash the game gives while ours robs one of its shops, and a little after: the server is told how much, and pays
+-- it in marked bills if it holds. The game's own cash is taken back (FasterMP after p11.202: `wallet.add`), so that it
+-- isn't money twice; taking it back is a fall, never told. Before that build `money_changed` never comes.
+on("money_changed", function(after, before)
+	if not robbing or now() > robbing.till or not settings or not settings.money then
+		return
+	end
+	if type(after) ~= "table" or type(before) ~= "table" then
+		return
+	end
+	local gain = math.floor((tonumber(after.cash) or 0) - (tonumber(before.cash) or 0))
+	if gain <= 0 then
+		return
+	end
+	net.emit("xel_robbery:took", gain, robbing.x, robbing.y, robbing.z)
+	if settings.takeBack and type(wallet) == "table" and type(wallet.add) == "function" then
+		pcall(wallet.add, "cash", -gain)
+	end
 end)
 
 ---------------------------------------------------------------------------
@@ -192,7 +220,8 @@ set_interval(1000, function()
 	end
 	retarget()
 	if can_prompt then
-		pcall(call, "xel_core", "task", "xel_robbery", state and { title = state.label, text = state.text, done = state.count - state.left, count = state.count } or false)
+		local some = state and state.count > 0 -- a robbery of the game's own has no spots of ours to count
+		pcall(call, "xel_core", "task", "xel_robbery", state and { title = state.label, text = state.text, done = some and state.count - state.left or nil, count = some and state.count or nil } or false)
 	end
 	-- A mark on the ground at each spot that can be worked, as XEL's places have them.
 	if can_mark then

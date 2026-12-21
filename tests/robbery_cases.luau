@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- xel_robbery in the game: our prompt near a clerk with a weapon in hand, the game's own robberies passed on, at what
--- can be worked, and the alarm on the police's map.
+-- xel_robbery in the game: our prompt near a clerk with a weapon in hand, the game's own robberies passed on with the
+-- cash the game gave there, at what can be worked, and the alarm on the police's map.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -24,6 +24,11 @@ function call(to, name, owner, value)
 end
 local hand = "5595784f"
 weapon.current = function() return hand end
+-- The game's own wallet, where FasterMP can set it (after p11.202): what was taken back.
+local taken_back = {}
+if ACTS then
+	wallet = { add = function(bucket, delta) table.insert(taken_back, { bucket, delta }) return 0 end }
+end
 
 LOAD()
 emit("resource_started", "xel_robbery")
@@ -40,7 +45,7 @@ case("no settings yet: it asks the server, and stops once they come", function()
 	HOST.wait(1.1)
 	assert(sent("xel_robbery:hello") >= 1, "no hello")
 end)
-HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up" })
+HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = true, takeBack = true, grace = 20 })
 HOST.server("xel_robbery:places", { { id = 3, x = 10, y = 0, z = 10, person = true, label = "Shop" }, { id = 4, x = 50, y = 0, z = 10, person = false, label = "Back door" } })
 case("settings came: no more asking", function()
 	local before = sent("xel_robbery:hello")
@@ -104,6 +109,66 @@ case("threatening the game's own clerk: the server is asked, once for the site",
 	HOST.wait(15)
 	HOST.server("sixm:robbery", "site", 7, 200.5, 1, 10, {}, 5, {})
 	eq(sent("xel_robbery:site"), before + 2, "15 s later")
+end)
+
+-- The cash the game gives at the site of their robbery (FasterMP's `money_changed`): told to the server, and taken back
+-- from the game's wallet where FasterMP can. A fall, someone else's robbery, or long after it: nothing.
+case("the game's cash taken in their robbery: told, and taken back where FasterMP can", function()
+	local before = sent("xel_robbery:took")
+	emit("money_changed", { cash = 650, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "a rise of 250")
+	local args = HOST.last("xel_robbery:took")
+	eq(args[1], 250) eq(args[2], 200.5) eq(args[3], 1) eq(args[4], 10)
+	if ACTS then
+		eq(#taken_back, 1, "taken back") eq(taken_back[1][1], "cash") eq(taken_back[1][2], -250)
+	else
+		eq(#taken_back, 0, "no wallet.add on this build")
+	end
+	emit("money_changed", { cash = 400, bank = 0, stash = 0 }, { cash = 650, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "a fall")
+	emit("money_changed", { cash = 400, bank = 900, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "the bank")
+	emit("money_changed", { cash = 500, bank = 0, stash = 0 }, nil)
+	eq(sent("xel_robbery:took"), before + 1, "no before")
+	HOST.wait(21)
+	emit("money_changed", { cash = 700, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "long after the robbery")
+	HOST.server("sixm:robbery", "site", 8, 300, 1, 10, {}, 5, {})
+	emit("money_changed", { cash = 700, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "someone else's robbery")
+end)
+
+-- A robbery the server refused goes on in the game: the cash it gives is still taken back (the server pays nothing).
+case("a refused robbery: the game's cash is still taken back", function()
+	local before, back = sent("xel_robbery:took"), #taken_back
+	HOST.server("sixm:robbery", "site", 7, 400, 1, 10, {}, 5, {})
+	emit("money_changed", { cash = 520, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before + 1, "told, for the server to refuse")
+	if ACTS then
+		eq(#taken_back, back + 1, "taken back") eq(taken_back[#taken_back][2], -120)
+	end
+end)
+
+case("the owner turned the money off: nothing told", function()
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = false, takeBack = true, grace = 20 })
+	local before = sent("xel_robbery:took")
+	HOST.server("sixm:robbery", "site", 7, 300, 1, 10, {}, 5, {})
+	emit("money_changed", { cash = 700, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
+	eq(sent("xel_robbery:took"), before, "told")
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = true, takeBack = true, grace = 20 })
+end)
+
+-- XEL's own hold-ups off (the default): no prompt of ours, even with a gun near a clerk.
+case("XEL's own hold-ups off: no Hold up prompt", function()
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = false, money = true, takeBack = true, grace = 20 })
+	hand = "362c337e"
+	HOST.pos = { x = 10, y = 1, z = 10 }
+	HOST.wait(0.5)
+	eq(prompt, false, "near the clerk")
+	hand = "5595784f"
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = true, takeBack = true, grace = 20 })
+	HOST.pos = { x = 50, y = 1, z = 10 }
+	HOST.wait(0.3)
 end)
 
 -- The server says why a knife or someone else's gun won't do: the prompt shows for anything in hand, and as far

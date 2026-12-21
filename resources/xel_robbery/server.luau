@@ -1,8 +1,9 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Hold-ups: a clerk held at gunpoint, then registers, cases, safes and vaults worked one by one, the police told,
--- dirty money and things for it. Everything is decided here. A player's game only says that they aim at a clerk (the
--- core checks where they stand and that their hand isn't empty), that they threatened the game's own clerk here, that
--- they pressed the prompt, or picked an action:
+-- Robberies. The game's own, in its shops (FasterMP's `sixm:robbery`): the police told, the money taken there paid in
+-- marked bills. And XEL's own hold-ups (`holdups`): a clerk held at gunpoint, then registers, cases, safes and vaults
+-- worked one by one, dirty money and things for it. Everything is decided here. A player's game only says that they
+-- aim at a clerk (the core checks where they stand and that their hand isn't empty), that they threatened the game's
+-- own clerk here, that the game gave them cash there, that they pressed the prompt, or picked an action:
 -- each is checked again against where the server sees them, what is in their hand and pockets, and the robbery's state.
 
 local record = player -- the platform's player(id): elsewhere `player` is a character
@@ -90,6 +91,9 @@ end
 ---------------------------------------------------------------------------
 
 local targets = {} -- place id -> {place, kind, spots = {{id, x, y, z, what}}}
+-- The game's own shops robbed far from any place of ours (`native.anywhere`): numbers below 0, by where they are, so
+-- that their cooldowns are kept like a place's. Only in memory: after a restart the cooldown finds the shop again.
+local sites = {} -- id -> {place, kind, spots = {}}
 local listed = "" -- what players' games were last sent, as one text
 local spot_of = {} -- spot id -> the place id it belongs to
 
@@ -106,6 +110,9 @@ local function for_clients()
 	local list = {}
 	for id, t in targets do
 		local p = t.place
+		if id < 0 then
+			continue -- a game's shop: nothing of ours to show there
+		end
 		table.insert(list, {
 			id = id,
 			x = p.x, y = p.y, z = p.z,
@@ -151,12 +158,15 @@ local function refresh()
 			owners[s.id] = owner
 		end
 	end
-	-- Without spots of its own, the counter is the register.
+	for id, t in sites do
+		list[id] = t
+	end
+	-- Without spots of its own, the counter is the register. Not a game's shop: there the game's own are.
 	for id, t in list do
 		table.sort(t.spots, function(a, b)
 			return a.id < b.id
 		end)
-		if #t.spots == 0 and Config.kinds[t.kind].steps.register then
+		if id > 0 and #t.spots == 0 and Config.kinds[t.kind].steps.register then
 			t.spots = { { id = id, x = t.place.x, y = t.place.y, z = t.place.z, what = "register" } }
 			owners[id] = id
 		end
@@ -247,6 +257,12 @@ end
 ---------------------------------------------------------------------------
 
 local active = {} -- place id -> robbery
+-- Robbers of the game's own shops we said no to, by "source:place": when their site was last heard. The game's robbery
+-- goes on without us, so it stays refused while it lasts (the site is heard again within REFUSED seconds), and nothing
+-- taken there is paid, even if the reason goes away meanwhile (police come on duty).
+local refused = {}
+local REFUSED = 30
+local recent = {} -- place id -> a robbery over less than `native.grace` seconds ago: the game's money may come late
 local alerts = {} -- {id, x, y, z, label, till}
 
 local function in_zone(p, r): boolean
@@ -301,7 +317,7 @@ local function state_of(r)
 		label = r.place.label,
 		zone = { x = r.place.x, y = r.place.y, z = r.place.z, radius = r.def.zone },
 		spots = spots,
-		text = say("taskText", { left = left }),
+		text = if #r.spots == 0 then say("nativeTask") else say("taskText", { left = left }),
 		left = left,
 		count = #r.spots,
 	}
@@ -357,8 +373,12 @@ local function finish(r)
 		return
 	end
 	r.over = true
+	r.ended = now()
 	active[r.id] = nil
-	XEL.thread(XEL.placePose, r.id, "stand") -- without waiting: the caller may be walking through `active`
+	recent[r.id] = r
+	if r.id > 0 then
+		XEL.thread(XEL.placePose, r.id, "stand") -- without waiting: the caller may be walking through `active`
+	end
 	for source in r.crew do
 		net.emit(source, "xel_robbery:state", false)
 		local p = XEL.getPlayer(source)
@@ -373,27 +393,41 @@ local function join(r, p)
 		return
 	end
 	r.crew[p.source] = true
+	r.ever[p.source] = true
 	p:notify(say("joined", { place = r.place.label }), "info")
 	tell_crew(r)
 end
 
--- Waits. `quiet`: from aiming, said again every few seconds; refusals then aren't repeated.
+-- Waits. `quiet`: from aiming, said again every few seconds; refusals then aren't repeated. `site`: one of the game's
+-- own robberies, which goes on in the game whatever we say: a refusal is said once, with that it will bring nothing.
 -- Every refusal says why: a player who presses the key and sees nothing thinks it is broken.
-local function start(p, id: number, quiet: boolean?)
+local function start(p, id: number, quiet: boolean?, site: boolean?)
 	if not XEL.cooldown(p.source, "robbery_start", 1) then
 		return
 	end
+	local mark = `{p.source}:{id}`
+	if site and refused[mark] and now() - refused[mark] < REFUSED then
+		refused[mark] = now()
+		return
+	end
+	local function no(key: string, values)
+		if not site then
+			return refuse(p, key, values, quiet)
+		end
+		refused[mark] = now()
+		p:notify(say(key, values) .. " " .. say("worthless"), "error", 10000)
+	end
 	if not loaded then
-		return refuse(p, "notReady", nil, quiet)
+		return no("notReady", nil)
 	end
 	refresh()
 	local t = targets[id]
 	if XEL.getPlayer(p.source) ~= p then
 		return
 	elseif not t then
-		return refuse(p, "notHere", nil, quiet)
+		return no("notHere", nil)
 	elseif not able(p) then
-		return refuse(p, "notAble", nil, quiet)
+		return no("notAble", nil)
 	end
 	local r = active[id]
 	if r then
@@ -401,30 +435,30 @@ local function start(p, id: number, quiet: boolean?)
 		if r.crew[p.source] then
 			return
 		elseif is_police(p) and not Config.lawCanRob then
-			return refuse(p, "isPolice", nil, quiet)
+			return no("isPolice", nil)
 		elseif not in_zone(p, r) then
-			return refuse(p, "tooFar", nil, quiet)
+			return no("tooFar", nil)
 		end
 		return join(r, p)
 	end
 	local def = Config.kinds[t.kind]
 	if is_police(p) and not Config.lawCanRob then
-		return refuse(p, "isPolice", nil, quiet)
+		return no("isPolice", nil)
 	end
 	local near = p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
 	if not near then
-		return refuse(p, "tooFar", nil, quiet)
+		return no("tooFar", nil)
 	end
 	local ok, why = armed(p)
 	if not ok then
-		return refuse(p, why :: string, { guns = guns() }, quiet)
+		return no(why :: string, { guns = guns() })
 	end
 	if (cooldowns[id] or 0) > os.time() then
-		return refuse(p, "cooldown", { minutes = math.ceil((cooldowns[id] - os.time()) / 60) }, quiet)
+		return no("cooldown", { minutes = math.ceil((cooldowns[id] - os.time()) / 60) })
 	end
 	local police = police_count()
 	if police < def.police then
-		return refuse(p, "noPolice", { count = def.police, have = police }, quiet)
+		return no("noPolice", { count = def.police, have = police })
 	end
 	local crew = {}
 	local n = 0
@@ -436,7 +470,7 @@ local function start(p, id: number, quiet: boolean?)
 	end
 	crew[p.source] = true
 	if n < def.crew then
-		return refuse(p, "noCrew", { count = def.crew }, quiet)
+		return no("noCrew", { count = def.crew })
 	end
 	-- Nothing has waited since the checks: the place is theirs now.
 	r = {
@@ -444,8 +478,9 @@ local function start(p, id: number, quiet: boolean?)
 		place = t.place,
 		kind = t.kind,
 		def = def,
-		spots = t.spots,
+		spots = if Config.holdups then t.spots else {}, -- XEL's own spots off: the game's registers are the loot
 		crew = crew,
+		ever = table.clone(crew), -- whoever was in it, for money the game books after they walked out
 		done = {},
 		busy = {},
 		opens = {},
@@ -460,7 +495,9 @@ local function start(p, id: number, quiet: boolean?)
 		end
 	end
 	tell_crew(r)
-	XEL.placePose(id, "hands_up")
+	if id > 0 then
+		XEL.placePose(id, "hands_up")
+	end
 	set_timeout(math.max(0, def.alarm) * 1000, function()
 		XEL.thread(alarm, r)
 	end)
@@ -620,6 +657,16 @@ set_interval(1000, function()
 				tell_crew(r)
 			end
 		end
+		for id, r in recent do
+			if now() - r.ended > Config.native.grace then
+				recent[id] = nil
+			end
+		end
+		for mark, at in refused do
+			if now() - at > REFUSED + Config.native.grace then
+				refused[mark] = nil
+			end
+		end
 		for i = #alerts, 1, -1 do
 			if alerts[i].till <= now() then
 				table.remove(alerts, i)
@@ -695,14 +742,14 @@ end
 
 -- The game says they aim at someone who stands at a place (the core checked where and that the hand isn't empty).
 XEL.on("placeAimed", function(p, place)
-	if targets[place.id] then
+	if Config.holdups and targets[place.id] then
 		start(p, place.id, true)
 	end
 end)
 
 net.on("xel_robbery:start", function(source, id)
 	local p = XEL.getPlayer(source)
-	if p and type(id) == "number" then
+	if Config.holdups and p and type(id) == "number" then
 		XEL.thread(start, p, id)
 	end
 end)
@@ -715,14 +762,66 @@ net.on("xel_robbery:act", function(source, id)
 end)
 
 ---------------------------------------------------------------------------
--- A hook for the game's own robberies
+-- The game's own robberies: XEL alerts the police and pays marked bills
 ---------------------------------------------------------------------------
 
--- Another server resource that reads the game's own robberies (FasterMP's `sixm:robbery`, heard in players' games)
--- tells us of one here, so that it is one of ours: the same checks, cooldown, police and alarm, and its loot paid in
--- dirty money. call("xel_robbery", "nativeRobbery", source, "start", x, y, z) when a player threatens the clerk at a
--- site; call(..., source, "loot", x, y, z, amount) for money they took there. Only a robbery of ours that is under way
--- at the nearest place, with them in it, pays, and never more than Config.native.max for one robbery.
+-- A shop of the game's own robbed far from any place of ours: a robbery of `native.kind` there. Its number says where it
+-- is, in squares of CELL metres, so that its cooldown is kept like a place's. After a restart only the cooldowns are
+-- left: a square beside this one that is still cooling is the same shop, seen from a step away.
+local CELL = 20
+local function cell_id(cx: number, cy: number): number
+	return -((cx + 5000) * 10000 + (cy + 5000) + 1)
+end
+
+local function site_target(site): number?
+	if not Config.native.anywhere or not Config.kinds[Config.native.kind] then
+		return nil
+	end
+	for id, t in sites do
+		if XEL.distance(t.place, site) <= Config.native.reach then
+			return id
+		end
+	end
+	local cx, cy = math.floor(site.x / CELL), math.floor(site.y / CELL)
+	local id = cell_id(cx, cy)
+	for dx = -1, 1 do
+		for dy = -1, 1 do
+			local other = cell_id(cx + dx, cy + dy)
+			if (cooldowns[other] or 0) > os.time() then
+				id = other
+			end
+		end
+	end
+	sites[id] = {
+		place = { id = id, x = site.x, y = site.y, z = site.z, label = say("siteLabel"), data = {} },
+		kind = Config.native.kind,
+		spots = {},
+	}
+	return id
+end
+
+-- Pays `n` taken in the game's own robbery `r` to `p`: marked bills (`native.pay`), never more than `native.max` for
+-- one robbery. No room in the pockets: dirty money, so that nothing is lost.
+local function pay(p, r, n: number)
+	local amount = math.min(n, Config.native.max - (r.native or 0))
+	if amount <= 0 then
+		return
+	end
+	r.native = (r.native or 0) + amount -- counted before the wait: two at once can't both pay
+	local why = "Robbery: " .. r.place.label
+	local bills = Config.native.pay == "item" and XEL.shared.items[Config.native.item] ~= nil
+	if bills and p:addItem(Config.native.item, amount) then
+		return p:notify(say("bills", { money = XEL.money(amount) }), "success")
+	end
+	if p:addMoney("dirty", amount, why) then
+		return p:notify(say(if bills then "billsNoRoom" else "billsDirty", { money = XEL.money(amount) }), if bills then "warning" else "success")
+	end
+	r.native -= amount
+end
+
+-- `"start"`: holds up the nearest place within `native.reach` of the site (or the game's shop there, `native.anywhere`),
+-- with every check. `"loot"`: money taken there, paid to someone who is or was in that robbery, near the site, during it
+-- or within `native.grace` seconds after it.
 local function native(source: number, kind: string, site, amount: any)
 	local p = XEL.getPlayer(source)
 	if not p or not p:isNear(site, Config.native.reach) then
@@ -736,28 +835,25 @@ local function native(source: number, kind: string, site, amount: any)
 			best, least = id, d
 		end
 	end
-	if not best then
-		return
-	end
 	if kind == "start" then
-		return start(p, best, true)
+		best = best or site_target(site)
+		return best and start(p, best, true, true)
 	end
-	local r = active[best]
+	if best and refused[`{source}:{best}`] then
+		return -- a robbery we refused: what the game gave there is worth nothing
+	end
+	local r = best and (active[best] or recent[best])
 	local n = XEL.int(amount, 1)
-	if not r or not n or not r.crew[source] or not in_zone(p, r) or not able(p) then
+	if not r or not n or not r.ever[source] or (r.over and now() - r.ended > Config.native.grace) then
 		return
 	end
-	local pay = math.min(n, Config.native.max - (r.native or 0))
-	if pay <= 0 then
-		return
-	end
-	r.native = (r.native or 0) + pay -- counted before the wait: two at once can't both pay
-	local ok = p:addMoney("dirty", pay, "Robbery: " .. r.place.label)
-	if not ok then
-		r.native -= pay
+	if XEL.getPlayer(source) == p and not p.metadata.cuffed and not p.metadata.isDead then
+		pay(p, r, n)
 	end
 end
 
+-- Another server resource that hears of the game's own robberies some other way tells us of one:
+-- call("xel_robbery", "nativeRobbery", source, "start", x, y, z), call(..., source, "loot", x, y, z, amount).
 provide("nativeRobbery", function(source, kind, x, y, z, amount)
 	if type(source) ~= "number" or (kind ~= "start" and kind ~= "loot") or type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
 		return false
@@ -775,6 +871,36 @@ net.on("xel_robbery:site", function(source, x, y, z)
 	end
 end)
 
+-- A player's own game says the game gave it this much cash at the site of its robbery (FasterMP's `money_changed`, after
+-- p11.202): a claim. Paid only as the hook's "loot" is (a robbery of ours there, with them in it, near, up to
+-- `native.max`), and at most `native.reports` claims in 10 seconds.
+local claims = {} -- source -> times of their last claims
+net.on("xel_robbery:took", function(source, amount, x, y, z)
+	local p = XEL.getPlayer(source)
+	if not Config.native.money or not p or type(amount) ~= "number" or type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then
+		return
+	end
+	local kept = {}
+	for _, at in claims[source] or {} do
+		if now() - at < 10 then
+			table.insert(kept, at)
+		end
+	end
+	if #kept >= Config.native.reports then
+		claims[source] = kept
+		return
+	end
+	table.insert(kept, now())
+	claims[source] = kept
+	XEL.thread(native, source, "loot", { x = x, y = y, z = z }, amount)
+end)
+
+XEL.on("playerUnloaded", function(p)
+	if p.source then
+		claims[p.source] = nil
+	end
+end)
+
 -- What their game needs to show anything: the settings, the places, the alarms. Also when it asks, because a game
 -- whose half of this resource started after the server sent them (a restart) would otherwise never show a prompt.
 -- Waits: the places as they are now.
@@ -787,6 +913,10 @@ local function welcome(p)
 		start = Config.start,
 		reach = Config.reach,
 		holdUp = say("holdUp"),
+		holdups = Config.holdups, -- false: no Hold up prompt of ours
+		money = Config.native.money, -- the game's cash taken in its robbery is told (money_changed)
+		takeBack = Config.native.takeBack, -- and taken back from the game's wallet (wallet.add)
+		grace = Config.native.grace,
 	})
 	net.emit(p.source, "xel_robbery:places", for_clients())
 	send_alerts(p.source)

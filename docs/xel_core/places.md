@@ -133,7 +133,7 @@ name.
 | [`jobcenter`](../addons/xel_jobcenter.md#places) | `xel_jobcenter` | Take a public job, or apply to a company |
 | [`robbery`](../addons/xel_robbery.md#places) | `xel_robbery` | Nothing with the key: they hold up its clerk with a gun |
 | [`robbery_spot`](../addons/xel_robbery.md#places) | `xel_robbery` | No key: a register, a case, a safe or a vault, worked during a robbery |
-| [`fence`](../addons/xel_robbery.md#places) | `xel_robbery` | Sell what robberies give, for dirty money |
+| [`fence`](../addons/xel_robbery.md#places) | `xel_robbery` | Sell what robberies give (marked bills too), for dirty money |
 | [`hospital`](#hospital) | `xel_core` | Nothing: it says where people wake up |
 
 A type exists once its resource has started. Without that resource, its places stay saved but players don't see them.

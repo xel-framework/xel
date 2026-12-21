@@ -1,10 +1,16 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Settings of xel_robbery. `restart xel_robbery` after a change.
--- Admins put down what can be robbed with /place: a "robbery" where the clerk stands, then "robbery_spot" points for its
--- registers, cases, safes, vault and cash. Shops of xel_shops can be robbed too, without anything more (`shops`).
+-- Robberies are the game's own, in its shops: XEL tells the police and pays what was taken in marked bills (`native`).
+-- XEL's own hold-ups (`holdups = true`): admins put down what can be robbed with /place, a "robbery" where the clerk
+-- stands, then "robbery_spot" points for its registers, cases, safes, vault and cash. Shops of xel_shops can be robbed
+-- too, without anything more (`shops`).
 
 Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
+
+	-- XEL's own scripted hold-ups: the Hold up prompt, aiming at XEL's clerk, and the registers, cases, safes and vaults
+	-- of `robbery_spot`. false: only the game's own robberies (below). Its places still say where a shop is and its kind.
+	holdups = false,
 
 	-- Who is told of a robbery, and counts as police for `police` below: job types, on duty.
 	police = { "law" },
@@ -25,10 +31,20 @@ Config = {
 	reach = 2, -- metres from a register, a case, a safe to work on it
 	pause = 1, -- seconds between two things one player does
 
-	-- For a bridge to the game's own robberies, where the server keeps them on (another resource reads them and calls
-	-- `nativeRobbery`, see the documentation): how far from the place their site may be, and the most dirty money
-	-- one robbery pays for what was taken there.
-	native = { reach = 15, max = 2000 },
+	-- The game's own robberies, in its shops (they need `block_shops = false` in server.toml). The robber's game says
+	-- where (FasterMP's `sixm:robbery`), and how much cash the game gave it there (`money_changed`, after p11.202).
+	native = {
+		reach = 15, -- metres from a "robbery" place or a shop that a robbery of the game's is that one's
+		anywhere = true, -- one far from any of them is a robbery of `kind` at that shop: police, alarm, cooldown
+		kind = "store",
+		money = true, -- the cash the game gives there becomes marked bills (FasterMP after p11.202)
+		pay = "item", -- "item": the `item` below, one for each dollar. "dirty": dirty money
+		item = "markedbills",
+		takeBack = true, -- the game's own cash is taken back in the robber's game (FasterMP after p11.202)
+		max = 2000, -- the most one robbery pays
+		grace = 20, -- seconds after the robbery that money the game gives still counts
+		reports = 10, -- claims of money a player's game may make in 10 seconds
+	},
 }
 
 -- The kinds of robbery. A "robbery" place says its kind in its settings: /place set <number> kind jewellery.
@@ -80,12 +96,14 @@ Config.kinds = {
 
 -- Things a robbery gives that xel_core doesn't have. Their names and descriptions are in Config.text.
 Config.items = {
+	markedbills = { weight = 1 }, -- one dollar
 	robbery_jewels = { weight = 50 },
 	robbery_goldbar = { weight = 1000 },
 }
 
 -- What a fence buys, in dirty money each. A "fence" place: /place add fence docks. {} : no fences.
 Config.fence = {
+	markedbills = 1,
 	robbery_jewels = 180,
 	robbery_goldbar = 2500,
 	goldwatch = 250,
@@ -113,6 +131,12 @@ Config.text = {
 		started = "Hold-up: {place}. Get what you came for and get out.",
 		joined = "You are in on the hold-up of {place}.",
 		taskText = "{left} left. Leaving ends it",
+		nativeTask = "Take the money and get out. Leaving ends it",
+		siteLabel = "Store",
+		bills = "{money} in marked bills.",
+		billsNoRoom = "No room for the bills: {money} in dirty money.",
+		billsDirty = "{money} in dirty money.",
+		worthless = "Nothing you take here will be worth anything.",
 		notArmed = "You need a gun in your hand: {guns}.",
 		wrongWeapon = "That won't scare anyone: you need {guns} in your hand.",
 		notOwnGun = "That gun isn't yours: hold up a place with {guns} from your pockets.",
@@ -143,6 +167,7 @@ Config.text = {
 		fenceSell = "Sell all for {money}",
 		fenceSold = "Sold for {money} in dirty money.",
 		items = {
+			markedbills = { "Marked bills", "Cash from a hold-up, its numbers written down. A fence takes it." },
 			robbery_jewels = { "Jewels", "Rings and necklaces. Too hot to wear." },
 			robbery_goldbar = { "Gold bar", "Heavy, and numbered." },
 		},
@@ -169,6 +194,12 @@ Config.text = {
 		started = "Braquage : {place}. Prenez ce que vous êtes venus chercher et partez.",
 		joined = "Vous êtes du braquage : {place}.",
 		taskText = "Il reste {left}. Partir y met fin",
+		nativeTask = "Prenez l'argent et partez. Partir y met fin",
+		siteLabel = "Magasin",
+		bills = "{money} en billets marqués.",
+		billsNoRoom = "Pas de place pour les billets : {money} en argent sale.",
+		billsDirty = "{money} en argent sale.",
+		worthless = "Rien de ce que vous prendrez ici ne vaudra quoi que ce soit.",
 		notArmed = "Il vous faut une arme à feu en main : {guns}.",
 		wrongWeapon = "Ça ne fera peur à personne : il vous faut {guns} en main.",
 		notOwnGun = "Cette arme n'est pas à vous : on braque avec {guns} de ses poches.",
@@ -199,6 +230,7 @@ Config.text = {
 		fenceSell = "Tout vendre pour {money}",
 		fenceSold = "Vendu pour {money} en argent sale.",
 		items = {
+			markedbills = { "Billets marqués", "L'argent d'un braquage, numéros relevés. Un receleur le prend." },
 			robbery_jewels = { "Bijoux", "Bagues et colliers. Trop chauds pour être portés." },
 			robbery_goldbar = { "Lingot d'or", "Lourd, et numéroté." },
 		},

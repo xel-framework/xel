@@ -46,20 +46,27 @@ So parts 1, 5 and 6 can be written now; 2, 3 and 4 wait for FasterMP (or take th
 
 **Done: part 5.** `xel_banking`'s `gameAtms` (off by default): see [xel_banking](../addons/xel_banking.md#the-games-own-cash-machines).
 
+**Done: part 6**, and part 2 for robbery cash. `xel_robbery` makes the game's own shop robbery one of XEL's from
+`sixm:robbery` in the robber's game (police, alarm, cooldown), and pays the cash `money_changed` shows there in marked
+bills, taking it back with `wallet.add` (both after p11.202): see [xel_robbery](../addons/xel_robbery.md).
+
 **Done: part 2, with FasterMP after p11.202.** FasterMP's `wallet` resource (its pull request 1318, merged 2026-12-21)
 keeps the game's cash and bank (BuckMe) at a server's balances, and reports what the game then does with them by
 itself (`wallet:game`). `xel_native` sets them to the character's XEL cash and bank and books each report: a spend off
 the account it came from, a cash machine as a move, a payment as dirty money within `earnOnce` and `earnHour`. See
 [xel_native](../addons/xel_native.md). This is not the game's money used beside XEL's: XEL's balances stay the only
 truth, the game shows them and says what it did, and a refused report puts it back. So the game's own shops, cash
-machines, BuckMe and robberies' tills can be on (part 1), and what they cost or pay counts in XEL.
+machines, BuckMe and robberies' tills can be on (part 1), and what they cost or pay counts in XEL. The two work
+together: what the game pays a robber during a robbery is `xel_robbery`'s (`call("xel_robbery", "robbing", source)`),
+paid in marked bills and not booked by `xel_native`, whose next balances take the cash out of the game; and
+`xel_robbery` doesn't take it back itself where `xel_native` keeps the player's wallet (`call("xel_native", "money",
+source)`), so it never leaves twice.
 
 The game's pumps sell XEL fuel with `xel_fuel`'s `gamePumps` (`pump.near`, same version).
 
 Still open: part 3's goods. A purchase at the game's counter is booked as money, but what it gave stays the game's:
 FasterMP doesn't know yet which item a purchase bought (its "purchase audit", open in
-[game money](https://github.com/traidy2222/FasterMP/blob/main/docs/dev/game-money.md)). Part 4 (food) and part 6 (the
-robbery's own loot, beyond its money) are as above.
+[game money](https://github.com/traidy2222/FasterMP/blob/main/docs/dev/game-money.md)). Part 4 (food) is as above.
 
 ## Parts (take one, say so in the PR)
 
