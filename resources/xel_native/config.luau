@@ -15,6 +15,9 @@ Config = {
 		earnOnce = 5000, -- the most the game may pay at once: a report for more is refused, all of it
 		earnHour = 20000, -- the most one character earns from the game in an hour
 		prices = {}, -- what the game's shops charge, by item: ["1a2b3c4d"] = 150 (in the game: /prices). Empty: its own
+		-- The resource that pays the game's robberies (xel_robbery: marked bills). What the game pays a player while it
+		-- says they rob is its own, not booked here; their game's cash is set back all the same. false: none
+		robberies = "xel_robbery",
 	},
 
 	log = true, -- write in the server's console what is refused, and a game that doesn't take a write

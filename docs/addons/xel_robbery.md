@@ -192,7 +192,7 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.money` | boolean | `true` | The cash the game gives in its robbery becomes marked bills (FasterMP after p11.202) |
 | `native.pay` | string | `"item"` | `"item"`: `native.item`, one for each dollar. `"dirty"`: dirty money |
 | `native.item` | string | `"markedbills"` | The item of the marked bills |
-| `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (FasterMP after p11.202) |
+| `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (FasterMP after p11.202). Not where [`xel_native`](xel_native.md) keeps their wallet: its next balances take it out, so it never leaves twice |
 | `native.max` | number | `2000` | The most one robbery pays |
 | `native.grace` | number | `20` | Seconds after a robbery ends that cash the game gives still counts |
 | `native.reports` | number | `10` | Claims of cash one player's game may make in 10 seconds |
@@ -249,6 +249,10 @@ call("xel_robbery", "nativeRobbery", source, "loot", x, y, z, amount) -- they to
 `true` when it was taken in, `false` for wrong values. Then, in its own time: `"start"` is step 1 above, `"loot"` is step
 3 (marked bills, up to `native.max` for one robbery, the same count as the cash `xel_robbery` hears itself); anything
 else is ignored.
+
+`call("xel_robbery", "robbing", source)` says whether the cash the game gives that player now is a robbery's, paid
+here: they are in one, or were within `native.grace` seconds. [`xel_native`](xel_native.md) asks it, and leaves that
+money to this resource.
 
 ## Limits
 

@@ -120,13 +120,27 @@ local function over(p, sum: number): string?
 	return nil
 end
 
+-- Whether the resource that pays the game's robberies says this player robs now: then what the game pays them is its.
+local function robbing(source: number): boolean
+	local by = money.robberies
+	if type(by) ~= "string" then
+		return false
+	end
+	local ok, yes = pcall(call, by, "robbing", source)
+	return ok and yes == true
+end
+
 local function book(source: number, cash: number, bank: number, what: string)
 	local p = XEL.getPlayer(source)
 	if not p then
 		return -- no character (yet): nothing of XEL's to book; their game is set again once one plays
 	end
 	local sum = cash + bank
-	if sum > 0 then
+	if sum > 0 and robbing(source) then
+		-- A robbery's money: paid by its resource, checked against the robbery. Here only what moved is booked, and their
+		-- game's cash is set back to XEL's, which takes the game's own out.
+		sum = 0
+	elseif sum > 0 then
 		local no = over(p, sum)
 		if no then
 			log(`refused {XEL.money(sum)} for #{source} {p.fullname}: {no} ({what})`)
@@ -145,7 +159,7 @@ local function book(source: number, cash: number, bank: number, what: string)
 			return log(`#{source} {p.fullname}: a move of {XEL.money(math.abs(moved))} not booked: {why}`)
 		end
 	end
-	if sum < 0 then
+	if cash + bank < 0 then
 		local reason = say(if what == "Fuel" then "fuel" else "spent")
 		local short = take(p, "cash", "bank", -c, reason) + take(p, "bank", "cash", -b, reason)
 		if short > 0 then
@@ -221,6 +235,12 @@ end
 local warned = false
 
 if enabled then
+	-- For xel_robbery: whether this player's game wallet is kept here. Then it doesn't take the game's robbery cash back
+	-- itself: their next balances do. call("xel_native", "money", source)
+	provide("money", function(source)
+		return heard[source] == true
+	end)
+
 	-- Their wallet started (they joined, or it restarted): their balances, and the prices.
 	net.limit("wallet:hello", 2, 10000)
 	net.on("wallet:hello", function(source)

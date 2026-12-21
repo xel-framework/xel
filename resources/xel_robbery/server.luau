@@ -862,6 +862,19 @@ provide("nativeRobbery", function(source, kind, x, y, z, amount)
 	return true
 end)
 
+-- For xel_native, which keeps the game's money: whether the cash the game gives a player now is a robbery's, which is
+-- paid here (`xel_robbery:took`): they are in one, or were within `native.grace` seconds. call("xel_robbery", "robbing", id)
+provide("robbing", function(source)
+	for _, list in { active, recent } do
+		for _, r in list do
+			if r.ever and r.ever[source] and (not r.over or now() - (r.ended or 0) <= Config.native.grace) then
+				return true
+			end
+		end
+	end
+	return false
+end)
+
 -- A player's own game says they threatened the clerk of one of the game's shops, here (FasterMP's `sixm:robbery`, heard
 -- in their game: client.luau). As the hook's "start": only ever a start, with every check; never any loot.
 net.on("xel_robbery:site", function(source, x, y, z)
@@ -915,7 +928,8 @@ local function welcome(p)
 		holdUp = say("holdUp"),
 		holdups = Config.holdups, -- false: no Hold up prompt of ours
 		money = Config.native.money, -- the game's cash taken in its robbery is told (money_changed)
-		takeBack = Config.native.takeBack, -- and taken back from the game's wallet (wallet.add)
+		-- and taken back from the game's wallet (wallet.add); not where xel_native keeps their wallet: it sets it back
+		takeBack = Config.native.takeBack and select(2, pcall(call, "xel_native", "money", p.source)) ~= true,
 		grace = Config.native.grace,
 	})
 	net.emit(p.source, "xel_robbery:places", for_clients())

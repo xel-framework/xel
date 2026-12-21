@@ -48,6 +48,16 @@ What the game gives for the money, clothes, food or a gun from its shops, stays 
 bought, only what it cost. XEL's own weapon rules may take away a gun bought at the game's counter: keep `block_shops`
 on if that matters to you.
 
+## Robberies
+
+With [`xel_robbery`](xel_robbery.md), the cash the game gives during one of its shop robberies is that resource's: it
+checks the robbery and pays marked bills. `xel_native` doesn't book it as well. It only sets the game's cash back to
+XEL's, which takes the robbery's cash out of the game, and `xel_robbery` doesn't take it back a second time. What only
+moved between cash and bank meanwhile is booked, and a purchase still costs.
+
+Another resource can do the same as `money.robberies`: `provide("robbing", function(source) return ... end)`, true
+while what the game pays that player is its own.
+
 ## Prices
 
 `money.prices` sets what the game's shops charge, by item: `["1a2b3c4d"] = 150`. In the game, `/prices` writes every
@@ -67,8 +77,14 @@ item and its price to `prices.txt` in FasterMP's folder. Empty: the game's own p
 | `money.earnOnce` | number | `5000` | The most the game may pay at once. A payment of more is refused, all of it |
 | `money.earnHour` | number | `20000` | The most one character is paid by the game in an hour |
 | `money.prices` | table | `{}` | What the game's shops charge, by item hash: `["1a2b3c4d"] = 150` |
+| `money.robberies` | string | `"xel_robbery"` | The resource that pays the game's robberies. What the game pays a player while it says they rob is its own, not booked here. `false`: none |
 | `log` | boolean | `true` | Write in the console what is refused, and a game that doesn't take a write |
 | `Config.text` | table | | Every text players read, by language |
+
+## For scripts
+
+`call("xel_native", "money", source)` is `true` once that player's game wallet is kept here (FasterMP's `wallet`
+resource said hello). `xel_robbery` asks it.
 
 ## Good to know
 

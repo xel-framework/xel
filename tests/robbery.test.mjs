@@ -6,7 +6,7 @@ import { Server, Player, test, finish, until, sleep } from './harness.mjs';
 
 const PISTOL = '362c337e', BARE = '5595784f';
 const s = new Server({
-  ours: ['xel_core', 'xel_jobs', 'xel_shops', 'xel_robbery'],
+  ours: ['xel_core', 'xel_jobs', 'xel_shops', 'xel_robbery', 'xel_native'],
   config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }',
   files: {
     // Short bars, the alarm at once, a vault door of two seconds, one police officer is enough everywhere.
@@ -110,7 +110,18 @@ await test('their game asks again for what it needs to show a prompt: it gets it
   rob.emit('xel_robbery:hello');
   const c = await rob.next('xel_robbery:config', () => true, 3000, from);
   same(c.args[0].holdUp, 'Hold up', 'the prompt');
+  same(c.args[0].takeBack, true, 'the game\'s cash taken back by their own game');
   await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === shop), 3000, from);
+});
+
+await test('where xel_native keeps their game\'s wallet, it takes the robbery\'s cash out, not their game: never twice', async () => {
+  await sleep(2100); // their hello is heard once in 2 seconds
+  const from = rob.events.length;
+  rob.emit('wallet:hello'); // FasterMP's wallet resource, in their game
+  await rob.next('wallet:accounts', () => true, 3000, from);
+  rob.emit('xel_robbery:hello');
+  const c = await rob.next('xel_robbery:config', () => true, 3000, from);
+  same(c.args[0].takeBack, false, 'taken back by their own game');
 });
 
 await test('no gun in hand: they are told which guns do it', async () => {

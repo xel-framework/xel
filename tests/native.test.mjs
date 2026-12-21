@@ -6,8 +6,10 @@ import { boot, play } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_native'],
-  settings: { xel_native: t => t.replace('earnHour = 20000', 'earnHour = 3000') },
+  // A stand-in for xel_robbery's `robbing`: t_rob <player> on|off.
+  settings: { xel_native: t => t.replace('earnHour = 20000', 'earnHour = 3000').replace('robberies = "xel_robbery"', 'robberies = "zz_probe"') },
   config: 'Config.paycheck.minutes = 0',
+  probe: 'local robbing = {}\nprovide("robbing", function(id) return robbing[id] == true end)\ngo("t_rob", function(w) robbing[tonumber(w[1])] = w[2] == "on" return w[2] end)\n',
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
 const bob = await play(s, 'bob', [0, 0, 10]); // $1,000 cash, $5,000 bank
@@ -76,6 +78,21 @@ await test('cash in hand stops at the game\'s $20,000; the rest stays in XEL and
   await s.run(`addmoney ${bob.id} cash 29851`, /cash/);
   await until('20,000 in the game\'s hand', () => JSON.stringify(accounts(from).at(-1)) === JSON.stringify({ cash: 20000, bank: 4800 }));
   await game(-20000, 20000, 'ATM', { cash: 10000, bank: 24800, dirty: 3010 }, { cash: 10000, bank: 24800 });
+});
+
+await test('during a robbery what the game pays is the robbery\'s: not booked here, and taken out of the game', async () => {
+  await s.run(`t_rob ${bob.id} on`, /t_rob: on/);
+  const from = bob.events.length;
+  bob.emit('wallet:game', 700, 0, 'Game');
+  await until('the game set back', () => accounts(from).length > 0);
+  await sleep(500);
+  same(money(), { cash: 10000, bank: 24800, dirty: 3010 }, 'nothing paid');
+  same(accounts(from).at(-1), { cash: 10000, bank: 24800 }, 'the game\'s cash taken out');
+  if (bob.notices(from).some(n => /from the game/.test(n))) throw new Error('told of money the robbery pays');
+  // What only moved is booked all the same; a buy still costs.
+  await game(500, -100, 'Game', { cash: 10100, bank: 24700, dirty: 3010 });
+  await game(-100, 0, 'Game', { cash: 10000, bank: 24700, dirty: 3010 });
+  await s.run(`t_rob ${bob.id} off`, /t_rob: off/);
 });
 
 await test('without a character nothing is booked, and nothing breaks', async () => {
