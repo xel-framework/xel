@@ -106,12 +106,14 @@ XEL.registerCommand("logout", { help = "Back to your characters", playersOnly = 
 		return
 	end
 	local function why_not(): string?
-		local p = player(source)
-		if me.metadata.isDead then
+		local p, held = player(source), Core.sessionsApi.held(s)
+		if held == "down" then
 			return L("error.is_down")
+		elseif held == "cuffed" then
+			return L("error.cuffed")
 		elseif p and type(p.car) == "table" then
 			return L("error.not_in_car")
-		elseif Core.sessionsApi.fightLeft(s) > 0 then
+		elseif held == "fight" then
 			return L("logout.fight", { seconds = Core.sessionsApi.fightLeft(s) })
 		end
 		return nil
@@ -646,7 +648,40 @@ XEL.registerCommand("place", {
 		if not at then
 			return ctx.reply("Stand where you want it.")
 		end
-		local p, why = Core.places.add({ type = a.what, name = a.name, label = a.rest, x = at.x, y = at.y, z = at.z })
+		local name, heading, dealer, spot = a.name, nil, nil, 1
+		if a.what == "vehiclespawn" then
+			-- A spot keeps the way they face: vehicles appear pointing there.
+			local me = player(ctx.source)
+			heading = me and tonumber(me.heading)
+			-- "dealer": a spot of the nearest dealership, the first or the second of its two.
+			if name == "dealer" then
+				local least = 100
+				for _, d in Core.places.list("dealership") do
+					local far = XEL.distance(d, at)
+					if far <= least then
+						dealer, least = d.name, far
+					end
+				end
+				if not dealer then
+					return ctx.reply(L("error.no_dealer"))
+				end
+				local taken = {}
+				for _, s in Core.places.list("vehiclespawn") do
+					taken[s.name] = true
+				end
+				if not taken[dealer] then
+					name = dealer
+				elseif not taken[dealer .. "-2"] then
+					name, spot = dealer .. "-2", 2
+				else
+					return ctx.reply(L("error.spots_full", { name = dealer }))
+				end
+			end
+		end
+		local p, why = Core.places.add({ type = a.what, name = name, label = a.rest, x = at.x, y = at.y, z = at.z, heading = heading })
+		if p and dealer then
+			ctx.reply(L("done.dealer_spot", { spot = spot, name = dealer }))
+		end
 		if p then
 			local fields = Core.places.types[a.what].fields
 			if fields then

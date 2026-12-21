@@ -82,6 +82,14 @@ on("xel_keys:alarm", function(source, vehicle)
 end)
 ```
 
+Whether somebody has a key for a vehicle, as the engine sees it but without the jobs' rule: the owner, a key lent or
+forced, a service vehicle of their own or of their job on duty. `nil` for a vehicle `xel_keys` knows nothing of (no papers,
+no service vehicle). [`xel_trunk`](xel_trunk.md) uses it.
+
+```lua
+local has = call("xel_keys", "hasKey", source, car) -- car: the vehicle's number in the shared world
+```
+
 To keep an engine off in a script of yours as well, call `car.engine(false)` on every frame while you need it, and `car.engine()` to
 let go. FasterMP has one hold for all resources, and the last to ask has it: asked for once, yours would be lost when another
 resource lets go. Never call `car.engine(true)`: that starts an engine `xel_keys` keeps off.

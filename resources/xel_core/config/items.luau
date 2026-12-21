@@ -3,6 +3,7 @@
 -- history). use: what the core does when a player uses it:
 --   hunger / thirst: added to the need      health = true: full health
 --   weapon: puts that weapon in hand (a name from config/weapons.luau)
+--   ammo: goes into the gun in the hand (a name from config/guns.luau)
 --   anim: the gesture meanwhile (a name from config/anims.luau)
 --   keep = true: not used up
 -- holds = { slots, maxWeight }: a bag. What is in it has its own room, opens beside the pockets, and goes where the bag
@@ -53,9 +54,7 @@ Config.items = {
 	coke = { label = "Coke", weight = 5 },
 	goldwatch = { label = "Gold watch", weight = 150 },
 
-	-- Weapons and tools in hand. One per slot, each with a serial number.
-	pistol = { label = "Pistol", weight = 1000, stack = false, use = { weapon = "pistol", keep = true } },
-	rifle = { label = "Rifle", weight = 3800, stack = false, use = { weapon = "rifle", keep = true } },
+	-- Weapons and tools in hand. One per slot, each with a serial number. The guns and their rounds are in guns.luau.
 	bat = { label = "Baseball bat", weight = 900, stack = false, use = { weapon = "bat", keep = true } },
 	golfclub = { label = "Golf club", weight = 450, stack = false, use = { weapon = "golf-club", keep = true } },
 	sledgehammer = { label = "Sledgehammer", weight = 4500, stack = false, use = { weapon = "sledgehammer", keep = true } },

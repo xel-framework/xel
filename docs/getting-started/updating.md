@@ -35,10 +35,18 @@ Keep these somewhere else too, at least once in a while: `data/`, `resources/`, 
 node tools/install.mjs C:\my-server
 ```
 
-Files you never touched are replaced. Files you changed (your settings) stay as they are, and the new version is
+Files you never touched are replaced, however you installed XEL: with the installer, by hand, or from the
+[ready-to-play pack](ready-server.md). Files you changed (your settings) stay as they are, and the new version is
 put beside them with `.new` at the end of its name. The installer lists them: compare the two, take over what is
 new, then delete the `.new` file. Don't skip this: a setting that is missing from
-your file isn't filled in by itself, and can cause errors.
+your file isn't filled in by itself, and can cause errors. The list comes back at each run until the `.new` files are gone.
+
+If it says **WARNING: these are not settings but code**, a file of XEL's own was changed on your server. XEL may not work
+with code of two versions: put your change into the new file, or replace the file by its `.new`.
+
+**From 1.1.0:** its installer took every file of a server set up by hand or from the pack for one of yours, and left the
+old ones in place ("0 updated"). If that happened to you, run the installer of this version: it puts everything right. Your
+characters and settings are not touched.
 
 4. If you have scripts of your own, or someone else's, bring their copy of the SDK up to date:
 
@@ -50,6 +58,9 @@ node tools/sdk.mjs C:\my-server\resources
    newer one: to go back, restore the backup as well.
 
 What changed is in `CHANGELOG.md`, in the repository.
+
+**Don't unzip a newer pack over a running server.** The pack is for a first install: it would put its own settings over
+yours, and the packs up to 1.1.0 also their empty database over your characters.
 
 **By hand:** put your own `config` files aside, copy the new `xel_...` folders over the old ones, then copy your
 changes into the new config files.

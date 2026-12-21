@@ -118,7 +118,7 @@ local function open(player, place)
 		end
 		local choice = player:menu({ title = place.label, subtitle = say("fleetHelp"), items = items })
 		-- They may have walked off, or ended their shift, meanwhile.
-		if type(choice) ~= "number" or not player.source or not player:isNear(place, 6) then
+		if type(choice) ~= "number" or not player.source or not player:isNear(place, 6) or player.metadata.isDead or player.metadata.cuffed then
 			return
 		end
 		job = player.job

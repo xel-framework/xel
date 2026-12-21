@@ -3,15 +3,17 @@
 //   node tools/install.mjs <server folder> [--keep-stock] [--template]
 //
 // - Files you changed are never written over: the new version is put beside yours
-//   as `<file>.new`, and the list is printed at the end.
+//   as `<file>.new`, and the list is printed at the end, again at each run until the .new file is gone.
+// - A file is yours when it is neither what this installer last wrote nor what XEL had there in any release
+//   (tools/releases.json): so a server set up by hand or from the pack is updated the same way.
 // - The platform's own resources that fight with a roleplay server (save, car, peds),
 //   and its chat, which xel_chat replaces, are switched off (`autostart = false`),
 //   unless you say --keep-stock.
 // - --template also copies xel_template, the example for script authors.
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fingerprint, short } from './fingerprint.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -29,18 +31,20 @@ const STOCK_OFF = {
   chat: 'xel_chat takes its place',
 };
 
-const hash = data => createHash('sha256').update(data).digest('hex');
-// A text file is the same file with Windows or Unix line ends.
-const print = file => { const d = readFileSync(file); return hash(d.includes(0) ? d : d.toString('utf8').replace(/\r\n/g, '\n')); };
+const print = file => fingerprint(readFileSync(file));
 const walk = dir => readdirSync(dir).flatMap(n => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 
 const recordFile = join(server, 'xel-installed.json');
 const record = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')) : { files: {} };
-const version = readFileSync(join(root, 'resources/xel_core/resource.toml'), 'utf8').match(/version = "([^"]+)"/)[1];
+const versionOf = file => existsSync(file) ? readFileSync(file, 'utf8').match(/^version = "([^"]+)"/m)?.[1] : undefined;
+const version = versionOf(join(root, 'resources/xel_core/resource.toml')), before = versionOf(join(target, 'xel_core/resource.toml'));
+// What each file was in the releases of XEL. A test gives a list of its own.
+const releases = JSON.parse(readFileSync(process.env.XEL_RELEASES ?? join(root, 'tools/releases.json'), 'utf8')).files;
+const untouched = (key, there) => record.files[key] === there || (releases[key] ?? '').split(' ').includes(short(there));
 const names = readdirSync(join(root, 'resources')).filter(n => n.startsWith('xel_') && (n !== 'xel_template' || args.includes('--template')));
 
 let added = 0, updated = 0;
-const kept = [], files = {};
+const kept = [], waiting = [], files = {};
 for (const name of names) {
   for (const from of walk(join(root, 'resources', name))) {
     const key = relative(join(root, 'resources'), from).replaceAll('\\', '/');
@@ -54,12 +58,16 @@ for (const name of names) {
       continue;
     }
     const there = print(to);
-    if (there === ours) continue;
-    if (record.files[key] && there === record.files[key]) {
+    if (there === ours) {
+      rmSync(to + '.new', { force: true }); // taken over since
+      continue;
+    }
+    if (untouched(key, there)) {
       cpSync(from, to);
+      rmSync(to + '.new', { force: true });
       updated++;
     } else if (record.files[key] === ours) {
-      continue; // yours, and nothing new from us
+      if (existsSync(to + '.new')) waiting.push(key); // yours, and nothing new from us, but the last one still waits
     } else {
       cpSync(from, to + '.new');
       kept.push(key);
@@ -96,12 +104,27 @@ if (!args.includes('--keep-stock')) {
   }
 }
 
-console.log(`XEL ${version} in ${target}: ${added} files added, ${updated} updated.`);
+console.log(`XEL ${version}${before && before !== version ? `, from ${before},` : ''} in ${target}: ${added} files added, ${updated} updated.`);
 for (const name of off) console.log(`Switched off ${name}: ${STOCK_OFF[name]}.`);
 if (!existsSync(join(target, 'weapons'))) console.log('The `weapons` resource of the platform is missing: weapon items won\'t work without it.');
-if (kept.length) {
-  console.log('\nYou changed these, so yours stay. Compare each with the .new file beside it:');
-  for (const key of kept) console.log('  ' + key);
+// Settings may differ from ours; the rest is code, made to go together.
+const isSettings = key => /^[^/]+\/(config\.luau|config\/|config\.lua$|locales\/)/.test(key);
+const settings = kept.filter(isSettings), code = [...kept, ...waiting].filter(k => !isSettings(k));
+if (settings.length) {
+  console.log('\nYou changed these settings, so yours stay. Compare each with the .new file beside it, then delete the .new:');
+  for (const key of settings) console.log('  ' + key);
+}
+const late = waiting.filter(isSettings);
+if (late.length) {
+  console.log('\nStill waiting from an earlier update: take over what is new in the .new file, then delete it:');
+  for (const key of late) console.log('  ' + key);
+}
+if (code.length) {
+  console.log(`\nWARNING: these are not settings but code, and they aren't those of XEL ${version}. Yours stay, with ours beside as .new,`);
+  console.log('but XEL may not work with code of two versions. Put your changes into the new ones, or, if you never meant to');
+  console.log('change them, replace each file by its .new:');
+  for (const key of code) console.log('  ' + key);
+  process.exitCode = 2;
 }
 const way = join(target, 'waypoint/server.luau');
 if (existsSync(way) && /travel="all"|player="all"/.test(readFileSync(way, 'utf8'))) {

@@ -152,6 +152,13 @@ Config = {
 		-- The game's own interactions switched off in each player's game, on a FasterMP that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
+		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
+		thrownMinutes = 10,
+		-- A weapon of the game picked up in the world (lying in the map, dropped by someone the game moves). "xel": taken off,
+		-- only weapons that are items count (but a weapon a player threw comes back with its item). "melee": a bat, a crowbar
+		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
+		worldPickup = "xel",
+		worldPickupMax = 5,
 	},
 
 	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting

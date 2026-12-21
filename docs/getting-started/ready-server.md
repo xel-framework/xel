@@ -23,13 +23,14 @@ Every report helps.
 - Two jobs made with [`/farm`](../addons/xel_farm.md): a mine and a postal round.
 - No players, no characters, no money. Everyone starts from zero.
 
-The city is saved in `data/db/`, in SQLite files. XEL needs no database server.
+The city comes in the folder `city`, and `preparer.cmd` puts it in place on a server that has none yet: `data/db/`, in SQLite
+files. XEL needs no database server.
 
 ## What you need
 
 - A Windows PC or a Windows or Linux server (a small VPS will do). The server needs neither the game nor a graphics card,
   and can be the PC you play on.
-- The game with FasterMP **p11.201 (build 196)**, for you and for every player
+- The game with FasterMP **p11.202 (build 197)**, for you and for every player
   ([how to install it](https://github.com/traidy2222/FasterMP#readme)). A game on another build is refused.
 - About 15 minutes.
 
@@ -37,7 +38,7 @@ The city is saved in `data/db/`, in SQLite files. XEL needs no database server.
 
 FasterMP is the platform XEL runs on. It is not in the pack: you take it from its own release.
 
-1. Open FasterMP's release [p11.201](https://github.com/traidy2222/FasterMP/releases/tag/p11.201) and download
+1. Open FasterMP's release [p11.202](https://github.com/traidy2222/FasterMP/releases/tag/p11.202) and download
    **`sixm-server-p11.zip`** (on Linux: `sixm-server-linux-x64.tar.gz`).
 2. Unzip it into a folder of its own, for example `C:\xel-server`. The rest of this page calls it the server's folder.
 3. Double-click **`start.bat`**. A window opens: it is the server's **console**. The first time, it asks two things:
@@ -55,17 +56,19 @@ detail, Docker included.
 ## 2. Put XEL in
 
 1. Download **`xel-serveur.zip`** from the [latest XEL release](https://github.com/xel-framework/xel/releases/latest).
-2. Unzip it **into the server's folder**, and say yes to replacing files. `resources\xel_...`, `data\db\`,
-   `server.toml` and `preparer.cmd` land beside `start.bat`.
-3. Double-click **`preparer.cmd`**, once. It switches off four of FasterMP's own resources that fight with a roleplay
+2. Unzip it **into the server's folder**. `resources\xel_...`, `city\` and `preparer.cmd` land beside `start.bat`. This is
+   for a **first install**: to update a server that already has XEL, see [Updating](updating.md).
+3. Double-click **`preparer.cmd`**. It puts the city and the pack's `server.toml` in place, unless there is a
+   database of XEL's already: then it leaves both alone. It switches off four of FasterMP's own resources that fight with a roleplay
    server ([why](installation.md#fastermps-own-resources)), and links the six small resources that show dropped items on
    the ground ([`xel_ground`](https://github.com/xel-framework/xel/tree/main/resources/xel_ground)).
 4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
-   replaced the one FasterMP wrote, so the answers of the first start are gone: `who` is `friends` again.
-5. Start the server with `start.bat`. The console says `XEL 1.0.1 ready: 89 places`.
+   replaced the one FasterMP wrote (kept as `server.toml.before`), so the answers of the first start are gone: `who` is
+   `friends` again.
+5. Start the server with `start.bat`. The console says `XEL 1.1.1 ready: 89 places`.
 
-On Linux, step 3 is by hand: in `resources`, `ln -s xel_ground/slots/1 xel_ground_1` for 1 to 6, and
-`autostart = false` at the end of the `resource.toml` of `save`, `car`, `peds` and `chat`.
+On Linux, step 3 is `sh preparer.sh`. On a hosting panel where neither runs, and only on a new server: put the files of
+`city/data` in `data`, and `city/server.toml` in the place of `server.toml`.
 
 ## 3. Play, and let others in
 
@@ -112,7 +115,7 @@ comments. [Configuration](../xel_core/configuration/main.md) explains them.
 
 ## What comes next
 
-The next big part is **illegal activities**: drugs, robberies, stolen cars, a black market, gangs and their turf. It
+Drugs and robberies are here since 1.1. Still to come in **illegal activities**: stolen cars, a black market, gangs and their turf. It
 will use what the game already has, and be made in the game like the rest.
 
 Until then, the most useful thing is your feedback on what is there. Tell us on

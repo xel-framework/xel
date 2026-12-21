@@ -316,7 +316,11 @@ local function commit(player, t, deal, after): (boolean?, string?)
 	local op = `{t.id}-{os.time()}-{math.random(100000, 999999)}`
 	t.claim = { op = op, by = player.citizenid, at = os.time(), after = after }
 	if not save(t) then
-		t.claim = nil
+		if t.pending then
+			remove(t) -- never put down: nothing of it may stay
+		else
+			t.claim = nil
+		end
 		return nil, "database"
 	end
 	local ops = table.clone(receipts_of(player.metadata))
@@ -372,6 +376,10 @@ XEL.thread(function()
 		if ok and type(t) == "table" and id and (Config.plants[t.type] or Config.stations[t.type]) then
 			t.id = id
 			last_id = math.max(last_id, id)
+			if t.pending and not t.claim then
+				write("DELETE FROM xel_grow WHERE id = ?", { id }) -- one never put down, that an older version kept
+				continue
+			end
 			-- The time the server was off doesn't count: nothing grew, dried out or cooked meanwhile.
 			local off = math.max(0, now - (tonumber(t.saved) or now))
 			if t.at then
@@ -803,7 +811,8 @@ local function load_station(player, t)
 	end
 	local purity = type(stack.metadata) == "table" and XEL.int(stack.metadata.purity, 0, 100) or 0
 	local batch = { count = count, purity = purity, ready = os.time() + math.floor(def.minutes * 60) }
-	local ok, reason = commit(player, t, { take = { { name = def.takes, count = count, slot = stack.slot } } }, { set = { batch = batch } })
+	-- That very stack: another one of the same name may be in its slot by now.
+	local ok, reason = commit(player, t, { take = { { name = def.takes, count = count, slot = stack.slot, metadata = stack.metadata or {} } } }, { set = { batch = batch } })
 	if not ok then
 		return player:notify(why_not(reason), "error")
 	end
@@ -1089,8 +1098,8 @@ set_interval(400, function()
 	end
 end)
 
-on("player_left", function(source)
-	offered[source] = nil
+on("player_left", function(p)
+	offered[type(p) == "table" and p.id or p] = nil
 end)
 
 -- The last state of each, as the platform asks: sent now, written after the stop.
@@ -1098,17 +1107,37 @@ on("resource_stopping", function()
 	if not loaded then
 		return
 	end
-	local now = os.time()
+	local now, batch = os.time(), {}
+	-- The platform keeps 64 changes waiting at most: many things go together, each lot as one.
+	local function send()
+		if #batch > 0 then
+			db.transaction(batch, function(ok, problem)
+				if not ok then
+					print(`database: {problem}`)
+				end
+			end)
+			batch = {}
+		end
+	end
 	for _, t in things do
+		if t.pending then
+			continue
+		end
 		advance(t, now)
 		t.saved = now
 		local row = {}
 		for _, key in SAVED do
 			row[key] = t[key]
 		end
-		db.run("INSERT INTO xel_grow(id, kind, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, data = excluded.data",
-			{ t.id, t.kind, json.encode(row) }, function() end)
+		table.insert(batch, {
+			query = "INSERT INTO xel_grow(id, kind, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, data = excluded.data",
+			values = { t.id, t.kind, json.encode(row) },
+		})
+		if #batch >= 50 then
+			send()
+		end
 	end
+	send()
 end)
 
 ---------------------------------------------------------------------------
@@ -1164,11 +1193,12 @@ local function add_sold(name: string, count: number)
 	sold[name] = { count = math.max(0, lately(name) + count), at = os.time() }
 end
 
--- What `count` of one stack bring now: each a little less than the one before.
-local function worth(name: string, purity: number, count: number, metadata): number
+-- What `count` of one stack bring now: each a little less than the one before. `more`: how many of the same thing are
+-- sold just before it, in the same sale.
+local function worth(name: string, purity: number, count: number, metadata, more: number?): number
 	local base = Config.buyer.prices[name] * (Grow.value and Grow.value(name, metadata) or 1)
 	local share = (Config.buyer.floor + (100 - Config.buyer.floor) * math.clamp(purity, 0, 100) / 100) / 100
-	local before, sum = lately(name), 0
+	local before, sum = lately(name) + (more or 0), 0
 	for i = 0, count - 1 do
 		sum += base * share * math.max(Config.market.lowest, 100 - Config.market.drop * (before + i)) / 100
 	end
@@ -1180,16 +1210,18 @@ local function effects_words(metadata): string
 	return type(words) == "string" and words ~= "" and " · " .. words or ""
 end
 
--- Their stacks the buyer takes: {{slot, name, count, purity, worth}}, and the sum.
+-- Their stacks the buyer takes: {{slot, name, count, purity, worth}}, each as if sold alone, and what all of them bring
+-- together: the price falls from one stack to the next as it does within one.
 local function sellable(player)
 	local pockets = player:getInventory()
-	local list, sum = {}, 0
+	local list, sum, counted = {}, 0, {}
 	for _, item in pockets and pockets.items or {} do
 		if Config.buyer.prices[item.name] then
 			local purity = type(item.metadata) == "table" and XEL.int(item.metadata.purity, 0, 100) or 0
 			local value = worth(item.name, purity, item.count, item.metadata)
 			table.insert(list, { slot = item.slot, name = item.name, count = item.count, purity = purity, worth = value, metadata = item.metadata })
-			sum += value
+			sum += worth(item.name, purity, item.count, item.metadata, counted[item.name])
+			counted[item.name] = (counted[item.name] or 0) + item.count
 		end
 	end
 	return list, sum
@@ -1243,7 +1275,7 @@ XEL.registerPlaceType("grow_buyer", {
 	end
 	local take = {}
 	for _, line in list do
-		table.insert(take, { name = line.name, count = line.count, slot = line.slot })
+		table.insert(take, { name = line.name, count = line.count, slot = line.slot, metadata = line.metadata or {} })
 		add_sold(line.name, line.count)
 	end
 	local ok, reason = player:exchange({ take = take, money = sum, account = Config.account }, say("saleReason"))

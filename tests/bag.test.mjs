@@ -2,11 +2,12 @@
 // The duffel bag: its own room, on the ground, taken from others; and the weapon wheel that follows the pockets.
 // `node tests/bag.test.mjs [part of a name]`. The test player says which way it looks and what it holds
 // ({do: 'face'}, {do: 'hold'}).
+import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({
   ours: ['xel_core', 'xel_emotes', 'xel_bag'],
-  config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15',
+  config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15\nConfig.weapons.thrownMinutes = 0.5',
   files: {
     // A FasterMP after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
     // given weapons the new way.
@@ -46,7 +47,7 @@ const open = async (p, label) => { p.emit('xel:inv:close'); p.inventory = null; 
 const restart = async () => {
   const at = s.lines.length; // the line of this start, not of the one before
   await s.run('restart xel_core'); await s.line(/XEL .* ready/, 10000, at);
-  for (const p of [ann, bob]) { p.data = null; p.characters = null; p.ui = {}; await p.hello(); if (!p.data) await p.select(0); }
+  for (const p of [ann, bob].filter(Boolean)) { p.data = null; p.characters = null; p.ui = {}; await p.hello(); if (!p.data) await p.select(0); }
   await sleep(300);
 };
 const stand = (p, x, y, heading) => { p.move([x, y, 10]); p.order({ do: 'face', heading }); };
@@ -285,6 +286,73 @@ await test("a pistol given over a bat, as in the game: no warning for the spare,
   await p.leave();
 });
 
+await test('a bat thrown with the game\'s own throw is never had twice: whoever picks it up has its item, once', async () => {
+  // As seen on p11.202: the bat in the hand, the game lets them aim and throw it. It lies on the ground as the game's own
+  // pickup, and their game says the hand is bare. Before, the item still said "Out": put away and used again, a second bat.
+  const p = await arrive('hal', 'Hal', [500, 0, 10]); const q = await arrive('ivy', 'Ivy', [505, 0, 10]); const came = Date.now();
+  await sleep(1500); await s.run(`giveitem ${p.id} bat 1`, /./); await sleep(1500);
+  const has = async (who) => list((await open(who)).player).filter(i => i.name === 'bat');
+  const pick = (who) => { who.holds = BAT; who.order({ do: 'hold', weapon: BAT }); };
+  const toss = (who) => { who.holds = BARE; who.order({ do: 'hold', weapon: BARE }); };
+  const piles = (who, from) => who.events.slice(from).filter(e => e.name === 'xel:client:drops' && e.args[0].some(x => /Baseball bat/.test(x.prompt)));
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  let from = p.events.length; p.given.length = 0;
+  toss(p);
+  await p.told(/left your hands. Pick it up again/, from);
+  if ((await has(p)).length) throw new Error('the bat is still in the pockets');
+  await sleep(1000); if (piles(p, from).length) throw new Error('an XEL pile came at once');
+  // The thrower picks the game's one up: the item is back, out, in the hand; nothing taken off, no second bat.
+  await sleep(Math.max(0, came + 16000 - Date.now())); // after the sweeps of a new character, which take anything not in the pockets
+  from = p.events.length; pick(p);
+  await p.told(/Picked up/, from);
+  let bats = await has(p); if (bats.length !== 1 || !bats[0].drawn) throw new Error('not one bat, out: ' + JSON.stringify(bats));
+  await sleep(1700);
+  if (p.holds !== BAT) throw new Error('taken off the hand');
+  if (p.events.slice(from).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error('told it is not theirs');
+  if (p.given.includes(BAT)) throw new Error('a bat was given: ' + p.given);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
+  if ((await has(p)).length !== 1) throw new Error('the bat left the pockets though put away');
+  // Picked up again at once (under a second, as seen on p11.202), and just after the server found it gone: the bat stays in
+  // the hand and in the pockets, and nothing is ever sent to take it off (their game could take the one picked up).
+  const kept = async (what) => {
+    await sleep(2500);
+    const b = await has(p); if (b.length !== 1 || !b[0].drawn) throw new Error(what + ': not one bat, out: ' + JSON.stringify(b));
+    if (p.holds !== BAT) throw new Error(what + ': taken off the hand');
+    if (p.given.some(g => g.startsWith('-') && g.includes(BAT))) throw new Error(what + ': asked to take the bat off: ' + p.given);
+    if (p.events.slice(from).some(e => /isn't in your pockets/.test(JSON.stringify(e.args)))) throw new Error(what + ': told it is not theirs');
+  };
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(400); pick(p); await kept('picked up at once');
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(1400); pick(p); await kept('picked up just after');
+  // Thrown far, and picked up 5 s later 30 m from where it left the hand: theirs again.
+  from = p.events.length; p.given.length = 0; toss(p); await sleep(300); p.move([530, 0, 10]); await sleep(5000); pick(p);
+  await p.told(/Picked up/, from); await kept('picked up far away');
+  p.move([500, 0, 10]); await sleep(500);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
+  // Thrown, and put away at once, before the server looked: it doesn't come back, and no second bat comes.
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  from = p.events.length; p.given.length = 0;
+  toss(p); await sleep(150);
+  p.emit('xel:inv:use', slot(p.inventory.player, 'bat'));
+  await p.told(/left your hands/, from); await sleep(1500);
+  if (p.given.includes(BAT)) throw new Error('a second bat was given: ' + p.given);
+  if ((await has(p)).length) throw new Error('the bat is still in the pockets');
+  // Another player picks it up: the item moves to them. The thrower picking up another copy has nothing: taken off.
+  from = q.events.length; pick(q);
+  await q.told(/Picked up/, from);
+  bats = await has(q); if (bats.length !== 1 || !bats[0].drawn) throw new Error('ivy has not the bat: ' + JSON.stringify(bats));
+  if ((await has(p)).length) throw new Error('hal has a bat too');
+  from = p.events.length; pick(p);
+  await until('the second claim taken off', () => p.holds === BARE); await p.told(/isn't in your pockets/, from);
+  if ((await has(p)).length) throw new Error('a second claim gave a bat');
+  // Nobody picks it up in time: it lies where it went, as an XEL pile.
+  await sleep(1700); from = q.events.length; toss(q);
+  await q.told(/left your hands/, from);
+  const pile = await until('the bat on the ground at last', () => piles(q, from).at(-1)?.args[0].find(x => /Baseball bat/.test(x.prompt)), 45000);
+  q.emit('xel:drop:take', pile.id); await until('the bat back', async () => (await has(q)).length === 1, 8000);
+  await p.leave(); await q.leave();
+});
+
 await test('a FasterMP that gives without drawing: the wheel fills and the hand stays as it was', async () => {
   const cat = wire(await s.join('cat', [200, 0, 10])); cat.emit('xel:hello:player', false, true);
   await until("cat's characters", () => cat.characters || cat.data); await cat.create('Cat', 'Moss'); await sleep(1500); cat.given.length = 0;
@@ -335,6 +403,45 @@ await test("with the wheel, a weapon picked up in the world leaves the hand and 
   from = p.events.length; p.holds = PISTOL; p.order({ do: 'hold', weapon: PISTOL }); await sleep(1500);
   if (p.holds !== PISTOL || !p.wheel.has(PISTOL)) throw new Error('his own pistol was taken: ' + p.given);
   if (p.events.slice(from).some(e => /pockets/.test(JSON.stringify(e.args)))) throw new Error('told about his own pistol');
+  await p.leave();
+});
+
+await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" makes it an item, up to the limit; "all" a gun too', async () => {
+  const CROWBAR = 'd39bacd9', CLUB = '0208ac5f', GRENADE = 'c24e18bf';
+  const pick = (who, w) => { who.holds = w; who.order({ do: 'hold', weapon: w }); };
+  const mine = async (who, name) => list((await open(who)).player).filter(i => i.name === name);
+  const setting = async (text) => { appendFileSync(s.dir + '/resources/xel_core/config/config.luau', '\n' + text + '\n'); await restart(); };
+  // "xel", the default: a bat lying in the map, nobody threw it: off the hand, no item.
+  let p = await arrive('joe', 'Joe', [700, 0, 10]); await sleep(1500);
+  let from = p.events.length; pick(p, BAT);
+  await until('the bat taken off', () => p.holds === BARE); await p.told(/pockets/, from);
+  if ((await mine(p, 'bat')).length) throw new Error('a bat item with "xel"');
+  await p.leave();
+  // "melee": a bat picked up is an item with a serial, out and in the hand, and in the staff log. A pistol is not.
+  await setting('Config.weapons.worldPickup = "melee"\nConfig.weapons.worldPickupMax = 2');
+  p = await arrive('kim', 'Kim', [700, 0, 10]); await sleep(16000); // after the sweeps of a new character, which take what isn't in the pockets
+  const at = s.lines.length; from = p.events.length; pick(p, BAT);
+  await p.told(/Picked up/, from); await s.line(/\[staff\] world: .*picked up a bat in the world/, 5000, at);
+  let bats = await mine(p, 'bat'); if (bats.length !== 1 || !bats[0].drawn || !bats[0].metadata?.serial) throw new Error('not one bat, out, with a serial: ' + JSON.stringify(bats));
+  await sleep(1700); if (p.holds !== BAT) throw new Error('taken off the hand');
+  let inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('put away', () => p.holds === BARE); await sleep(700);
+  from = p.events.length; pick(p, PISTOL); await until('the pistol taken off', () => p.holds === BARE); await sleep(500);
+  if ((await mine(p, 'pistol')).length) throw new Error('a pistol item with "melee"');
+  pick(p, CROWBAR); await until('the crowbar an item', async () => (await mine(p, 'crowbar')).length === 1);
+  inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'crowbar')); await until('put away', () => p.holds === BARE); await sleep(700);
+  // Over `worldPickupMax`: off the hand, told why.
+  from = p.events.length; pick(p, CLUB);
+  await p.told(/picked up enough weapons/, from); await until('the club taken off', () => p.holds === BARE);
+  if ((await mine(p, 'golfclub')).length) throw new Error('a third one with a limit of 2');
+  await p.leave();
+  // "all": a pistol too. A throwable never.
+  await setting('Config.weapons.worldPickup = "all"');
+  p = await arrive('lou', 'Lou', [700, 0, 10]); await sleep(16000); // after the sweeps of a new character, which take what isn't in the pockets
+  from = p.events.length; pick(p, PISTOL);
+  await p.told(/Picked up/, from); await sleep(1700);
+  if ((await mine(p, 'pistol')).length !== 1 || p.holds !== PISTOL) throw new Error('not the pistol as an item, in the hand');
+  pick(p, GRENADE); await until('the grenade taken off', () => p.holds === BARE); await sleep(500);
+  if ((await mine(p, 'grenade')).length) throw new Error('a throwable made an item');
   await p.leave();
 });
 

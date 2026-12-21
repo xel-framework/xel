@@ -83,18 +83,54 @@ local function allowed(p, name: string): boolean
 	return p.source ~= nil and p:can("admin." .. name)
 end
 
+-- The guns and their rounds of config/guns.luau are many: each sort is one line, which opens its own list.
+local function sort_of(name: string, def): string?
+	local use = Core.registry.uses[name]
+	if use and use.ammo then
+		return "rounds"
+	end
+	local w = def.weapon and Config.weaponHashes[def.weapon]
+	return w and (w.ammo or w.untested) and "guns" or nil
+end
+
 local function pick_item(p, title: string?, only)
-	local items = {}
+	local items, sorts = {}, { guns = {}, rounds = {} }
 	for name, def in Core.shared.items do
 		local count = only and only[name]
 		if not only or (count and count > 0) then
-			table.insert(items, { label = def.label, right = if count then `x{count}` else name, icon = name, value = name })
+			local line = { label = def.label, right = if count then `x{count}` else name, icon = name, value = name }
+			table.insert(sorts[sort_of(name, def)] or items, line)
 		end
 	end
-	table.sort(items, function(a, b)
+	local function by_label(a, b)
 		return a.label < b.label
-	end)
-	return pick(p, title or L("admin.giveitem"), items)
+	end
+	table.sort(items, by_label)
+	title = title or L("admin.giveitem")
+	-- A sort with a few things only stays in the list.
+	local first = {}
+	for _, sort in { "guns", "rounds" } do
+		local list = sorts[sort]
+		table.sort(list, by_label)
+		if #list > 3 then
+			table.insert(first, { label = L("admin." .. sort), right = tostring(#list), icon = if sort == "guns" then "pistol" else "ammo_pistol", value = ":" .. sort })
+		else
+			table.move(list, 1, #list, #items + 1, items)
+		end
+	end
+	table.sort(items, by_label)
+	table.move(items, 1, #items, #first + 1, first)
+	while true do
+		local name = pick(p, title, first)
+		local sort = type(name) == "string" and name:match("^:(%a+)$")
+		if not sort then
+			return name
+		end
+		local picked = pick(p, L("admin." .. sort), sorts[sort])
+		if picked then
+			return picked
+		end
+	end
 end
 
 -- A job or a gang, then a grade of it.

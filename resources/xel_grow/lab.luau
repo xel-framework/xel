@@ -362,7 +362,7 @@ local function mix(player, t)
 		ready = os.time() + math.floor(def.minutes * 60),
 	}
 	local ok, reason = Grow.commit(player, t, {
-		take = { { name = product.name, count = count, slot = product.slot }, { name = additive, count = count * Config.mix.per } },
+		take = { { name = product.name, count = count, slot = product.slot, metadata = product.metadata or {} }, { name = additive, count = count * Config.mix.per } },
 	}, { set = { batch = batch } })
 	if not ok then
 		return player:notify(Grow.why_not(reason), "error")

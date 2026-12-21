@@ -123,6 +123,11 @@ net.on("xel_character:leave", function(source)
 	end
 end)
 
+-- For the core: whether new characters can only choose a face of their own.
+provide("everyone", function()
+	return Config.everyone == true
+end)
+
 -- For an ID card: which picture of the sheet of faces is theirs, from 0. Nil for an unknown face.
 provide("face", function(sex, face)
 	for i, line in Looks[sex == "f" and "f" or "m"].faces do
@@ -153,9 +158,22 @@ local function begin(player)
 	if not player.source or able[player.source] == nil then
 		return -- heard of again when their game says hello
 	end
+	-- Chosen with "Change look" in the list: the screen, once.
+	if player:getMeta("lookAgain") then
+		player:setMeta("lookAgain", nil)
+		local has = player:getMeta("look") ~= nil and ours(player)
+		if has then
+			wear(player)
+		end
+		local ok, why = open(player, not has)
+		if not ok then
+			player:notify(say(why == "old" and "old" or "failed"), "warning")
+		end
+		return
+	end
 	if player:getMeta("look") then
 		wear(player)
-	elseif Config.onCreate and ours(player) then
+	elseif (Config.onCreate and ours(player)) or Config.everyone then
 		local ok, why = open(player, true)
 		if not ok and why == "old" then
 			player:notify(say("old"), "warning")

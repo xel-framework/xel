@@ -48,7 +48,9 @@ end
 -- Cooldowns of places, kept in our own database
 ---------------------------------------------------------------------------
 
+local HOUR = 3600
 local cooldowns = {} -- place id -> os.time() until which it can't be robbed
+local paid = {} -- citizen id -> {since, amount}: `native.perHour`
 local loaded = false
 
 local function write(sql: string, values): boolean
@@ -77,8 +79,43 @@ XEL.thread(function()
 	for _, row in rows do
 		cooldowns[tonumber(row.place)] = tonumber(row.until_at)
 	end
+	-- What each character was paid for the game's own robberies, and since when: leaving doesn't start it again.
+	write("CREATE TABLE IF NOT EXISTS xel_robbery_paid(citizen TEXT PRIMARY KEY, since_at BIGINT NOT NULL, amount BIGINT NOT NULL)", {})
+	write("DELETE FROM xel_robbery_paid WHERE since_at < ?", { os.time() - HOUR })
+	for _, row in XEL.await(function(resolve)
+		db.all("SELECT citizen, since_at, amount FROM xel_robbery_paid", {}, resolve)
+	end) or {} do
+		paid[row.citizen] = { since = tonumber(row.since_at), amount = tonumber(row.amount) }
+	end
 	loaded = true
 end)
+
+-- How much more the game's robberies may pay this character in this hour.
+local function left_for(citizen: string): number
+	local most = tonumber(Config.native.perHour or 4000) or 0
+	if most <= 0 then
+		return math.huge
+	end
+	local had = paid[citizen]
+	if not had or os.time() - had.since >= HOUR then
+		return most
+	end
+	return math.max(0, most - had.amount)
+end
+
+local function count_paid(citizen: string, amount: number)
+	if (tonumber(Config.native.perHour or 4000) or 0) <= 0 then
+		return
+	end
+	local had = paid[citizen]
+	if not had or os.time() - had.since >= HOUR then
+		had = { since = os.time(), amount = 0 }
+		paid[citizen] = had
+	end
+	had.amount = math.max(0, had.amount + amount)
+	XEL.thread(write, "INSERT INTO xel_robbery_paid(citizen, since_at, amount) VALUES(?, ?, ?) ON CONFLICT(citizen) DO UPDATE SET since_at = excluded.since_at, amount = excluded.amount",
+		{ citizen, had.since, had.amount })
+end
 
 local function cool(id: number, seconds: number)
 	local till = os.time() + math.max(0, math.floor(seconds))
@@ -232,7 +269,7 @@ local function armed(p): (boolean, string?)
 	return false, gun and "notOwnGun" or "wrongWeapon"
 end
 
--- The guns that do it, in words: "Pistol or Rifle".
+-- The guns that do it, in words: "ES9 pistol or Laird 350 sniper rifle".
 local function guns(): string
 	local names = {}
 	for item in Config.weapons do
@@ -346,20 +383,42 @@ local function send_alerts(only: number?)
 	end
 end
 
+-- The alarm through xel_jobs' dispatch: a flashing zone on the police's map, and a question each officer answers with
+-- a key (yes: their GPS route there). False where it isn't running, or `dispatch` is off: then our own mark, as before.
+local function dispatched(r, text: string): boolean
+	if not Config.dispatch then
+		return false
+	end
+	local ok, id = pcall(call, "xel_jobs", "alert", {
+		x = r.place.x, y = r.place.y, z = r.place.z,
+		place = r.place.label,
+		text = text,
+		label = say("alarmMap"),
+		icon = "blip_cash_robbery",
+		colour = "red",
+		jobs = Config.police,
+		seconds = Config.alertSeconds,
+		radius = Config.alertRadius,
+	})
+	return ok and type(id) == "number"
+end
+
 local function alarm(r)
 	if r.over or r.alarmed then
 		return
 	end
 	r.alarmed = true
-	table.insert(alerts, { id = r.id, x = r.place.x, y = r.place.y, z = r.place.z, label = say("alarmMap"), till = now() + Config.alertSeconds })
 	local text = say("alarm", { place = r.place.label })
-	for _, p in XEL.getPlayers() do
-		if is_police(p) then
-			p:notify(text, "warning", 12000)
-			net.emit(p.source, "chat:add", { kind = "system", text = text })
+	if not dispatched(r, text) then
+		table.insert(alerts, { id = r.id, x = r.place.x, y = r.place.y, z = r.place.z, label = say("alarmMap"), till = now() + Config.alertSeconds })
+		for _, p in XEL.getPlayers() do
+			if is_police(p) then
+				p:notify(text, "warning", 12000)
+				net.emit(p.source, "chat:add", { kind = "system", text = text })
+			end
 		end
+		send_alerts()
 	end
-	send_alerts()
 	for source in r.crew do
 		local p = XEL.getPlayer(source)
 		if p then
@@ -801,13 +860,19 @@ local function site_target(site): number?
 end
 
 -- Pays `n` taken in the game's own robbery `r` to `p`: marked bills (`native.pay`), never more than `native.max` for
--- one robbery. No room in the pockets: dirty money, so that nothing is lost.
+-- one robbery and `native.perHour` for one character. No room in the pockets: dirty money, so that nothing is lost.
 local function pay(p, r, n: number)
-	local amount = math.min(n, Config.native.max - (r.native or 0))
+	local citizen, left = p.citizenid, left_for(p.citizenid)
+	if left <= 0 and not r.enough then
+		r.enough = true -- said once
+		p:notify(say("billsEnough"), "warning")
+	end
+	local amount = math.min(n, Config.native.max - (r.native or 0), left)
 	if amount <= 0 then
 		return
 	end
 	r.native = (r.native or 0) + amount -- counted before the wait: two at once can't both pay
+	count_paid(citizen, amount)
 	local why = "Robbery: " .. r.place.label
 	local bills = Config.native.pay == "item" and XEL.shared.items[Config.native.item] ~= nil
 	if bills and p:addItem(Config.native.item, amount) then
@@ -817,6 +882,7 @@ local function pay(p, r, n: number)
 		return p:notify(say(if bills then "billsNoRoom" else "billsDirty", { money = XEL.money(amount) }), if bills then "warning" else "success")
 	end
 	r.native -= amount
+	count_paid(citizen, -amount)
 end
 
 -- `"start"`: holds up the nearest place within `native.reach` of the site (or the game's shop there, `native.anywhere`),
@@ -895,10 +961,8 @@ net.on("xel_robbery:took", function(source, amount, x, y, z)
 	XEL.thread(native, source, "loot", { x = x, y = y, z = z }, amount)
 end)
 
-XEL.on("playerUnloaded", function(p)
-	if p.source then
-		claims[p.source] = nil
-	end
+on("player_left", function(p)
+	claims[type(p) == "table" and p.id or p] = nil
 end)
 
 -- What their game needs to show anything: the settings, the places, the alarms. Also when it asks, because a game

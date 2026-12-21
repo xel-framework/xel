@@ -6,7 +6,7 @@ To try XEL first, the [ready-to-play server](ready-server.md) has a city already
 
 You need:
 
-- A FasterMP server, build 192 or later, on Windows or Linux. It needs neither the game nor a graphics card.
+- A FasterMP server, build 197 (release p11.202) or later, on Windows or Linux. It needs neither the game nor a graphics card.
 - The game with FasterMP, on your own PC, to build the map.
 - [Node.js](https://nodejs.org) 22 or later for the installer. You can also [copy the files by
   hand](#by-hand).
@@ -29,8 +29,8 @@ node tools/install.mjs C:\my-server
 ```
 
 It copies the `xel_...` resources into your server and switches off four of FasterMP's own that fight with a
-roleplay server ([which and why](#fastermps-own-resources)). It also works for updates: files you changed are
-never written over.
+roleplay server ([which and why](#fastermps-own-resources)). It also works for [updates](updating.md): files you changed
+are never written over.
 
 Add `--template` to also copy the example for script authors, and `--keep-stock` to leave FasterMP's own resources
 as they are.
@@ -39,7 +39,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_ads`, `xel_dice` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_trunk`, `xel_ads`, `xel_dice`, `xel_casino`, `xel_robbery`, `xel_school`, `xel_landmarks`, `xel_loading` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
@@ -81,7 +81,7 @@ the console lists it at each start
 Start the server. The console should show a line such as:
 
 ```text
-[xel_core] XEL 1.0.1 ready: 0 places
+[xel_core] XEL 1.1.1 ready: 0 places
 ```
 
 Type `xel` in that console. It says how many are playing, and `Database: working`. Type `resources` to see that

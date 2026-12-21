@@ -8,6 +8,10 @@ Config = {
 	-- false: only staff open it, with /face.
 	onCreate = true,
 
+	-- true: everyone makes their own face. A new character can only choose "Your own face", and one that has another look comes
+	-- here the next time it plays, once. false: only who chooses it.
+	everyone = false,
+
 	drop = {}, -- pieces nobody may choose, by their hash: { ["c83bab95"] = true }
 }
 

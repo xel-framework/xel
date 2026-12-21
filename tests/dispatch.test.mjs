@@ -1,0 +1,161 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+// xel_jobs' alerts (call("xel_jobs", "alert", ...)): who is asked, the answer with a key, the GPS route, the others
+// told, one question at a time, too late, and the lies. `node tests/dispatch.test.mjs [part of a name]`
+import { test, finish, until, sleep } from './harness.mjs';
+import { boot, play } from './cars.mjs';
+
+const s = await boot({
+  ours: ['xel_core', 'xel_jobs'],
+  settings: { xel_jobs: t => t + '\nConfig.dispatch.alerts.ask = 3\n' },
+  // Another resource raising alerts, as a robbery's alarm does.
+  probe: `
+local function raise(w)
+	return call("xel_jobs", "alert", {
+		x = tonumber(w[1]), y = tonumber(w[2]), z = 10,
+		place = w[3], text = "Alarm at " .. w[3] .. ".", label = "Alarm",
+		icon = "blip_cash_robbery", colour = "red",
+		jobs = w[4] and { w[4] } or nil, key = w[5], seconds = 60, radius = 40,
+	})
+end
+go("t_alert", function(w) local id, n = raise(w) return tostring(id) .. " " .. tostring(n) end)
+go("t_badalert", function() local id, why = call("xel_jobs", "alert", { x = "here", y = 1, z = 1 }) return tostring(id) .. " " .. tostring(why) end)
+go("t_end", function(w) return call("xel_jobs", "alertEnd", tonumber(w[1]) or w[1]) end)
+`,
+});
+const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+const duty = async (p, job) => { await s.run(`setjob ${p.id} ${job} 0`, new RegExp(job, 'i')); await s.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
+const offers = (p, from) => p.events.slice(from).filter(e => e.name === 'xel_jobs:offer');
+const lastMap = p => { const e = [...p.events].reverse().find(e => e.name === 'xel_jobs:alerts'); return e ? Object.values(e.args[0] ?? {}) : []; };
+// Raises one; its number.
+const alert = async (line) => Number((await s.run(`t_alert ${line}`, /t_alert: (\S+) /))[1]);
+
+const cop = await play(s, 'cop', [0, 0, 10]), kim = await play(s, 'kim', [10, 0, 10]), off = await play(s, 'off', [20, 0, 10]);
+const doc = await play(s, 'doc', [30, 0, 10]), bob = await play(s, 'bob', [40, 0, 10]);
+await duty(cop, 'police');
+await duty(kim, 'police');
+await s.run(`setjob ${off.id} police 0`, /police/i);
+await duty(doc, 'ambulance');
+
+let first;
+await test('an alert: police on duty are asked and see it on their map; off duty, other jobs and nobody else nothing', async () => {
+  const from = Object.fromEntries([cop, kim, off, doc, bob].map(p => [p.name, p.events.length]));
+  first = await alert('500 0 Grove');
+  for (const p of [cop, kim]) {
+    const o = await p.next('xel_jobs:offer', a => a[0] && a[0].id === first, 3000, from[p.name]);
+    same([o.args[0].yes, o.args[0].no, o.args[0].seconds], ['y', 'n', 3], 'the keys');
+    await p.told(/Alarm at Grove\. Respond\? \[Y\] yes \/ \[N\] no/, from[p.name]);
+    await until(`${p.name}'s map`, () => lastMap(p).some(a => a.id === first && a.radius === 40 && a.icon === 'blip_cash_robbery' && a.flash > 0));
+  }
+  await sleep(500);
+  for (const p of [off, doc, bob]) {
+    if (offers(p, from[p.name]).some(e => e.args[0])) throw new Error(`${p.name} was asked`);
+    if (lastMap(p).length) throw new Error(`${p.name} sees it`);
+  }
+});
+
+await test('yes: the GPS route there, told so, and the other officer told who goes', async () => {
+  const from = cop.events.length, kimFrom = kim.events.length;
+  cop.emit('xel_jobs:answer', first, true);
+  const r = await cop.next('xel_jobs:route', () => true, 3000, from);
+  same([r.args[0].x, r.args[0].y], [500, 0], 'where');
+  await cop.told(/You respond: GPS set to Grove/, from);
+  await kim.told(/Cop Dale responds to Grove/, kimFrom);
+});
+
+await test('no: put away, no route; asked again about the same alert, nothing', async () => {
+  const from = kim.events.length;
+  kim.emit('xel_jobs:answer', first, false);
+  await kim.told(/^Declined\.$/, from);
+  await sleep(400);
+  if (kim.events.slice(from).some(e => e.name === 'xel_jobs:route')) throw new Error('a route');
+  kim.emit('xel_jobs:answer', first, true);
+  await sleep(400);
+  if (kim.events.slice(from).some(e => e.name === 'xel_jobs:route')) throw new Error('a route after no');
+});
+
+await test('an alert for the ambulance: only them', async () => {
+  const from = doc.events.length, copFrom = cop.events.length;
+  const id = await alert('0 500 Pier medical');
+  await doc.next('xel_jobs:offer', a => a[0] && a[0].id === id, 3000, from);
+  await sleep(400);
+  if (offers(cop, copFrom).some(e => e.args[0])) throw new Error('the police were asked');
+  doc.emit('xel_jobs:answer', id, false);
+});
+
+await test('two at once: one question at a time, the second after the first is answered', async () => {
+  const from = cop.events.length;
+  const a = await alert('100 100 Bank'), b = await alert('200 200 Docks');
+  await cop.next('xel_jobs:offer', x => x[0] && x[0].id === a, 3000, from);
+  await sleep(300);
+  if (offers(cop, from).some(e => e.args[0] && e.args[0].id === b)) throw new Error('asked about both at once');
+  cop.emit('xel_jobs:answer', a, false);
+  await cop.next('xel_jobs:offer', x => x[0] && x[0].id === b, 3000, from);
+  // Kim was asked about the bank too: answered for her later.
+  kim.emit('xel_jobs:answer', a, false);
+});
+
+await test('no answer in time: taken back, and the key does nothing after', async () => {
+  const from = cop.events.length;
+  const b = offers(cop, 0).map(e => e.args[0]).filter(Boolean).pop().id;
+  await cop.next('xel_jobs:offer', x => x[0] === false, 5000, from);
+  cop.emit('xel_jobs:answer', b, true);
+  await sleep(500);
+  if (cop.events.slice(from).some(e => e.name === 'xel_jobs:route')) throw new Error('a route too late');
+});
+
+await test('lies: an answer to an alert they were not asked about, or not a yes or no, does nothing', async () => {
+  await sleep(3500); // kim's question about the docks runs out
+  const from = bob.events.length, copFrom = cop.events.length;
+  bob.emit('xel_jobs:answer', first, true);
+  cop.emit('xel_jobs:answer', 999, true);
+  const c = await alert('300 300 Mall');
+  await cop.next('xel_jobs:offer', x => x[0] && x[0].id === c, 3000, copFrom);
+  cop.emit('xel_jobs:answer', c, 'yes');
+  await sleep(500);
+  if (bob.events.slice(from).some(e => e.name === 'xel_jobs:route')) throw new Error('bob got a route');
+  if (cop.events.slice(copFrom).some(e => e.name === 'xel_jobs:route')) throw new Error('a route on a lie');
+  cop.emit('xel_jobs:answer', c, false);
+  kim.emit('xel_jobs:answer', c, false);
+});
+
+await test('off duty while asked: the question goes, and yes does nothing', async () => {
+  await sleep(300);
+  const from = kim.events.length;
+  const d = await alert('400 400 Park');
+  await kim.next('xel_jobs:offer', x => x[0] && x[0].id === d, 3000, from);
+  kim.say('/duty');
+  await until('off duty', () => !kim.data.job.onDuty);
+  await kim.next('xel_jobs:offer', x => x[0] === false, 3000, from);
+  kim.emit('xel_jobs:answer', d, true);
+  await sleep(500);
+  if (kim.events.slice(from).some(e => e.name === 'xel_jobs:route')) throw new Error('a route off duty');
+  await until('off the map', () => !lastMap(kim).length);
+  cop.emit('xel_jobs:answer', d, false);
+});
+
+await test('the same key again: moved, not asked twice; ended early, off the map', async () => {
+  await sleep(300);
+  const from = cop.events.length;
+  const a = await alert('600 0 Shop law shop1');
+  await cop.next('xel_jobs:offer', x => x[0] && x[0].id === a, 3000, from);
+  const again = await alert('610 0 Shop law shop1');
+  same(again, a, 'the same alert');
+  await until('moved', () => lastMap(cop).some(x => x.id === a && x.x === 610));
+  same(offers(cop, from).filter(e => e.args[0] && e.args[0].id === a).length, 1, 'questions');
+  await s.run('t_end shop1', /t_end: true/);
+  await until('off the map', () => !lastMap(cop).some(x => x.id === a));
+  await cop.next('xel_jobs:offer', x => x[0] === false, 3000, from);
+});
+
+await test('a bad alert: nil and why, nobody told', async () => {
+  const m = await s.run('t_badalert', /t_badalert: (.*)/);
+  same(m[1], 'nil x, y and z must be numbers', 'answer');
+});
+
+await test('no script error', async () => {
+  const errors = s.errors();
+  if (errors.length) throw new Error(errors.join('\n'));
+});
+
+await s.remove();
+finish();

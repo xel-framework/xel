@@ -14,6 +14,10 @@ function Core.debug(...)
 	end
 end
 
+-- Whether players' games take more guns than the fifteen weapons FasterMP tried itself: the version after p11.201, which is
+-- also the one that brought `set_ammo`. Players have the same version as the server.
+Core.moreGuns = type(set_ammo) == "function"
+
 -- Text in the server's language: L("paid", { amount = "$50" }).
 function L(key: string, vars): string
 	local mine = Locales[Config.locale] or Locales.en

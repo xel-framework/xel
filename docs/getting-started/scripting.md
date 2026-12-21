@@ -67,6 +67,7 @@ A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
 | `getPlayerByCitizenId(citizenid)` | The same, if that character is being played |
 | `getSources(job?, onDuty?)` | The numbers of everyone playing a character, or only those with that job |
 | `getItemCount(source, item)` | How many of an item they carry |
+| `held(source)` | Why they may not leave where they are at will: `"down"`, `"cuffed"` or `"fight"`. `nil`: they may |
 | `hasPermission(source, permission)` | Whether their staff group allows it, such as `"command.setjob"` |
 | `getPlaces(type?)` | The places, or those of one type |
 | `holdLooks(object, on)` | For a script that tries colours and parts on an owned vehicle. While it is held, XEL doesn't keep what the vehicle looks like: put away in the middle of it, it comes back as it was. `false` lets go, and keeps what it looks like then. Answers false for a vehicle without papers. `object` is the platform's number of the vehicle |

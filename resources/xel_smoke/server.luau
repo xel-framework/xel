@@ -195,7 +195,7 @@ end
 -- What burns
 ---------------------------------------------------------------------------
 
--- citizen id -> {player, s, strength, traits, data, since, till, carry, prop}: while something burns.
+-- citizen id -> {player, s, strength, traits, data, since, till, paid, heal, armour, prop}: while something burns.
 local lit = {}
 -- citizen id -> {player, s, strength, traits, till}: after a smoke of weed, while the screen stays changed.
 local highs = {}
@@ -334,7 +334,9 @@ local function burn(player, s, data, seconds: number)
 		traits = s.weed and traits_of(data) or traits_of(nil),
 		since = now(),
 		till = now() + seconds,
-		carry = 0,
+		paid = now(), -- up to when its health and armour were given
+		heal = 0, -- what is owed of each: less than a whole point
+		armour = 0,
 	}
 	highs[id] = nil
 	lit[id] = l
@@ -375,6 +377,24 @@ local function out(id: string, why: string?)
 	end
 end
 
+-- The health and the armour of the whole smoke, a little as it burns: put out early, it gives only what was smoked.
+local function give(l, t: number)
+	local part = math.max(0, math.min(t, l.till) - l.paid) / math.max(1, l.s.seconds) * l.strength
+	l.paid = t
+	l.heal += (tonumber(l.s.heal) or 0) * l.traits.heal * part
+	l.armour += (tonumber(l.s.armour) or 0) * part
+	-- A hair more: sixty sixtieths of 10 may add up to 9.9999.
+	local heal, plates = math.floor(l.heal + 1e-6), math.floor(l.armour + 1e-6)
+	if heal >= 1 then
+		l.heal -= heal
+		nudge(l.player, heal)
+	end
+	if plates >= 1 then
+		l.armour -= plates
+		add_armour(l.player, plates)
+	end
+end
+
 set_interval(1000, function()
 	local t = now()
 	for id, l in table.clone(lit) do
@@ -383,16 +403,9 @@ set_interval(1000, function()
 			out(id, "down")
 			continue
 		end
+		give(l, t)
 		if t >= l.till then
 			out(id, "burnt")
-			continue
-		end
-		-- The health of the whole smoke, a little each second.
-		l.carry += (tonumber(l.s.heal) or 0) * l.strength * l.traits.heal / math.max(1, l.s.seconds)
-		local whole = math.floor(l.carry)
-		if whole >= 1 then
-			l.carry -= whole
-			nudge(p, whole)
 		end
 	end
 	for id, h in table.clone(highs) do
@@ -461,10 +474,12 @@ local function light(player, s, item)
 	end
 	-- The item and the habit in one step: none without the other.
 	local slot = type(item) == "table" and XEL.int(item.slot, 1) or nil
-	local data = s.weed and weed_data(type(item) == "table" and item.metadata) or nil
+	local kept = type(item) == "table" and item.metadata or {}
+	local data = s.weed and weed_data(kept) or nil
 	local habit = after_smoke(player, s)
 	local ok, reason = player:exchange({
-		take = { { name = s.item, count = 1, slot = slot } },
+		-- Exactly that weed: they may have put another in its slot during the bar.
+		take = { { name = s.item, count = 1, slot = slot, metadata = data and slot and kept or nil } },
 		meta = { xel_smoke = habit },
 	}, smoke_label(s))
 	if not ok then
@@ -475,10 +490,7 @@ local function light(player, s, item)
 		return
 	end
 	reminded[id] = nil
-	local l = burn(player, s, data, s.seconds)
-	if (tonumber(s.armour) or 0) * l.strength >= 1 then
-		add_armour(player, math.floor(s.armour * l.strength))
-	end
+	burn(player, s, data, s.seconds)
 	local feel = pair("smokes", s.name)[2]
 	if s.weed then
 		player:notify(say("litWeed", { feel = feel, purity = data.purity, effects = effects_words(data) }), "info")
@@ -581,11 +593,12 @@ local function roll(player, s, wrap)
 	elseif not able(player) then
 		return
 	end
-	-- The weed, the wraps and what they make in one step. The stack's slot: another may be purer or weaker.
+	-- The weed, the wraps and what they make in one step. Exactly the stack they
+	-- picked: they may have put a weaker one in its slot since.
 	local ok, reason = player:exchange({
 		take = {
 			{ name = wrap, count = count },
-			{ name = Config.weed, count = count * need, slot = XEL.int(stack.slot, 1) },
+			{ name = Config.weed, count = count * need, slot = XEL.int(stack.slot, 1), metadata = stack.metadata or {} },
 		},
 		give = { { name = s.item, count = count, metadata = weed_data(stack.metadata) } },
 	}, say("rolling"))

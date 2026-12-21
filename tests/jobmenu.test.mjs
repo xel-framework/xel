@@ -4,12 +4,13 @@
 // `node tests/jobmenu.test.mjs [part of a name]`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
     // Handcuffs keep their default, 0: at once, without a bar.
-    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\n',
+    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
@@ -34,6 +35,8 @@ go("t_all_on", function()
 	return "on"
 end)
 go("t_all_off", function() XEL.removeAction("t_all") return "off" end)
+-- Who someone hangs on, as the platform says it.
+go("t_onto", function(w) local to, mode = attached_to(tonumber(w[1])) return to and to .. " " .. mode or "nobody" end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -131,6 +134,7 @@ await test('two near: the nearest is the one, whichever it is', async () => {
   ann.move([0.5, 0, 10]); bob.move([2, 0, 10]); await sleep(200);
   const hers = ann.events.length;
   from = await pick(cop, 'Police', 'Search');
+  await ann.fill({}); // free: asked first
   await ann.told(/Cop Dale is searching you/, hers);
   await bar(cop, from, false);
   await cop.told(/Stopped/, from);
@@ -399,7 +403,7 @@ const obey = p => {
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
-    // Led (build 196): its game answers, and follows whom the server names.
+    // Led without attach_player (the old way, below): its game answers, and follows whom the server names.
     if (e.name === 'xel_jobs:escort') {
       p.led = typeof e.args[1] === 'number' ? e.args[1] : null;
       if (p.led !== null) p.emit('xel_jobs:escorting', e.args[0], p.escortAnswer ?? 'ok');
@@ -412,6 +416,14 @@ const obey = p => {
     p.order(put ? { do: 'seat', object: e.args[2], seat: e.args[3][0], model: '3d45e1e69ec09232' } : { do: 'seat', object: 0 });
   };
 };
+
+// Who leads bob: `who`, or nobody (null). The platform says it, who hangs one player on another for every game (attach_player);
+// without that (`oldWay`), it is whom his own game was told to follow.
+let oldWay = false;
+const leads = who => until(who ? `bob to follow ${who.name}` : 'bob let go', async () => {
+  if (oldWay) return bob.led === (who ? who.id : null);
+  return (await s.run(`t_onto ${bob.id}`, /t_onto: (.*)/))[1].trim() === (who ? `${who.id} escort` : 'nobody');
+});
 
 await test('F6 into the vehicle: the nearest in handcuffs, not the nearest; from beside it and from the wheel', async () => {
   cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([40, 0, 10]); doc.move([100, 0, 10]); await sleep(200);
@@ -432,11 +444,12 @@ await test('F6 into the vehicle: the nearest in handcuffs, not the nearest; from
   from = cop.events.length;
   cop.say(`/escort ${bob.id}`);
   await cop.told(/You lead Bob Dale/, from);
+  await leads(cop);
   from = await pick(cop, 'Police', 'Put into the vehicle');
   await full(cop, from);
   await cop.told(/Bob Dale is in the vehicle/, from);
   same(bob.asked.at(-1).args[2], car.object, 'the car');
-  same(bob.led, null, 'still led in the car');
+  await leads(null);
   if (cop.notices(from).some(t => /no longer lead/.test(t))) throw new Error('told of a lost lead');
   if (cop.notices(from).some(t => /Ann Dale/.test(t))) throw new Error('ann was the one');
   from = await pick(cop, 'Police', 'Take out of the vehicle');
@@ -462,7 +475,7 @@ await test('F6 into the vehicle: the nearest in handcuffs, not the nearest; from
   await until('bob free', () => !cuffed(bob));
 });
 
-await test('F6 escort: the one in handcuffs follows; it ends when let go, apart, out of handcuffs; an old game', async () => {
+const escorting = async () => {
   cop.move([0, 0, 10]); bob.move([1.5, 0, 10]); ann.move([0.8, 0, 10]); await sleep(300);
   let from = await pick(cop, 'Police', 'Escort');
   await cop.told(/Nobody in handcuffs next to you/, from);
@@ -472,7 +485,7 @@ await test('F6 escort: the one in handcuffs follows; it ends when let go, apart,
   const mark = bob.events.length;
   from = await pick(cop, 'Police', 'Escort');
   await cop.told(/You lead Bob Dale/, from);
-  await until('bob to follow the cop', () => bob.led === cop.id);
+  await leads(cop);
   await bob.told(/Cop Dale leads you/, mark);
   // They walk together: it goes on.
   ann.move([40, 0, 10]); cop.move([4, 0, 10]); bob.move([3, 0, 10]); await sleep(1200);
@@ -482,26 +495,26 @@ await test('F6 escort: the one in handcuffs follows; it ends when let go, apart,
   // Let go from the menu, and once more with nobody.
   from = await pick(cop, 'Police', 'Stop escorting');
   await cop.told(/You let go of Bob Dale/, from);
-  await until('bob let go', () => bob.led === null);
+  await leads(null);
   from = await pick(cop, 'Police', 'Stop escorting');
   await cop.told(/You aren't leading anyone/, from);
   // Too far apart: the officer drove or ran off.
   from = cop.events.length;
   cop.say(`/escort ${bob.id}`);
   await cop.told(/You lead Bob Dale/, from);
-  await until('bob to follow', () => bob.led === cop.id);
+  await leads(cop);
   cop.move([30, 0, 10]); await sleep(200);
   await cop.told(/no longer lead Bob Dale: too far apart/, from);
-  await until('bob let go', () => bob.led === null);
+  await leads(null);
   // Out of handcuffs: over.
   cop.move([4, 0, 10]); await sleep(300);
   from = cop.events.length;
   cop.say(`/escort ${bob.id}`);
   await cop.told(/You lead Bob Dale/, from);
-  await until('bob to follow', () => bob.led === cop.id);
+  await leads(cop);
   cop.say(`/uncuff ${bob.id}`);
   await cop.told(/no longer lead Bob Dale: they are out of handcuffs/, from).catch(e => { throw new Error(e.message + JSON.stringify(cop.notices(from))); });
-  await until('bob let go', () => bob.led === null);
+  await leads(null);
   // Nobody else may: not someone without the job, nor a free person.
   from = ann.events.length;
   ann.move([5, 0, 10]); await sleep(300);
@@ -510,18 +523,13 @@ await test('F6 escort: the one in handcuffs follows; it ends when let go, apart,
   from = cop.events.length;
   cop.say(`/escort ${bob.id}`);
   await cop.told(/Bob Dale isn't in handcuffs/, from);
-  // A game too old to be led.
-  cop.say(`/cuff ${bob.id}`);
-  await until('bob cuffed', () => cuffed(bob));
-  bob.escortAnswer = 'missing';
-  from = await pick(cop, 'Police', 'Escort');
-  await cop.told(/can't be led yet/, from);
-  bob.escortAnswer = 'ok';
-  // An answer nobody asked for.
-  ann.emit('xel_jobs:escorting', 1, 'ok'); ann.emit('xel_jobs:escorting', 'x', {});
   ann.move([40, 0, 10]);
-  cop.say(`/uncuff ${bob.id}`);
-  await until('bob free', () => !cuffed(bob));
+};
+
+await test('F6 escort: the one in handcuffs hangs on the officer; it ends when let go, apart, out of handcuffs', async () => {
+  bob.led = undefined;
+  await escorting();
+  same(bob.led, undefined, 'his own game told to follow as well');
 });
 
 await test('native escort and put in: the one looked at, whoever stands nearest; the same refusals', async () => {
@@ -534,10 +542,10 @@ await test('native escort and put in: the one looked at, whoever stands nearest;
   await cop.told(/Ann Dale isn't in handcuffs/, from);
   await aim(cop, 'xel_jobs/escort', { kind: 'player', player: bob.id });
   await cop.told(/You lead Bob Dale/, from);
-  await until('bob to follow the cop', () => bob.led === cop.id);
+  await leads(cop);
   from = await pick(cop, 'Police', 'Stop escorting');
   await cop.told(/You let go of Bob Dale/, from);
-  await until('bob let go', () => bob.led === null);
+  await leads(null);
   // Put in, on ann, free: the command's own refusal, and her game is never asked to sit.
   from = ann.events.length;
   await aim(cop, 'xel_jobs/putin', { kind: 'player', player: ann.id });
@@ -546,6 +554,32 @@ await test('native escort and put in: the one looked at, whoever stands nearest;
   ann.move([40, 0, 10]);
   cop.say(`/uncuff ${bob.id}`);
   await until('bob free', () => !cuffed(bob));
+});
+
+// Before build 197 there is no attach_player: the led person's own game keeps them beside the officer. xel_jobs still has
+// that way, tested here with the platform's hidden from it.
+await test('F6 escort without attach_player: the led person\'s own game does it; an old game', async () => {
+  const file = `${s.dir}/resources/xel_jobs/escort.luau`, text = readFileSync(file, 'utf8');
+  const hidden = text.replace('type(attach_player) == "function"', 'false');
+  if (hidden === text) throw new Error('nothing to hide');
+  const jobs = async t => { writeFileSync(file, t); const at = s.lines.length; await s.run('restart xel_jobs'); await s.line(/xel_jobs .*(started|running)/i, 8000, at); await sleep(700); };
+  await jobs(hidden);
+  oldWay = true;
+  try {
+    await escorting();
+    // A game too old to be led.
+    cop.say(`/cuff ${bob.id}`);
+    await until('bob cuffed', () => cuffed(bob));
+    bob.escortAnswer = 'missing';
+    const from = await pick(cop, 'Police', 'Escort');
+    await cop.told(/can't be led yet/, from);
+    bob.escortAnswer = 'ok';
+    // An answer nobody asked for.
+    ann.emit('xel_jobs:escorting', 1, 'ok'); ann.emit('xel_jobs:escorting', 'x', {});
+    cop.say(`/uncuff ${bob.id}`);
+    await until('bob free', () => !cuffed(bob));
+    same((await s.run(`t_onto ${bob.id}`, /t_onto: (.*)/))[1].trim(), 'nobody', 'the platform');
+  } finally { oldWay = false; await jobs(text); }
 });
 
 await test('handcuffs and /freeze: neither undoes the other; still in handcuffs after a rejoin', async () => {

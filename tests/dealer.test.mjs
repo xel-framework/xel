@@ -10,12 +10,15 @@ const s = await boot({
   probe: `
 go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = tonumber(w[3]), y = tonumber(w[4]), z = 10, data = w[5] and { garage = w[5] } or nil }) ~= nil end)
 go("t_cars", function(w) local list = XEL.getPlayer(tonumber(w[1])):getVehicles() local out = {} for _, v in list do table.insert(out, v.label .. "@" .. v.garage) end return #out .. " " .. table.concat(out, ",") end)
+go("t_states", function(w) local out = {} for _, v in XEL.getPlayer(tonumber(w[1])):getVehicles() do table.insert(out, v.state) end table.sort(out) return table.concat(out, ",") end)
+go("t_spots", function(w) local n = 0 for _, p in XEL.getPlaces("vehiclespawn") or {} do if p.name == w[1] or p.name == w[1] .. "-2" then n += 1 end end return n end)
 go("t_offduty", function(w) return XEL.getPlayer(tonumber(w[1])):setDuty(false) end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
 const company = async () => Number((await s.run('t_money cardealer', /t_money: (\d+)/))[1]);
 const cars = async p => (await s.run(`t_cars ${p.id}`, /t_cars: (.*)/))[1];
+const states = async p => (await s.run(`t_states ${p.id}`, /t_states: (.*)/))[1];
 const money = p => [p.data.money.cash, p.data.money.bank];
 const menu = (p, title) => until(`${p.name} to see ${title}`, () => p.ui.kind === 'menu' && new RegExp(title).test(p.ui.def.title) && p.ui);
 // The dealership's catalogue, to the Emperor ($6,500, the first of the sedans).
@@ -53,6 +56,10 @@ await test('a customer at the counter: the list price, the share to the company,
   same(await company(), before + 650, 'the company');
   same(await cars(bea), '1 Emperor@central', 'her cars');
   await sleep(3500);
+});
+
+await test('a dealership without a spawn spot: the vehicle waits in the garage', async () => {
+  same(await states(bea), 'stored', 'her car');
 });
 
 await test('a dealer off duty buys at the counter too', async () => {
@@ -194,6 +201,53 @@ await test('the job menu: Sell a vehicle, at a dealership only', async () => {
   press(tom);
   await sleep(700);
   if (tom.ui.kind === 'menu' && tom.ui.def.items.some(i => /Sell a vehicle/.test(i.label))) throw new Error('a mechanic sells');
+});
+
+await test('with a spawn spot of its name, the vehicle stands there', async () => {
+  await s.run('t_place vehiclespawn north 6 6', /t_place: true/);
+  const before = (await states(tom)) || '';
+  same(before, '', 'his cars before');
+  await s.run(`setmoney ${tom.id} bank 100000`);
+  await until('his money', () => tom.data.money.bank === 100000);
+  tom.move([0, 0, 10]);
+  await sleep(900);
+  await emperor(tom);
+  await tom.choose('Pay by bank');
+  await tom.told(/The Emperor is yours/);
+  same(await states(tom), 'out', 'his car');
+});
+
+await test('two spots by command: the second when the first is taken, the garage when both are', async () => {
+  await s.run(`admin add ${dan.id}`, /admin/);
+  await s.run('t_place dealership south 0 -600', /t_place: true/);
+  await s.run('t_place dealership west -600 0', /t_place: true/);
+  const put = async at => { dan.move(at); await sleep(900); dan.say('/place add vehiclespawn dealer'); await sleep(900); };
+  // north's spot of the test above is at 6, 6; this is its second
+  await put([30, 6, 10]);
+  await put([40, 6, 10]); // a third one: refused
+  same(Number((await s.run('t_spots north', /t_spots: (\d+)/))[1]), 2, 'spots of north');
+  await put([0, -590, 10]);
+  same(Number((await s.run('t_spots south', /t_spots: (\d+)/))[1]), 1, 'spots of south');
+  dan.move([0, 0, 10]);
+  const buy = async p => {
+    await s.run(`setmoney ${p.id} bank 100000`);
+    await until('money', () => p.data.money.bank === 100000);
+    p.move([0, 0, 10]);
+    await sleep(900);
+    p.ui = {};
+    await emperor(p);
+    await p.choose('Pay by bank');
+    await until('paid', () => p.data.money.bank === 93500);
+    await sleep(3500);
+  };
+  const out = async p => (await states(p)).split(',').filter(x => x === 'out').length;
+  // tom's car of the test above stands on the first spot
+  const eve = await play(s, 'eve', [200, 50, 10]);
+  const before = await out(bea);
+  await buy(bea);
+  same(await out(bea), before + 1, 'bea, on the second spot');
+  await buy(eve);
+  same(await states(eve), 'stored', 'eve, both spots taken');
 });
 
 await test('no script error', async () => {

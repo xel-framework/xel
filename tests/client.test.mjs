@@ -39,9 +39,11 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
   ['', 'seats_cases.luau', 'xel_jobs'],
   ['', 'cuffs_cases.luau', 'xel_jobs'], ['OLD = true', 'cuffs_cases.luau', 'xel_jobs'],
+  ['', 'alerts_cases.luau', 'xel_jobs'],
   ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
   ['', 'interaction_cases.luau', 'xel_core'],
   ['', 'grow_use_cases.luau', 'xel_grow'],
+  ['', 'trunk_cases.luau', 'xel_trunk'], ['OLD = true', 'trunk_cases.luau', 'xel_trunk'],
 ]) {
   const file = join(dir, cases);
   writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', extra, readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
@@ -54,6 +56,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'needs.luau'), text = f => readFileSync(join(root, f), 'utf8');
   writeFileSync(file, `function CONFIG()\n${text('resources/xel_core/config/config.luau')}\nend\nfunction LIFE()\n${text('resources/xel_core/server/life.luau')}\nend\nfunction VITALS()\n${text('resources/xel_vitals/client.lua')}\nend\n${text('tests/needs_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// The rounds of a gun, with a small stand-in of their own.
+{
+  const file = join(dir, 'rounds.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function ROUNDS()\n${text('resources/xel_core/client/rounds.luau')}\nend\n${text('tests/rounds_cases.luau')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;

@@ -884,7 +884,7 @@ The prices are yours. Never use one that a player's game sent.
 
 | In `deal` | Type | What it does |
 |---|---|---|
-| `take` | list | Up to 50 `{name, count, slot?}` that leave the pockets. Their room counts for what comes |
+| `take` | list | Up to 50 `{name, count, slot?, metadata?}` that leave the pockets. Their room counts for what comes. With a `slot` and the `metadata` you saw there, another stack put in that slot since is refused (`not_enough_items`); an item without any has `{}` |
 | `give` | list | Up to 50 `{name, count, metadata?}` that come in |
 | `money` | number | Whole. Above 0 it is paid to them, below 0 it is taken |
 | `account` | string | `"cash"` (the default), `"bank"` or `"dirty"` |

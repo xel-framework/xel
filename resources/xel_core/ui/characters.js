@@ -44,6 +44,7 @@
           return true;
         }
         if (action === 'delete') { askDelete(); return true; }
+        if (action === 'secondary' && data.canLook) { changeLook(); return true; }
       }
       if (view === 'create' && action === 'accept' && el && !el.matches('button')) { create(); return true; } // a field, or a list
       return false;
@@ -209,6 +210,7 @@
         UI.cap('accept'), pointedNew ? t('characters_new') : t('characters_choose')));
     } else if (p && !busy) {
       buttons.push(h('button', { class: 'button primary', disabled: !!wait, 'aria-disabled': String(!!wait), onclick: confirmPick }, UI.cap('accept'), t('characters_play')));
+      if (data.canLook) buttons.push(h('button', { class: 'button', disabled: !!wait, 'aria-disabled': String(!!wait), onclick: changeLook }, UI.cap('secondary'), t('characters_look_change')));
       if (data.canDelete) buttons.push(h('button', { class: 'button', onclick: askDelete }, UI.cap('destroy'), t('characters_delete')));
     } else if (room() && !busy) buttons.push(h('button', { class: 'button primary', disabled: secondsLeft() > 0, onclick: confirmPick }, UI.cap('accept'), t('create_submit')));
     showActs(buttons);
@@ -285,6 +287,13 @@
     else if (room()) go('create');
   }
 
+  // Plays them, and the character screen opens once they stand in the city.
+  function changeLook() {
+    const p = person();
+    if (!data.canLook || !p || busy || notYet()) return;
+    send('characterSelect', { citizenid: p.citizenid, look: true }, t('characters_loading', { name: text(p.fullname) }));
+  }
+
   function askDelete() {
     if (data.canDelete && person() && !busy) go('delete');
   }
@@ -298,7 +307,8 @@
   // ---------------------------------------------------------------- creating
 
   function drawCreate() {
-    const values = { sex: 'm', model: undefined };
+    // own: a face of their own, made in xel_character's screen right after; else a ready-made person of a style.
+    const values = { sex: 'm', model: undefined, own: true, style: {} };
     const inputs = {};
     const input = (name, size, { label, then, ...extra }) => {
       inputs[name] = h('input', {
@@ -333,6 +343,8 @@
     // and a person in it: whole looks (face, body and clothes together, a preset) the
     // game picks at random, kept in the order seen, so going back shows an earlier one
     // again. The one shown when they create is the look they spawn with.
+    const way = h('div', { class: 'field wide' });
+    const hint = h('p', { class: 'field wide aside' }, t('look_own_hint'));
     const look = h('div', { class: 'field wide' });
     const outfit = h('div', { class: 'field wide outfit' });
     const seen = {}; // model id -> {list: [{roll, preset?}], at}
@@ -341,6 +353,7 @@
     const show = () => {
       const m = model();
       if (!m) return;
+      if (m.made) { preview(m.model); drawOutfit(); return; } // made after, in its own screen
       const o = here();
       if (outfits && o) preview(m.model, o.preset, o.preset ? undefined : o.roll);
       else preview(m.model);
@@ -362,7 +375,7 @@
       show();
     };
     const drawOutfit = () => {
-      outfit.hidden = !outfits || !model();
+      outfit.hidden = !outfits || !model() || model().made;
       if (outfit.hidden) return;
       const o = seen[`${values.sex}:${values.model}`];
       const cur = here();
@@ -383,12 +396,26 @@
       if (had) box.focus();
     };
     const dress = () => {
-      const models = data.models[values.sex].map((m) => ({ value: m.id, label: text(m.label) || text(m.id) }));
-      values.model = models[0]?.value;
-      look.hidden = models.length < 2;
+      const all = data.models[values.sex];
+      const made = all.filter((m) => m.made), ready = all.filter((m) => !m.made);
+      // Both kinds: a choice between them, their own first. One kind only: that one.
+      if (!made.length) values.own = false;
+      if (!ready.length) values.own = true;
+      way.hidden = !made.length || !ready.length;
+      way.replaceChildren(h('span', { class: 'label' }, t('character_way')), UI.choice({
+        options: [{ value: 'own', label: t('look_own') }, { value: 'ready', label: t('look_ready') }],
+        value: values.own ? 'own' : 'ready',
+        label: t('character_way'),
+        onchange: (v) => { values.own = v === 'own'; dress(); },
+      }).el);
+      hint.hidden = !values.own;
+      const list = (values.own ? made : ready).map((m) => ({ value: m.id, label: text(m.label) || text(m.id) }));
+      const kept = values.style[values.sex];
+      values.model = values.own ? list[0]?.value : (list.some((m) => m.value === kept) ? kept : list[0]?.value);
+      look.hidden = values.own || list.length < 2;
       look.replaceChildren(h('span', { class: 'label' }, t('character_look')),
-        UI.choice({ options: models, value: values.model, label: t('character_look'), onchange: (id) => { values.model = id; if (!here()) roll(); else show(); } }).el);
-      if (outfits && !here()) roll(); else show();
+        UI.choice({ options: list, value: values.model, label: t('character_look'), onchange: (id) => { values.model = id; values.style[values.sex] = id; if (!here()) roll(); else show(); } }).el);
+      if (outfits && !model()?.made && !here()) roll(); else show();
     };
     // The game read the look it picked for a roll: kept with that roll.
     const read = (r) => {
@@ -398,7 +425,7 @@
       }
     };
     // Outfits came to be pickable (the scene got ready): start with one.
-    const ready = () => { if (outfits && model() && !here()) roll(); else drawOutfit(); };
+    const ready = () => { if (outfits && model() && !model().made && !here()) roll(); else drawOutfit(); };
     const sex = UI.choice({
       options: ['m', 'f'].map((value) => ({ value, label: t(`sex_${value}`) })),
       value: values.sex,
@@ -415,7 +442,7 @@
         name('firstname'), name('lastname'),
         field('character_dob', 'half', dob), field('character_sex', 'half', sex.el),
         field('character_nationality', 'wide', input('nationality', 32, { label: t('character_nationality') })),
-        look, outfit),
+        way, hint, look, outfit),
       h('div', { class: 'below' })].filter(Boolean));
     drawFoot();
   }
@@ -457,7 +484,7 @@
       sex: values.sex,
       nationality: value('nationality'),
       model: values.model,
-      preset: draft.preset?.() || undefined,
+      preset: (!draft.values.own && draft.preset?.()) || undefined,
     }, t('create_busy'));
   }
 
@@ -482,6 +509,7 @@
     data = {
       max: number(message.max, 1),
       canDelete: message.canDelete === true,
+      canLook: message.canLook === true,
       list: people,
       models: { m: list(message.models?.m), f: list(message.models?.f) },
     };

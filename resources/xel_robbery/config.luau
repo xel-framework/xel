@@ -16,6 +16,10 @@ Config = {
 	police = { "law" },
 	lawCanRob = false, -- true: police on duty may rob too
 	alertSeconds = 300, -- how long the robbery stays on the police's map after the alarm
+	-- true: the alarm goes through xel_jobs' dispatch, a zone that flashes on the police's map and a question each
+	-- officer answers with a key (yes sets their GPS route there). false, or without xel_jobs: a mark on their map only.
+	dispatch = true,
+	alertRadius = nil, -- metres of the zone drawn on their map; nil: xel_jobs' Config.dispatch.alerts.radius
 
 	-- What one holds up a place with: the item, and the weapon the game says is in their hand (as in xel_core's
 	-- config/weapons.luau). They must have the item in their pockets, and that weapon in hand.
@@ -37,11 +41,15 @@ Config = {
 		reach = 15, -- metres from a "robbery" place or a shop that a robbery of the game's is that one's
 		anywhere = true, -- one far from any of them is a robbery of `kind` at that shop: police, alarm, cooldown
 		kind = "store",
-		money = true, -- the cash the game gives there becomes marked bills (FasterMP after p11.202)
+		-- true: the cash the game gives there becomes marked bills (FasterMP after p11.202). Off: the amount, and that there
+		-- is a shop at all, are only what the player's own game says, and a changed game can say anything. `max` and
+		-- `perHour` are then all that holds it back.
+		money = false,
 		pay = "item", -- "item": the `item` below, one for each dollar. "dirty": dirty money
 		item = "markedbills",
 		takeBack = true, -- the game's own cash is taken back in the robber's game (FasterMP after p11.202)
 		max = 2000, -- the most one robbery pays
+		perHour = 4000, -- the most one character is paid for the game's robberies in an hour, wherever they are. 0: no limit
 		grace = 20, -- seconds after the robbery that money the game gives still counts
 		reports = 10, -- claims of money a player's game may make in 10 seconds
 	},
@@ -136,6 +144,7 @@ Config.text = {
 		bills = "{money} in marked bills.",
 		billsNoRoom = "No room for the bills: {money} in dirty money.",
 		billsDirty = "{money} in dirty money.",
+		billsEnough = "You've taken all you can use for now. The rest is worth nothing.",
 		worthless = "Nothing you take here will be worth anything.",
 		notArmed = "You need a gun in your hand: {guns}.",
 		wrongWeapon = "That won't scare anyone: you need {guns} in your hand.",
@@ -199,6 +208,7 @@ Config.text = {
 		bills = "{money} en billets marqués.",
 		billsNoRoom = "Pas de place pour les billets : {money} en argent sale.",
 		billsDirty = "{money} en argent sale.",
+		billsEnough = "Vous avez pris tout ce que vous pouvez écouler pour l'instant. Le reste ne vaut rien.",
 		worthless = "Rien de ce que vous prendrez ici ne vaudra quoi que ce soit.",
 		notArmed = "Il vous faut une arme à feu en main : {guns}.",
 		wrongWeapon = "Ça ne fera peur à personne : il vous faut {guns} en main.",

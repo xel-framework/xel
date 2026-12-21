@@ -24,7 +24,7 @@ moving fast). Scripts can't prevent them. Problems of FasterMP itself go to
 ## What is done about them
 
 Every hole found so far has a test in [`tests/attacks.test.mjs`](tests/attacks.test.mjs) that does what an attacker would,
-and it runs at each change.
+and it runs whenever the core changes and before a release.
 
 ## Which versions
 

@@ -1,3 +1,3 @@
 description = "XEL rope: tie someone up, untie them, struggle free"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]

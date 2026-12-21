@@ -1,5 +1,5 @@
 description = "XEL casino: chips, roulette, blackjack, slot machines and a wheel of fortune"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "games.luau", "book.luau", "tables.luau", "roulette.luau", "blackjack.luau", "machines.luau", "cage.luau"]
 client_scripts = ["xel.luau", "client.luau"]
 ui_page = "ui/index.html"

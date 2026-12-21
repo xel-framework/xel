@@ -62,6 +62,18 @@ end)
 
 It answers `true` or `false`. With an older `xel_core`, which doesn't have it, the call fails: `pcall` keeps your script going.
 
+## Taking a notice off early
+
+A notice stays for its `ms`. One that a question is asked with should go as soon as it is answered: send it with a `tag`
+(`net.emit(source, "xel:ui:notify", { text = "...", ms = 20000, tag = "my_question" })`), and on the player's own game:
+
+```lua
+pcall(call, "xel_core", "closeNotice", "my_question")
+```
+
+The notice with that tag leaves the screen, or is dropped if it was still waiting its turn. Nothing happens if it is
+already gone, or with an older `xel_core` (`pcall` keeps your script going).
+
 ## Blips of your own in the Map tab
 
 A client script that puts blips on the map with the platform's `map.marks` can let players choose them in [the Map

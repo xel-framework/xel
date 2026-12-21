@@ -146,7 +146,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `task` | `open, title, text?, note?, done?, count?, seconds?`: the work in hand of another resource, under the money |
 | `worldLabels` | `list` (texts): the names over points of the world, in this order. Sent again when it changes |
 | `worldLabelsAt` | `at`: three numbers for each of `list`, up to thirty times a second and only when they change: from the middle of the screen in half-heights, right and up, then how solid from 0 to 1 (0: not shown) |
-| `characters` | `open, max, canDelete, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label}], f:[{id,label}]}` |
+| `characters` | `open, max, canDelete, canLook?, onlyMade?, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label,made?}], f:[{id,label,made?}]}`. `canLook`: `xel_character` runs, a look can be changed from the list. `onlyMade`: only the looks with `made` are offered |
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
@@ -194,7 +194,8 @@ cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 | Route | Body |
 |---|---|
 | `ready` | `{}` once the listeners are in place |
-| `characterSelect`, `characterDelete` | `{citizenid}` |
+| `characterSelect` | `{citizenid, look?}`. `look = true`: **Change look**, the character screen opens once they stand in the city |
+| `characterDelete` | `{citizenid}` |
 | `characterCreate` | `{firstname, lastname, dob: "YYYY-MM-DD", sex: "m"|"f", nationality, model}` |
 | `inventoryMove` | `{from: "player"|"other", fromSlot, to: "player"|"other", toSlot, count}`. `toSlot` 0, to the other side: wherever it fits |
 | `inventoryUse` | `{slot}` |

@@ -293,6 +293,7 @@ local STORY = 1 -- the zone of everyone in story mode
 local ALONE = 1000 -- plus the player's number: during a scene
 
 local story = {} -- player number -> true or false, once their game has said
+local waiting = {} -- player number -> true: held where they are (handcuffs, down, a fight), to go once they no longer are
 local doubt = {} -- player number -> a timer, for a scene we don't know is still on
 
 local function settle(source: number)
@@ -309,19 +310,42 @@ local function in_story(source: number, zone: number): boolean
 	return story[source]
 end
 
+local function held(source: number): boolean
+	local ok, why = pcall(call, "xel_core", "held", source)
+	return ok and why ~= nil
+end
+
+set_interval(2000, function()
+	for source in waiting do
+		local p = player(source)
+		if not p or not story[source] or p.zone ~= 0 then
+			waiting[source] = nil
+		elseif not held(source) then
+			waiting[source] = nil
+			set_zone(source, STORY)
+		end
+	end
+end)
+
 net.on("sixm:mode", function(source, on_story)
 	local p = player(source)
 	if not p then
 		return
 	end
 	story[source] = on_story == true
+	waiting[source] = nil
 	settle(source)
 	if not story[source] then
 		if p.zone == STORY or p.zone == ALONE + source then
 			set_zone(source, 0)
 		end
 	elseif p.zone == 0 then
-		set_zone(source, STORY)
+		-- Nobody leaves an arrest or a fight by saying they are in story mode: they stay with the others until it's over.
+		if held(source) then
+			waiting[source] = true
+		else
+			set_zone(source, STORY)
+		end
 	elseif p.zone == ALONE + source then
 		-- Back from a lost connection. If the scene still runs, their game says so next.
 		doubt[source] = set_timeout(10000, function()

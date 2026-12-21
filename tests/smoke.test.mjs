@@ -10,6 +10,7 @@ const SETTINGS = `
 Config.pause, Config.lightMs, Config.rollMs = 0.2, 300, 300
 Config.smokes[1].seconds = 4
 Config.smokes[5].hunger = 600 -- a joint: munchies from a few seconds of it
+Config.smokes[5].heal, Config.smokes[5].armour = 330, 640 -- at 80 %: 4.4 health and 8.5 armour a second
 `;
 const s = await new Server({
   ours: ['xel_core', 'xel_smoke'],
@@ -17,7 +18,11 @@ const s = await new Server({
   files: {
     'xel_smoke/config.luau': t => t + SETTINGS,
     // /duty is xel_jobs': a stand-in, so this test needs only the core.
-    'xel_smoke/server.luau': t => t + '\nregister_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)\n'
+    // The test player reports no armour: everyone is at 100 of 200 health and 10 armour, whatever they are told to set.
+    'xel_smoke/server.luau': t => t.replace('local record = player ', () => `local record = function(id)
+	local r = player(id)
+	return r and setmetatable({ health = 100, max_health = 200, armour = 10 }, { __index = function(_, k) return r[k] end })
+end `) + '\nregister_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", XEL.getPlayer(tonumber(w[1])):setDuty(true)) end) end)\n'
       // What xel_grow's drying tables give: weed with its purity, and its mixer's effects.
       + 'register_command("t_pure", function(_, w) XEL.thread(function() print("t_pure", XEL.getPlayer(tonumber(w[1])):addItem(w[2], tonumber(w[4]) or 1, { purity = tonumber(w[3]), mix = w[5], effects = w[5] })) end) end)\n',
   },
@@ -203,6 +208,63 @@ await test('a count the roll form never allowed rolls nothing', async () => {
   same(has(bob, 'joint'), 2, 'joints');
   same(has(bob, 'weed'), 4, 'weed');
   same(has(bob, 'rolling_papers'), 3, 'papers');
+});
+
+const list = async (p, name) => (await stacks(p, name)).map(w => `${w.metadata?.purity}:${w.count}`).sort().join(' ');
+
+await test('stacks swapped during the bar: neither rolled nor lit', async () => {
+  await s.run(`t_pure ${ann.id} weed 95 2`, /t_pure true/);
+  await s.run(`t_pure ${ann.id} weed 5 2`, /t_pure true/);
+  await s.run(`giveitem ${ann.id} rolling_papers 2`, /./);
+  await s.run(`giveitem ${ann.id} lighter 1`, /./);
+  await s.run(`giveitem ${ann.id} pipe 1`, /./);
+  await until('weed, papers, a lighter and a pipe', () => has(ann, 'weed') === 4 && has(ann, 'rolling_papers') === 2 && has(ann, 'lighter') === 1 && has(ann, 'pipe') === 1);
+  for (const [tool, label] of [['rolling_papers', /^Rolling/], ['pipe', /^Lighting/]]) {
+    const weed = await stacks(ann, 'weed');
+    const good = weed.find(w => w.metadata.purity === 95), bad = weed.find(w => w.metadata.purity === 5);
+    const from = ann.events.length;
+    await useItem(ann, tool);
+    await ann.choose('95% pure');
+    if (tool === 'rolling_papers') await ann.fill({ count: 2 });
+    const e = await ann.next('xel:ui:progress', l => label.test(l[1].label), 5000, from);
+    ann.emit('xel:inv:move', 'player', good.slot, 'player', bad.slot, good.count);
+    await sleep(e.args[1].ms + 60);
+    ann.emit('xel:ui:result', e.args[0], true);
+    await ann.told(/don't have that any more/, from);
+    const now = await stacks(ann, 'weed');
+    same(now.find(w => w.slot === good.slot)?.metadata.purity, 5, 'purity in the slot picked, after the swap');
+    same(await list(ann, 'weed'), '5:2 95:2', `weed after the ${tool}`);
+    same(has(ann, 'joint'), 0, 'joints');
+    same(has(ann, 'rolling_papers'), 2, 'papers');
+  }
+});
+
+await test('armour and health come as it burns, not when it is lit', async () => {
+  await s.run(`t_pure ${cop.id} joint 80 1`, /t_pure true/);
+  await s.run(`giveitem ${cop.id} lighter 1`, /./);
+  await until('a joint and a lighter', () => has(cop, 'joint') === 1 && has(cop, 'lighter') === 1);
+  const from = await light(cop, 'joint');
+  await cop.told(/Mellow/, from);
+  const plates = await cop.next('xel_smoke:armour', () => true, 4000, from);
+  const health = await cop.next('xel_smoke:health', () => true, 4000, from);
+  // One second of it at most, not the whole 50 it could reach.
+  if (plates.args[0] <= 10 || plates.args[0] > 20) throw new Error('armour ' + plates.args[0]);
+  if (health.args[0] <= 100 || health.args[0] > 106) throw new Error('health ' + health.args[0]);
+  cop.say('/putout');
+  await cop.told(/put out the Joint/, from);
+  const after = cop.events.length;
+  await sleep(1500);
+  if (cop.events.slice(after).some(e => /^xel_smoke:(armour|health)$/.test(e.name))) throw new Error('still given once out');
+});
+
+await test("xel_grow's effects count: dreamy and drowsy", async () => {
+  await s.run(`t_pure ${cop.id} joint 80 1 dreamy+drowsy`, /t_pure true/);
+  await until('a joint', () => has(cop, 'joint') === 1);
+  const from = await light(cop, 'joint');
+  // 0.3 x 80 %, and 0.15 of dreamy; drowsy tires 1.3 times as fast.
+  await cop.next('xel_smoke:fx', l => l[0] === 'MKU_drugtrip_intro' && Math.abs(l[1] - 0.39) < 0.001 && Math.abs(l[2] - 1.3) < 0.001, 3000, from);
+  cop.say('/putout');
+  await cop.told(/put out the Joint/, from);
 });
 
 await test('a joint: as strong as its weed, and the police on duty smell it', async () => {

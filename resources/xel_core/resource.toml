@@ -1,5 +1,5 @@
 description = "XEL framework: characters, money, jobs, items, vehicles"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = [
     "sdk/xel.luau",
     "files.luau",
@@ -9,6 +9,7 @@ server_scripts = [
     "config/gangs.luau",
     "config/items.luau",
     "config/weapons.luau",
+    "config/guns.luau",
     "config/models.luau",
     "config/vehicles.luau",
     "config/places.luau",
@@ -28,6 +29,7 @@ server_scripts = [
     "server/society.luau",
     "server/vehicles.luau",
     "server/weapons.luau",
+    "server/rounds.luau",
     "server/anims.luau",
     "server/blips.luau",
     "server/places.luau",
@@ -53,6 +55,7 @@ client_scripts = [
     "client/page.luau",
     "client/anim.luau",
     "client/body.luau",
+    "client/rounds.luau",
     "client/view.luau",
     "client/world.luau",
     "client/places.luau",

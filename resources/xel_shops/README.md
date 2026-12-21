@@ -13,8 +13,8 @@ Settings are given with the number it answers: `/place set <number> stock hardwa
 | `dealership` | `category`: sell only that category of `vehicles.luau`. `garage`: the garage its vehicles are stored in. Both optional | Sells vehicles |
 
 A bought vehicle is stored in the garage the place names, else in the nearest `garage` of `xel_garage`
-without a `job`; the buyer is told which. With `dealership.handOver` it also stands at the dealership,
-ready to go. With no garage on the map, nothing is sold.
+without a `job`; the buyer is told which. With `dealership.handOver` and a `vehiclespawn` place with the dealership's
+name it also stands there, ready to go. With no garage on the map, nothing is sold.
 
 A car dealer on duty (`cardealer`) sells there too, or with **Sell a vehicle** in his job menu (F6): to himself at the
 list price, or to the person nearest him with a bill at a price he sets between `minMargin` and `maxMargin` above it.

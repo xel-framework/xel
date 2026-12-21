@@ -38,9 +38,9 @@ Config = {
 --   weed      true: it is weed. Strength goes with the purity kept with the item, its effects (xel_grow's mixer)
 --             count, and the police may smell it
 --   roll      {wrap, weed}: used, `wrap` rolls one of these from `weed` of the weed item, keeping its purity
---   seconds   how long it burns. Meanwhile it gives back `heal` health, spread over the time
+--   seconds   how long it burns. Meanwhile it gives `heal` health and `armour`, spread over the time
 --   heal      health over the whole smoke, in the game's points, at 100 % purity
---   armour    armour given when lit, at 100 % purity
+--   armour    armour over the whole smoke, given like `heal`, at 100 % purity
 --   hunger    what it takes off the hunger need when it is out, for all of it smoked: the munchies
 --   nicotine  what it adds to the habit
 --   high      seconds the screen and the stamina stay changed after it is out

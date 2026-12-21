@@ -5,8 +5,8 @@ import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep, root } from './harness.mjs';
 
 // A server, with a resource of the test's own beside the framework's if `probe` is given.
-async function boot({ config = '', ours = ['xel_core'], probe } = {}) {
-  const s = new Server({ ours, config: 'Config.debug = true\n' + config });
+async function boot({ config = '', ours = ['xel_core'], probe, files } = {}) {
+  const s = new Server({ ours, files, config: 'Config.debug = true\n' + config });
   if (probe) {
     const d = s.dir + '/resources/zz_probe';
     mkdirSync(d);
@@ -58,6 +58,7 @@ await test('searched, then gone: the pockets close, nothing exists twice', on({ 
   await s.run(`giveitem ${bob.id} pistol 1`, /pistol/);
   const from = cop.events.length;
   cop.say(`/search ${bob.id}`);
+  await bob.fill({}); // free: asked first
   const bar = await cop.next('xel:ui:progress', () => true, 5000, from);
   await sleep(4100);
   cop.emit('xel:ui:result', bar.args[0], true);
@@ -190,6 +191,152 @@ await test('/logout is no way out: it takes standing still, then a wait before p
   await sleep(2500);
   ann.emit('xel:char:select', id);
   await until('playing again', () => ann.data?.citizenid === id);
+}));
+
+// Open in 1.1.0: a word, or a game that says it is in story mode, ended an arrest.
+await test('handcuffs: no /logout, no story mode; staff take them off from anywhere, and alone they come off', on({
+  ours: ['xel_core', 'xel_jobs', 'xel_chat'],
+  files: { 'xel_jobs/config.luau': t => t + '\nConfig.cuffs.alone = { minutes = 0.05, metres = 60 }\n' },
+}, async s => {
+  const cop = await play(s, 'cop', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]), ann = await play(s, 'ann', [900, 0, 10]);
+  await s.run(`setjob ${cop.id} police 0`, /police/i); await sleep(300);
+  if (!cop.data.job.onDuty) { cop.say('/duty'); await until('on duty', () => cop.data.job.onDuty); }
+  await s.run(`giveitem ${cop.id} handcuffs 1`, /./);
+  const cuff = async () => { cop.say(`/cuff ${bob.id}`); await until('in handcuffs', () => bob.data.metadata.cuffed === true); };
+  const gone = from => s.lines.slice(from).some(l => l.includes(`#${bob.id} is in zone 1`));
+  await cuff();
+  let from = bob.events.length;
+  bob.say('/logout');
+  await bob.told(/hands cuffed/, from);
+  if (!bob.data) throw new Error('left an arrest');
+  let line = s.lines.length;
+  bob.emit('sixm:mode', true);
+  await sleep(6500); // longer than `alone`: the officer is beside them
+  if (gone(line)) throw new Error('vanished in handcuffs');
+  same(bob.data.metadata.cuffed, true, 'in handcuffs beside the officer');
+  // A player far away can't; staff can. Then the story mode they asked for.
+  from = ann.events.length;
+  ann.say(`/uncuff ${bob.id}`);
+  await ann.told(/./, from);
+  same(bob.data.metadata.cuffed, true, 'after a player tried');
+  await s.run(`setgroup ${ann.id} mod`, /group mod/);
+  ann.say(`/uncuff ${bob.id}`);
+  await until('free', () => !bob.data.metadata.cuffed);
+  await until('in story mode at last', () => gone(line), 5000);
+  bob.emit('sixm:mode', false);
+  await sleep(500);
+  // The officer walks off: after a while they come off by themselves.
+  await cuff();
+  from = bob.events.length;
+  cop.move([300, 0, 10]);
+  await bob.told(/out of the handcuffs/, from, 14000);
+  await until('free again', () => !bob.data.metadata.cuffed);
+}));
+
+// In 1.1.0 the police emptied anyone's pockets without a word, and its armoury never ran dry.
+await test('a search: no without a yes, unless in handcuffs or down', on({
+  ours: ['xel_core', 'xel_jobs'],
+  files: { 'xel_jobs/config.luau': t => t + '\nConfig.search.ms, Config.search.pause = 300, 0\n' },
+}, async s => {
+  const cop = await play(s, 'cop', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]);
+  await s.run(`setjob ${cop.id} police 0`, /police/i); await sleep(300);
+  if (!cop.data.job.onDuty) { cop.say('/duty'); await until('on duty', () => cop.data.job.onDuty); }
+  await s.run(`giveitem ${cop.id} handcuffs 1`, /./);
+  const search = () => { const from = cop.events.length; cop.say(`/search ${bob.id}`); return from; };
+  const opened = async from => {
+    const bar = await cop.next('xel:ui:progress', () => true, 5000, from);
+    await sleep(350);
+    cop.emit('xel:ui:result', bar.args[0], true);
+    await until('the pockets', () => cop.inventory?.other);
+    cop.emit('xel:inv:close'); cop.inventory = null;
+  };
+  const shut = from => { if (cop.inventory?.other || cop.events.slice(from).some(e => e.name === 'xel:ui:progress')) throw new Error('searched all the same'); };
+  // No.
+  let from = search();
+  await bob.fill(null);
+  await cop.told(/won't be searched/, from);
+  shut(from);
+  // Yes.
+  from = search();
+  await bob.fill({});
+  await opened(from);
+  // Yes, then gone too far.
+  from = search();
+  await until('the question', () => bob.ui.kind === 'dialog');
+  bob.move([40, 0, 10]); await sleep(200);
+  await bob.fill({});
+  await cop.told(/stand next to them/, from);
+  shut(from);
+  bob.move([1, 0, 10]); await sleep(200);
+  // In handcuffs: nobody asks. Freed during the bar: it ends there.
+  cop.say(`/cuff ${bob.id}`); await until('in handcuffs', () => bob.data.metadata.cuffed === true);
+  bob.ui = {};
+  from = search();
+  await opened(from);
+  if (bob.ui.kind === 'dialog') throw new Error('asked in handcuffs');
+  from = search();
+  const bar = await cop.next('xel:ui:progress', () => true, 5000, from);
+  await s.run(`setgroup ${bob.id} user`, /./);
+  cop.say(`/uncuff ${bob.id}`); await until('free', () => !bob.data.metadata.cuffed);
+  await sleep(350);
+  cop.emit('xel:ui:result', bar.args[0], true);
+  await cop.told(/Stopped/, from);
+  if (cop.inventory?.other) throw new Error('searched once free');
+  // On the ground.
+  bob.order({ do: 'died', weapon: '362c337e' });
+  await until('down', () => bob.data.metadata.isDead === true);
+  bob.ui = {};
+  from = search();
+  await opened(from);
+  if (bob.ui.kind === 'dialog') throw new Error('asked on the ground');
+}));
+
+await test('the armoury: so much in some hours, whoever leaves, restarts or changes job; the ambulance as before', on({
+  ours: ['xel_core', 'xel_jobs'],
+  files: { 'xel_jobs/config.luau': t => t + '\nConfig.armouries.police.limit = { hours = 0.01, times = 2 }\nConfig.duty.pause = 0\n' },
+}, async s => {
+  const ann = await play(s, 'ann', [0, 0, 10]);
+  await s.run(`setgroup ${ann.id} admin`, /admin/);
+  let from = ann.events.length;
+  ann.say('/place add armoury station Armoury');
+  await ann.told(/^place \d+:/, from);
+  const duty = async (job, grade) => {
+    await s.run(`setjob ${ann.id} ${job} ${grade}`, new RegExp(job, 'i')); await sleep(300);
+    if (!ann.data.job.onDuty) { ann.say('/duty'); await until('on duty', () => ann.data.job.onDuty); }
+  };
+  const open = async () => {
+    ann.ui = {};
+    await sleep(1200); // one thing a second at most
+    ann.emit('xel:place:use', (await until('the armoury', () => ann.places.find(p => p.type === 'armoury'))).id);
+    return until('its menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => /Radio/i.test(i.label)));
+  };
+  const line = () => ann.ui.def.items.find(i => /^Radio/i.test(i.label));
+  const shut = () => { ann.emit('xel:ui:result', ann.ui.id, false); ann.ui = {}; };
+  const take = async () => {
+    await open();
+    if (line().disabled) throw new Error('no more: ' + line().description);
+    await ann.choose('^Radio');
+    await until('a radio', () => ann.data.items.radio === 1);
+    await until('the menu again', () => ann.ui.kind === 'menu');
+    shut();
+    await s.run(`removeitem ${ann.id} radio 1`, /radio/i); // put away
+    await until('none', () => !ann.data.items.radio);
+  };
+  await duty('police', 0);
+  await take();
+  const first = Date.now();
+  await take();
+  const none = async what => { await open(); if (!line().disabled || !/share/.test(line().description)) throw new Error(`${what}: ${JSON.stringify(line())}`); shut(); };
+  await none('a third');
+  await s.run('restart xel_jobs', /xel_jobs/); await sleep(1500);
+  await duty('police', 0);
+  await none('after a restart');
+  await duty('ambulance', 0);
+  for (let i = 0; i < 3; i++) await take();
+  await duty('police', 0);
+  await none('after another job');
+  await sleep(Math.max(0, 37500 - (Date.now() - first)));
+  await take();
 }));
 
 await test('starting money only once for each place in the list', on({ config: 'Config.characters.slots = 1' }, async s => {

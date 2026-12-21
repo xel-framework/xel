@@ -22,7 +22,11 @@ Shops that sell items, and dealerships that sell vehicles.
 
 A bought vehicle is stored in the garage the place names. Without that setting, or if that garage is gone: in
 the nearest `garage` without a `job`. The buyer is told which. With no garage on the map, nothing is sold.
-With `dealership.handOver`, it also stands at the dealership for them to drive away, when it can.
+With `dealership.handOver` and a `vehiclespawn` place with the dealership's name, it also stands there for them to drive away, when it can.
+
+A dealership can have two spots. Stand where a vehicle should appear, facing the way it should point, and type
+`/place add vehiclespawn dealer`: the spot goes to the nearest dealership. When the first is taken, the second is used;
+when both are, the vehicle waits in the garage.
 
 More on putting places down: [Places](../xel_core/places.md).
 
@@ -71,7 +75,7 @@ just got. Sold at the list price, the company gets its share and the seller his 
 | `pause` | number | `1` | Seconds between two purchases |
 | `dealership.share` | number | `10` | Percent of each vehicle sale paid to a company. `0`: none |
 | `dealership.society` | string | `"cardealer"` | That company |
-| `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid: at a `vehiclespawn` place with the name of the dealership, else in front of the buyer. `false`, or no room: it waits in the garage |
+| `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid, at a `vehiclespawn` place with the name of the dealership. `false`, no such place, or no room: it waits in the garage |
 | `dealership.sale.grade` | number | `0` | The lowest grade of the company that sells to others |
 | `dealership.sale.margins` | list | `{ 0, 10, 20, 30 }` | Percent above the list price: the rows of the price menu. Those out of bounds aren't shown |
 | `dealership.sale.minMargin` | number | `0` | Percent: the lowest price. Never below `0`, the list price |

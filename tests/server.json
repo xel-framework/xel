@@ -1,0 +1,8 @@
+{
+  "about": "The FasterMP release the server suites run on: its Windows server with its resources. rev: the commit of the release, the same as in tests/client/Cargo.toml",
+  "release": "p11.202",
+  "rev": "4ee1f3d56a5ce34ef375fa6ecb471bf61e58d460",
+  "url": "https://github.com/traidy2222/FasterMP/releases/download/p11.202/sixm-server-p11.zip",
+  "sha256": "2a5795d27ab45ed3afb55c2e44d6a5b0a8aef9687a079c186c0115ab97be9209",
+  "folder": "sixm-server-p11"
+}

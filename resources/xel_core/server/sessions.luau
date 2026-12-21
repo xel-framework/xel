@@ -197,6 +197,8 @@ local function show_characters(source: number, s)
 		canDelete = Config.characters.canDelete,
 		list = list,
 		models = models,
+		onlyMade = call("xel_character", "everyone") == true or nil, -- everyone makes their own face
+		canLook = call("xel_character", "everyone") ~= nil or nil, -- xel_character runs: a look can be changed from the list
 		minAge = Config.characters.minAge,
 		maxAge = Config.characters.maxAge,
 	})
@@ -407,7 +409,7 @@ end)
 -- Their game's account of the move to the scene and of a spawn, for whoever reads the log.
 net.on("xel:body:trace", function(source, text)
 	if type(text) == "string" and XEL.cooldown(source, "trace", 0.2) then
-		print(`[scene] #{source} {text:sub(1, 160)}`)
+		print(`[scene] #{source} {text:sub(1, 400)}`)
 	end
 end)
 
@@ -420,7 +422,8 @@ local function mine(s, citizenid: any): boolean
 	return false
 end
 
-local function choose(source: number, citizenid: any)
+-- `look`: and a new look for them. xel_character opens its screen once they stand in the city (`lookAgain`).
+local function choose(source: number, citizenid: any, look: any)
 	local s = Core.sessions[source]
 	if not s or s.stage ~= "choosing" or not mine(s, citizenid) then
 		return
@@ -428,7 +431,14 @@ local function choose(source: number, citizenid: any)
 	if wait_left(s) > 0 then
 		return refuse(source, "error.switch_wait", { seconds = wait_left(s) })
 	end
-	XEL.thread(play, source, s, citizenid)
+	local again = look == true and call("xel_character", "everyone") ~= nil
+	XEL.thread(function()
+		play(source, s, citizenid)
+		local c = s.character
+		if again and Core.sessions[source] == s and c and c.citizenid == citizenid then
+			Core.characters.setMeta(c, "lookAgain", true)
+		end
+	end)
 end
 
 -- "1994-02-30" is no date.
@@ -637,6 +647,22 @@ end)
 function Sessions.fightLeft(s): number
 	local wait = math.max(0, tonumber(Config.characters.fightSeconds) or 0)
 	return s.foughtAt and math.max(0, math.ceil(s.foughtAt + wait - now())) or 0
+end
+
+-- Why someone may not leave where they are at will (the list of characters, story mode): "down", "cuffed", "fight" for a
+-- while after a hit. nil: they may.
+function Sessions.held(s): string?
+	local c = s and s.character
+	if not c then
+		return nil
+	elseif c.metadata.isDead then
+		return "down"
+	elseif c.metadata.cuffed then
+		return "cuffed"
+	elseif Sessions.fightLeft(s) > 0 then
+		return "fight"
+	end
+	return nil
 end
 
 on("player_joined", function(p)

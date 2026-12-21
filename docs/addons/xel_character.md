@@ -9,6 +9,14 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 ## How it works
 
 - A new character whose look is **Your own face** starts on this screen. The button at the bottom ends it.
+- When a new character is made, **Look** offers **Make my own** (first) or **Ready-made**. Make my own: the face, hair,
+  body and clothes are chosen on this screen right after. Ready-made: one of the styles of
+  [`config/models.luau`](../xel_core/configuration/looks.md), as before. With only one kind of look, there is no choice.
+- **Change look**, in the list of characters (or Space), plays that character and opens this screen once they stand in the
+  city, one time. Someone with a face of their own changes it; someone with a ready-made look makes a face, and gets a new
+  body for it. The button shows only while `xel_character` runs.
+- With [`everyone`](#settings), every new character makes their own face: Ready-made isn't offered, and a character that
+  still has a ready-made look comes here the next time it plays, once.
 - The player is out of sight meanwhile, and someone stands in for them: made again at each choice, in about a second. The player is made once, at the end.
 - Drag to turn the person, use the wheel to zoom. **Before** shows who they were when the screen opened, **Undo** goes one step back, **Random** picks someone.
 - The look stays with the character: after a death, after coming back, on every restart.
@@ -51,6 +59,7 @@ Opens the screen for a player, or for oneself. A character with another look get
 |---|---|---|---|
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
 | `onCreate` | boolean | `true` | The screen opens for a new character. `false`: only staff open it |
+| `everyone` | boolean | `false` | `true`: everyone makes their own face. New characters can't choose a ready-made look, and one that has one comes to this screen the next time it plays, once |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |
 | `Config.text` | table | | Every text players read, by language |
 
@@ -66,3 +75,5 @@ end)
 ```
 
 The pieces are in `resources/xel_character/looks.luau`.
+
+**Change look** leaves the metadata `lookAgain` on the character until this resource has opened the screen.

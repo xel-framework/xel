@@ -64,7 +64,7 @@ Hands cash to someone next to you, within `money.giveDistance` (5 metres).
 /logout
 ```
 
-Back to your list of characters, where you stand. Not while you are down, in a vehicle, or within
+Back to your list of characters, where you stand. Not while you are down, in handcuffs or tied up, in a vehicle, or within
 `characters.fightSeconds` (60 s) of a hit given or taken. A server can make it take
 `characters.logoutSeconds`, standing still, and then wait `characters.switchSeconds` before anyone is played
 again. Both are 0.
@@ -586,6 +586,9 @@ form, and the list of those that exist, the nearest first, to go there, change, 
 
 **Example:** `/place add bank central Central bank`
 
+A `vehiclespawn` keeps the way you face. `/place add vehiclespawn dealer` makes it a spot of the nearest dealership
+within 100 metres, which can have two: bought vehicles appear on the first free one.
+
 ### /coords
 
 ```text
@@ -624,7 +627,7 @@ Players choosing a character stand where you stand, facing the way you face, wit
 ```
 
 While the character pointed at stands on the scene as a person of its own, the player choosing waits
-where you stand, out of the camera's picture. Kept in the database. `clear`: a couple of metres behind the
+where you stand, out of the camera's picture, and hidden on their own screen where FasterMP can. Kept in the database. `clear`: a couple of metres behind the
 camera again.
 
 **Who may:** admin

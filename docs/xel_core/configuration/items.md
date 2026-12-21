@@ -26,7 +26,8 @@ Put lines like these at the end of the file, or write the same thing inside the 
 | `hunger`, `thirst` | number | Added to that need, which goes from 0 to 100 |
 | `anim` | string | The [gesture](anims.md) meanwhile. Without it, `eat` for food and `drink` for a drink |
 | `health` | boolean | `true`: full health |
-| `weapon` | string | Puts a weapon in hand: a name from [`config/weapons.luau`](weapons.md) |
+| `weapon` | string | Puts a weapon in hand: a name from [`config/weapons.luau`](weapons.md) or [`config/guns.luau`](guns.md) |
+| `ammo` | string | Goes into the gun in the hand: a name of `Config.ammo` in [`config/guns.luau`](guns.md) |
 | `keep` | boolean | `true`: it isn't used up |
 
 An item used that way is gone, unless `keep` is `true`. For anything else, write a script:

@@ -1152,6 +1152,78 @@ case("a loading screen asks for quiet: the camera high above its place meanwhile
 	camera = nil
 end)
 
+case("the list's scene: a first move refused, the next given up in the sky, the camera taken back as the move ends: set again, their own player hidden", function()
+	-- The scene of the case before is left first.
+	HOST.server("xel:client:spawn", {})
+	HOST.wait(2)
+	local cam = { held = false, sets = 0, lost = false }
+	camera = {
+		set = function(at, look, fov) cam.at, cam.held, cam.lost = at, true, false cam.sets += 1 return true end,
+		clear = function() cam.held, cam.at = false, nil return true end,
+		held = function() return cam.held end,
+		-- What the player sees: our camera, unless the game took the view back (behind their player).
+		get = function()
+			if cam.held and not cam.lost then return cam.at end
+			return { x = HOST.pos.x, y = HOST.pos.y + 3, z = HOST.pos.z + 1 }
+		end,
+	}
+	local hidden = {}
+	ped = { hide = function(v) table.insert(hidden, v) end, face = function() return true end }
+	local to, busy, from = teleport.to, teleport.busy, HOST.pos
+	local asked, move, active = 0, nil, true
+	teleport.to = function(x, y, z)
+		asked += 1
+		if asked == 1 then
+			return -- refused: right after joining the game takes no move yet
+		end
+		-- Held high above the place while its ground loads. The first that goes ends up there,
+		-- given up; the next comes down, and FasterMP hands the game its own view back as it ends.
+		HOST.pos = { x = x, y = y, z = z + 600 }
+		move = { ground = { x = x, y = y, z = z }, down = asked >= 3 and now() + 3 or nil, ends = now() + (asked >= 3 and 6 or 2) }
+	end
+	teleport.busy = function() return move ~= nil end
+	on("tick", function()
+		if not active or not move then return end
+		if move.down and now() >= move.down then
+			HOST.pos, move.down = move.ground, nil
+		end
+		if now() >= move.ends then
+			move = nil
+			cam.lost = true
+		end
+	end)
+	local scene = { at = { x = 5000, y = 3000, z = 6 }, heading = 0, sky = true, camera = { distance = 4, side = 0, height = 0, fov = 40 } }
+	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {}, scene = scene })
+	HOST.wait(25)
+	eq(asked, 3, "moves asked") eq(HOST.pos.z, 6, "left in the sky")
+	eq(HOST.pos.y, 3006, "not waiting behind the camera")
+	eq(cam.held, true, "the scene's camera let go") eq(cam.lost, false, "the game's own view left on the screen")
+	eq(cam.at.y, 3004, "the camera not the scene's")
+	eq(hidden[#hidden], true, "their own player in sight while people are shown")
+	local lines = {}
+	for _, s in HOST.sent do
+		if s.name == "xel:body:trace" then table.insert(lines, s.args[1]) end
+	end
+	local all = table.concat(lines, "\n")
+	assert(all:find("scene ready: people shown, waiting out of the picture, the camera on them", 1, true), all)
+	assert(all:find("the camera was taken from it; set again", 1, true), all)
+	-- Another resource's camera (the creator's) is left to it.
+	local sets = cam.sets
+	cam.held, cam.lost = false, true
+	HOST.wait(3)
+	eq(cam.sets, sets, "another resource's camera taken")
+	cam.held, cam.lost = true, false
+	-- Play: seen again before anything else, and the camera back to the game.
+	active, move = false, nil
+	teleport.to, teleport.busy = to, busy
+	HOST.server("xel:client:spawn", { id = 1, position = { x = 5000, y = 3000, z = 6 } })
+	eq(hidden[#hidden], false, "still hidden when they play")
+	HOST.wait(6)
+	eq(cam.held, false, "the scene's camera kept")
+	HOST.server("xel:client:characters", { open = false })
+	HOST.pos, camera, ped = from, nil, nil
+end)
+
 case("the player's own screen: what the server kept reaches the page, the edit mode opens and saves", function()
 	local settings = table.clone(INIT)
 	settings.inventoryLayout, settings.customize, settings.ui = "belt", true, { layout = "sides" }

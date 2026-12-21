@@ -56,6 +56,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_trunk`](addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
 | [`xel_dev`](addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
@@ -66,11 +67,11 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 1.0.1, for build 196 of FasterMP (release p11.201) or newer. It is tested on the official p11.201 release with
+Version 1.1.1, for build 197 of FasterMP (release p11.202) or newer. It is tested on the official p11.202 release with
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
 and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on
-[Discord](https://discord.gg/hDVnQeczrK). Illegal activities are the next big part.
+[Discord](https://discord.gg/hDVnQeczrK). What comes next is on the [roadmap](roadmap.md).
 
 What the platform itself can't do yet is in [Limits](limits.md).
 

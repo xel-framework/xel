@@ -42,7 +42,7 @@ const cuff = async p => { await s.run(`t_cuff ${p.id}`, /t_cuff/); await until('
 const JAIL = 1000, EXIT = 2000;
 
 await s.line(/XEL .* ready/);
-const cop = await play('cop', [0, 0, 10]), bob = await play('bob', [1, 0, 10]), ann = await play('ann', [2, 0, 10]);
+let cop = await play('cop', [0, 0, 10]), bob = await play('bob', [1, 0, 10]), ann = await play('ann', [2, 0, 10]);
 
 await test('only the police, on duty, of a grade', async () => {
   await told(bob, `/jail ${cop.id} 1 x`, /isn't your job/);
@@ -214,10 +214,12 @@ await test('gone while they are being sent: the sentence waits for them', async 
   cop.move([0, 0, 10]); bob.move([1, 0, 10]); await sleep(150);
   await cuff(bob);
   cop.say(`/jail ${bob.id} 60 Run`);
-  bob.say('/logout');
-  await until('the list', () => bob.characters && !bob.data);
+  // Nobody logs out in handcuffs: he leaves the game, and comes back.
+  await bob.leave();
   await sleep(1100);
-  await bob.select();
+  bob = await s.join('bob', [1, 0, 10]);
+  await bob.hello();
+  if (!bob.data) await bob.select(0);
   if (sentence(bob)) await until('him in jail', () => bob.at[0] === JAIL, 14000);
   else if (!bob.data.metadata.cuffed) throw new Error('neither in jail nor in handcuffs');
 });

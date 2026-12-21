@@ -398,6 +398,29 @@ local function empty(object): boolean
 end
 
 -- Waits. Brings a stored vehicle out near a player.
+-- Cars without papers that staff asked for (/car): object -> {source, position}.
+local loose = {}
+
+-- Nobody stands there and no vehicle the core knows of was left there. `gone`: one about to be taken away.
+local function free(at, gone): boolean
+	for object, v in out do
+		if object ~= gone and v.position and XEL.distance(v.position, at) < 4 then
+			return false
+		end
+	end
+	for _, l in loose do
+		if l.position and XEL.distance(l.position, at) < 4 then
+			return false
+		end
+	end
+	for _, p in players() do
+		if p.pos and XEL.distance(p.pos, at) < 3 then
+			return false
+		end
+	end
+	return true
+end
+
 function Vehicles.takeOut(source: number, id: any, options: any)
 	local s = Core.sessions[source]
 	local v, why = find(id)
@@ -424,7 +447,20 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 		end
 	end
 	options = type(options) == "table" and options or {}
-	local at = options.at and Core.point(options.at)
+	local at, heading = options.at and Core.point(options.at), options.heading
+	if type(options.spots) == "table" then
+		at = nil
+		for _, spot in options.spots do
+			local point = Core.point(spot.at)
+			if point and free(point, before and before.object) then
+				at, heading = point, spot.heading
+				break
+			end
+		end
+		if not at then
+			return nil, "no_space"
+		end
+	end
 	if before then
 		remember_looks(before) -- the platform takes it away with the next line
 	end
@@ -433,7 +469,7 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 		object = spawn_car(source, v.model, {
 			handoff = true,
 			at = { at.x, at.y, at.z },
-			heading = tonumber(options.heading) or 0,
+			heading = tonumber(heading) or 0,
 		})
 	else
 		object = spawn_car(source, v.model, { handoff = true })
@@ -459,9 +495,6 @@ function Vehicles.of(source: number)
 	local p = player(source)
 	return p and type(p.car) == "table" and out[p.car.object] or nil
 end
-
--- Cars without papers that staff asked for (/car): object -> {source, position}.
-local loose = {}
 
 -- Where the server last knew a shared car to be, and the zone of who sits in it: someone inside says it best, else
 -- where it was taken out or last left. Nil: a car the server knows nothing of, such as the game's own traffic.

@@ -145,6 +145,7 @@ coming from FiveM get wrong.
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
+| [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
 | [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
@@ -152,14 +153,14 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 1.0.1, for **build 196** of FasterMP (release p11.201) or newer. Older builds lack what the character creator,
+Version 1.1.1, for **build 197** of FasterMP (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
-[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). Illegal
-activities (drugs, robberies, gangs) are the next big part.
+[Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
+next is on the [roadmap](docs/roadmap.md).
 
-- Tested on the official FasterMP release p11.201, on a real server, with scripted players who join over the network,
+- Tested on the official FasterMP release p11.202, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
   shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned

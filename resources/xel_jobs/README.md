@@ -13,7 +13,7 @@ start of a name.
 |---|---|---|
 | `/duty` | Anyone with a job | On or off duty |
 | `/cuff <player>`, `/uncuff <player>` | `law` | Sets or clears the `cuffed` mark. `/cuff` needs handcuffs, which are not used up |
-| `/search <player>` | `law` | Opens the pockets of someone next to you |
+| `/search <player>` | `law` | Opens the pockets of someone next to you. They are asked first, unless in handcuffs, tied up or on the ground |
 | `/fine <player> <amount> [reason]` | `law` | They are asked. If they accept, the money goes to the officer's job account, whole or not at all |
 | `/licence give\|remove <player> <type>` | `law`, from the licence's grade | `weapon` or `driver`. Any distance |
 | `/rescue [player]` | `medical` | Brings back someone who is down (the closest one if you name nobody). Needs a defibrillator, or uses up a first aid kit |
@@ -25,6 +25,10 @@ start of a name.
 When someone goes down, the ambulance on duty is told by itself. Using a defibrillator from the
 inventory does the same as `/rescue`.
 
+Alerts from other resources (a robbery's alarm, `call("xel_jobs", "alert", ...)`): a zone that flashes on the map of
+those on duty, and *Respond? [Y] yes / [N] no*. Y sets the GPS route there and tells the others who goes. See
+`docs/addons/xel_jobs.md`, "Alerts: the dispatch".
+
 ## Places
 
 Stand there and type `/place add armoury police`, or list them in `xel_core/config/places.luau`.
@@ -33,7 +37,7 @@ Settings are given with the number it answers: `/place set <number> job police`.
 | Type | Settings | What it does |
 |---|---|---|
 | `duty` | `job` | On or off duty |
-| `armoury` | `stock`: a list of `Config.armouries`. `job`: who sees it | Free equipment, by grade, up to what one person may carry. Each item handed out is a line in the console |
+| `armoury` | `stock`: a list of `Config.armouries`. `job`: who sees it | Free equipment, by grade, up to what one person may carry, and for the police up to three times that in 12 hours. Each item handed out is a line in the console |
 
 ## What handcuffs do, and don't
 

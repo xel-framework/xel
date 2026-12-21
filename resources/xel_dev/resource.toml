@@ -1,5 +1,5 @@
 description = "XEL dev: tests, errors as they happen, scripts, a live panel and tryouts, for who makes the server"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "clips.luau", "server.luau", "tryouts.luau", "menu.luau"]
 client_scripts = ["client.luau"]
 ui_page = "ui/index.html"

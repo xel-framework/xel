@@ -63,6 +63,55 @@ local function set_cuffs(officer, target, on: boolean)
 end
 Jobs.setCuffs = set_cuffs
 
+-- Staff take handcuffs (or a rope) off anyone, from anywhere: for someone stuck in them.
+local function staff_uncuff(staff, target)
+	if not target.metadata.cuffed then
+		return staff:notify(say("notCuffed", { name = target.fullname }), "warning")
+	end
+	local ok, reason = target:setMeta("cuffed", false)
+	if not ok then
+		return staff:notify(Jobs.why(reason), "error")
+	end
+	print(`staff: {staff.fullname} ({staff.citizenid}) took the handcuffs off {target.fullname} ({target.citizenid})`)
+	staff:notify(say("uncuffed", { name = target.fullname }), "success")
+	target:notify(say("youUncuffed", { name = staff.fullname }), "info")
+end
+
+-- Left in handcuffs with no police around: the officer went off duty, crashed or walked away for good.
+local alone_since = {} -- citizen id -> now()
+set_interval(5000, function()
+	local rule = Config.cuffs.alone or { minutes = 10, metres = 60 }
+	local after = (tonumber(rule.minutes) or 0) * 60
+	local kept = {}
+	if after > 0 then
+		local all = XEL.getPlayers()
+		for _, p in all do
+			if p.metadata.cuffed ~= true then
+				continue
+			end
+			local watched = false
+			for _, other in all do
+				if other ~= p and other.job.type == LAW and other.job.onDuty and other:isNear(p, tonumber(rule.metres) or 60) then
+					watched = true
+					break
+				end
+			end
+			if not watched then
+				kept[p.citizenid] = alone_since[p.citizenid] or now()
+				if now() - kept[p.citizenid] >= after then
+					kept[p.citizenid] = nil
+					XEL.thread(function()
+						if p:setMeta("cuffed", false) then
+							p:notify(say("cuffsLoose"), "info")
+						end
+					end)
+				end
+			end
+		end
+	end
+	alone_since = kept
+end)
+
 -- Their game asks when this resource starts there, and is told again with each character: a restart of either side
 -- finds the other ready. The answer is the same for everyone.
 net.on("xel_jobs:cuffsAsk", function(source)
@@ -85,17 +134,55 @@ XEL.registerCommand("uncuff", {
 	playersOnly = true,
 	args = { { name = "player", type = "player" } },
 }, function(ctx, args)
-	set_cuffs(ctx.player, args.player, false)
+	local by = ctx.player
+	-- Police on duty do it as police do; staff who aren't, as staff.
+	if by:can("command.uncuff") and not (by.job.type == LAW and by.job.onDuty) then
+		return staff_uncuff(by, args.player)
+	end
+	set_cuffs(by, args.player, false)
 end)
 
 ---------------------------------------------------------------------------
--- Searching
+-- Searching: someone in handcuffs, tied up or on the ground has no say in it. Anyone else is asked first.
 ---------------------------------------------------------------------------
+
+local function has_a_say(target): boolean
+	return Config.search.consent ~= false and not target.metadata.cuffed and not target.metadata.isDead
+end
+
+-- Asks `target`; true for yes.
+local function agrees(officer, target): boolean
+	local name = target.fullname
+	if not XEL.cooldown(officer.source, "search", Config.search.pause or 10) then
+		officer:notify(say("slowDown"), "warning")
+		return false
+	end
+	local yes = false
+	local alone = Jobs.once("search:" .. target.citizenid, function()
+		officer:notify(say("searchAsked", { name = name }), "info")
+		yes = target:confirm(say("searchTitle"), say("searchText", { name = officer.fullname }))
+		-- Put in handcuffs instead of answering: the officer is past asking.
+		if not yes and has_a_say(target) then
+			officer:notify(say("searchRefused", { name = name }), "warning")
+		end
+	end)
+	if not alone then
+		officer:notify(say("somebodyElse"), "warning")
+	end
+	return yes
+end
 
 function Jobs.search(officer, target)
 	local rule = Config.search
 	if not can(officer, rule, target) then
 		return
+	end
+	local agreed = false
+	if has_a_say(target) then
+		agreed = agrees(officer, target)
+		if not agreed or not can(officer, rule, target) then
+			return
+		end
 	end
 	target:notify(say("youSearched", { name = officer.fullname }), "warning")
 	if not officer:progress({ label = say("searching", { name = target.fullname }), ms = rule.ms }) then
@@ -103,6 +190,9 @@ function Jobs.search(officer, target)
 	end
 	if not can(officer, rule, target) then
 		return
+	end
+	if not agreed and has_a_say(target) then -- out of the handcuffs, or up again, during the bar
+		return officer:notify(say("stopped"), "warning")
 	end
 	-- Their real pockets: what the officer takes is gone from them. The core refuses
 	-- moves once the two have walked apart.

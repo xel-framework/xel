@@ -1,3 +1,3 @@
 description = "XEL landmarks: the game's shops and petrol stations on the map, without its missions and houses"
-version = "1.0.1"
+version = "1.1.1"
 client_scripts = ["xel.luau", "config.luau", "client.luau"]

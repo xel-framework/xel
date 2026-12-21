@@ -203,9 +203,9 @@ Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name,
 
 ### What can't be done yet
 
-Read [limits](docs/limits.md) before you promise something. The usual ones: exports between resources answer at once and can't wait, no choice of icon
-on the map (give `icon` anyway: it shows once FasterMP allows it), no clothes by script, no plate text on cars, no locked doors, no ammunition, no people or objects made to
-appear, weapons can't be taken out of a hand.
+Read [limits](docs/limits.md) before you promise something. The usual ones: exports between resources answer at once and
+can't wait, no plate text on cars, no locked doors, clothes only on the two main characters, rounds can be added to a
+weapon but not taken out of it.
 
 ### Check your work
 

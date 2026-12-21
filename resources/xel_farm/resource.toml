@@ -1,4 +1,4 @@
 description = "XEL farm: jobs that staff make in the game, step by step"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "words.luau", "gestures.luau", "templates.luau", "jobs.luau", "steps.luau", "rounds.luau", "desk.luau", "editor.luau"]
 client_scripts = ["xel.luau", "client.luau"]

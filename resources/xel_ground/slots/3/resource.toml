@@ -1,6 +1,6 @@
 # Carries the map file beside it to the games. Started and stopped by xel_ground: never by hand.
 description = "XEL ground: what lies there, part 3"
-version = "1.0.1"
+version = "1.1.1"
 autostart = false
 server_scripts = ["here.luau"]
 maps = ["maps/pile.map.json"]

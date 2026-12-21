@@ -2,9 +2,9 @@
 
 What is planned, in the order it is expected. Dates are not promised: a version ships when it works in the game.
 
-## 1.1: soon
+## 1.1: out
 
-Most of it is already on the `dev-server` branch. See the [changelog](https://github.com/xel-framework/xel/blob/dev-server/CHANGELOG.md).
+Fixes come as 1.1.x. See the [changelog](https://github.com/xel-framework/xel/blob/dev-server/CHANGELOG.md).
 
 - Drugs grown and cooked as real objects in the world (`xel_grow`), and hold-ups of stores, pawn shops, jewellers and banks (`xel_robbery`).
 - Bags with room of their own (`xel_bag`), and the weapon wheel filled from the pockets.

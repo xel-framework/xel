@@ -18,8 +18,12 @@ Config = {
 	-- the game's own actions on people and things, the weapon wheel and climbing into a car are
 	-- kept from someone in handcuffs (false: only what the core holds, as before). anims: the
 	-- gestures of Config.gestures below (false: none).
-	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true },
-	search = { grade = 0, ms = 4000 },
+	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
+	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, alone = { minutes = 10, metres = 60 } },
+	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
+	-- searched without a word). pause: seconds between two such questions by one officer.
+	search = { grade = 0, ms = 4000, consent = true, pause = 10 },
 	fine = {
 		grade = 0,
 		max = 10000,
@@ -39,18 +43,29 @@ Config = {
 	-- What an "armoury" place hands out, for free, to people on duty. The place names
 	-- one in its data (stock = "police"); without that it is the one of the player's
 	-- job. max: how many one person may carry. count: how many come at a time.
+	-- limit: in `hours` hours, one character gets at most `times` times the `max` of each thing (a line's own `limit`: that
+	-- many instead). Without a limit, one could take, put away and take again for ever. limit = false: no limit. Left
+	-- out: 12 hours and 3 times for a job of type "law", no limit for the others.
 	armouries = {
 		police = {
 			job = "police",
+			limit = { hours = 12, times = 3 },
 			items = {
 				{ name = "handcuffs", grade = 0, max = 2 },
 				{ name = "radio", grade = 0, max = 1 },
 				{ name = "flashlight", grade = 0, max = 1 },
 				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
 				{ name = "bandage", grade = 0, max = 5 },
+				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what FasterMP can't put in a hand yet isn't shown
 				{ name = "pistol", grade = 1, max = 1 },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
 				{ name = "flashbang", grade = 2, max = 2 },
+				{ name = "shotgun_moreland", grade = 2, max = 1 },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
+				{ name = "rifle_556", grade = 3, max = 1 },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
 				{ name = "rifle", grade = 3, max = 1 },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
 			},
 		},
 		ambulance = {
@@ -106,6 +121,21 @@ Config = {
 		pause = 20, -- seconds between two calls by the same player
 		length = 150, -- characters
 		ms = 12000, -- how long the notice stays; the line in the chat stays longer
+		-- Alerts other resources raise (a robbery's alarm): a zone on the map of those on duty that flashes, and a
+		-- question each one answers with a key. Yes sets their GPS route there and tells the others who goes.
+		alerts = {
+			ask = 20, -- seconds to answer; then the next alert waiting for them. 0: no question, only the map
+			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
+			keys = { yes = "y", no = "n" }, -- keyboard keys, as FasterMP names them
+			others = true, -- the others told who goes
+			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
+			ring = 8, -- points that draw the zone's edge on the map (FasterMP has no filled circle yet)
+			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
+			blink = 0.5, -- seconds on, then as long off, while it flashes
+			-- true on a FasterMP build whose map.marks take `flash` (FasterMP PR 1416): the game blinks the marks itself, and no list is
+			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
+			buildFlash = false,
+		},
 	},
 }
 
@@ -189,11 +219,16 @@ Config.text = {
 		youCuffed = "{name} put you in handcuffs.",
 		uncuffed = "{name} is free.",
 		youUncuffed = "{name} took your handcuffs off.",
+		cuffsLoose = "Nobody is watching you any more: you work your hands out of the handcuffs.",
 		youUntied = "{name} untied you.",
 		alreadyCuffed = "{name} is already in handcuffs.",
 		notCuffed = "{name} isn't in handcuffs.",
 		searching = "Searching {name}",
 		youSearched = "{name} is searching you.",
+		searchTitle = "Search",
+		searchText = "{name} wants to search you, and may take what you carry. Do you agree?",
+		searchAsked = "{name} is asked to agree to a search.",
+		searchRefused = "{name} won't be searched. In handcuffs, there is no asking.",
 		fineTitle = "Fine: {amount}",
 		fineText = "{name} fines you {amount}. Do you pay?",
 		fineTextWhy = "{name} fines you {amount} for: {reason}. Do you pay?",
@@ -219,6 +254,7 @@ Config.text = {
 		armouryEmpty = "There is nothing here for you.",
 		fromGrade = "From grade: {grade}",
 		carryEnough = "You carry enough of those.",
+		armouryUsed = "You had your share of those. More in {hours} h {minutes} min.",
 		took = "You took: {count} x {item}",
 
 		-- Service vehicles
@@ -303,6 +339,13 @@ Config.text = {
 		directions = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" },
 		callSent = "Your call went out.",
 		callNobody = "Nobody is on duty to take your call.",
+		alertTitle = "Dispatch",
+		alertAsk = "{text} Respond? [{yes}] yes / [{no}] no",
+		alertGo = "You respond: GPS set to {place}.",
+		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
+		alertNo = "Declined.",
+		alertGone = "That alert is over.",
+		alertOther = "{name} responds to {place}.",
 
 		-- Why the core said no
 		reasons = {
@@ -375,11 +418,16 @@ Config.text = {
 		youCuffed = "{name} vous a menotté.",
 		uncuffed = "{name} est libre.",
 		youUncuffed = "{name} vous a enlevé les menottes.",
+		cuffsLoose = "Plus personne ne vous surveille : vous sortez vos mains des menottes.",
 		youUntied = "{name} vous a détaché.",
 		alreadyCuffed = "{name} est déjà menotté.",
 		notCuffed = "{name} n'est pas menotté.",
 		searching = "Vous fouillez {name}",
 		youSearched = "{name} vous fouille.",
+		searchTitle = "Fouille",
+		searchText = "{name} veut vous fouiller, et pourra prendre ce que vous portez. Vous acceptez ?",
+		searchAsked = "On demande à {name} d'accepter une fouille.",
+		searchRefused = "{name} refuse la fouille. Avec des menottes, on ne demande plus.",
 		fineTitle = "Amende : {amount}",
 		fineText = "{name} vous met une amende de {amount}. Payer ?",
 		fineTextWhy = "{name} vous met une amende de {amount} pour : {reason}. Payer ?",
@@ -404,6 +452,7 @@ Config.text = {
 		armouryEmpty = "Il n'y a rien ici pour vous.",
 		fromGrade = "À partir du grade : {grade}",
 		carryEnough = "Vous en portez assez.",
+		armouryUsed = "Vous avez eu votre part. La suite dans {hours} h {minutes} min.",
 		took = "Vous avez pris : {count} x {item}",
 
 		fleet = "Véhicules de service",
@@ -483,6 +532,13 @@ Config.text = {
 		directions = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest" },
 		callSent = "Votre appel est parti.",
 		callNobody = "Personne n'est en service pour répondre.",
+		alertTitle = "Central",
+		alertAsk = "{text} Intervenir ? [{yes}] oui / [{no}] non",
+		alertGo = "Vous intervenez : GPS réglé sur {place}.",
+		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
+		alertNo = "Refusé.",
+		alertGone = "Cette alerte est terminée.",
+		alertOther = "{name} intervient : {place}.",
 
 		reasons = {
 			not_enough_money = "Cette personne n'a pas de quoi payer.",

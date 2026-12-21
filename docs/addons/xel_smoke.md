@@ -123,7 +123,7 @@ Config.smokes = {
 | `roll` | `{wrap, weed}`: using `wrap` rolls one of these from `weed` of the weed item. The purity and effects of that weed go with it |
 | `seconds` | How long it burns |
 | `heal` | Health over the whole smoke, a little each second, in the game's points, at 100 % purity |
-| `armour` | Armour given when it is lit, at 100 % purity |
+| `armour` | Armour over the whole smoke, a little each second like `heal`, at 100 % purity. Put out early, it gives only what was smoked |
 | `hunger` | Taken off the hunger need when it is out, for all of it smoked, at 100 % purity |
 | `nicotine` | Added to the habit |
 | `high` | Seconds the screen and the stamina stay changed after it is out |
@@ -182,6 +182,9 @@ Config.items = {
 - Smoking never takes anyone below 1 health, and never takes armour above `maxArmour`.
 - Weed used from the inventory is still `xel_grow`'s dose. This resource doesn't change that: weed is smoked by rolling
   it, or in a pipe. A joint's toxicity isn't counted with `xel_grow`'s doses.
+- The health of a smoke and the regeneration of an `xel_grow` dose add up when both run at once.
+- Rolling, or lighting weed, takes exactly the weed that was picked. If another stack was put in its slot meanwhile,
+  nothing is taken.
 - A joint or a blunt keeps the `purity`, `mix` and `effects` of its weed in its own data.
 - The habit is kept with the character, so it lasts through leaving and restarts. What burns doesn't: leaving puts it
   out.

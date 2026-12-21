@@ -16,16 +16,19 @@ players join it over the network and send what their games would.
 | `tests/repair.test.mjs` | `xel_repair`: kits, prices, who is paid, and every way a repair can fall through | A server and the test player |
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/ground.test.mjs` | `xel_ground` on a FasterMP with `prop.place` (a stand-in for it): one object a pile with the game's prompt and none of XEL's, everything into the bag on a press then the pockets, presses from too far or for what is gone, and `interaction = "menus"` | A server and the test player |
+| `tests/trunk.test.mjs` | `xel_trunk`: who opens a trunk or a glovebox and from where, sizes, what stays with the plate, vehicles without papers, the boot. It also keeps who sits where from the script, as a FasterMP before build 197 does | The same as `keys.test.mjs` |
 | `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
 | `tests/grow_use.test.mjs` | Taking `xel_grow`'s products: the bar, the item, the effect, toxicity; purity and mixed effects that change a dose; mixing products, the warning, the overdose; going down. Ported from #46 by BlackPhantomm | A server and the test player |
 | `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |
-| `tests/smoke.test.mjs` | `xel_smoke`: the tobacconist, packs, lighting up and burning out, one at a time, rolling weed by purity, the police's nose, passing it on, the munchies, a pipe, going down, the habit through leaving, and counts a form never allowed | A server and the test player |
+| `tests/smoke.test.mjs` | `xel_smoke`: the tobacconist, packs, lighting up and burning out, one at a time, rolling weed by purity, stacks swapped during a bar, health and armour as it burns, `xel_grow`'s effects, the police's nose, passing it on, the munchies, a pipe, going down, the habit through leaving, and counts a form never allowed | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
-| `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
-| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, and the ways round them | A server and the test player |
+| `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, and the ways to be paid without the work. `tests/farm.mjs` has what it shares with the next one | A server and the test player |
+| `tests/farm_templates.test.mjs`, `tests/farm_templates_more.test.mjs` | `xel_farm`: every template placed as staff would and worked for a round, half of them each, because a round takes minutes | A server and the test player |
+| `tests/dispatch.test.mjs` | `xel_jobs`' alerts: who is asked, yes and its GPS route, no, one question at a time, too late, off duty while asked, the same alert again, and lies from a game | A server and the test player |
+| `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, the alarm through the dispatch and without it, and the ways round them | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
@@ -33,15 +36,16 @@ players join it over the network and send what their games would.
 | `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |
 | `tests/bag.test.mjs` | Bags: their own room, on the ground, taken from others, never one thing more or less; and the weapon wheel that follows the pockets | The same |
 | `tests/dev.test.mjs` | `xel_dev`: who may open it, tests scripts offer, errors, restarting scripts, and a character put back exactly as it was | The same |
+| `tests/guns.test.mjs` | Guns and rounds: loading, counting, and coming back, on the server as it is and with what build 197 brought hidden from the core | The same |
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/bag_layer.test.mjs` | Taking a bag on the interaction layer: the game's targeting (a pick) and, with `Config.interaction = "menus"`, the actions menu with no prompt; from behind, hands up, nothing near | A server and the test player |
-| `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
+| `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. An escort, by the platform (`attach_player`) and without it. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
 | `tests/seats.test.mjs` | `/putin`, `/takeout` and `/escort` of `xel_jobs`: who may, from where, games that don't do as asked, and a platform that attaches players | The same; `LUAU` for its last test |
 | `tests/sdk.test.mjs` | The SDK's way to the core, by FasterMP's direct calls and by events: the same answers, refusals and errors, the mirror already changed when a call returns, a method that waits, an answer too big for a call, calls inside each other past the limit of 8, an older core, a core started late and restarted. It also times a burst of calls each way (`XEL_BURST`, 1000 unless given) | A server and the test player |
-| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game | The `luau` program |
+| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds) | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tests/ci-suites.test.mjs` | Which server suites a pull request runs: the table of `tools/ci-suites.mjs` | Nothing |
@@ -52,22 +56,19 @@ All need [Node.js](https://nodejs.org): 24, or 22.13 and later.
 
 ## Setting up
 
-You need [Rust](https://rustup.rs), Git, and the version of FasterMP that the test player is written for. It is the
-`rev` in `tests/client/Cargo.toml`.
+The server is an official release of FasterMP, the one `tests/server.json` names: download its `url`, compare it with
+the `sha256` there, and unpack it. On Linux, take `sixm-server-linux-x64.tar.gz` of the same release.
 
-```text
-git clone https://github.com/traidy2222/FasterMP
-cd FasterMP
-git checkout <the rev>
-cargo build --release --locked -p sixm-server
-```
-
-Then the test player, in this repository:
+Then the test player, in this repository. You need [Rust](https://rustup.rs):
 
 ```text
 cd tests/client
 cargo build --release --locked
 ```
+
+`tests/client/Cargo.toml` has the commit of that same release as its `rev`: a player of another version may not get in. To
+move to a new release, change the `rev` and `tests/server.json` together; `tests/ci-suites.test.mjs` checks that they
+agree. To try a FasterMP that isn't released, build its server from source and point the two variables below at it.
 
 The test player links FasterMP's network library, which is under the GPL. So that one tool is GPL-3.0-or-later. XEL
 itself neither contains nor needs it.
@@ -78,8 +79,8 @@ Say where the server program and its resources are:
 
 | Variable | What to put in it |
 |---|---|
-| `SIXM_SERVER` | The program: `FasterMP/target/release/sixm-server` (with `.exe` on Windows) |
-| `SIXM_RESOURCES` | The folder `FasterMP/apps/sixm-server/resources` |
+| `SIXM_SERVER` | The program: `sixm-server` (with `.exe` on Windows) in the folder you unpacked |
+| `SIXM_RESOURCES` | The folder `resources` beside it |
 | `TESTCLIENT` | Only if the test player is somewhere else than `tests/client/target/release/` |
 | `LUAU` | The `luau` program, for `client.test.mjs` |
 | `CHROME` | Chrome or Edge, for `page.test.mjs` |
@@ -113,8 +114,9 @@ The CI (`.github/workflows/test.yml`) has three jobs.
 - **scripts**, on Linux, always: every script compiles, the generated files are up to date, the client scripts, the
   documentation, and `tests/ci-suites.test.mjs`. A minute or two.
 - **plan**, on Linux, always: `node tools/ci-suites.mjs` says which server suites a change needs, and why, file by file.
-- **server**, on Windows, never on a pull request: every server suite (the list `FULL`), one after another, the first
-  failure stopping it.
+- **server**, on Windows, never on a pull request: every server suite (the list `FULL`), one after another, all of them
+  even after a failure, and at the end which ones failed. It downloads the release of `tests/server.json`; the test player
+  is built once for each version of `tests/client/` and kept in the cache.
 
 A **pull request** runs `scripts` and `plan` only. The server suites are too slow for the pace of fixes, so the author
 runs those of the change **locally, before merging**, with the environment of [Running the tests](#running):
@@ -132,8 +134,8 @@ and a non-zero exit if one failed. `node tools/ci-suites.mjs --base origin/dev-s
 | Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | None |
 | `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_smoke` runs `smoke`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
 | `tests/<name>.test.mjs` | That suite |
-| `tests/cars.mjs` | The suites that use it |
-| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything |
+| `tests/cars.mjs`, `tests/farm.mjs` | The suites that use it |
+| `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/server.json`, `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything |
 | Anything else, or a resource missing from the table | `core` and `attacks`, to be safe |
 
 A new resource with suites of its own gets a line in `RESOURCES`, and its suites go in `FULL`: a test checks that every
@@ -141,7 +143,7 @@ server suite is in it.
 
 **Everything** (`core`, `attacks`, `evening`, then each small resource, the list `FULL`) runs on a push to `main`, on a
 tag `v*`, on a published release, and by hand: Actions, *test*, *Run workflow*, on any branch, for instance on
-`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 45 minutes).
+`dev-server` before a release. It takes a long time on GitHub's Windows machines (the job times out at 90 minutes).
 
 ## Writing one
 

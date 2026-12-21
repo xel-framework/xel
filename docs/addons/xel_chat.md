@@ -166,6 +166,7 @@ FiveM scripts that use `chat:addMessage` work too. A command made with
 
 - Don't run it beside FasterMP's `chat`: both would open. The [installer](../getting-started/installation.md) switches
   FasterMP's off.
-- FasterMP leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well.
+- FasterMP leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well,
+  except for someone in handcuffs, down or in a fight: they stay with the others until it is over.
 - FasterMP's chat also has `/zone` and `/tag`, for admins. This one doesn't.
 - Where the page can't open (no WebView2, some Linux setups), the chat is drawn as plain text.

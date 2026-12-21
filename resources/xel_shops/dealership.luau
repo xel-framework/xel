@@ -34,14 +34,18 @@ end
 local function hand_over(player, place, garage, bought, vehicle)
 	local here = false
 	if Config.dealership.handOver and player.source then
-		local spot
+		local spots = {}
 		for _, p in XEL.getPlaces("vehiclespawn") or {} do
-			if p.name == place.name then
-				spot = p
+			local second = p.name == place.name .. "-2"
+			if second or p.name == place.name then
+				table.insert(spots, second and #spots + 1 or 1, { at = p, heading = tonumber(p.data.heading) or p.heading })
 			end
 		end
-		-- No room, or another one of theirs in use: then it waits in the garage.
-		here = XEL.vehicles.takeOut(player, bought.id, spot and { at = spot, heading = tonumber(spot.data.heading) or spot.heading } or nil) ~= nil
+		-- Only on a spot put down for it: in front of the buyer is indoors at many dealerships, and a car made where
+		-- there is no room for it can land on its roof. No spot free, or another one of theirs in use: the garage.
+		if #spots > 0 then
+			here = XEL.vehicles.takeOut(player, bought.id, { spots = spots }) ~= nil
+		end
 	end
 	local called = garage.label == garage.name and garage.name or `{garage.label} ({garage.name})`
 	player:notify(say(here and "boughtHere" or "boughtVehicle", { label = vehicle.label, garage = called }), "success", 8000)

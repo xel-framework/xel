@@ -45,6 +45,12 @@ Config.models = {
 	flyer = '6677c01e5ed50e0c',
 }
 
+-- Names that begin like this, where there is no line of their own above: the guns, in a case.
+Config.like = {
+	{ 'pistol_', 'pistol' }, { 'revolver_', 'pistol' }, { 'stungun_', 'pistol' }, { 'smg_', 'rifle' }, { 'rifle_', 'rifle' }, { 'shotgun_', 'rifle' },
+	{ 'sniper_', 'rifle' }, { 'machinegun_', 'rifle' }, { 'launcher_', 'rifle' }, { 'speargun_', 'rifle' },
+}
+
 -- The boxes. More than one, because two of the same can't stand right beside each other.
 Config.boxes = { '12e9374fbe172f78', '4c04e5ce026355be', 'a96a198da252988f' }
 

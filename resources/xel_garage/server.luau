@@ -39,9 +39,10 @@ local function reach(place): number
 	return math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)
 end
 
--- Still connected, still this character, still at the place.
+-- Still connected, still this character, up and with their hands free, still at the place.
 local function near(player, place): boolean
-	return player.source ~= nil and XEL.getPlayer(player.source) == player and player:isNear(place, reach(place))
+	return player.source ~= nil and XEL.getPlayer(player.source) == player and not player.metadata.isDead
+		and not player.metadata.cuffed and player:isNear(place, reach(place))
 end
 
 -- The same, and tells them. Asked again after every wait.

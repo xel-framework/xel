@@ -125,7 +125,9 @@ It doesn't check that the vehicle is theirs: you do.
 - `player`: `Player`. Who gets it
 - `id`: `number`. Its number
 - `options`: `table?`. `at`: a point `{x, y, z}` within 150 metres of the player. Without it, the vehicle
-  appears in front of them. `heading`: with `at`, the way it faces, in degrees (0 north, 90 west)
+  appears in front of them. `heading`: with `at`, the way it faces, in degrees (0 north, 90 west). Or `spots`: a list of
+  `{at, heading}`, of which the first free one is used; `no_space` when none is. A spot is free with nobody standing
+  there and no vehicle the core knows of left there
 
 **Returns**
 

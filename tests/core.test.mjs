@@ -610,8 +610,11 @@ end)
   } finally { await t.remove(); }
 });
 
-await test('what is dropped has an object on the ground: itself, a box for several, nothing once it is taken', async () => {
-  const g = new Server({ ours: ['xel_core', 'xel_ground'] });
+// What lies on the ground, as real objects: made by the platform (prop.place, since build 197), and by a map file in one of
+// the six small resources beside xel_ground where it can't, tested with the platform's `prop` hidden from xel_ground.
+// `lies()`: the objects there now, {model}. `first`: Lua put before xel_ground's settings.
+const dropped = async (first, lies) => {
+  const g = new Server({ ours: ['xel_core', 'xel_ground'], files: { 'xel_ground/config.lua': t => first + t } });
   const in_ = (...p) => join(g.dir, 'resources', ...p);
   for (let n = 1; n <= 6; n++) symlinkSync(in_('xel_ground/slots', String(n)), in_('xel_ground_' + n), 'junction'); // as tools/install.mjs does
   await g.start();
@@ -620,11 +623,6 @@ await test('what is dropped has an object on the ground: itself, a box for sever
     const eve = await g.join('eve');
     await eve.hello();
     await eve.create('Eve', 'Stone');
-    // The last the server said of each of the six, and what is in the files of those that run.
-    const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
-    const lies = () => [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
-      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written: so read once for each look
-    });
     const models = readFileSync(in_('xel_ground/config.lua'), 'utf8');
     const of = name => '0x' + models.match(new RegExp(`\\t${name} = '(\\w+)'`))[1];
     const boxes = [...models.match(/Config.boxes = \{(.*)\}/)[1].matchAll(/'(\w+)'/g)].map(m => '0x' + m[1]);
@@ -632,13 +630,44 @@ await test('what is dropped has an object on the ground: itself, a box for sever
     eve.emit('xel:inv:open');
     await until('the pockets', () => slot('water') && slot('phone'));
     eve.emit('xel:inv:drop', slot('water'), 1);
-    await until('the bottle', () => { const [one, two] = lies(); return !two && one?.model === of('water'); });
+    await until('the bottle', async () => { const [one, two] = await lies(g, in_); return !two && one?.model === of('water'); });
     eve.emit('xel:inv:drop', slot('phone'), 1);
-    await until('a box for the two', () => { const [one, two] = lies(); return one && !two && boxes.includes(one.model); });
+    await until('a box for the two', async () => { const [one, two] = await lies(g, in_); return one && !two && boxes.includes(one.model); });
     // The key takes both back at once.
     eve.emit('xel:drop:take', eve.events.findLast(e => e.name === 'xel:client:drops').args[0][0].id);
-    await until('nothing there', () => lies().length === 0 && slot('water') && slot('phone'));
+    await until('nothing there', async () => (await lies(g, in_)).length === 0 && slot('water') && slot('phone'));
+    if (g.errors().length) throw new Error(g.errors().join('\n'));
+    return g.lines.filter(l => /xel_ground_\d .*(started|restarted)/.test(l)).length;
   } finally { await g.remove(); }
+};
+// Passes everything on to the platform, and says what it took: an object it refused isn't there.
+const PROPS = `
+local real, there = prop, {}
+prop = setmetatable({
+	place = function(spec) local id = real.place(spec) if type(id) == 'number' then there[id] = spec.model end return id end,
+	remove = function(id) local gone = real.remove(id) if gone then there[id] = nil end return gone end,
+}, { __index = real })
+RegisterCommand('t_there', function()
+	local list = {}
+	for _, model in pairs(there) do list[#list + 1] = { model = model } end
+	print('t_there: ' .. (#list > 0 and json.encode(list) or '[]'))
+end, false)
+`;
+
+await test('what is dropped has an object on the ground: itself, a box for several, nothing once it is taken', async () => {
+  const slots = await dropped(PROPS, async g => JSON.parse((await g.run('t_there', /t_there: (.*)/))[1]));
+  if (slots) throw new Error('a small resource ran as well: everything twice');
+});
+
+await test('the same without prop.place (before build 197): the small resources beside xel_ground', async () => {
+  const slots = await dropped('prop = nil\n', (g, in_) => {
+    // The last the server said of each of the six, and what is in the files of those that run.
+    const runs = n => /\bstarted|restarted/.test(g.lines.findLast(l => l.includes(`xel_ground_${n} `)) ?? '');
+    return [1, 2, 3, 4, 5, 6].filter(runs).flatMap(n => {
+      try { return JSON.parse(readFileSync(in_('xel_ground/slots', String(n), 'maps/pile.map.json'), 'utf8')).objects; } catch { return []; } // half written: so read once for each look
+    });
+  });
+  if (!slots) throw new Error('none of them ran');
 });
 
 await test('a place\'s radius has to make sense', async () => {

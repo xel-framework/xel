@@ -26,6 +26,15 @@ Config.care.water.ms, Config.care.feed.ms, Config.police.ms = 300, 300, 300
 go("t_things", function() return json.encode(call("xel_grow", "things")) end)
 go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = tonumber(w[3]), y = tonumber(w[4]), z = 10 }) ~= nil end)
 go("t_props", function() return type(prop) == "table" and type(prop.set) == "function" end)
+go("t_give", function(w)
+	local n = 0
+	for i = 1, tonumber(w[5]) do
+		-- A mark of its own keeps each stack apart from the others.
+		if XEL.getPlayer(tonumber(w[1])):addItem(w[2], tonumber(w[3]), { purity = tonumber(w[4]), lot = i > 1 and i or nil }) then n += 1 end
+	end
+	return n
+end)
+go("t_take", function(w) return XEL.getPlayer(tonumber(w[1])):removeItem(w[2], tonumber(w[3])) end)
 go("t_items", function(w)
 	local p = XEL.getPlayer(tonumber(w[1]))
 	local out = {}
@@ -175,6 +184,56 @@ await test('a drying table: buds laid out, weed of the same purity, the buyer pa
   await bob.choose('Sell everything');
   await bob.told(/Sold for/);
   same([await items(bob, 'weed'), bob.data.money.dirty - before], ['', Math.floor(expect + 0.001)], 'after the sale');
+});
+
+// Two ways round the prices and the purity that were open in 1.1.0.
+await test('many small stacks bring what one big one does', async () => {
+  const offer = async () => {
+    await sleep(1100);
+    bob.ui = {};
+    await usePlace(bob, 'grow_buyer');
+    const ui = await until('the buyer', () => bob.ui.kind === 'menu' && bob.ui);
+    const sum = Number(ui.def.items[0].right.replace(/\D/g, ''));
+    await bob.shut();
+    return sum;
+  };
+  await s.run(`t_give ${bob.id} weed 40 80 1`, /t_give: 1/);
+  const one = await offer();
+  await s.run(`t_take ${bob.id} weed 40`, /t_take: true/);
+  await s.run(`t_give ${bob.id} weed 4 80 10`, /t_give: 10/);
+  const ten = await offer();
+  if (one < 100 || Math.abs(one - ten) > 10) throw new Error(`one stack ${one}, ten stacks ${ten}`); // each stack is rounded down
+  const before = bob.data.money.dirty;
+  await sleep(1100); bob.ui = {};
+  await usePlace(bob, 'grow_buyer');
+  await bob.choose('Sell everything');
+  await until('the money', () => Math.abs(bob.data.money.dirty - before - ten) <= 10); // the price comes back a little with time
+  same(await items(bob, 'weed'), '', 'weed left');
+});
+
+await test('another stack put in the slot during the bar is not taken for the one picked', async () => {
+  await s.run(`t_give ${bob.id} weed_bud 2 95 1`, /t_give: 1/);
+  await s.run(`t_give ${bob.id} weed_bud 2 20 1`, /t_give: 1/);
+  let [t] = await mine(bob);
+  bob.move([t.x, t.y, t.z]); await sleep(300);
+  bob.emit('xel:inv:open');
+  const slots = await until('the pockets', () => { const l = bob.inventory?.player?.items.filter(i => i.name === 'weed_bud'); return l?.length === 2 && l; });
+  const good = slots.find(i => i.metadata.purity === 95).slot, poor = slots.find(i => i.metadata.purity === 20).slot;
+  let from = bob.events.length;
+  await press(bob, t);
+  await bob.choose('Lay out');
+  await bob.choose('95');
+  await bob.fill({ count: 2 });
+  const e = await bob.next('xel:ui:progress', () => true, 5000, from);
+  bob.emit('xel:inv:move', 'player', poor, 'player', good, 2); // the two change places
+  await sleep(e.args[1].ms + 60);
+  bob.emit('xel:ui:result', e.args[0], true);
+  await sleep(1200);
+  [t] = await mine(bob);
+  if (t.batch) throw new Error('laid out: ' + JSON.stringify(t.batch));
+  same((await items(bob, 'weed_bud')).split(',').sort(), ['2@20', '2@95'], 'the buds');
+  bob.emit('xel:inv:close');
+  await s.run(`t_take ${bob.id} weed_bud 4`, /t_take: true/);
 });
 
 await test('the police seize a plant from their job menu, and keep a ripe one\'s buds', async () => {

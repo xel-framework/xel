@@ -147,10 +147,22 @@ end
 
 function Page.notify(n)
 	if Page.works then
-		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000 })
+		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000, tag = n.tag })
 	else
 		ui.notify(n.text, n.ms)
 	end
+end
+
+-- Takes a notice off the screen before its time: the one sent with this `tag` (a string), if still there.
+function Page.closeNotice(tag)
+	if Page.works and type(tag) == "string" then
+		send({ action = "notify_close", tag = tag })
+	end
+end
+if type(provide) == "function" then
+	provide("closeNotice", function(tag)
+		Page.closeNotice(tag)
+	end)
 end
 
 -- What came into the pockets and what left them: {{name, label, by}}.
@@ -495,7 +507,7 @@ if has_page then
 	end)
 	route("characterSelect", function(d)
 		Body.leaving()
-		net.emit("xel:char:select", d.citizenid)
+		net.emit("xel:char:select", d.citizenid, d.look == true or nil)
 	end)
 	route("characterCreate", function(d)
 		Body.leaving()
@@ -732,6 +744,20 @@ net.on("xel:client:characters", function(message)
 					end
 				end
 				message.models[sex] = left
+			end
+			message.canLook = nil
+		elseif message.onlyMade then
+			-- Every new character makes their own face: the other looks aren't offered.
+			for sex, list in message.models do
+				local made = {}
+				for _, m in list do
+					if m.made then
+						table.insert(made, m)
+					end
+				end
+				if #made > 0 then
+					message.models[sex] = made
+				end
 			end
 		end
 		Page.hud({ visible = false })

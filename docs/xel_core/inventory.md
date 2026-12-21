@@ -109,6 +109,7 @@ end)
 - Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
+- [`xel_trunk`](../addons/xel_trunk.md) makes the trunks and gloveboxes of vehicles: `"trunk:<plate>"`, `"glovebox:<plate>"`.
 
 ### Stashes by script
 
@@ -143,5 +144,6 @@ takes it out again.
 
 The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled
-([`weapons.enforce`](configuration/main.md#weapons)). A thrown weapon still counts for two minutes after it
-left the pockets. There is no ammunition. More in [limits](../limits.md).
+([`weapons.enforce`](configuration/main.md#weapons)). A grenade, a molotov or another throwable is one throw for each
+item: in the hand there are as many as in the pockets, and each one thrown leaves them. It still counts for two minutes
+after. [Guns and rounds](configuration/guns.md) has the guns and what they take. More in [limits](../limits.md).

@@ -55,6 +55,8 @@ jobs:
         run: node tests/client.test.mjs
       - name: Which server suites a pull request runs
         run: node tests/ci-suites.test.mjs
+      - name: Installing and updating
+        run: node tests/install.test.mjs
       - name: Documentation
         run: node tools/check-docs.mjs
       - name: Documentation site
@@ -80,46 +82,46 @@ jobs:
           if [ "$EVENT" = pull_request ]; then node tools/ci-suites.mjs --base "origin/$BASE"
           else node tools/ci-suites.mjs --full; fi
 
-  # The core on a real sixm server, built from the commit the test player uses. Never on a pull request: too slow for
-  # the pace of fixes; the author runs the suites of the plan locally.
+  # The core on a real server: the official FasterMP release of tests/server.json, and the test player built for it. Never on
+  # a pull request: too slow for the pace of fixes; the author runs the suites of the plan locally.
   server:
     needs: plan
     if: github.event_name != 'pull_request' && needs.plan.outputs.suites != ''
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - id: sixm
+      - name: The official server
         shell: bash
-        run: echo "rev=$(grep -oE 'rev = "[0-9a-f]+"' tests/client/Cargo.toml | cut -d'"' -f2)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        id: cache
+        run: |
+          get() { node -p "require('./tests/server.json').$1"; }
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/server.zip" "$(get url)"
+          echo "$(get sha256) *$RUNNER_TEMP/server.zip" | sha256sum -c -
+          # Windows' own tar reads a zip; the shell of the Windows runner has no unzip.
+          mkdir -p "$RUNNER_TEMP/server"
+          /c/Windows/System32/tar.exe -xf "$(cygpath -w "$RUNNER_TEMP/server.zip")" -C "$(cygpath -w "$RUNNER_TEMP/server")"
+          at="$(cygpath -m "$RUNNER_TEMP/server/$(get folder)")"
+          test -f "$at/sixm-server.exe" && test -d "$at/resources"
+          echo "SIXM_SERVER=$at/sixm-server.exe" >> "$GITHUB_ENV"
+          echo "SIXM_RESOURCES=$at/resources" >> "$GITHUB_ENV"
+      # Kept as soon as it is built, so that a suite that fails doesn't have it built again the next time.
+      - uses: actions/cache/restore@v4
+        id: player
         with:
-          path: |
-            built
-            tests/client/target/release/testclient.exe
-          key: sixm-${{ steps.sixm.outputs.rev }}-${{ hashFiles('tests/client/**/*.rs', 'tests/client/Cargo.lock') }}
-      - name: Build the server and the test player
-        if: steps.cache.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          git clone --filter=blob:none https://github.com/traidy2222/sixm ../sixm
-          git -C ../sixm checkout ${{ steps.sixm.outputs.rev }}
-          (cd ../sixm && cargo build --release --locked -p sixm-server)
-          mkdir -p built && cp ../sixm/target/release/sixm-server.exe built/
-          cp -r ../sixm/apps/sixm-server/resources built/resources
-          (cd tests/client && cargo build --release --locked)
-      - name: The suites of the plan
-        shell: bash
-        run: |
-          for t in $SUITES; do
-            echo "----------------------------------------------------------------- tests/$t.test.mjs"
-            node tests/$t.test.mjs || { echo "::error::tests/$t.test.mjs failed"; exit 1; }
-          done
-        env:
-          SUITES: ${{ needs.plan.outputs.suites }}
-          SIXM_SERVER: ${{ github.workspace }}/built/sixm-server.exe
-          SIXM_RESOURCES: ${{ github.workspace }}/built/resources
+          path: tests/client/target/release/testclient.exe
+          key: testclient-${{ runner.os }}-${{ hashFiles('tests/client/Cargo.toml', 'tests/client/Cargo.lock', 'tests/client/rust-toolchain.toml', 'tests/client/src/**') }}
+      - name: Build the test player
+        if: steps.player.outputs.cache-hit != 'true'
+        run: cargo build --release --locked
+        working-directory: tests/client
+      - uses: actions/cache/save@v4
+        if: steps.player.outputs.cache-hit != 'true'
+        with:
+          path: tests/client/target/release/testclient.exe
+          key: ${{ steps.player.outputs.cache-primary-key }}
+      # All of them even after a failure, and which ones failed at the end.
+      - name: The suites
+        run: node tools/ci-suites.mjs --run --full

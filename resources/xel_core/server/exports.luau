@@ -50,6 +50,11 @@ provide("getSources", function(job, on_duty)
 	return list
 end)
 
+-- Why they may not leave at will: "down", "cuffed" or "fight"; nil when they may, or play nobody.
+provide("held", function(source)
+	return Core.sessionsApi.held(Core.sessions[source])
+end)
+
 provide("getItemCount", function(source, name)
 	local s = Core.sessions[source]
 	local count = 0

@@ -1,5 +1,5 @@
 description = "XEL template: copy this folder to start a script"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
 client_scripts = ["xel.luau", "client.luau"]
 # The example doesn't start with the server. Take this line out of your copy.

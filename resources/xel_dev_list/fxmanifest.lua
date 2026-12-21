@@ -3,5 +3,5 @@
 fx_version 'cerulean'
 game 'common'
 description 'XEL dev list: which scripts run, for the dev menu'
-version '1.0.1'
+version '1.1.1'
 server_script 'server.lua'

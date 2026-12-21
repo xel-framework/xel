@@ -33,3 +33,22 @@ XEL.registerTest("Wheel: three weapons at once", "With weapons.wheel = true: the
 	local p = player.source and record(player.source)
 	player:notify(`In your hand now: {p and p.weapon or "?"} (5595784f is empty)`, "info", 12000)
 end)
+
+XEL.registerTest("Guns: the two that work now, with rounds", "The ES9 pistol and the Laird 350, 60 rounds for each. Take one in your hand, then use its rounds", function(player)
+	for _, name in { "pistol", "rifle" } do
+		if not player:hasItem(name) then
+			player:addItem(name, 1)
+		end
+	end
+	player:addItem("ammo_pistol", 60)
+	player:addItem("ammo_sniper", 60)
+	player:notify("They are in your pockets. Shoot a little first: a new gun comes full.", "success", 12000)
+end)
+
+XEL.registerTest("Rounds: what XEL has counted", "How many rounds are written down for you, by kind. Shoot, wait two seconds, look again", function(player)
+	local list = {}
+	for kind, n in player.metadata.rounds or {} do
+		table.insert(list, `{kind}: {n}`)
+	end
+	player:notify(if #list > 0 then table.concat(list, ", ") else "Nothing yet. Take a gun in your hand.", "info", 9000)
+end)

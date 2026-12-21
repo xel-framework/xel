@@ -1,9 +1,11 @@
 # xel_robbery
 
 Robberies are **the game's own**, in its shops: a player threatens the clerk with a gun, empties the register, takes the
-bundles of notes, as the game lets them. XEL adds two things. The police on duty get the alarm, with a mark on their
-map. And the cash the game gives the robber there becomes **marked bills**, an item in their pockets that a fence buys
-for dirty money. The game's own cash is taken back, so that it is never money twice.
+bundles of notes, as the game lets them. XEL adds two things. The police on duty get the alarm through
+[the dispatch of `xel_jobs`](xel_jobs.md#alerts-the-dispatch): a zone that flashes on their map, and a question answered
+with a key that sets their GPS route there (a robbery XEL refuses raises none). And the cash the game gives the robber
+there becomes **marked bills**, an item in their pockets that a fence buys for dirty money. The game's own cash is taken
+back, so that it is never money twice.
 
 XEL's own scripted hold-ups (a Hold up prompt, registers, cases, safes and vaults as points of XEL's, banks with a crew)
 are still here, off by default: [`holdups = true`](#scripted-hold-ups) brings them back.
@@ -45,7 +47,9 @@ cash stays the game's, hidden.
    on duty (`police` of the kind), the crew, the cooldown. See [a refused robbery](#a-refused-robbery) for what happens
    when one fails.
 2. **The police are told**, `alarm` seconds after it began (the kind's), in a message, in the chat and on their map, for
-   `alertSeconds`. Those who come on duty later get the mark within 15 seconds. The robbers read that the alarm went off.
+   `alertSeconds`, through [the dispatch](xel_jobs.md#alerts-the-dispatch): a flashing zone and *Respond? [Y] yes /
+   [N] no*. With `dispatch = false`, or without `xel_jobs`, a mark on the map as before; those who come on duty later
+   get it within 15 seconds. The robbers read that the alarm went off.
 3. **The money.** Each time the game gives the robber cash there (`money_changed`), their game tells the server how
    much. The server pays it in marked bills, one `markedbills` for each dollar, if all of this holds: a robbery of XEL's
    is under way there (or ended less than `native.grace` seconds ago), they are or were in its crew, they are near the
@@ -54,9 +58,13 @@ cash stays the game's, hidden.
 4. **Leaving the shop's zone** (`zone` of the kind) ends the robbery for them. With nobody left it ends; the cooldown
    goes on, through restarts.
 
-A player's game can lie about the cash. It still needs a robbery of XEL's under way, with them in it and near, and
-`native.max` bounds what one robbery pays: set it to what one shop should pay at most. At most `native.reports` claims
-in 10 seconds are heard from one player. (The same point was made by GuttaPaidInFull in
+**`native.money` is off by default, and step 3 does nothing until you turn it on.** A player's game can lie about the
+cash, and about the shop: the server knows where the player stands, not whether one of the game's shops is there. With
+`native.anywhere`, a changed game could be paid for robberies in an empty field, one every few steps. What holds it back
+when you turn `native.money` on: police on duty, a gun of theirs in hand, `native.max` for one robbery, and
+`native.perHour` for one character, kept through restarts. Set both to what you can live with. With `native.anywhere =
+false` it also takes a `robbery` place or a shop of `xel_shops` nearby, with its cooldown. At most `native.reports`
+claims in 10 seconds are heard from one player. (The same point was made by GuttaPaidInFull in
 [#45](https://github.com/xel-framework/xel/pull/45), whose server-side `shop_robbery` would make the start more robust
 once FasterMP has it.)
 
@@ -131,7 +139,9 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
 - Each spot is worked once, by one player at a time. The bar stops if they move more than `reach` metres away. A spot with
   `after` waits until every spot of that kind is done, and their `opens` seconds have passed (the vault's door).
 - `alarm` seconds after the start, the police on duty are told, in a message, in the chat and on their map, for
-  `alertSeconds`. Those who come on duty later get the mark within 15 seconds.
+  `alertSeconds`: through [the dispatch](xel_jobs.md#alerts-the-dispatch) (a zone that flashes, *Respond? [Y] yes /
+  [N] no*, Y sets their GPS route there and tells the others who goes). With `dispatch = false`, or without `xel_jobs`
+  running, a mark on their map only, as before. Those who come on duty later get the mark within 15 seconds.
 - A robbery ends when nobody of the crew is left in the zone, or after `limit` seconds. The clerk stands again.
 
 ## Why nothing happens
@@ -140,7 +150,7 @@ Every refusal is said to the player who tried. If nothing at all is said, go dow
 
 A robbery of the game's: no clerk or nothing told at all, look at `block_shops = false` and `ambient = true` in
 `server.toml` ([above](#what-the-server-needs)). The alarm but no bills: the server's FasterMP is p11.202 or older, or
-`native.money = false`. A refusal is in the table below. For XEL's own hold-ups:
+`native.money` is off, as it is by default. A refusal is in the table below. For XEL's own hold-ups:
 
 1. **Is `holdups = true`?** Then, **is there anything to hold up?** `/place list` must show `shop` places whose `stock`
    is `general` (or none set), or `robbery` places. Shops of other stocks (`guns`, `hardware`) are not robbed unless
@@ -178,6 +188,8 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `police` | list | `{ "law" }` | Job types that are told, and count as police |
 | `lawCanRob` | boolean | `false` | `true`: police on duty may rob too |
 | `alertSeconds` | number | `300` | How long the robbery stays on the police's map |
+| `dispatch` | boolean | `true` | The alarm through [`xel_jobs`' dispatch](xel_jobs.md#alerts-the-dispatch). `false`: a mark on the map only |
+| `alertRadius` | number | `nil` | Metres of the flashing zone. `nil`: `xel_jobs`' `dispatch.alerts.radius` (60) |
 | `weapons` | table | | Item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
 | `weapons.pistol` | string | `"362c337e"` | The pistol |
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |
@@ -189,11 +201,12 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.reach` | number | `15` | Metres from a `robbery` place or a shop within which a robbery of the game's is that place's |
 | `native.anywhere` | boolean | `true` | A robbery of the game's far from any place is one of XEL's at that shop, of `native.kind`. `false`: only at places |
 | `native.kind` | string | `"store"` | The kind of those: its police, alarm, cooldown, zone |
-| `native.money` | boolean | `true` | The cash the game gives in its robbery becomes marked bills (FasterMP after p11.202) |
+| `native.money` | boolean | `false` | The cash the game gives in its robbery becomes marked bills (FasterMP after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
 | `native.pay` | string | `"item"` | `"item"`: `native.item`, one for each dollar. `"dirty"`: dirty money |
 | `native.item` | string | `"markedbills"` | The item of the marked bills |
 | `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (FasterMP after p11.202) |
 | `native.max` | number | `2000` | The most one robbery pays |
+| `native.perHour` | number | `4000` | The most one character is paid for the game's robberies in an hour, wherever they are. `0`: no limit |
 | `native.grace` | number | `20` | Seconds after a robbery ends that cash the game gives still counts |
 | `native.reports` | number | `10` | Claims of cash one player's game may make in 10 seconds |
 | `Config.kinds` | table | | The kinds of robbery (below) |
@@ -247,8 +260,9 @@ call("xel_robbery", "nativeRobbery", source, "loot", x, y, z, amount) -- they to
 ```
 
 `true` when it was taken in, `false` for wrong values. Then, in its own time: `"start"` is step 1 above, `"loot"` is step
-3 (marked bills, up to `native.max` for one robbery, the same count as the cash `xel_robbery` hears itself); anything
-else is ignored.
+3 (marked bills, up to `native.max` for one robbery and `native.perHour` for one character, the same counts as the cash
+`xel_robbery` hears itself). It is paid even with `native.money = false`, which is only about what players' games say:
+check the amount before you pass it on. Anything else is ignored.
 
 ## Limits
 

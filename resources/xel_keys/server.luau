@@ -127,6 +127,25 @@ local function follow(player)
 	end
 end
 
+-- For other resources (xel_trunk): whether player `source` has a key for shared car `object`, as the engine sees it but
+-- without the jobs' rule: the owner, a lent or forced key, or a service vehicle of their own or of their job on duty.
+-- Nil: a car this resource knows nothing of, no papers and no service vehicle.
+provide("hasKey", function(source, object)
+	local player = type(source) == "number" and XEL.getPlayer(source)
+	if not player or type(object) ~= "number" then
+		return nil
+	end
+	local v, lent = cars[object], fleet[object]
+	if v then
+		local ring = rings[v.id]
+		return v.citizenid == player.citizenid
+			or (ring ~= nil and ring.object == object and ring.owner == v.citizenid and ring.who[player.citizenid] ~= nil)
+	elseif lent then
+		return lent.citizenid == player.citizenid or (player.job.onDuty == true and player.job.name == lent.job)
+	end
+	return nil
+end)
+
 set_interval(500, function()
 	for _, player in XEL.getPlayers() do
 		follow(player)

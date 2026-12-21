@@ -1,4 +1,4 @@
 description = "XEL grow: plants that grow on the server's clock, stations that dry, cook and mix, a supplier, a chemist, a buyer, and taking the products"
-version = "1.0.0"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau", "lab.luau", "use.luau"]
 client_scripts = ["client.luau"]

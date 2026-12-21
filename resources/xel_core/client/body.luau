@@ -18,9 +18,19 @@ local function wait_for(check, seconds: number): boolean
 	return false
 end
 
--- What the move to the scene and the spawn did, in the server's window.
+-- What the move to the scene and the spawn did, in the server's window. The server keeps one
+-- line every fifth of a second from each player: what is said together goes as one line.
+local traced = {}
 local function trace(text: string)
-	net.emit("xel:body:trace", text)
+	table.insert(traced, text)
+	if #traced > 1 then
+		return -- on its way
+	end
+	set_timeout(250, function()
+		local line = table.concat(traced, "; ")
+		table.clear(traced)
+		net.emit("xel:body:trace", line)
+	end)
 end
 
 local function here()
@@ -127,14 +137,16 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 			return not teleport.busy() or (soon and near(at, here(), room) and view_on_them())
 		end, 60)
 		local p = here()
-		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room then
+		-- Above it is not there: a long move holds them high up (80 to 600 m) while the ground loads.
+		if p and math.abs(p.x - at.x) < room and math.abs(p.y - at.y) < room and math.abs(p.z - at.z) < 20 then
 			return true
 		end
 		if try == 1 or try == most then
 			trace(string.format("move %d to %.0f, %.0f did not get there (at %s)", try, at.x, at.y,
 				p and string.format("%.0f, %.0f, %.0f", p.x, p.y, p.z) or "?"))
 		end
-		XEL.wait(1000)
+		-- Right after joining the game refuses moves for a while: asked less and less often.
+		XEL.wait(math.min(500 + 500 * try, 3000))
 	end
 	return false
 end
@@ -258,11 +270,44 @@ local function scene_camera(sc)
 	return at, look, c.fov
 end
 
+-- Until when the scene's camera may still be on its way (an ease): not checked till then.
+local steady_at = 0
+
 local function place_camera(sc)
 	local at, look, fov = scene_camera(sc)
 	at.z += raised
 	look.z += raised
+	steady_at = now() + 1.5
 	return camera.set(at, look, fov)
+end
+
+-- Whether what the player sees is the scene's camera: FasterMP may say it is held and yet show
+-- another view, the game's own behind their player, after a move or a camera of its own (the
+-- sky's) handed the view back. True where the game can't tell.
+local function camera_there(sc): boolean
+	if type(camera) ~= "table" or type(camera.get) ~= "function" then
+		return true
+	end
+	local c = camera.get()
+	if not c then
+		return true
+	end
+	local at = scene_camera(sc)
+	return math.abs(c.x - at.x) < 1.5 and math.abs(c.y - at.y) < 1.5 and math.abs(c.z - (at.z + raised)) < 1.5
+end
+
+-- Their own player out of sight on their own screen while people are shown in their place
+-- (FasterMP's `ped.hide`, where it has it): the game's camera, should it ever show, finds nobody.
+local self_hidden = false
+local function hide_self(on_: boolean)
+	if on_ == self_hidden or type(ped) ~= "table" or type(ped.hide) ~= "function" then
+		return
+	end
+	self_hidden = on_
+	local ok, why = pcall(ped.hide, on_)
+	if not ok then
+		trace("hiding their own player: " .. tostring(why))
+	end
 end
 
 -- Whether the scene of the characters has the camera.
@@ -321,6 +366,7 @@ function Body.arrive(ms: number)
 		return
 	end
 	raised = 0
+	steady_at = now() + ms / 1000 + 1.5
 	local at, look, fov = scene_camera(scene_now)
 	local dx, dy = at.x - look.x, at.y - look.y
 	local d = math.max(math.sqrt(dx * dx + dy * dy), 0.1)
@@ -351,6 +397,7 @@ function Body.land()
 	arriving = false
 	if scene_on and scene_now then
 		local at, look, fov = scene_camera(scene_now)
+		steady_at = now() + 1.9
 		camera.set(at, look, fov, 400) -- from wherever it is by now
 		Page.loading(false)
 	end
@@ -550,7 +597,6 @@ function Body.scene(sc)
 		if gen ~= scene_gen then
 			return
 		end
-		trace(previewing and "scene: people shown, waiting out of the picture" or "scene: their own look shown")
 		if not previewing and type(ped) == "table" and type(ped.face) == "function" then
 			local ok, why = ped.face(tonumber(sc.heading) or 0)
 			if not ok then
@@ -563,21 +609,37 @@ function Body.scene(sc)
 				trace("camera: " .. tostring(why))
 			end
 		end
-		trace(there and "scene ready" or "scene: never got there, the game's camera stays")
 		scene_on, scene_now = there, there and sc or nil
+		hide_self(previewing and there)
 		if pointed and Preview.on() then
 			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
 		-- The screen opens on the scene itself: the camera there (the move's still view
-		-- hands it over a moment late), and the person shown standing in it.
-		if there and type(camera) == "table" and type(camera.get) == "function" then
-			local want = scene_camera(sc)
-			wait_for(function()
-				local c = camera.get()
-				return c ~= nil and math.abs(c.x - want.x) < 1 and math.abs(c.y - want.y) < 1
-			end, 3)
+		-- hands it over a moment late, and may take it back once more as the move ends:
+		-- then it is set again), and the person shown standing in it.
+		local seen = not there
+		if there then
+			local function on_scene(): boolean
+				return gen ~= scene_gen or camera_there(sc)
+			end
+			seen = wait_for(on_scene, 3)
+			if not seen and gen == scene_gen and type(camera.held) == "function" and camera.held() then
+				Body.recamera()
+				seen = wait_for(on_scene, 3)
+			end
+		end
+		if gen ~= scene_gen then
+			return
+		end
+		local who = previewing and "people shown, waiting out of the picture" or "their own look shown"
+		if not there then
+			trace(`scene: {who}; never got there, the game's camera stays`)
+		elseif seen then
+			trace(`scene ready: {who}, the camera on them`)
+		else
+			trace(`scene: {who}, but the camera isn't on them yet`)
 		end
 		if Preview.on() and pointed then
 			wait_for(Preview.ready, 4)
@@ -590,6 +652,28 @@ function Body.scene(sc)
 		end
 	end)
 end
+
+-- The scene's camera, kept: FasterMP can say it is held and yet show the game's own view
+-- (a move, or the sky's camera, handed the view back after it was set). Seen off its place
+-- twice in a row, past any ease, it is made again. Another resource's camera (held false) is
+-- left alone.
+local off_scene, told_scene = 0, -1
+set_interval(250, function()
+	if not scene_on or not scene_now or arriving or now() < steady_at or type(camera) ~= "table"
+		or type(camera.held) ~= "function" or not camera.held() or camera_there(scene_now) then
+		off_scene = 0
+		return
+	end
+	off_scene += 1
+	if off_scene >= 2 then
+		off_scene = 0
+		if told_scene ~= scene_gen then
+			told_scene = scene_gen -- said once a scene
+			trace("scene: the camera was taken from it; set again")
+		end
+		Body.recamera()
+	end
+end)
 
 -- They chose: black until they stand where they play. Asked back if the server says no.
 function Body.leaving()
@@ -628,6 +712,9 @@ net.on("xel:client:spawn", function(where)
 		previewing, preview_wanted, pointed = false, nil, nil
 		preview_placed, Preview.read = nil, nil
 	end
+	-- Seen again before anything else: a hidden player is held still, and their new look and
+	-- the move need them free.
+	hide_self(false)
 	if not sky then
 		leave_scene()
 	end

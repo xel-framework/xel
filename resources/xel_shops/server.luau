@@ -128,11 +128,42 @@ local function open(player, place)
 	-- A place nobody gave a label to is called what it sells.
 	local plain = place.label == say("shop") or place.label == "shop"
 	local title = plain and Shop.name("stock", name) or place.label
+	-- What is for sale: not what the owner took out of the core's list, nor a gun nobody could hold yet.
+	local function sold(line)
+		local item = XEL.shared.items[line.name]
+		return item and not item.soon and item or nil
+	end
+	-- Many things: first which sort, then which one.
+	local counts, groups, many = {}, {}, 0
+	for _, line in stock.items do
+		if sold(line) then
+			many += 1
+			local g = line.group or ""
+			if not counts[g] then
+				counts[g] = 0
+				table.insert(groups, g)
+			end
+			counts[g] += 1
+		end
+	end
+	local sorted = many > 14 and #groups > 1
+	local group = nil
 	while Shop.near(player, place) do
+		if sorted and not group then
+			local items = {}
+			for _, g in groups do
+				table.insert(items, { label = if g == "" then say("otherThings") else Shop.name("groups", g), right = tostring(counts[g]), value = g })
+			end
+			local picked = player:menu({ title = title, subtitle = Shop.purse(player), items = items })
+			if not picked or not Shop.here(player, place) then
+				return
+			end
+			group = picked
+		end
 		local items = {}
 		for i, line in stock.items do
-			local item = XEL.shared.items[line.name]
-			if item then -- one the owner took out of the core's list isn't for sale
+			local item = sold(line)
+			if item and (not sorted or (line.group or "") == group) then
 				local licence = missing_licence(player, stock, line)
 				table.insert(items, {
 					label = item.label,
@@ -147,14 +178,21 @@ local function open(player, place)
 			return player:notify(say("closed"), "warning")
 		end
 		local choice, item = player:menu({
-			title = title,
+			title = if sorted and group ~= "" then Shop.name("groups", group) else title,
 			subtitle = Shop.purse(player),
 			items = items,
+			back = sorted or nil,
 		})
-		if not choice or not Shop.here(player, place) then
+		if not Shop.here(player, place) then
 			return
+		elseif not choice then
+			if not sorted or not player.source then
+				return
+			end
+			group = nil -- one step back, to the sorts
+		else
+			buy(player, place, stock, title, stock.items[choice], item.label)
 		end
-		buy(player, place, stock, title, stock.items[choice], item.label)
 	end
 end
 

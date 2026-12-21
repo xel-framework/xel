@@ -111,6 +111,9 @@ These are told to the player by the core itself, when they use a weapon item.
 
 | Reason | Meaning |
 |---|---|
+| `weapon_later` | A gun that this version of FasterMP can't put in a hand: see [guns](configuration/guns.md) |
+| `other_gun` | The gun those rounds are for isn't in the hand |
+| `gun_full` | The gun takes no more rounds |
 | `unknown_weapon` | The item names a weapon that isn't in `config/weapons.luau` |
 | `weapons_off` | The platform's `weapons` resource isn't running |
 | `not_in_car` | Weapons are taken in hand on foot |

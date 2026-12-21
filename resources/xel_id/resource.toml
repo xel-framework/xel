@@ -1,5 +1,5 @@
 description = "XEL ID card: look at yours, show it to someone close"
-version = "1.0.1"
+version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
 client_scripts = ["client.luau"]
 ui_page = "ui/index.html"

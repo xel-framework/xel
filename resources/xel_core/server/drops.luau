@@ -224,6 +224,30 @@ function Drops.look()
 	Drops.tell()
 end
 
+-- One item, from nobody's pockets, to the ground at `pos` (a thrown weapon nobody picked up). Whether it lies there.
+function Drops.place(pos, zone, by: string, name: string, metadata): boolean
+	local all = 0
+	for _ in piles do
+		all += 1
+	end
+	if not Drops.enabled() or all >= MOST or type(pos) ~= "table" or type(pos.x) ~= "number" then
+		return false
+	end
+	local pile = nearest(pos, zone, JOIN)
+	local fresh = pile == nil
+	pile = pile or pile_at(pos, zone, by)
+	if not Core.inventory.add(pile.inv, name, 1, metadata) then
+		if fresh then
+			Core.inventory.gone(pile.inv)
+		end
+		return false
+	end
+	pile.at = now()
+	piles[pile.id] = pile
+	tell_soon()
+	return true
+end
+
 -- Part or all of a slot of their pockets, to the ground where they stand.
 function Drops.put(source: number, c, slot: any, count: any)
 	local p = player(source)

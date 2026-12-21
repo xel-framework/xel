@@ -20,9 +20,16 @@ end
 -- than two metres can be taken for each other by the platform, so a neighbour gets another box.
 local function model_for(pile, chosen)
 	local wanted = {}
-	if pile.item and Config.models[pile.item] then
-		wanted[1] = Config.models[pile.item]
+	local model = pile.item and Config.models[pile.item]
+	if pile.item and not model then
+		for _, like in ipairs(Config.like or {}) do
+			if pile.item:sub(1, #like[1]) == like[1] then
+				model = Config.models[like[2]]
+				break
+			end
+		end
 	end
+	wanted[1] = model
 	for i = 0, #Config.boxes - 1 do
 		wanted[#wanted + 1] = Config.boxes[(pile.id + i) % #Config.boxes + 1]
 	end
