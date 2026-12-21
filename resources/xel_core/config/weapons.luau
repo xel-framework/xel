@@ -20,3 +20,16 @@ Config.weaponHashes = {
 	binoculars = { hash = "9b1c613c" },
 	["fishing-rod"] = { hash = "ccca787d" },
 }
+
+-- Optional. Keep both off on servers that require proof of every pickup.
+Config.worldLoot = {
+	melee = false,
+	pedestrians = false,
+	-- Chances per thousand, rolled once per person.
+	drops = {
+		{ name = "water", chance = 250, max = 1 },
+		{ name = "bread", chance = 200, max = 2 },
+		{ name = "bandage", chance = 80, max = 1 },
+		{ name = "knife", chance = 15, max = 1 },
+	},
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Optional world loot in `xel_core`: search downed pedestrians and track melee pickups and throws. Both start off.
+
 ## 1.0.1 - 2026-12-20
 
 - `xel_shops`: car dealers sell. A car dealer on duty, at the dealership or with **Sell a vehicle** in his job menu
