@@ -22,6 +22,7 @@ players join it over the network and send what their games would.
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
 | `tests/grow_use.test.mjs` | Taking `xel_grow`'s products: the bar, the item, the effect, toxicity; purity and mixed effects that change a dose; mixing products, the warning, the overdose; going down. Ported from #46 by BlackPhantomm | A server and the test player |
 | `tests/grow.test.mjs` | `xel_grow`: planting, care, stages, harvest, drying, the buyer, thieves, the police, limits, a crash in the middle of a harvest, and `interaction = "menus"`. With a FasterMP that has server props (and a test player built for it), the objects and the game's own prompt on them too | A server and the test player |
+| `tests/smoke.test.mjs` | `xel_smoke`: the tobacconist, packs, lighting up and burning out, one at a time, rolling weed by purity, the police's nose, passing it on, the munchies, a pipe, going down, the habit through leaving, and counts a form never allowed | A server and the test player |
 | `tests/delivery.test.mjs` | `xel_delivery`: a round from beginning to end, through restarts, and the ways to be paid without driving it | The same |
 | `tests/farm.test.mjs` | `xel_farm`: a job made in the menus and worked, every kind of step, crews, levels, deposits through crashes, pasted jobs, every template placed and played, and the ways to be paid without the work | A server and the test player |
 | `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, and the ways round them | A server and the test player |
@@ -129,7 +130,7 @@ and a non-zero exit if one failed. `node tools/ci-suites.mjs --base origin/dev-s
 | What changed | Suites picked |
 |---|---|
 | Only documentation, markdown or pictures (`docs/`, `*.md`, images, `package.json`), client cases `tests/*_cases.luau`, or `tools/check-docs.mjs` | None |
-| `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
+| `resources/xel_<name>/` | The suites that start that resource, in the table `RESOURCES` of `tools/ci-suites.mjs`: `xel_dice` runs `dice` and `bug`, `xel_grow` runs `grow`, `lab` and `grow_use`, `xel_smoke` runs `smoke`, `xel_jobs` (handcuffs, `/putin`, the job menu) runs `core`, `attacks`, `seats`, `rope`, `jail`, `jobmenu`, `taxi` and the other suites of a job's actions |
 | `tests/<name>.test.mjs` | That suite |
 | `tests/cars.mjs` | The suites that use it |
 | `resources/xel_core/` (the SDK too), `tests/client/` (the test player), `tests/harness.mjs`, `tests/lib/`, `.github/`, `tools/ci-suites.mjs`, or a tool that writes files the resources load (`sdk`, `files`, `defaults`, `names`, `blips`, `emotes`, `parts`, `clothes`) | Everything |

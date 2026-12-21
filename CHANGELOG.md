@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New resource `xel_smoke`: cigarettes, cigarillos, cigars, a pipe, and joints and blunts rolled from weed. A tobacconist
+  (`tobacconist`) sells packs, papers, wraps and lighters. A smoke is lit with a lighter and burns while the player moves,
+  giving health back as it goes; weed also gives armour, colours the screen and leaves them hungry. A joint keeps the
+  purity and effects of `xel_grow`'s weed, and is as strong as it. Tobacco builds a habit kept with the character, and a
+  smoker who goes without craves one. The police on duty nearby smell weed. **Pass what you smoke** in the actions menu
+  (F5), and `/pass` and `/putout`. English and French. By BlackPhantomm.
 - `xel_robbery`: robberies are the game's own. A robbery in one of the game's shops is one of XEL's, at the nearest
   place or, with none near (`native.anywhere`), at that shop as a `store`: the police on duty get the alarm and a mark,
   the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new

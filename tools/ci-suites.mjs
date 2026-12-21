@@ -47,6 +47,7 @@ export const RESOURCES = {
   xel_garage: ['garage', 'core', 'dealer', 'fleet'],
   xel_ground: ['core', 'ground'],
   xel_grow: ['grow', 'lab', 'grow_use'],
+  xel_smoke: ['smoke'],
   xel_id: ['id'],
   xel_jail: ['jail'],
   xel_jobcenter: ['jobcenter'],
