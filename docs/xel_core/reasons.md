@@ -106,6 +106,7 @@ These are told to the player by the core itself, when they use a weapon item.
 
 | Reason | Meaning |
 |---|---|
+| `busy` | Finish the current weapon action before trying again |
 | `unknown_weapon` | The item names a weapon that isn't in `config/weapons.luau` |
 | `weapons_off` | The platform's `weapons` resource isn't running |
 | `not_in_car` | Weapons are taken in hand on foot |

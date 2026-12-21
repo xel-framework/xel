@@ -27,6 +27,7 @@ server_scripts = [
     "server/society.luau",
     "server/vehicles.luau",
     "server/weapons.luau",
+    "server/loot.luau",
     "server/anims.luau",
     "server/blips.luau",
     "server/places.luau",

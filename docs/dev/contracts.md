@@ -205,3 +205,11 @@ A menu that isn't held has no focus: `client/keys.luau` reads its keys, and keep
 there. To the game Enter is A, Backspace is B and the arrows are the D-pad, so `input.hide_pad` hides those. Escape is
 the button of the game's own menu, which can't be hidden: `input.block` blocks what it does. Without these two
 functions, on an old version of the platform, every menu is held.
+
+## Optional world loot
+
+The core sends `searchPedestrians` in settings. On F the client requests `xel:loot:start`.
+The server sends `xel:loot:probe` twice, with true on the second request. The companion replies with
+`xel:loot:body(model, x, y, z)` after observing a body and again after a reach. The server checks
+the shared object, character, distance and zone again at settlement. Pose and held weapon reports remain
+client observations. No reward amount or item name comes from these events.

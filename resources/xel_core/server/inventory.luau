@@ -1063,10 +1063,14 @@ net.on("xel:inv:use", function(source, slot)
 	if use then
 		if use.weapon then
 			if Core.weapons.held(c, use.weapon) then
-				Core.weapons.putAway(source, use.weapon)
+				if s.meleeDraw and s.meleeDraw.name == use.weapon then
+					s.meleeDraw.stow = true
+				else
+					Core.weapons.putAway(source, use.weapon)
+				end
 				return
 			end
-			local ok, why = Core.weapons.equip(source, use.weapon)
+			local ok, why = Core.weapons.equip(source, use.weapon, item.uid)
 			if not ok then
 				return refuse(source, why)
 			end

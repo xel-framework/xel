@@ -3,6 +3,10 @@
 Locales = Locales or {}
 
 Locales.fr = {
+	["loot.weapon"] = "Objet ramassé : {item}.",
+	["loot.full"] = "Libérez de la place dans votre inventaire.",
+	["loot.empty"] = "Rien à récupérer.",
+	["loot.found"] = "Objets ajoutés à votre inventaire.",
 	announce = "Annonce",
 
 	["item.gave"] = "Vous avez donné {count} {item} à {name}.",

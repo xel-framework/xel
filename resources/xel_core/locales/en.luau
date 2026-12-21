@@ -7,6 +7,10 @@
 Locales = Locales or {}
 
 Locales.en = {
+	["loot.weapon"] = "Picked up {item}.",
+	["loot.full"] = "Make room in your inventory.",
+	["loot.empty"] = "Nothing found.",
+	["loot.found"] = "Items added to your inventory.",
 	announce = "Announcement",
 
 	["item.gave"] = "You gave {count} {item} to {name}.",

@@ -126,3 +126,10 @@ on("tick", function()
 		net.emit("xel:inv:open")
 	end
 end)
+
+on("tick", function()
+	if Page.settings and Page.settings.searchPedestrians and XEL.player and not Body.down
+		and not Page.isOpen() and not overlay() and input.pressed("f") then
+		net.emit("xel:loot:start")
+	end
+end)

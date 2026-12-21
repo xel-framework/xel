@@ -127,6 +127,7 @@ local function send_init(source: number, s)
 		language = Config.locale or "en",
 		currency = Config.currency,
 		keys = Config.keys,
+		searchPedestrians = Config.worldLoot.pedestrians,
 		pad = Config.pad,
 		theme = Config.theme,
 		hudMode = Config.hud,
