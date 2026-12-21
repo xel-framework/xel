@@ -491,6 +491,44 @@ XEL.registerPlaceType("fuel", {
 	end
 end)
 
+-- The game's own pumps (Config.gamePumps). The player's game finds the one they stand at (pump.near) and says where it
+-- is; nothing here can check that a pump is really there, so it sells only what any pump does, at pump.price, near the
+-- spot their game named, and that spot near where they stand.
+local atPump = {}
+net.limit("xel_fuel:pump", 4, 5000)
+net.on("xel_fuel:pump", function(source, x, y, z)
+	if not Config.gamePumps or atPump[source] then
+		return
+	end
+	x, y, z = tonumber(x), tonumber(y), tonumber(z)
+	if not x or not y or not z or math.abs(x) > 1e5 or math.abs(y) > 1e5 or math.abs(z) > 1e4 then
+		return
+	end
+	XEL.thread(function()
+		local player = XEL.getPlayer(source)
+		if not player then
+			return
+		end
+		local place = { x = x, y = y, z = z, label = say("place"), data = {} }
+		if not player:isNear(place, Config.gamePumpReach) then
+			return
+		end
+		atPump[source] = true
+		local ok, problem = pcall(function()
+			while serve(player, place) == false do
+			end
+		end)
+		atPump[source] = nil
+		if not ok then
+			print("error: " .. tostring(problem))
+		end
+	end)
+end)
+
+on("player_left", function(p)
+	atPump[p.id] = nil
+end)
+
 ---------------------------------------------------------------------------
 -- The jerrycan
 ---------------------------------------------------------------------------

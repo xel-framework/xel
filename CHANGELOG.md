@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `xel_native`, new: the game's own money is XEL's, with FasterMP's `wallet` resource (FasterMP after p11.202). The
+  game's cash in hand is the character's cash and its bank (BuckMe) their bank; the game's shops, cash machines, BuckMe
+  and pumps take and move XEL money, and what the game pays (a till, a fence) is dirty money, within `earnOnce` and
+  `earnHour`. Each report of the player's game is checked and booked, or put back. Part 2 of the
+  [native bridge](docs/dev/native-bridge.md). Not tried in the game yet.
+- `xel_fuel`: `gamePumps` (off by default): the game's own pumps sell fuel, with FasterMP's `pump.near` (after p11.202).
 - CI: a pull request runs only the fast `scripts` job and the `plan`, which lists the server suites of what it touches
   (`tools/ci-suites.mjs`, tested by `tests/ci-suites.test.mjs`); the author runs them locally before merging with
   `node tools/ci-suites.mjs --run --base origin/dev-server` (`--run --full` for all). The Windows `server` job runs every

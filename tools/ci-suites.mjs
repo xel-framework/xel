@@ -20,7 +20,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet'];
+  'robbery', 'farm', 'grow', 'lab', 'grow_use', 'casino', 'mechanic', 'school', 'dealer', 'fleet', 'native'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -56,6 +56,7 @@ export const RESOURCES = {
   xel_landmarks: ['core'],
   xel_loading: ['core'],
   xel_mechanic: ['mechanic'],
+  xel_native: ['native'],
   xel_radio: ['radio'],
   xel_repair: ['repair', 'mechanic'],
   xel_report: ['report'],

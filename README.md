@@ -148,6 +148,7 @@ coming from FiveM get wrong.
 | [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
+| [`xel_native`](docs/addons/xel_native.md) | The game's own cash, bank (BuckMe), cash machines and shops take XEL money |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status

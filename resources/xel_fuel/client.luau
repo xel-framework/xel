@@ -42,3 +42,47 @@ on("tick", function()
 		let_go()
 	end
 end)
+
+-- The game's own pumps (Config.gamePumps): XEL's prompt at the one the player is at, and the key asks the server for the
+-- pump's menu. The server checks where they stand. Games without `pump.near` (FasterMP p11.202 and older) do nothing here.
+local pumps = type(pump) == "table" and type(pump.near) == "function"
+local found = nil -- the pump their game sees within reach, {x, y, z}
+local asking = false
+
+local function prompt_text(): string
+	local ok, lang = pcall(XEL.language, Config.locale)
+	local words = ok and Config.text[lang] or Config.text.en
+	return words.prompt or Config.text.en.prompt
+end
+
+local function stop()
+	found = nil
+	if asking then
+		asking = false
+		call("xel_core", "prompt", "xel_fuel", false)
+	end
+end
+
+-- pump.near reads the map's parts: a few times a second, not every frame.
+set_interval(250, function()
+	if not Config.gamePumps or not pumps or not XEL.isLoaded() then
+		return stop()
+	end
+	local ok, near = pcall(pump.near, 4)
+	if ok and type(near) == "table" and tonumber(near.x) then
+		found = near
+	else
+		stop()
+	end
+end)
+
+-- The prompt is said again every frame while they are there, and tells whether the key was pressed.
+on("tick", function()
+	if not found then
+		return
+	end
+	asking = true
+	if call("xel_core", "prompt", "xel_fuel", prompt_text()) == true then
+		net.emit("xel_fuel:pump", found.x, found.y, found.z)
+	end
+end)

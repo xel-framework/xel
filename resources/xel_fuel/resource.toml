@@ -1,4 +1,4 @@
 description = "XEL fuel: a tank for each owned vehicle, pumps and jerrycans"
 version = "1.0.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
-client_scripts = ["client.luau"]
+client_scripts = ["xel.luau", "config.luau", "client.luau"]

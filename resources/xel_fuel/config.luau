@@ -20,6 +20,11 @@ Config = {
 		reach = 10, -- metres: someone who goes further away from the pump is done
 	},
 
+	-- The game's own pumps (FasterMP after p11.202, `pump.near`) are pumps here too, at pump.price, with no place to put
+	-- down. The server can't check that a pump is really where a player's game says: see docs/addons/xel_fuel.md.
+	gamePumps = false,
+	gamePumpReach = 6, -- metres: how far from where their game says the pump is a player may stand
+
 	jerrycan = {
 		litres = 15,
 		price = 60, -- at the pump, full. nil: pumps don't sell any

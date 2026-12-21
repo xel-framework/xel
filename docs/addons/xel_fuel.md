@@ -44,6 +44,16 @@ More on putting places down: [Places](../xel_core/places.md).
 The vehicle stands still while the tank fills. The money is taken at the end: whoever drives off before pays nothing and gets
 nothing. It goes to nobody.
 
+### The game's own pumps
+
+With `gamePumps = true`, every pump of the game's petrol stations is a pump here, at `pump.price`, with no place to put
+down. The prompt shows when a player is at one. It needs a FasterMP game with `pump.near` (after p11.202): on older
+games nothing shows.
+
+The server can't check that a pump is really where a player's game says it is. It sells only what any pump does, to
+someone within `gamePumpReach` of that spot. A player with a changed game could fill up anywhere they stand: leave
+`gamePumps` off if that matters to you, and put `fuel` places down instead.
+
 ## The jerrycan
 
 The item `jerrycan` holds 15 litres, for an empty tank by the road. Use it at the wheel, or on foot next to the vehicle. It is
@@ -69,6 +79,8 @@ Pumps sell it. So can a shop: add `{ name = "jerrycan", price = 60, max = 2 }` t
 | `pump.price` | number | `3` | What a litre costs |
 | `pump.ms` | number | `150` | How long a litre takes |
 | `pump.reach` | number | `10` | Metres. Someone who goes further from the pump is done |
+| `gamePumps` | boolean | `false` | The game's own pumps sell fuel here. Needs FasterMP after p11.202 |
+| `gamePumpReach` | number | `6` | Metres a player may stand from the pump their game found |
 | `jerrycan.litres` | number | `15` | What it holds |
 | `jerrycan.price` | number | `60` | What pumps ask for a full one. `nil`: they don't sell any |
 | `jerrycan.weight` | number | `12000` | In grams |

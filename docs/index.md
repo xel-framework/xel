@@ -59,6 +59,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_dev`](addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
+| [`xel_native`](addons/xel_native.md) | The game's own cash, bank (BuckMe), cash machines and shops take XEL money |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 

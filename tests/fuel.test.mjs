@@ -6,7 +6,7 @@ import { boot, play, own, out, sit, getOut, useItem, bar, usePlace, held, engine
 // 200 litres a kilometre: 50 metres are 10 litres. A new vehicle has 30 of 60.
 const s = await boot({
   ours: ['xel_core', 'xel_fuel', 'xel_keys'],
-  settings: { xel_fuel: t => t.replace('perKm = 1.5', 'perKm = 200').replace('fresh = 100', 'fresh = 50').replace('ms = 150', 'ms = 20').replace('ms = 6000', 'ms = 600') },
+  settings: { xel_fuel: t => t.replace('perKm = 1.5', 'perKm = 200').replace('fresh = 100', 'fresh = 50').replace('ms = 150', 'ms = 20').replace('ms = 6000', 'ms = 600').replace('gamePumps = false', 'gamePumps = true') },
   config: 'Config.paycheck.minutes = 0',
   probe: 'XEL.on("ready", function() XEL.addPlace({ type = "fuel", name = "pier", x = 0, y = 0, z = 10 }) XEL.addPlace({ type = "fuel", name = "far", x = 5000, y = 0, z = 10, data = { price = 1.5 } }) end)\ngo("t_street", function(w) return spawn_car(tonumber(w[1]), "3d45e1e69ec09232", { handoff = true }) end)\n',
 });
@@ -168,6 +168,19 @@ end
 keys(true) fuel(true) frame() seat(false) frame() seat(true) frame() assert(not off(), "another car is another matter")
 fuel(true) frame() assert(off())
 `));
+
+// The game's own pumps (gamePumps): their game says where one is; the menu opens only there, and only near them.
+await test("the game's own pumps: a pump's menu where their game found one, none away from it", async () => {
+  ann.move([200, 50, 10]); await sleep(1300);
+  ann.ui = {}; ann.emit('xel_fuel:pump', 202, 50, 10);
+  const ui = await until('her menu at the pump', () => ann.ui.def);
+  same(ui.title, 'Petrol station', 'title');
+  if (!ui.items.some(i => /jerrycan/i.test(i.label))) throw new Error(JSON.stringify(ui.items));
+  await ann.shut();
+  for (const at of [[260, 50, 10], ['x', null, 5], [1e9, 50, 10]]) { ann.ui = {}; ann.emit('xel_fuel:pump', ...at); }
+  await sleep(1200);
+  if (ann.ui.def) throw new Error('a menu away from the pump: ' + JSON.stringify(ann.ui.def));
+});
 
 await test('not a word of complaint', async () => { const bad = [...s.errors(), ...s.lines.filter(l => /not saved|can't be/.test(l))]; if (bad.length) throw new Error(bad.join('\n')); });
 await s.remove();
