@@ -16,8 +16,6 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Writing a script](docs/getting-started/scripting.md) ·
 [Discord](https://discord.gg/hDVnQeczrK)
 
-<img src="docs/images/hero.jpg" alt="In the game by day, in a park: a character with a helmet, an open shirt and tattoos, health, hunger and thirst at the top left, bank, cash and job at the top right, and the map" width="100%">
-
 </div>
 
 ## What you get
