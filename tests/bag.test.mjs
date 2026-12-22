@@ -112,7 +112,7 @@ const key = async (p) => { p.emit('xel_bag:take'); };
 await test('from who has their hands up: bob loses the bag with all that is in it', async () => {
   stand(bob, 0, 0, 0); stand(ann, 0, 1, 180); // face to face
   await sleep(900); if (ann.events.findLast(e => e.name === 'xel_bag:offer')?.args[0]) throw new Error('offered though bob looks at her');
-  bob.say('/e handsup');
+  bob.emit('xel_emotes:hands'); // the key, as /e handsup
   await shows(ann, 'Take the bag'); await key(ann);
   await ann.told(/You have the bag/, 0); await bob.told(/Ann Moss took your bag/, 0);
   if (items((await open(ann, 'Duffel bag')).other).orange !== 3 || slot((await open(bob)).player, 'duffelbag')) throw new Error('not whole');

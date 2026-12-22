@@ -4,7 +4,7 @@ Takes somebody's [bag](../xel_core/inventory.md#bags) off them, with everything 
 
 | From whom | How |
 |---|---|
-| Hands up (`/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places |
+| Hands up (**G**, or `/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places |
 | Anyone, from behind | The same, behind their back. They are warned, and keep it when they turn round or get away |
 | A bag on the ground | Look into it or take it: `xel_core` does that, without this resource |
 

@@ -7,6 +7,7 @@ local ORDER = {
 	"attitude", "talk", "greet", "dance", "ground", "lying", "kneel", "seat", "lean",
 	"smoke", "phone", "use", "workout", "sport", "work", "hurt", "fear",
 }
+local HANDS = "handsup" -- the gesture with a key of its own
 local MANY = 40 -- a group with more than this opens on its parts
 
 local function texts()
@@ -276,7 +277,9 @@ end)
 
 -- Their game asks for the keys, and says when it can't play anything.
 net.on("xel_emotes:hello", function(source, able)
-	net.emit(source, "xel_emotes:keys", { menu = Config.menuKey, stop = Config.stopKey })
+	-- The config of an older version has no key for the hands. Left out of the list, the gesture has none either.
+	local hands = by_name[HANDS] and Config.handsKey or ""
+	net.emit(source, "xel_emotes:keys", { menu = Config.menuKey, stop = Config.stopKey, hands = hands })
 	if able == false then
 		local player = XEL.getPlayer(source)
 		if player then
@@ -290,6 +293,17 @@ net.on("xel_emotes:menu", function(source)
 	if player and XEL.cooldown(source, "emotes", 0.7) then
 		XEL.thread(menu, player)
 	end
+end)
+
+-- The key of the hands: up, or down again when they are up.
+net.on("xel_emotes:hands", function(source)
+	local player = XEL.getPlayer(source)
+	if not player or not by_name[HANDS] or not XEL.cooldown(source, "emote", 0.5) then
+		return
+	elseif doing[source] == HANDS then
+		return stop(player)
+	end
+	play(player, by_name[HANDS])
 end)
 
 XEL.on("playerUnloaded", function(player, _, source)
