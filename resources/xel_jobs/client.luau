@@ -134,7 +134,6 @@ end)
 local KEEP = {
 	"INPUT_VEH_EXIT", -- out of a vehicle by themselves
 	"INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", -- the game's fists, apart from `punch`
-	"INPUT_VEH_ACCELERATE", "INPUT_VEH_BRAKE", "INPUT_VEH_MOVE_LR", "INPUT_VEH_HANDBRAKE", -- handcuffed at the wheel
 	-- The game's own actions on people they look at: grab, threaten, rob, talk, sell...
 	"INPUT_INTERACT_LOCKON", "INPUT_INTERACT_LOCKON_NEG", "INPUT_INTERACT_LOCKON_NEG_ALTERNATE",
 	"INPUT_INTERACT_LOCKON_Y", "INPUT_INTERACT_LOCKON_A", "INPUT_INTERACT_LOCKON_POS",
@@ -187,6 +186,22 @@ local function follow_cuffs()
 		end)
 	end
 end
+-- Handcuffed at the wheel: the engine is off until they are free. The game drives on with its own controls blocked
+-- (`INPUT_VEH_ACCELERATE`, seen on build 198), so it is the engine that is held, as xel_keys and xel_fuel do: asked for
+-- on every frame, as the platform has one hold for all resources and whoever lets go frees it. Never asked "on".
+local can_stop = type(car) == "table" and type(car.engine) == "function"
+local stopped = false
+on("tick", function()
+	if not can_stop then
+		return
+	elseif cuff_settings.freeze and cuffed_now() then
+		stopped = car.engine(false) == true -- false: not at the wheel
+	elseif stopped then
+		stopped = false
+		car.engine() -- our own hold only: it stays off, but they may start it
+	end
+end)
+
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
 XEL.on("playerUnloaded", follow_cuffs)

@@ -292,10 +292,10 @@ XEL.player = { metadata = { cuffed = true } }
 listeners.playerUpdated() listeners.playerUpdated()
 XEL.player = nil
 listeners.playerUnloaded()
--- Until the server says otherwise, the full hold: the way out first, then the game's fists, driving, its actions on people...
+-- Until the server says otherwise, the full hold: the way out first, then the game's fists, its actions on people...
 local held, freed = {}, {}
-for _, n in { "INPUT_VEH_EXIT", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_VEH_ACCELERATE",
-	"INPUT_VEH_BRAKE", "INPUT_VEH_MOVE_LR", "INPUT_VEH_HANDBRAKE", "INPUT_INTERACT_LOCKON", "INPUT_INTERACT_LOCKON_NEG", "INPUT_INTERACT_LOCKON_NEG_ALTERNATE", "INPUT_INTERACT_LOCKON_Y", "INPUT_INTERACT_LOCKON_A",
+for _, n in { "INPUT_VEH_EXIT", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
+	"INPUT_INTERACT_LOCKON_NEG", "INPUT_INTERACT_LOCKON_NEG_ALTERNATE", "INPUT_INTERACT_LOCKON_Y", "INPUT_INTERACT_LOCKON_A",
 	"INPUT_INTERACT_LOCKON_POS", "INPUT_PICKUP", "INPUT_CONTEXT_A", "INPUT_SELECT_NEXT_WHEEL", "INPUT_COVER", "INPUT_SPRINT",
 	"INPUT_INTERACT_LOCKON_VEH" } do
 	table.insert(held, n .. "true") table.insert(freed, n .. "false")

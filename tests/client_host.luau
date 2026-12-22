@@ -107,7 +107,8 @@ if not NO_PAGE then
 	end
 	HOST.street = 40
 	-- HOST.car: the vehicle they sit in, {model, body, lights (the driver's only), locked}.
-	car = { clear_street = function(radius, at)
+	-- `engine`: what was asked of it, in HOST.engine; true while HOST.wheel (at the wheel).
+	car = { engine = function(v) table.insert(HOST.engine, tostring(v)) return HOST.wheel end, clear_street = function(radius, at)
 		assert(radius >= 1 and radius <= 100 and at.x and at.y and at.z)
 		local n = math.min(HOST.street, 32)
 		HOST.street -= n
@@ -152,6 +153,7 @@ function HOST.route(name, data)
 	assert(routes[name], "no route " .. name)(data, function(v) reply = v end)
 	return reply
 end
+HOST.engine, HOST.wheel = {}, false
 function HOST.frame() emit("tick") end
 function HOST.press(key) HOST.keys[key] = true HOST.frame() HOST.keys[key] = nil end
 function HOST.action(id) HOST.actions[id] = true HOST.frame() HOST.actions[id] = nil end

@@ -71,13 +71,12 @@ end
 case("in handcuffs: fists, grabbing, the game's actions on people and things, the wheel and getting out are kept", function()
 	settings(true, false)
 	cuffed(true)
-	for _, control in { "INPUT_VEH_EXIT", "INPUT_VEH_ACCELERATE", "INPUT_VEH_MOVE_LR", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
-		"INPUT_INTERACT_LOCKON_NEG", "INPUT_PICKUP", "INPUT_CONTEXT_A" } do
+	for _, control in { "INPUT_VEH_EXIT", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
+		"INPUT_INTERACT_LOCKON_NEG", "INPUT_PICKUP", "INPUT_CONTEXT_A", "INPUT_SELECT_NEXT_WHEEL", "INPUT_SPRINT" } do
 		eq(HOST.blocked[control], true, control)
 		eq(HOST.claims[control], "cuffs", control .. "'s claim")
 	end
 	if not OLD then
-		eq(HOST.blocked.INPUT_SELECT_NEXT_WHEEL, true, "the next weapon") eq(HOST.blocked.INPUT_SPRINT, true, "sprinting")
 		for _, action in { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "pickup", "loot", "pick_lock", "clone_key", "trunk" } do
 			eq(HOST.actions_kept[action], true, action)
 		end
@@ -103,6 +102,29 @@ case("past the platform's limit of blocks, the first of the list are kept and no
 	eq(HOST.blocked.INPUT_VEH_EXIT, nil, "getting out, once free")
 	for i = 1, LIMIT - 4 do HOST.blocked["OTHER_" .. i] = nil end
 	eq(next(HOST.blocked), nil)
+end)
+
+case("handcuffed at the wheel: the engine is held off, and let go once, never started", function()
+	local function frames(n) for _ = 1, n do HOST.frame() end return table.concat(HOST.engine, " ") end
+	settings(true, false)
+	HOST.wheel = true
+	table.clear(HOST.engine)
+	eq(frames(2), "", "asked of someone free")
+	cuffed(true) table.clear(HOST.engine)
+	eq(frames(3), "false false false", "held on every frame")
+	cuffed(nil) table.clear(HOST.engine)
+	eq(frames(3), "nil", "let go once")
+	-- In a passenger's seat there is nothing to let go of; with cuffs.freeze off nothing is held.
+	HOST.wheel = false
+	cuffed(true) frames(2) cuffed(nil) table.clear(HOST.engine)
+	eq(frames(2), "", "let go of a hold never had")
+	HOST.wheel = true
+	settings(false, false)
+	cuffed(true) table.clear(HOST.engine)
+	eq(frames(2), "", "held with cuffs.freeze off")
+	cuffed(nil)
+	settings(true, false)
+	HOST.wheel = false
 end)
 
 case("cuffs.freeze false: only getting out of a vehicle, as before", function()

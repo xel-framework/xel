@@ -390,17 +390,19 @@ It and `/freeze` don't mix: letting a frozen person go doesn't take their handcu
 a frozen person move.
 
 Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, FasterMP build 193).
-**Don't count on it:** the platform takes the name of that control without promising that the game listens, and nobody has
-seen it work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
+It was seen to hold on build 198, at the wheel. The server still doesn't count on it: when someone put in by `/putin` gets out in
+handcuffs, the officer who did it is told at once.
 
 With `cuffs.freeze` (on by default), `xel_jobs` keeps more of the game's controls from them, because a punch and a grab still
-went through in the game: the game's light and heavy punches and its block, the pedals, the steering and the handbrake of
-a vehicle, its actions on the person they look at (grab,
+went through in the game: the game's light and heavy punches and its block, its actions on the person they look at (grab,
 threaten, rob, talk, sell), picking up and the game's use button, the next weapon, taking cover and sprinting. With FasterMP
 after p11.201 the game's own interactions are switched off for them too (`interaction.block`: restrain, lift, hold hands,
 rob, hand over a weapon, pick up, loot, pick a lock, copy a key, a car boot, calling a vehicle). On build 196 a resource
 keeps at most 16 controls from the game: the list goes from what matters most, and the rest stays on. **Don't count on any
 of these either:** the platform takes the names without promising that the game listens.
+
+Handcuffed at the wheel, the engine is held off until they are free (`car.engine`, as `xel_keys` and `xel_fuel` do). Keeping the
+pedals and the steering from them isn't enough: on build 198 the car drove on. A passenger changes nothing.
 
 So the server doesn't rely on their game. In handcuffs, nobody is hurt by them: their fists, shoves, shots and anything
 they throw are cancelled before they reach anyone (a car they drive still hits). And the moment handcuffs go on, whatever
