@@ -1,0 +1,4 @@
+description = "XEL doors: the doors of the city, locked, and opened by a job, a gang, a key or a code"
+version = "1.1.2"
+server_scripts = ["xel.luau", "config.luau", "server.luau"]
+client_scripts = ["client.luau"]

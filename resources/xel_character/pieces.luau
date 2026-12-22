@@ -227,6 +227,10 @@ function Pieces.bare(look)
 	return out
 end
 
+-- The game's own "no beard". Other players' games start from its first man, who has one, and put these pieces on him: with
+-- none of that kind he keeps his, and his head with it.
+local SHAVEN = "88a9469c"
+
 -- Every piece the game has to make them from.
 function Pieces.list(sex: string, look): { string }
 	local one, f = Looks[sex], heads[sex][look.face]
@@ -258,6 +262,9 @@ function Pieces.list(sex: string, look): { string }
 		if part ~= "face" and not under and not (part == "beardcolor" and not look.beard) then
 			add(hash, part)
 		end
+	end
+	if sex == "m" and not look.beard then
+		add(SHAVEN)
 	end
 	return out
 end

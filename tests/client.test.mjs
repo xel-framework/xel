@@ -35,6 +35,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['PINNED = true', 'landmarks_cases.luau', 'xel_landmarks', undefined, 'Config.always, Config.kinds.fuel.always, Config.kinds.customs.always = 1, "all", "all"'],
   ['PINNED = true NEWER = true', 'landmarks_cases.luau', 'xel_landmarks', undefined, 'Config.always, Config.kinds.fuel.always, Config.kinds.customs.always = 1, "all", "all"'],
   ['', 'phone_cases.luau', 'xel_banking'], ['OLD = true', 'phone_cases.luau', 'xel_banking'],
+  ['', 'bills_phone_cases.luau', 'xel_bills'], ['OLD = true', 'bills_phone_cases.luau', 'xel_bills'],
   ['', 'decor_cases.luau', 'xel_decor'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],

@@ -34,6 +34,7 @@ everything.
 | Applications, from `xel_jobcenter` | [`/applications`](../addons/xel_jobcenter.md#applications) |
 | Taxi, from `xel_taxi` | [`/taxi`](../addons/xel_taxi.md#taxi), [`/fares`](../addons/xel_taxi.md#fares) |
 | Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/announce`](../addons/xel_ads.md#announce), [`/ads`](../addons/xel_ads.md#ads) |
+| Doors, from `xel_doors` | [`/door`](../addons/xel_doors.md#door), [`/doors`](../addons/xel_doors.md#doors) |
 | Chance, from `xel_dice` | [`/roll`](../addons/xel_dice.md#roll), [`/coin`](../addons/xel_dice.md#coin) |
 | Ropes, from `xel_rope` | [`/untie`](../addons/xel_rope.md#untie), [`/struggle`](../addons/xel_rope.md#struggle) |
 | Carrying, from `xel_carry` | [`/carry`](../addons/xel_carry.md#carry) |

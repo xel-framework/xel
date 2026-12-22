@@ -12,6 +12,8 @@
   ([`phoneApp`](docs/addons/xel_banking.md#an-app-in-the-games-phone)). To read only.
   With `empty_world` on, it needs `block_phone = false` in `server.toml`.
   The phone's own Contacts app is taken off (`phoneHide`): opened on a server, it crashes the player's game.
+- `xel_bills`: an app in the game's own phone. Bills are paid from it, and those who write bills write and cancel them there
+  ([`phoneApp`](docs/addons/xel_bills.md#the-app-in-the-games-phone)). With `empty_world` on, it needs `block_phone = false` in `server.toml`.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
   the barber's.
 - `xel_character`: new pictures for the hair, faces, eyebrows, beards, make-up, clothes and accessories, 2,283 of them: sharper, in the
@@ -29,6 +31,7 @@
 - `xel_landmarks`: a shop put down with `/place` is no longer on the map twice: the blip of the city's own one is left out while its shows.
 - `blips.max` may go past 100, for a server with the city's shops all over the map: up to `map_marks_per_resource` in `server.toml`
   ([`blips`](docs/xel_core/configuration/main.md#blips)). Until now only the nearest ones showed, and the other side of the map was empty.
+- Fixed, `xel_character`: a man without a beard had one in the other players' games. He says so now, and they see his own face.
 - `xel_chat`: Tab after a command that doesn't exist no longer stops on a script error.
 - `xel_banking`: the game's own cash machines open XEL's menu by default (`gameAtms`). Keep the game's own switched off
   (`block_atms = true` in `server.toml`, which `empty_world` does by itself).
@@ -123,9 +126,16 @@
   from map files. Both are chosen in `/place`: **Map icon**, then **Your own pictures**, and the new line **Decor**
   (`/place set <number> decor stall`). A paw and a music note, a shop counter, a market stall, an office desk and a workshop
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
+- New resource, `xel_doors`: `/door` in front of a door of the city locks it, for everyone, and a menu says who opens it: jobs and gangs from a
+  grade, an item as its key, a code. Two leaves can be one lock, and a door can lock itself after a while. `/doors` lists them.
+  It needs `empty_world = true` in `server.toml` ([`xel_doors`](docs/addons/xel_doors.md)).
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
 - Docs: the pictures taken in the game are gone from the README and the pages.
+- `xel_fuel`: the tank is the game's own. The game burns the fuel and its pumps fill it, for the character's money, with
+  `block_shops = false`; the level is kept with the vehicle ([`native`](docs/addons/xel_fuel.md#the-games-own-pumps)). `native = false` counts the
+  way driven, as before.
+- The speedometer reads the game's own gauge in the player's game, with or without `xel_fuel`. `vehicleHud` takes `fuel = "game"` to go back to it.
 - Food and drink taken from the shelves of the game's stores count for hunger and thirst, on the released platform build too: what costs $12 or
   less there counts when it is paid ([`needs.game.bought`](docs/xel_core/configuration/main.md#needs)).
 - Someone who is down can be picked up and carried, with the game's own key and gestures (platform build 198 and later;

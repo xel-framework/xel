@@ -941,6 +941,22 @@ case("at the wheel: what other scripts know, and only what we know of", function
 	eq(dash("rpm"), false) eq(dash("engine"), true) eq(dash("fuel"), false)
 end)
 
+case("at the wheel: the game's own gauge, unless a script says the fuel", function()
+	local function reads(share, percent)
+		HOST.car.fuel = share
+		HOST.wait(0.5)
+		eq(dash("fuel"), percent, tostring(share))
+	end
+	reads(0.5, false) -- a script said there is none
+	HOST.server("xel:client:vehicle", { fuel = "game" })
+	reads(0.415, 42) reads(1, 100) reads(0.0004, 0) reads(0 / 0, false) reads(nil, false)
+	HOST.server("xel:client:vehicle", { fuel = 62 })
+	reads(0.3, 62)
+	HOST.server("xel:client:vehicle", { fuel = "game" })
+	reads(0.3, 30)
+	HOST.car.fuel = nil
+end)
+
 case("another resource draws the inventory: it is shown there, acted on from there, and back here when it stops", function()
 	local screen, act, open = HOST.provided.inventoryScreen, HOST.provided.inventoryAct, HOST.provided.menuOpen
 	local calls, takes, real = {}, true, call
