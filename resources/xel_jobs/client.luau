@@ -186,16 +186,22 @@ local function follow_cuffs()
 		end)
 	end
 end
--- Handcuffed at the wheel: the engine is off until they are free. The game drives on with its own controls blocked
--- (`INPUT_VEH_ACCELERATE`, seen on build 198), so it is the engine that is held, as xel_keys and xel_fuel do: asked for
--- on every frame, as the platform has one hold for all resources and whoever lets go frees it. Never asked "on".
+-- Handcuffed at the wheel: the game takes them out of the car its own way, and the engine is off until they are out (or
+-- free, where they can't be taken out). A passenger stays: an officer put them there. The game drives on with its own
+-- controls blocked (`INPUT_VEH_ACCELERATE`, seen on build 198), so it is the engine that is held, as xel_keys and
+-- xel_fuel do: asked for on every frame, as the platform has one hold for all resources and whoever lets go frees it.
+-- Never asked "on".
 local can_stop = type(car) == "table" and type(car.engine) == "function"
-local stopped = false
+local stopped, out_at = false, 0
 on("tick", function()
 	if not can_stop then
 		return
 	elseif cuff_settings.freeze and cuffed_now() then
 		stopped = car.engine(false) == true -- false: not at the wheel
+		if stopped and can_seat and now() >= out_at then
+			out_at = now() + 3 -- once isn't enough: refused while they fall or are being moved
+			seat.leave()
+		end
 	elseif stopped then
 		stopped = false
 		car.engine() -- our own hold only: it stays off, but they may start it

@@ -381,7 +381,7 @@ below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on 
 | Get into a vehicle, fight, aim or use a weapon | Talk, write in the chat, use their voice |
 | Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout), and led with [`/escort`](#escort) |
 | Use a bank, a shop, a garage or any other place | |
-| Drive, if they were handcuffed at the wheel (`cuffs.freeze`) | |
+| Drive: at the wheel, they are taken out of the car (`cuffs.freeze`) | |
 | Hand over cash, use the police and ambulance commands | |
 
 They are held still the way [`/freeze`](../xel_core/commands.md#freeze) holds someone: their game keeps those controls from
@@ -401,8 +401,9 @@ rob, hand over a weapon, pick up, loot, pick a lock, copy a key, a car boot, cal
 keeps at most 16 controls from the game: the list goes from what matters most, and the rest stays on. **Don't count on any
 of these either:** the platform takes the names without promising that the game listens.
 
-Handcuffed at the wheel, the engine is held off until they are free (`car.engine`, as `xel_keys` and `xel_fuel` do). Keeping the
-pedals and the steering from them isn't enough: on build 198 the car drove on. A passenger changes nothing.
+Handcuffed at the wheel, the game takes them out of the car (`seat.leave`: it brakes first, then they get out as with the key).
+The engine is held off until they are out (`car.engine`, as `xel_keys` and `xel_fuel` do): keeping the pedals and the steering
+from them isn't enough, on build 198 the car drove on. A passenger stays in their seat.
 
 So the server doesn't rely on their game. In handcuffs, nobody is hurt by them: their fists, shoves, shots and anything
 they throw are cancelled before they reach anyone (a car they drive still hits). And the moment handcuffs go on, whatever

@@ -153,7 +153,8 @@ function HOST.route(name, data)
 	assert(routes[name], "no route " .. name)(data, function(v) reply = v end)
 	return reply
 end
-HOST.engine, HOST.wheel = {}, false
+HOST.engine, HOST.wheel, HOST.left = {}, false, 0
+seat = { put = function() return true end, leave = function() HOST.left += 1 return true end }
 function HOST.frame() emit("tick") end
 function HOST.press(key) HOST.keys[key] = true HOST.frame() HOST.keys[key] = nil end
 function HOST.action(id) HOST.actions[id] = true HOST.frame() HOST.actions[id] = nil end

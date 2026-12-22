@@ -104,24 +104,30 @@ case("past the platform's limit of blocks, the first of the list are kept and no
 	eq(next(HOST.blocked), nil)
 end)
 
-case("handcuffed at the wheel: the engine is held off, and let go once, never started", function()
+case("handcuffed at the wheel: taken out by the game, and the engine is held off until then, never started", function()
 	local function frames(n) for _ = 1, n do HOST.frame() end return table.concat(HOST.engine, " ") end
 	settings(true, false)
 	HOST.wheel = true
 	table.clear(HOST.engine)
 	eq(frames(2), "", "asked of someone free")
+	HOST.left = 0
 	cuffed(true) table.clear(HOST.engine)
 	eq(frames(3), "false false false", "held on every frame")
+	eq(HOST.left, 1, "asked to get out") -- once, not on every frame
+	HOST.wait(3.1)
+	eq(HOST.left, 2, "asked again when they are still in")
 	cuffed(nil) table.clear(HOST.engine)
 	eq(frames(3), "nil", "let go once")
 	-- In a passenger's seat there is nothing to let go of; with cuffs.freeze off nothing is held.
-	HOST.wheel = false
-	cuffed(true) frames(2) cuffed(nil) table.clear(HOST.engine)
+	HOST.wheel, HOST.left = false, 0
+	cuffed(true) HOST.wait(3.1) frames(2) cuffed(nil) table.clear(HOST.engine)
 	eq(frames(2), "", "let go of a hold never had")
+	eq(HOST.left, 0, "a passenger taken out")
 	HOST.wheel = true
 	settings(false, false)
 	cuffed(true) table.clear(HOST.engine)
 	eq(frames(2), "", "held with cuffs.freeze off")
+	eq(HOST.left, 0, "taken out with cuffs.freeze off")
 	cuffed(nil)
 	settings(true, false)
 	HOST.wheel = false
