@@ -82,6 +82,17 @@ local function rule(d, locked: boolean?)
 	end
 end
 
+-- A lock keeps a door the way it stands, wide open too, and the game then offers no prompt to shut it. So it is swung
+-- shut first, and locked once it is; `nil` gives the leaf back. An older platform can't: it locks at once.
+local SWING = 900 -- thousandths of a second a door takes to shut
+local function swing(d, ratio: number?): boolean
+	local ok = type(api.SetDoorOpen) == "function"
+	for _, leaf in d.leaves do
+		ok = ok and pcall(api.SetDoorOpen, leaf.id, ratio)
+	end
+	return ok
+end
+
 ---------------------------------------------------------------------------
 -- Who may
 ---------------------------------------------------------------------------
@@ -186,7 +197,16 @@ end
 local function set(d, locked: boolean, source: number?)
 	d.locked = locked
 	due[d.id] = if not locked and d.auto > 0 then now() + d.auto else nil
-	rule(d, locked)
+	if locked and swing(d, 0) then
+		set_timeout(SWING, function()
+			if all[d.id] == d and d.locked then
+				rule(d, true)
+			end
+		end)
+	else
+		rule(d, locked)
+		swing(d, nil)
+	end
 	save(d)
 	tell_all()
 	emit("xel_doors:changed", d.id, d.name, locked, source)
@@ -440,6 +460,7 @@ function change.remove(player, d)
 	if player:confirm(say("removeAsk", { name = d.name }), say("removeText")) and all[d.id] == d then
 		all[d.id], due[d.id] = nil, nil
 		rule(d, nil)
+		swing(d, nil)
 		run("DELETE FROM xel_doors WHERE id = ?", { d.id })
 		tell_all()
 		player:notify(say("removed", { name = d.name }), "success")

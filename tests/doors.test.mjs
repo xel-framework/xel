@@ -1,7 +1,7 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_doors: a door locked by the staff and opened by a job, an item or a code; what a game shows; guesses, lies, a restart.
 // `node tests/doors.test.mjs`
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
@@ -18,10 +18,21 @@ end)
 register_command("t_duty", function(_, w) XEL.thread(function() XEL.getPlayer(tonumber(w[1])):setDuty(w[2] ~= "off") print("t_duty: done") end) end)
 on("xel_doors:changed", function(id, name, locked, source) print("t_changed:", id, name, locked, source) end)
 `;
+const SPY = `
+do
+	local real = SixM
+	SixM = setmetatable({
+		SetDoorOpen = real.SetDoorOpen and function(id, ratio) print("t_swing:", id, tostring(ratio)) return real.SetDoorOpen(id, ratio) end,
+		SetDoorLocked = real.SetDoorLocked and function(id, on_) print("t_lock:", id, tostring(on_)) return real.SetDoorLocked(id, on_) end,
+	}, { __index = real })
+end
+`;
 const boot = async (empty = true) => {
   const s = new Server({ ours: ['xel_core', 'xel_doors'], config: 'Config.paycheck.minutes = 0' });
   if (empty) writeFileSync(join(s.dir, 'server.toml'), 'empty_world = true\n');
-  appendFileSync(join(s.dir, 'resources/xel_doors/server.luau'), PROBE);
+  // Before the rest of the script: what it asks the platform for, in order.
+  const file = join(s.dir, 'resources/xel_doors/server.luau'); writeFileSync(file, SPY + readFileSync(file, 'utf8'));
+  appendFileSync(file, PROBE);
   appendFileSync(join(s.dir, 'resources/xel_doors/config.luau'), '\nConfig.code.wait = 2\n');
   await s.start(); await s.line(/XEL .* ready/);
   s.locked = async d => (await s.run(`t_door ${d.id}`, /t_door:\s+(\w+)/))[1];
@@ -141,6 +152,22 @@ await test('rubbish from a game: no door made of it', async () => {
   ann.doors = false; let from = ann.events.length; ann.say('/door'); await ann.told(/can't tell doors/, from);
   for (const id of ['1', 99, null, {}, -1]) bob.emit('xel_doors:use', id);
   await sleep(300);
+});
+
+await test('a lock swings the leaves shut first, and gives them back when it goes', async () => {
+  const asked = async (on, n) => {
+    const from = s.lines.length, start = Date.now(); let last = 0;
+    await s.run(`t_set Evidence ${on}`, /t_set/);
+    const list = () => s.lines.slice(from).filter(l => /t_(swing|lock):/.test(l)).map(l => l.match(/t_(swing|lock):\s+\S*(\w)\s+(\S+)/).slice(1).join(' '));
+    await until('asked of the platform', () => { if (list().length >= n) last ||= Date.now() - start; return last; }, 3000);
+    return [list().join(', '), last];
+  };
+  const [shut, ms] = await asked('on', 4);
+  same(shut, 'swing d 0, swing e 0, lock d true, lock e true', 'locked'); if (ms < 700) throw new Error(`locked after ${ms} ms: the door is still wide open`);
+  const [open] = await asked('off', 4);
+  same(open, 'lock d false, lock e false, swing d nil, swing e nil', 'unlocked');
+  // Unlocked again before it was shut: it stays so.
+  await s.run('t_set Evidence on', /t_set/); await s.run('t_set Evidence off', /t_set/); await sleep(1200); same(await s.locked(A), false, 'changed their mind');
 });
 
 await test('a restart: still there, still locked; taken off, the door is the game\'s again', async () => {

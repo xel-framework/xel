@@ -3,7 +3,7 @@
 The doors of the city, locked, and opened by those you choose: a job, a gang, a key, or whoever knows the code.
 
 They are the game's own doors. A locked one holds for everyone, players who come later too, and the game's own ways to force it
-are put away until it is unlocked.
+are put away until it is unlocked. A door that stands open swings shut before it locks.
 
 Needs `empty_world = true` in `server.toml`, and platform p11.203 (build 198) or newer.
 
