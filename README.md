@@ -155,7 +155,7 @@ get wrong most often.
 
 ## Status
 
-Version 1.1.1, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
+Version 1.1.2, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on

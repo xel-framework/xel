@@ -1,4 +1,4 @@
 description = "XEL trunk: the trunk and the glovebox of vehicles, kept with the plate"
-version = "1.1.1"
+version = "1.1.2"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
 client_scripts = ["client.luau"]
