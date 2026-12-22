@@ -257,6 +257,9 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.takes` | table | | What a thing taken is, by kind of shop or by its model in hex, which goes first: `{name, count = {least, most}}`, `"money"` or `false` |
 | `native.takes.jewellery.name` | string | `"robbery_jewels"` | The item for each thing taken at a jeweller |
 | `native.takes.jewellery.count` | list | `{ 1, 1 }` | How many, `{least, most}` |
+| `native.takes.3c9505901757566a` | item, `"money"` or `false` | `false` | The other half of a tray, always emptied with it |
+| `native.takes.4ac0c875d0ca22b7` | item, `"money"` or `false` | `"money"` | A bundle of notes |
+| `native.takes.7b6fee9fca26241b` | item, `"money"` or `false` | `"money"` | A till |
 | `native.maxThings` | number | `12` | The most items one robbery gives this way, to all its robbers together |
 | `native.tell` | boolean | `false` | The server's console names the model of each thing taken |
 | `Config.kinds` | table | | The kinds of robbery (below) |
