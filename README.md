@@ -1,7 +1,5 @@
 <div align="center">
 
-XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/xel-dark.svg">
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
