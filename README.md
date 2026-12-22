@@ -136,6 +136,7 @@ coming from FiveM get wrong.
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_catch`](docs/addons/xel_fishing.md) | What players fish in the game itself, for `xel_fishing` |
 | [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
+| [`xel_smoke`](docs/addons/xel_smoke.md) | Cigarettes, cigars, a pipe, and joints and blunts rolled from weed; tobacconists, a habit, and passing it on |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |

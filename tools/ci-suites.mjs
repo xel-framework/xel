@@ -20,8 +20,8 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
-  'school', 'dealer', 'fleet', 'trunk'];
+  'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'smoke', 'casino',
+  'mechanic', 'school', 'dealer', 'fleet', 'trunk'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -48,7 +48,7 @@ export const RESOURCES = {
   xel_fuel: ['fuel', 'bug'],
   xel_garage: ['garage', 'core', 'dealer', 'fleet'],
   xel_ground: ['core', 'ground'],
-  xel_grow: ['grow', 'lab', 'grow_use'],
+  xel_grow: ['grow', 'lab', 'grow_use', 'smoke'], // xel_smoke reads the purity and the effects of its weed
   xel_id: ['id'],
   xel_jail: ['jail'],
   xel_jobcenter: ['jobcenter'],
@@ -65,6 +65,7 @@ export const RESOURCES = {
   xel_rope: ['rope'],
   xel_school: ['school'],
   xel_shops: ['core', 'dealer', 'robbery', 'guns'],
+  xel_smoke: ['smoke'],
   xel_society: ['core', 'farm'],
   xel_taxi: ['taxi', 'jobmenu'],
   xel_template: ['core'],

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- New resource `xel_smoke`: cigarettes, cigarillos, cigars, a pipe, and joints and blunts rolled from weed. A tobacconist
+  (`tobacconist`) sells packs, papers, wraps and lighters. A smoke is lit with a lighter and burns while the player moves,
+  giving health back as it goes; weed also gives armour the same way, colours the screen and leaves them hungry. A joint keeps the
+  purity and effects of `xel_grow`'s weed, and is as strong as it. Tobacco builds a habit kept with the character, and a
+  smoker who goes without craves one. The police on duty nearby smell weed. **Pass what you smoke** in the actions menu
+  (F5), and `/pass` and `/putout`. English and French. By BlackPhantomm.
 - `xel_shops`: a bought vehicle stands outside at once at more dealerships. With no spot of its own free, it takes a free one
   of a garage within 80 metres (`dealership.spotReach`). When it goes to the garage all the same, the buyer is told why, and
   the log says which dealership has no spot.

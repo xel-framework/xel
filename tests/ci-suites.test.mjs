@@ -27,9 +27,9 @@ test('a small resource runs its own suites, not the base', () => {
 });
 
 test('a resource with several suites runs each, those not written yet left out', () => {
-  assert.deepEqual(plan(['resources/xel_grow/server.luau'], { exists: all }).suites, ['grow', 'lab', 'grow_use']);
+  assert.deepEqual(plan(['resources/xel_grow/server.luau'], { exists: all }).suites, ['grow', 'lab', 'grow_use', 'smoke']);
   const r = plan(['resources/xel_grow/server.luau'], { exists: s => s !== 'grow_use' });
-  assert.deepEqual(r.suites, ['grow', 'lab']);
+  assert.deepEqual(r.suites, ['grow', 'lab', 'smoke']);
   assert.ok(r.why.some(l => l.includes('grow_use')));
 });
 

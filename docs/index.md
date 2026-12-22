@@ -46,6 +46,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
 | [`xel_robbery`](addons/xel_robbery.md) | The game's own shop robberies: the police told, the money paid in marked bills. XEL's own hold-ups of stores, pawn shops, jewellers and banks, off by default |
 | [`xel_grow`](addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
+| [`xel_smoke`](addons/xel_smoke.md) | Cigarettes, cigars, a pipe, and joints and blunts rolled from weed; tobacconists, a habit, and passing it on |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
 | [`xel_bills`](addons/xel_bills.md) | Bills from a company to a person, paid now or later |
