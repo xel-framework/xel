@@ -40,6 +40,7 @@ players join it over the network and send what their games would.
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/wallet.test.mjs` | `money.game`: the game's own money at the character's, against a game that lies | The same |
+| `tests/doors.test.mjs` | `xel_doors`: a lock made in the menus, opened by a job, an item or a code, guesses, a door that locks itself, lies from a game, a restart, and a server without `empty_world` | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/bag_layer.test.mjs` | Taking a bag on the interaction layer: the game's targeting (a pick) and, with `Config.interaction = "menus"`, the actions menu with no prompt; from behind, hands up, nothing near | A server and the test player |
