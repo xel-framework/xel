@@ -510,6 +510,7 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
 
 await test('/zone: nothing for who may not use it, and a game can\'t say where its player is', on({ stocks: ['weapons'], probe: `
 XEL.zones.box({ name = "vault", from = { x = 100, y = 0, z = 10 }, to = { x = 110, y = 10, z = 10 }, onEnter = function(p) print("IN " .. p.firstname) end })
+register_command("t_x", function(_, w) print("t_x", math.round(XEL.getPlayer(tonumber(w[1])):position().x)) end)
 ` }, async s => {
   const ann = await play(s, 'ann'), eve = await play(s, 'eve');
   const shown = p => p.events.filter(e => e.name === 'xel:client:zone').at(-1)?.args[0];
@@ -522,7 +523,12 @@ XEL.zones.box({ name = "vault", from = { x = 100, y = 0, z = 10 }, to = { x = 11
   // Whoever may use /place may use it, until they no longer may: with the menu open, nothing is drawn or kept.
   await s.run(`setgroup ${ann.id} admin`, /group admin/);
   ann.say('/zone'); await ann.choose('^Draw a new zone'); await ann.choose('^Rectangle');
-  await ann.choose('^Put a corner here'); ann.move([10, 10, 10]); await sleep(300); await ann.choose('^Put a corner here');
+  await ann.choose('^Put a corner here');
+  // The server reads where they stand: the first corner is in before they walk, and they are there before the second.
+  await until('the first corner', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Put a corner here' && i.right === '1'));
+  ann.move([10, 10, 10]);
+  await until('ann at the second', async () => { await s.run(`t_x ${ann.id}`, /t_x/); return /t_x\s+10$/.test(s.lines.findLast(l => /t_x/.test(l)).trim()); });
+  await ann.choose('^Put a corner here');
   await until('the shape', () => shown(ann)?.points?.length === 4);
   if (eve.events.some(e => e.name === 'xel:client:zone')) throw new Error('eve sees it');
   const ui = await until('the menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Save it' && !i.disabled) && ann.ui);
