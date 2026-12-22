@@ -56,7 +56,10 @@ The same is on the [interaction layer](../xel_core/interaction.md): the game's o
 | `pause` | number | `10` | Seconds between two questions by the same player |
 | `askedPause` | number | `20` | Seconds before someone can be asked again, by anyone |
 | `hold.bone` | string | `nil` | What they hang on, as `attach_player` of the platform names it. `nil`: the platform's own |
-| `hold.offset` | table | `{ x = 0.2, y = -0.05, z = 1.3 }` | Where from there, in metres: right, forward, up. `nil`: the platform's own, at the hip |
+| `hold.offset` | table | | Where from there. `nil`: the platform's own, at the hip |
+| `hold.offset.x` | number | `0.2` | Metres to the right |
+| `hold.offset.y` | number | `-0.05` | Metres forward |
+| `hold.offset.z` | number | `1.3` | Metres up |
 | `hold.rotation` | table | `nil` | How they are turned, in degrees, written the same way. `nil`: the platform's own |
 | `pose.dict` | string | lying | The game's library of what the one carried plays. `{sex}` is `male` or `female`. `pose = false`: as they stand |
 | `pose.clip` | string | `"base"` | The clip in it |
