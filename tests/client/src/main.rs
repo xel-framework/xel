@@ -53,7 +53,13 @@ fn main() {
                     say(json!({"event": "gone", "why": why}));
                     return;
                 }
-                Event::Script { name, args } => say(json!({"event": "script", "name": name, "args": args})),
+                Event::Script { name, args } => {
+                    // Kept down, or let up, by the server: their game says so in its state.
+                    if name.ends_with(":attach") && args.first().and_then(|a| a.as_str()) == Some("down") {
+                        state.down = args.get(1).and_then(|a| a.as_bool()) == Some(true);
+                    }
+                    say(json!({"event": "script", "name": name, "args": args}));
+                }
                 Event::Notice(text) => say(json!({"event": "notice", "text": text})),
                 Event::Impact { from, impact } => say(json!({"event": "impact", "from": from, "damage": impact.damage})),
                 Event::Object(o) => say(json!({"event": "object", "id": o.id, "owner": o.owner, "model": format!("{:x}", o.model), "pos": o.pos})),
