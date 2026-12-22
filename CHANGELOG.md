@@ -121,6 +121,9 @@
   from map files. Both are chosen in `/place`: **Map icon**, then **Your own pictures**, and the new line **Decor**
   (`/place set <number> decor stall`). A paw and a music note, a shop counter, a market stall, an office desk and a workshop
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
+- New resource, `xel_doors`: `/door` in front of a door of the city locks it, for everyone, and a menu says who opens it: jobs and gangs from a
+  grade, an item as its key, a code. Two leaves can be one lock, and a door can lock itself after a while. `/doors` lists them.
+  It needs `empty_world = true` in `server.toml` ([`xel_doors`](docs/addons/xel_doors.md)).
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
 - Docs: the pictures taken in the game are gone from the README and the pages.
