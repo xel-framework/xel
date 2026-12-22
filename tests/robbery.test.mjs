@@ -641,6 +641,61 @@ if (shopRobbery) await test('the game\'s own robbery of one of the city\'s banks
   await rob.told(/over for you/, from, 4000);
 });
 
+// Jewels, in the pockets: with `native.money` off, since the server itself knows where the city's jewellers are.
+if (shopRobbery) await test('the game\'s own robbery of one of the city\'s jewellers: jewels in the pockets, once each and up to the most', async () => {
+  const shops = readFileSync(new URL('../resources/xel_robbery/shops.luau', import.meta.url), 'utf8');
+  const all = shops.split('Jewellers = {')[1].match(/\{ (-?\d+), (-?\d+) \}/g).map(x => [...x.match(/-?\d+/g).map(Number), 10]);
+  const jewels = () => count(rob, 'robbery_jewels');
+  appendFileSync(s.dir + '/resources/xel_robbery/config.luau', `
+Config.native.money, Config.native.tell, Config.native.maxThings, Config.native.elsewhere = false, true, 5, 0
+Config.native.anywhere, Config.kinds.store.police = true, 0
+Config.native.takes = { jewellery = { name = "robbery_jewels", count = { 2, 2 } }, b00c = "money", ["0x00FF1CE"] = false }
+`);
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  const rob_at = async at => {
+    await go(rob, at); await hold(rob, PISTOL); await sleep(2100);
+    const from = rob.events.length;
+    // The platform lets one player have two shops, and a shop left empty is theirs for ten more seconds.
+    for (let left = 7; ; left--) {
+      rob.emit('sixm:robbery', 'start', ...at, 5);
+      try { await rob.told(/Hold-up: /, from, 2000); return from; } catch (e) { if (!left) throw e; }
+    }
+  };
+  const thing = (model, at, dx, done = 3) => [model, at[0] + dx, at[1], at[2], done];
+  const take = async (...things) => { rob.emit('sixm:robbery', 'loot', things); await sleep(1300); };
+  const leave = async from => { await go(rob, [rob.at?.[0] ?? 0, -900, 10]); await rob.told(/over for you/, from, 4000); };
+  if (!count(rob, 'pistol')) await s.run(`giveitem ${rob.id} pistol 1`);
+  let had = jewels();
+  const money = dirty(rob) + bills(rob);
+  let from = await rob_at(all[0]);
+  const lines = s.lines.length;
+  await take(thing('b1', all[0], 1), thing('b2', all[0], 2, 2), thing('b00c', all[0], 3), thing('ff1ce', all[0], 4));
+  same(jewels() - had, 2, 'one thing taken: a register emptied, notes and what is worth nothing give no jewels');
+  await rob.told(/2 Jewels/, from);
+  await s.line(/took b1 at .*: robbery_jewels/, 2000, lines);
+  await take(thing('b1', all[0], 1)); same(jewels() - had, 2, 'said again');
+  await take(thing('b3', all[0], 5), thing('b4', all[0], 6)); same(jewels() - had, 5, 'the most one robbery gives');
+  await take(thing('b5', all[0], 7)); same(jewels() - had, 5, 'over the most');
+  await rob.told(/all you can use/, from);
+  same(dirty(rob) + bills(rob), money, 'money, with native.money off');
+  await leave(from);
+  // Another shop of the city: what is taken there is no jewels.
+  had = jewels();
+  const other = [...shops.split('Banks = {')[0].match(/\{ (-?\d+), (-?\d+) \}/g).at(-1).match(/-?\d+/g).map(Number), 10];
+  from = await rob_at(other); await take(thing('b1', other, 1)); same(jewels(), had, 'in another shop'); await leave(from);
+  // Nobody robs there as far as we know: nothing.
+  await go(rob, all[5]); await take(thing('b1', all[5], 1)); same(jewels(), had, 'without a robbery');
+  // Full pockets: what fits, and they are told.
+  from = await rob_at(all[9]);
+  for (const [item, most] of [['robbery_goldbar', 32], ['robbery_jewels', 16]]) for (let n = most; n >= 1; n /= 2) await s.run(`giveitem ${rob.id} ${item} ${n}`);
+  await s.run(`removeitem ${rob.id} robbery_jewels 1`);
+  await sleep(400); had = jewels();
+  await take(thing('b1', all[9], 1)); same(jewels(), had + 1, 'room for one'); await rob.told(/pockets are full: 1 Jewels left/, from);
+  await s.run(`clearinventory ${rob.id}`); await leave(from);
+  await s.run(`giveitem ${rob.id} robbery_jewels 2`);
+});
+
 await test('a fence buys the jewels and the marked bills for dirty money', async () => {
   await go(rob, FENCE);
   const jewels = count(rob, 'robbery_jewels'), notes = bills(rob), before = dirty(rob);

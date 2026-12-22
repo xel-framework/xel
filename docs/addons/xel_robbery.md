@@ -79,6 +79,29 @@ The game doesn't say how much a bundle of notes held: each is worth `native.bund
 `native.register`. Once the server has told of one robbery, the players' own cash claims are no longer paid, so nothing
 is paid twice. On a server without `shop_robbery` nothing changes.
 
+## Jewels
+
+Where the server tells of the game's robberies (`shop_robbery`, build 198 and after), what is taken in one of the game's **jewellers** comes into the
+robber's pockets as `robbery_jewels`: one or two for each thing taken, up to `native.maxThings` for the whole robbery. A
+[fence](#places) buys them. With full pockets, what doesn't fit stays behind, and they are told.
+
+This works whatever `native.money` says. Money in an empty field is only what a player's game says; here the server itself knows where the
+city's jewellers are (`Jewellers` in `shops.luau`, from the game's map) and that the robber stands there, with a gun of theirs and the police told.
+A `robbery` place of the kind `jewellery` counts as one too. What a fence pays for them counts in `native.perHour`, as money does.
+
+What is given is a setting, by kind of shop or by the model of the thing taken:
+
+```lua
+Config.native.takes = {
+	jewellery = { name = "robbery_jewels", count = { 1, 2 } },
+	pawn = { name = "goldwatch", count = { 0, 1 } }, -- at a `robbery` place of the kind pawn
+	["1a2b3c"] = false,                             -- a thing of this model is worth nothing, wherever it is
+}
+```
+
+To learn the models, set `native.tell = true` and rob the place once: the server's console names each thing taken. The game's own copy of the
+jewels stays in the game's inventory, where it is worth nothing to XEL.
+
 ## A refused robbery
 
 XEL can't stop the game's robbery: when the server says no (too few police, the cooldown, a gun that isn't theirs, the
@@ -229,6 +252,12 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.reports` | number | `10` | Claims of cash one player's game may make in 10 seconds |
 | `native.bundle` | list | `{ 60, 140 }` | With `shop_robbery` and `native.money`: dollars for each bundle of notes taken, `{least, most}`. `{ 0, 0 }`: nothing |
 | `native.register` | list | `{ 0, 0 }` | With `shop_robbery` and `native.money`: dollars for each register emptied |
+| `native.things` | boolean | `true` | With `shop_robbery`: what is taken at a jeweller is [jewels, in the pockets](#jewels). `false`: worth what notes are |
+| `native.takes` | table | | What a thing taken is, by kind of shop or by its model in hex, which goes first: `{name, count = {least, most}}`, `"money"` or `false` |
+| `native.takes.jewellery.name` | string | `"robbery_jewels"` | The item for each thing taken at a jeweller |
+| `native.takes.jewellery.count` | list | `{ 1, 2 }` | How many, `{least, most}` |
+| `native.maxThings` | number | `12` | The most items one robbery gives this way, to all its robbers together |
+| `native.tell` | boolean | `false` | The server's console names the model of each thing taken |
 | `Config.kinds` | table | | The kinds of robbery (below) |
 | `Config.items` | table | | Things this resource makes: `markedbills`, `robbery_jewels`, `robbery_goldbar`, with their weight in grams |
 | `Config.fence` | table | | What a fence pays for each, in dirty money |
@@ -286,6 +315,7 @@ check the amount before you pass it on. Anything else is ignored.
 
 ## Limits
 
+- Not seen in the game yet: that it tells of each thing taken from a jeweller's cases, as it does of notes.
 - Not tried in the game yet: the robber's game hearing the robbery event, the amounts `money_changed` gives for a bundle of
   notes, and `wallet.add` taking it back during a robbery. The game may put some of the take in its stash instead of the
   cash; only a rise of the cash is counted.

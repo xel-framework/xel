@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
+  ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is
   taken off as before, and its price comes back.
   The server keeps the balance; what the game gives by itself is never added

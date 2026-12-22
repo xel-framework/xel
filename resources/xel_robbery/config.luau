@@ -58,6 +58,17 @@ Config = {
 		-- on it then pays, instead of the cash claims: what each bundle of notes taken and each register emptied is worth, {least, most}
 		bundle = { 60, 140 },
 		register = { 0, 0 },
+		-- The same servers tell what else was taken: in one of the game's jewellers that is jewels, and they come into the
+		-- pockets. Not only the player's game says so: the server knows where the city's jewellers are (`Jewellers` in
+		-- shops.luau) and where the robber stands. Whatever `money` says. false: jewels are worth what notes are
+		things = true,
+		-- What one thing taken is, by the kind of shop it was in, or by its own model (in hex, as the platform tells it), which
+		-- goes first: an item and how many, {least, most}; "money", a bundle of notes; false, nothing
+		takes = {
+			jewellery = { name = "robbery_jewels", count = { 1, 2 } },
+		},
+		maxThings = 12, -- the most items one robbery gives this way, to all its robbers together
+		tell = false, -- true: the server's console names the model of each thing taken, for `takes`
 		grace = 20, -- seconds after the robbery that money the game gives still counts
 		reports = 10, -- claims of money a player's game may make in 10 seconds
 	},
@@ -153,6 +164,7 @@ Config.text = {
 		billsNoRoom = "No room for the bills: {money} in dirty money.",
 		billsDirty = "{money} in dirty money.",
 		billsEnough = "You've taken all you can use for now. The rest is worth nothing.",
+		thingsNoRoom = "Your pockets are full: {what} left behind.",
 		worthless = "Nothing you take here will be worth anything.",
 		notArmed = "You need a gun in your hand: {guns}.",
 		wrongWeapon = "That won't scare anyone: you need {guns} in your hand.",
@@ -217,6 +229,7 @@ Config.text = {
 		billsNoRoom = "Pas de place pour les billets : {money} en argent sale.",
 		billsDirty = "{money} en argent sale.",
 		billsEnough = "Vous avez pris tout ce que vous pouvez écouler pour l'instant. Le reste ne vaut rien.",
+		thingsNoRoom = "Vos poches sont pleines : {what} laissés sur place.",
 		worthless = "Rien de ce que vous prendrez ici ne vaudra quoi que ce soit.",
 		notArmed = "Il vous faut une arme à feu en main : {guns}.",
 		wrongWeapon = "Ça ne fera peur à personne : il vous faut {guns} en main.",
