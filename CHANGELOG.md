@@ -126,6 +126,9 @@
 - Docs: the pictures taken in the game are gone from the README and the pages.
 - Food and drink taken from the shelves of the game's stores count for hunger and thirst, on the released platform build too: what costs $12 or
   less there counts when it is paid ([`needs.game.bought`](docs/xel_core/configuration/main.md#needs)).
+- Someone who is down can be picked up and carried, with the game's own key and gestures (platform build 198 and later;
+  [`death.carry`](docs/xel_core/configuration/main.md#death)). The platform keeps them down now, so they lie there as a body for everyone.
+- Fixed: someone who left while down and came back was down only once their own game said so. The server decides.
 
 ## 1.1.2 - 2026-12-22
 

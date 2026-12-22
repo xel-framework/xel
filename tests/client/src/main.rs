@@ -5,7 +5,7 @@
 //!
 //! Uses the platform's network library (GPL-3.0-or-later).
 
-use larp_net::proto::{ImpactKind, NO_SEAT};
+use larp_net::proto::{Carried, Carry, ImpactKind, NO_SEAT};
 use larp_net::{Client, Event, Identity, Impact, PlayerState};
 use serde_json::{Value, json};
 use std::io::BufRead;
@@ -86,6 +86,16 @@ fn main() {
                     }
                     "died" => client.died(o["killer"].as_u64().map(|k| k as u32), hex(&o["weapon"])),
                     "respawned" => client.respawned(),
+                    // On their shoulders, with the game's own pick-up; without `player`, put down.
+                    "carry" => {
+                        state.carry = o["player"].as_u64().map(|id| Carry {
+                            carried: Carried::Player(id as u32),
+                            offset: [0.0, 0.2, 0.6],
+                            rotation: [0.0; 3],
+                            clip: 0,
+                            carrier_clip: 0,
+                        });
+                    }
                     "hit" => {
                         let kind = if o["kind"] == "melee" { ImpactKind::Melee } else { ImpactKind::Bullet };
                         let target = o["target"].as_u64().unwrap_or(0) as u32;

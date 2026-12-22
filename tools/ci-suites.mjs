@@ -21,7 +21,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
-  'school', 'dealer', 'fleet', 'trunk', 'wallet'];
+  'school', 'dealer', 'fleet', 'trunk', 'wallet', 'down'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 

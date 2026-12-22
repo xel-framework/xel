@@ -2,7 +2,7 @@
 -- The character in the game: putting them where they were, as who they were, and
 -- what happens when they go down.
 
-Body = { down = false, placed = false, gen = 0 }
+Body = { down = false, native = false, placed = false, gen = 0 } -- native: the platform keeps them down
 
 local has_health = type(health) == "table" and type(health.revive) == "function"
 local respawn_at = nil -- when they may give up waiting
@@ -787,7 +787,7 @@ net.on("xel:client:spawn", function(where)
 		local now_preset = not made and where.model and has_preset and skin.current() == full(where.model) and skin.preset() or nil
 		net.emit("xel:spawned", where.id, now_preset, made)
 		trace(`spawn {where.id} done`)
-		if where.dead and has_health then
+		if where.dead and has_health and not where.native then
 			health.set(0)
 		end
 		Page.loading(false)
@@ -975,12 +975,15 @@ set_interval(500, function()
 	end
 end)
 
--- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
+-- Keeps them on the ground: they can't move, and lie down if a pose for it is known. Where the platform does it, a pose of
+-- ours would take them out of the arms of whoever carries them.
 local function lie()
 	HoldKeys("down", true)
 	Body.block("down", WALK, true)
 	Body.block("down", FIGHT, true)
-	Anim.play("down")
+	if not Body.native then
+		Anim.play("down")
+	end
 end
 
 local function stand()
@@ -1123,7 +1126,10 @@ local death_shown = nil
 
 net.on("xel:client:death", function(d)
 	if d.visible then
-		Body.down = true
+		Body.down, Body.native = true, d.native == true
+		if Body.native then
+			lie()
+		end
 		respawn_at = now() + d.seconds
 		d.key = Page.keyLabel("interact")
 		death_shown = d
@@ -1133,7 +1139,7 @@ net.on("xel:client:death", function(d)
 			ui.notify("You are down. Wait for help.", 8000)
 		end
 	else
-		Body.down, respawn_at, death_shown = false, nil, nil
+		Body.down, Body.native, respawn_at, death_shown = false, false, nil, nil
 		stand()
 		Page.hide("death", { visible = false })
 	end
@@ -1274,7 +1280,7 @@ XEL.on("playerUnloaded", function()
 	Look.want(nil)
 	Preview.want(nil)
 	pointed = nil
-	Body.down, Body.placed, respawn_at = false, false, nil
+	Body.down, Body.native, Body.placed, respawn_at = false, false, false, nil
 	stand()
 	Body.block("cuffs", CUFFS, false)
 	hold(false)

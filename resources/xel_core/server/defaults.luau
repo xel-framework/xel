@@ -90,6 +90,7 @@ local Defaults = {
 		account = "bank",
 		loseItems = false,
 		rejoinDead = true,
+		carry = true,
 	},
 	vehicles = {
 		plate = "AAA 000",

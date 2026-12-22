@@ -96,18 +96,39 @@ end
 -- The game brings a dead player back by itself after nine seconds, at a hospital of its
 -- own, behind a loading screen. So nobody stays dead: their game lifts them at once, where
 -- they fell, and keeps them on the ground. `isDead` says who is down; only we say who is up.
+--
+-- The platform can do that by itself (`down`): they lie for everyone, as a body, and the game lets others pick them up and
+-- carry them. Without it, their game lifts them and they lie in a pose, which nobody can carry.
 ---------------------------------------------------------------------------
+
+local keeps = type(down) == "function"
+if keeps and Config.death.carry == false and type(native_carry) == "function" then
+	native_carry(false)
+end
 
 local FAR = 30 -- metres from where they fell: the game was faster, and took them away
 
 local function start_timer(source: number, s)
 	s.downAt = now()
+	if keeps then
+		down(source, true)
+	end
 	net.emit(source, "xel:client:death", {
 		visible = true,
+		native = keeps,
 		seconds = Config.death.seconds,
 		fee = Config.death.fee,
 		canRespawn = true,
 	})
+end
+
+-- They come back as they left. The platform puts them down on our word; without it, their game says that they died.
+function Core.stillDown(source: number, s)
+	if keeps and Config.death.enabled and s.character.metadata.isDead and not s.downAt then
+		local who = player(source)
+		s.fellAt = who and Core.point(who.pos)
+		start_timer(source, s)
+	end
 end
 
 -- Once for each time they go down.
@@ -135,7 +156,9 @@ on("player_died", function(p, death)
 	local c = s.character
 	local who = player(p.id)
 	s.fellAt = who and Core.point(who.pos)
-	net.emit(p.id, "xel:body:lift")
+	if not keeps then
+		net.emit(p.id, "xel:body:lift")
+	end
 	if c.metadata.isDead and s.downAt then
 		return -- hurt again on the ground: they were down already
 	end
@@ -152,9 +175,27 @@ end)
 local function get_up(source: number, s, at)
 	s.downAt, s.fellAt = nil, nil
 	Core.characters.setMeta(s.character, "isDead", false)
+	if keeps then
+		down(source, false)
+	end
 	net.emit(source, "xel:client:death", { visible = false })
 	net.emit(source, "xel:body:revive", at)
 	emit("xel:playerRevived", source)
+end
+
+if keeps then
+	-- Back at the list of characters: they stand there.
+	on("xel:playerUnloaded", function(source)
+		down(source, false)
+	end)
+
+	-- Someone in handcuffs carries nobody.
+	on("player_carry", function(carrier, carried, on_, kind)
+		local c = Core.sessions[carrier] and Core.sessions[carrier].character
+		if on_ and kind == "player" and c and (c.metadata.cuffed or c.metadata.isDead) and type(detach_player) == "function" then
+			detach_player(carried)
+		end
+	end)
 end
 
 on("player_respawned", function(p)
