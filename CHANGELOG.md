@@ -126,6 +126,8 @@
 - Docs: the pictures taken in the game are gone from the README and the pages.
 - Food and drink taken from the shelves of the game's stores count for hunger and thirst, on the released platform build too: what costs $12 or
   less there counts when it is paid ([`needs.game.bought`](docs/xel_core/configuration/main.md#needs)).
+- `tools/character-photos.mjs`: takes the pictures of the character screen in the game, for new clothes and hairstyles
+  ([how](docs/dev/character-photos.md)).
 
 ## 1.1.2 - 2026-12-22
 

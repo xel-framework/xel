@@ -40,6 +40,8 @@ wall is. Tattoos and toenails have none: there, what is purple is the wall.
 
 The files are AVIF pictures under the name `.webp`, which keeps them within what a resource may send.
 
+For new clothes or hairstyles, [`tools/character-photos.mjs`](../dev/character-photos.md) takes the pictures in the game and puts them on the sheets.
+
 ## The body
 
 Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calves, each in steps from least to most. Women also have the lift of the chest and the width of the hips: on the man's body these two change nothing one can see, so they are left out.
