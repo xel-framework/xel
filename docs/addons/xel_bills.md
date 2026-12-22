@@ -52,7 +52,7 @@ With `phoneApp = true`, as it comes, the phone the game gives every player has o
 
 The same rules apply as for `/bill` and `/bills`, which still work.
 
-It isn't a page of ours but one of the phone's own screens with other words in it, so it uses FasterMP's `phone.app_add`.
+It isn't a page of ours but one of the phone's own screens with other words in it, so it uses the platform's `phone.app_add`.
 Where a game's phone can't be changed, nothing shows. The tile comes the next time the phone is opened. Its icon is
 `phone_icon.luau`, a PNG as text: put your own there.
 

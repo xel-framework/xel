@@ -14,7 +14,7 @@ Config = {
 	open = 3, -- unpaid bills one person can have from one company
 	written = 20, -- unpaid bills one person can have written
 	keepDays = 60, -- an unpaid bill is forgotten after that. 0: never
-	-- An app in the game's own phone: what they have to pay, paid from there, and the bills they wrote. A phone FasterMP
+	-- An app in the game's own phone: what they have to pay, paid from there, and the bills they wrote. A phone the platform
 	-- can't change shows nothing. A server with `empty_world` keeps the phone away: it needs `block_phone = false` in its
 	-- [empty_world_parts].
 	phoneApp = true,
