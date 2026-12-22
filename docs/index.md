@@ -58,6 +58,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |
 | [`xel_decor`](addons/xel_decor.md) | Your own pictures as map icons, and objects around a place from map files, chosen in `/place` |
+| [`xel_doors`](addons/xel_doors.md) | The city's doors, locked and opened by a job, a gang, a key or a code |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.

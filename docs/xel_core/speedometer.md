@@ -8,7 +8,7 @@ mini-map, and there is nothing to install.
 | | When |
 |---|---|
 | Speed | Always. The band around it fills up to the speed set in `speedometer.full` |
-| Fuel | With [`xel_fuel`](../addons/xel_fuel.md): the band at its foot. Red, with a blinking pump, at 15% and under |
+| Fuel | The game's own gauge, read in the player's game, or the number a script says: the band at its foot. Red, with a blinking pump, at 15% and under |
 | Way gone | For an [owned vehicle](vehicles.md). The server counts it, and keeps it with the papers |
 | Body | Under 70%, or while the key `keys.hud` is held |
 | Headlights, full beams, indicators | While they are on, for the driver: the game of a passenger can't read them |
@@ -33,8 +33,8 @@ The other look, the side of the screen, km/h or mph: see [the settings](configur
 
 ## What it can't show
 
-The platform tells a script neither the revs of an engine, nor the gear, nor whether the engine runs. So the band is the
-speed's, without a red zone, and nothing is guessed. The speed is measured from the way the player goes, over a quarter of a
+The platform tells a script neither the revs of an engine, nor the gear, nor whether the engine runs, nor how damaged it is:
+only the body is known. So the band is the speed's, without a red zone, and nothing is guessed. The speed is measured from the way the player goes, over a quarter of a
 second.
 
 ## From your own script
@@ -48,7 +48,7 @@ call("xel_core", "vehicleHud", source, { fuel = 62 })
 
 | Field | Type | What shows |
 |---|---|---|
-| `fuel` | number | The fuel band, 0 to 100. `xel_fuel` says it too: don't use both |
+| `fuel` | number, or `"game"` | The fuel band, 0 to 100, instead of the game's own gauge. `"game"` goes back to that gauge. `xel_fuel` may say it too: don't use both |
 | `engine` | boolean | `false`: the engine's light |
 | `belt` | boolean | `false`: the seatbelt's light |
 | `rpm` | number | The band becomes the engine's, 0 to 1, with a red zone from 0.85 |

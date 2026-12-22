@@ -38,7 +38,7 @@ end)
 
 -- On the ground, something may have ended the pose.
 set_interval(2000, function()
-	if Body.down and has_anim and known.down and not anim.playing() then
+	if Body.down and not Body.native and has_anim and known.down and not anim.playing() then
 		Anim.play("down")
 	end
 end)

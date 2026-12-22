@@ -146,6 +146,7 @@ Config = {
 		account = "bank",
 		loseItems = false, -- true: pockets are emptied on respawn
 		rejoinDead = true, -- leaving while down doesn't save you
+		carry = true, -- anyone may pick up whoever is down and carry them, with the game's own key. false: nobody
 	},
 
 	vehicles = {

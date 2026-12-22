@@ -380,6 +380,7 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		preset = not resumed and c.preset or nil,
 		pieces = not resumed and pieces_of(c.sex, c.model, c.metadata) or nil,
 		dead = Config.death.rejoinDead and c.metadata.isDead == true,
+		native = type(down) == "function", -- the platform puts them down (life.luau)
 	})
 	if not Config.death.rejoinDead and c.metadata.isDead then
 		Core.characters.setMeta(c, "isDead", false)
@@ -398,6 +399,7 @@ net.on("xel:spawned", function(source, id, preset, made)
 		s.settled = true
 		net.emit(source, "xel:client:placed", made == true) -- for the resources that change their body
 		Core.weapons.restore(source, s)
+		Core.stillDown(source, s)
 		local c = s.character
 		if not c.preset and c.model and type(preset) == "string" and #preset == 8 and preset:match("^%x+$") then
 			c.preset = preset:lower()
@@ -604,6 +606,7 @@ function Sessions.release(source: number, s, reason: string)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
 	s.character, s.settled, s.piles = nil, false, nil
+	s.downAt, s.fellAt = nil, nil -- it is the character who is down, not the player
 	if s.frozen then
 		s.frozen = nil
 		net.emit(source, "xel:body:freeze", false)
