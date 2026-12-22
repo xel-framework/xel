@@ -63,9 +63,12 @@ Config = {
 		-- shops.luau) and where the robber stands. Whatever `money` says. false: jewels are worth what notes are
 		things = true,
 		-- What one thing taken is, by the kind of shop it was in, or by its own model (in hex, as the platform tells it), which
-		-- goes first: an item and how many, {least, most}; "money", a bundle of notes; false, nothing
+		-- goes first: an item and how many, {least, most}; "money", a bundle of notes or a till; false, nothing
 		takes = {
-			jewellery = { name = "robbery_jewels", count = { 1, 2 } },
+			jewellery = { name = "robbery_jewels", count = { 1, 1 } }, -- a tray in a display case
+			["3c9505901757566a"] = false, -- the other half of a tray, always emptied with it
+			["4ac0c875d0ca22b7"] = "money", -- a bundle of notes
+			["7b6fee9fca26241b"] = "money", -- a till
 		},
 		maxThings = 12, -- the most items one robbery gives this way, to all its robbers together
 		tell = false, -- true: the server's console names the model of each thing taken, for `takes`

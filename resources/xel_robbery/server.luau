@@ -944,21 +944,25 @@ for key, is in type(Config.native.takes) == "table" and Config.native.takes or {
 	by_model[plain(key)] = is
 end
 
--- What a thing taken in the robbery `r` is (`native.takes`): "money", an item {name, count}, or false.
-local function taken_is(r, model: string)
+local TAKEN, EMPTIED = 3, 2 -- what the platform says was done to a thing
+
+-- What a thing taken or emptied in the robbery `r` is (`native.takes`): "money", an item {name, count}, or false. A jeweller's
+-- trays are emptied and stay there; anywhere else what is emptied is a till.
+local function taken_is(r, model: string, done: number)
 	local takes = Config.native.takes
 	if not Config.native.things or type(takes) ~= "table" then
 		return "money"
 	end
 	local is = by_model[model]
-	if is == nil then
-		is = takes[if is_one(r, "jewellery", Jewellers) then "jewellery" elseif is_one(r, "bank", Banks) then "bank" else r.kind]
+	if is == nil and is_one(r, "jewellery", Jewellers) then
+		is = takes.jewellery
+	elseif is == nil and done == TAKEN then
+		is = takes[if is_one(r, "bank", Banks) then "bank" else r.kind]
 	end
 	return if is == nil then "money" else is
 end
 
 -- What the server says was taken, emptied or used in the game's own robbery `r` by `p`.
-local TAKEN, EMPTIED = 3, 2
 local function worth(done: number): number
 	local range = if done == TAKEN then Config.native.bundle elseif done == EMPTIED then Config.native.register else nil
 	if type(range) ~= "table" or (tonumber(range[2]) or 0) < 1 then
@@ -975,9 +979,18 @@ local function loot(p, r, things)
 			continue
 		end
 		local done, model = tonumber(thing.done) or 0, plain(thing.model)
-		local is = if done == TAKEN then taken_is(r, model) else "money"
-		if done == TAKEN and Config.native.tell then
-			print(`robbery: {p.fullname} took {model} at {r.place.label}: {if type(is) == "table" then is.name else is}`)
+		local is = if done == TAKEN or done == EMPTIED then taken_is(r, model, done) else "money"
+		if done >= EMPTIED and Config.native.tell then
+			print(`robbery: {p.fullname} {if done == TAKEN then "took" else "emptied"} {model} at {r.place.label}: {if type(is) == "table" then is.name else is}`)
+		end
+		if type(is) == "table" then
+			-- Emptied, then taken: one thing.
+			local key = `{model} {math.floor((tonumber(thing.x) or 0) * 10)} {math.floor((tonumber(thing.y) or 0) * 10)}`
+			r.got = r.got or {}
+			if r.got[key] then
+				continue
+			end
+			r.got[key] = true
 		end
 		if is == "money" then
 			money += worth(done)

@@ -649,7 +649,8 @@ if (shopRobbery) await test('the game\'s own robbery of one of the city\'s jewel
   appendFileSync(s.dir + '/resources/xel_robbery/config.luau', `
 Config.native.money, Config.native.tell, Config.native.maxThings, Config.native.elsewhere = false, true, 5, 0
 Config.native.anywhere, Config.kinds.store.police = true, 0
-Config.native.takes = { jewellery = { name = "robbery_jewels", count = { 2, 2 } }, b00c = "money", ["0x00FF1CE"] = false }
+Config.native.takes.jewellery.count = { 2, 2 }
+Config.native.takes.b00c, Config.native.takes["0x00FF1CE"] = "money", false
 `);
   await s.run('restart xel_robbery', /xel_robbery/);
   await sleep(2500);
@@ -670,10 +671,17 @@ Config.native.takes = { jewellery = { name = "robbery_jewels", count = { 2, 2 } 
   const money = dirty(rob) + bills(rob);
   let from = await rob_at(all[0]);
   const lines = s.lines.length;
-  await take(thing('b1', all[0], 1), thing('b2', all[0], 2, 2), thing('b00c', all[0], 3), thing('ff1ce', all[0], 4));
-  same(jewels() - had, 2, 'one thing taken: a register emptied, notes and what is worth nothing give no jewels');
+  // As the game does it: a tray is two things, used then emptied; the till is emptied, its notes emptied then taken.
+  const TRAY = 'a1d4316986f67948', HALF = '3c9505901757566a', NOTES = '4ac0c875d0ca22b7', TILL = '7b6fee9fca26241b';
+  await take(thing(TRAY, all[0], 8, 1), thing(HALF, all[0], 8.2, 1), thing(TILL, all[0], 9, 2), thing(NOTES, all[0], 9.1, 2), thing(NOTES, all[0], 9.1));
+  same(jewels() - had, 0, 'a tray only looked at, the till and its notes');
+  await take(thing(TRAY, all[0], 8, 2), thing(HALF, all[0], 8.2, 2)); same(jewels() - had, 2, 'a tray emptied');
+  await rob.told(/2 Jewels/, from); await s.line(/emptied a1d4316986f67948 at .*: robbery_jewels/, 2000, lines);
+  await leave(from); had = jewels(); from = await rob_at(all[2]); all[0] = all[2];
+  await take(thing('b1', all[0], 1, 2), thing('b1', all[0], 1), thing('b00c', all[0], 3), thing('ff1ce', all[0], 4));
+  same(jewels() - had, 2, 'one thing, emptied then taken: notes and what is worth nothing give no jewels');
   await rob.told(/2 Jewels/, from);
-  await s.line(/took b1 at .*: robbery_jewels/, 2000, lines);
+  await s.line(/emptied b1 at .*: robbery_jewels/, 2000, lines);
   await take(thing('b1', all[0], 1)); same(jewels() - had, 2, 'said again');
   await take(thing('b3', all[0], 5), thing('b4', all[0], 6)); same(jewels() - had, 5, 'the most one robbery gives');
   await take(thing('b5', all[0], 7)); same(jewels() - had, 5, 'over the most');
@@ -683,7 +691,7 @@ Config.native.takes = { jewellery = { name = "robbery_jewels", count = { 2, 2 } 
   // Another shop of the city: what is taken there is no jewels.
   had = jewels();
   const other = [...shops.split('Banks = {')[0].match(/\{ (-?\d+), (-?\d+) \}/g).at(-1).match(/-?\d+/g).map(Number), 10];
-  from = await rob_at(other); await take(thing('b1', other, 1)); same(jewels(), had, 'in another shop'); await leave(from);
+  from = await rob_at(other); await take(thing('b1', other, 1, 2), thing('b2', other, 2)); same(jewels(), had, 'in another shop'); await leave(from);
   // Nobody robs there as far as we know: nothing.
   await go(rob, all[5]); await take(thing('b1', all[5], 1)); same(jewels(), had, 'without a robbery');
   // Full pockets: what fits, and they are told.
