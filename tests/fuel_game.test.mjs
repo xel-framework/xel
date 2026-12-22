@@ -69,6 +69,13 @@ await test('at the wheel, in two parts, and no answer: what was paid says it', a
   gauge(bob, 0.7); await sleep(1200); same(await litres(), 42, 'litres');
 });
 
+await test('read before a drop went in: what was paid says it', async () => {
+  gauge(bob, 0.3); await until('18', async () => await litres() === 18);
+  const from = bob.events.length;
+  pay(bob, 10); await read(bob, from, 0.3); await until('12 more', async () => await tank() === 50, 4000);
+  gauge(bob, 0.5); await sleep(1200); same(await litres(), 30, 'litres');
+});
+
 await test('lies: a claim without money, too much for a dollar, from afar, another purchase', async () => {
   gauge(bob, 0.2); await until('12', async () => await litres() === 12);
   bob.emit(READ, car.object, 1); ann.emit(READ, car.object, 1); await sleep(400); same(await litres(), 12, 'nothing paid');
@@ -114,10 +121,10 @@ await test('`native = false`: the way again, and the number on the dashboard', a
   await until('the number', () => typeof shown(bob, from).at(-1) === 'number', 3000);
 });
 
-await test('the car is read once its gauge stops rising', () => {
+await test('the car is read once its gauge stops rising; one that never rises is no answer', () => {
   if (!process.env.LUAU) return console.log('      LUAU is not set: the client script was not run.');
   const host = `
-local net, sent, queue, levels = {}, {}, {}, { 0.3, 0.5, 0.8, 1, 1, 1, 1, 1 }
+local net, sent, queue, levels = {}, {}, {}, { 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.5, 0.8, 1, 1, 1, 1, 1 }
 local function run(car, net, on, set_timeout)
 ${readFileSync(root + '/resources/xel_fuel/client.luau', 'utf8')}
 end
@@ -126,6 +133,10 @@ run({ engine = function() return true end, fuel = function(id) assert(id == 7) r
 net["xel_fuel:read"](7)
 for _ = 1, 60 do local fn = table.remove(queue, 1) if fn then fn() end end
 assert(#sent == 1 and sent[1][1] == "xel_fuel:read" and sent[1][2] == 7 and sent[1][3] == 1, "one answer, the last level")
+levels = { 0.4 }
+net["xel_fuel:read"](7)
+for _ = 1, 60 do local fn = table.remove(queue, 1) if fn then fn() end end
+assert(#sent == 2 and sent[2][2] == 7 and sent[2][3] == nil, "it never rose: no level")
 net["xel_fuel:read"]("x") assert(#queue == 0)
 `;
   const file = `${process.env.TEMP || '/tmp'}/xelfuel-${process.pid}.luau`;

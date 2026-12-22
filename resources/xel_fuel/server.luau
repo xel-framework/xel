@@ -576,7 +576,8 @@ local function filled(source: number, share: any)
 		return
 	end
 	local bought = Config.tank * p.amount / Config.pump.game
-	local level = if type(share) == "number" and share == share
+	-- A level that didn't rise is no answer either: their game was still to pour.
+	local level = if type(share) == "number" and share == share and share * Config.tank > p.from + 0.005 * Config.tank
 		then math.min(math.clamp(share, 0, 1) * Config.tank, p.from + bought * LENIENT)
 		else p.from + bought
 	level = math.max(math.min(level, Config.tank), tank.level)

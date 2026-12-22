@@ -45,18 +45,21 @@ on("tick", function()
 	end
 end)
 
--- What the tank has once it stops rising: the game may still be pouring when the money is gone.
+-- What the tank has once it stops rising. The game takes the money before it pours, so a level that hasn't moved yet says
+-- nothing: it is watched until it rises. It never did: no answer, and the server goes by what was paid.
 net.on("xel_fuel:read", function(object)
 	if type(object) ~= "number" or type(car) ~= "table" or type(car.fuel) ~= "function" then
 		return
 	end
-	local last, still, looks = nil, 0, 0
+	local first, last, still, looks = nil, nil, 0, 0
 	local function look()
 		local share = car.fuel(object)
+		first = first or share
 		still = if share and share == last then still + 1 else 0
 		last, looks = share or last, looks + 1
-		if still >= 3 or looks >= 28 then
-			return net.emit("xel_fuel:read", object, last)
+		local rose = first and last > first + 0.005
+		if (rose and still >= 3) or looks >= 28 then
+			return net.emit("xel_fuel:read", object, if rose then last else nil)
 		end
 		set_timeout(250, look)
 	end
