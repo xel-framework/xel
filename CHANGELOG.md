@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `xel_robbery`: dye packs, in XEL's own hold-ups. The cash of a bank comes in a sealed bag that may have a pack inside: it ticks
+  away from the bank, goes off, ruins the money and calls the police. The new item `dyejammer`, in the `hardware` list of `xel_shops`
+  while `holdups` is on, keeps packs quiet while the bags are opened. `dye` of a step sets the chance, or leaves it out
+  ([dye packs](docs/addons/xel_robbery.md#dye-packs-and-the-jammer)).
 - `money.game` (`true`): with FasterMP build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is
   taken off as before, and its price comes back.
   The server keeps the balance; what the game gives by itself is never added

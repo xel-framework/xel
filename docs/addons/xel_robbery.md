@@ -160,6 +160,27 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
   running, a mark on their map only, as before. Those who come on duty later get the mark within 15 seconds.
 - A robbery ends when nobody of the crew is left in the zone, or after `limit` seconds. The clerk stands again.
 
+### Dye packs and the jammer
+
+A step with `dye` gives its dirty money in a sealed bag, `robbery_moneybag`: the cash of a bank, by default. Three bags in
+four have a dye pack inside. Nobody knows which: a player's game isn't told, nor how much is in a bag.
+
+1. 40 metres from the place the pack begins to tick, and whoever carries the bag is told.
+2. 25 seconds later it goes off. The bag becomes `robbery_dyedmoney`, which no fence buys. Those close by are told, and the
+   police get [the alarm](xel_jobs.md#alerts-the-dispatch) there.
+3. Using the bag opens it, on foot, in 15 seconds, for its dirty money. A bag that has a pack goes off then too, wherever one
+   is. Without a jammer the game asks first, for every bag.
+
+The item `dyejammer` is the only way to the money of a bag with a pack. Used, it keeps the packs quiet for 3 minutes, for its
+owner and for anyone within 6 metres, in a vehicle too, and stops one that ticks. It doesn't take the pack out: **open the
+bags before its battery is empty**. Each works once.
+
+[`xel_shops`](xel_shops.md) has it in its list `hardware`, for $1,500, while `holdups` is on. A server with its own
+`config.luau` of `xel_shops` adds `{ name = "dyejammer", price = 1500, max = 1 }` to a list.
+
+A server with its own `config.luau` of `xel_robbery` has no dye packs until it adds `dye = 0.75` to a step, with `Config.dye`,
+`Config.jammer`, the three items and their texts.
+
 ## Why nothing happens
 
 Every refusal is said to the player who tried. If nothing at all is said, go down this list.
@@ -230,7 +251,14 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.bundle` | list | `{ 60, 140 }` | With `shop_robbery` and `native.money`: dollars for each bundle of notes taken, `{least, most}`. `{ 0, 0 }`: nothing |
 | `native.register` | list | `{ 0, 0 }` | With `shop_robbery` and `native.money`: dollars for each register emptied |
 | `Config.kinds` | table | | The kinds of robbery (below) |
-| `Config.items` | table | | Things this resource makes: `markedbills`, `robbery_jewels`, `robbery_goldbar`, with their weight in grams |
+| `Config.items` | table | | Things this resource makes: `markedbills`, `robbery_jewels`, `robbery_goldbar`, `robbery_moneybag`, `robbery_dyedmoney`, `dyejammer`, with their weight in grams. `stack = false`: one in each slot |
+| `Config.dye.openMs` | number | `15000` | How long it takes to open a bag, in thousandths of a second |
+| `Config.dye.range` | number | `40` | Metres from the robbery at which a pack begins to tick |
+| `Config.dye.fuse` | number | `25` | Seconds from then until it goes off |
+| `Config.dye.hearing` | number | `15` | Metres: who is told when it goes off |
+| `Config.dye.tellPolice` | boolean | `true` | The police get the alarm where it goes off |
+| `Config.jammer.seconds` | number | `180` | How long the battery of a `dyejammer` lasts |
+| `Config.jammer.range` | number | `6` | Metres around its owner in which packs are quiet |
 | `Config.fence` | table | | What a fence pays for each, in dirty money |
 | `Config.text` | table | | Every text players read, by language |
 
@@ -261,6 +289,7 @@ Config.kinds = {
 |---|---|
 | `ms` | How long the bar takes |
 | `dirty` | `{least, most}` dirty money |
+| `dye` | With `dirty`: the money comes in [a sealed bag](#dye-packs-and-the-jammer). The chance of a dye pack inside, from `0` to `1` |
 | `items` | `{ { name, count = { least, most } } }`: things, in the pockets. With no room, nothing is given and the spot stays to do |
 | `item` | An item needed for it. `use = true`: it is used up |
 | `after` | A kind of spot to finish first |
@@ -293,6 +322,10 @@ check the amount before you pass it on. Anything else is ignored.
   Robbery cash is taken back, so they have little of it.
 - A robbery the server refuses goes on in the game: XEL can't stop it, it only pays nothing and tells the police nothing.
   A "suspicious activity" call to the police for those could come later; there is none.
+- The jammer and the dye packs are of XEL's own hold-ups. The money of the game's own robberies has no packs. No cloud is drawn and
+  no clothes are stained: a pack that goes off is told in words.
+- A bag that is put away, in a trunk or on the ground, can't be heard. Its time goes on, and it goes off in the next pockets.
+  After a restart of `xel_robbery` it ticks from the beginning, and jammers that ran are off.
 - The cooldown is of a place or a shop, not of a player. A shop with no place of ours is known by where it is, in
   squares of 20 metres.
 - XEL's own hold-ups: aiming at XEL's clerk, the clerk's raised hands and the game's targeting need FasterMP after

@@ -73,6 +73,7 @@ Config = {
 --   steps      what can be done there, by the kind of spot (register, case, safe, vault, cash):
 --     ms       how long it takes
 --     dirty    {least, most}: dirty money for it
+--     dye      with `dirty`: the money comes in a sealed bag, and this is the chance of a dye pack inside, 0 to 1 (Config.dye)
 --     items    {{name, count = {least, most}}}: things for it
 --     item     an item needed for it (none: nothing); use = true: it is used up
 --     after    a kind of spot that must be done first (all of them), and opened
@@ -105,7 +106,7 @@ Config.kinds = {
 		steps = {
 			register = { ms = 15000, dirty = { 400, 900 } },
 			vault = { ms = 90000, opens = 120 },
-			cash = { ms = 12000, after = "vault", dirty = { 3000, 6000 }, items = { { name = "robbery_goldbar", count = { 0, 1 } } } },
+			cash = { ms = 12000, after = "vault", dirty = { 3000, 6000 }, dye = 0.75, items = { { name = "robbery_goldbar", count = { 0, 1 } } } },
 		},
 	},
 }
@@ -115,6 +116,24 @@ Config.items = {
 	markedbills = { weight = 1 }, -- one dollar
 	robbery_jewels = { weight = 50 },
 	robbery_goldbar = { weight = 1000 },
+	robbery_moneybag = { weight = 4000, stack = false },
+	robbery_dyedmoney = { weight = 3500 },
+	dyejammer = { weight = 600 }, -- only with `holdups`
+}
+
+-- The bags of a step with `dye`, and the packs in them.
+Config.dye = {
+	openMs = 15000, -- how long it takes to open a bag
+	range = 40, -- metres from the robbery at which a pack begins to tick. More than the `zone` of the kind
+	fuse = 25, -- seconds from then until it goes off
+	hearing = 15, -- metres: who is told when it goes off
+	tellPolice = true, -- the police are told where, as of a robbery
+}
+
+-- The item `dyejammer`: used, it keeps packs quiet until its battery is empty. Each works once.
+Config.jammer = {
+	seconds = 180, -- how long its battery lasts
+	range = 6, -- metres: the packs of others that close are quiet too
 }
 
 -- What a fence buys, in dirty money each. A "fence" place: /place add fence docks. {} : no fences.
@@ -179,6 +198,23 @@ Config.text = {
 		alarmMap = "Hold-up",
 		robbers = "The alarm went off.",
 		failed = "That didn't work: {reason}.",
+		bagTaken = "The bag is sealed, and there may be a dye pack inside. Get away, then open it with a jammer running.",
+		openTitle = "Open it without a jammer?",
+		openText = "If there is a dye pack inside, it goes off and the money is lost.",
+		opening = "Opening the bag",
+		bagOpened = "{money} in dirty money.",
+		bagEmpty = "There is nothing in this bag.",
+		bagGone = "You don't have that bag any more.",
+		bagFailed = "That didn't work.",
+		dyeTicks = "Something in the bag begins to tick. A jammer stops it, in the next {seconds} seconds.",
+		dyeBurst = "The dye pack goes off. The money is ruined.",
+		dyeSeen = "A dye pack goes off in the bag of {name}.",
+		dyeAlarm = "A dye pack went off.",
+		dyeMap = "Dye pack",
+		jammerOn = "The jammer runs for {seconds} seconds. Open the bags before it stops.",
+		jammerOff = "The battery of your jammer is empty.",
+		jammerAlready = "A jammer of yours is running already.",
+		unable = "You can't do that in your state.",
 		fenceNothing = "You have nothing they want.",
 		fenceTitle = "Fence",
 		fenceSell = "Sell all for {money}",
@@ -187,6 +223,9 @@ Config.text = {
 			markedbills = { "Marked bills", "Cash from a hold-up, its numbers written down. A fence takes it." },
 			robbery_jewels = { "Jewels", "Rings and necklaces. Too hot to wear." },
 			robbery_goldbar = { "Gold bar", "Heavy, and numbered." },
+			robbery_moneybag = { "Sealed money bag", "From a bank. There may be a dye pack inside." },
+			robbery_dyedmoney = { "Dyed money", "Red all over. Nobody takes it." },
+			dyejammer = { "Dye pack jammer", "Keeps dye packs quiet until its battery is empty. Works once." },
 		},
 		reasons = { no_room = "no room left", too_heavy = "too heavy", account_full = "you can't carry more money" },
 	},
@@ -243,6 +282,23 @@ Config.text = {
 		alarmMap = "Braquage",
 		robbers = "L'alarme s'est déclenchée.",
 		failed = "Ça n'a pas marché : {reason}.",
+		bagTaken = "Le sac est scellé, et il y a peut-être un piège à encre dedans. Partez, puis ouvrez-le avec un brouilleur en marche.",
+		openTitle = "L'ouvrir sans brouilleur ?",
+		openText = "S'il y a un piège à encre dedans, il se déclenche et l'argent est perdu.",
+		opening = "Vous ouvrez le sac",
+		bagOpened = "{money} en argent sale.",
+		bagEmpty = "Il n'y a rien dans ce sac.",
+		bagGone = "Vous n'avez plus ce sac.",
+		bagFailed = "Ça n'a pas marché.",
+		dyeTicks = "Quelque chose fait tic-tac dans le sac. Un brouilleur l'arrête, dans les {seconds} secondes.",
+		dyeBurst = "Le piège à encre se déclenche. L'argent est perdu.",
+		dyeSeen = "Un piège à encre se déclenche dans le sac de {name}.",
+		dyeAlarm = "Un piège à encre s'est déclenché.",
+		dyeMap = "Piège à encre",
+		jammerOn = "Le brouilleur marche pour {seconds} secondes. Ouvrez les sacs avant qu'il s'arrête.",
+		jammerOff = "La batterie de votre brouilleur est vide.",
+		jammerAlready = "Un de vos brouilleurs marche déjà.",
+		unable = "Vous ne pouvez pas faire ça dans votre état.",
 		fenceNothing = "Vous n'avez rien qui l'intéresse.",
 		fenceTitle = "Receleur",
 		fenceSell = "Tout vendre pour {money}",
@@ -251,6 +307,9 @@ Config.text = {
 			markedbills = { "Billets marqués", "L'argent d'un braquage, numéros relevés. Un receleur le prend." },
 			robbery_jewels = { "Bijoux", "Bagues et colliers. Trop chauds pour être portés." },
 			robbery_goldbar = { "Lingot d'or", "Lourd, et numéroté." },
+			robbery_moneybag = { "Sac d'argent scellé", "Vient d'une banque. Il y a peut-être un piège à encre dedans." },
+			robbery_dyedmoney = { "Argent taché", "Rouge partout. Personne n'en veut." },
+			dyejammer = { "Brouilleur de pièges à encre", "Fait taire les pièges à encre jusqu'à la fin de sa batterie. Sert une fois." },
 		},
 		reasons = { no_room = "plus de place", too_heavy = "trop lourd", account_full = "vous ne pouvez pas porter plus d'argent" },
 	},

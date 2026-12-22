@@ -37,10 +37,15 @@ local function label_of(name: string): string
 end
 
 for name, def in Config.items do
+	-- Nothing to jam without our own hold-ups: a shop that has it on its list then doesn't show it.
+	if name == "dyejammer" and not Config.holdups then
+		continue
+	end
 	XEL.registerItem(name, {
 		label = function() return item_text(name)[1] end,
 		description = function() return item_text(name)[2] end,
 		weight = def.weight,
+		stack = def.stack,
 	})
 end
 
@@ -300,7 +305,7 @@ local active = {} -- place id -> robbery
 local refused = {}
 local REFUSED = 30
 local recent = {} -- place id -> a robbery over less than `native.grace` seconds ago: the game's money may come late
-local alerts = {} -- {id, x, y, z, label, till}
+local alerts = {} -- {x, y, z, label, till}
 
 local function in_zone(p, r): boolean
 	return p:isNear(r.place, r.def.zone)
@@ -385,15 +390,15 @@ end
 
 -- The alarm through xel_jobs' dispatch: a flashing zone on the police's map, and a question each officer answers with
 -- a key (yes: their GPS route there). False where it isn't running, or `dispatch` is off: then our own mark, as before.
-local function dispatched(r, text: string): boolean
+local function dispatched(place, text: string, label: string): boolean
 	if not Config.dispatch then
 		return false
 	end
 	local ok, id = pcall(call, "xel_jobs", "alert", {
-		x = r.place.x, y = r.place.y, z = r.place.z,
-		place = r.place.label,
+		x = place.x, y = place.y, z = place.z,
+		place = place.label,
 		text = text,
-		label = say("alarmMap"),
+		label = label,
 		icon = "blip_cash_robbery",
 		colour = "red",
 		jobs = Config.police,
@@ -403,14 +408,10 @@ local function dispatched(r, text: string): boolean
 	return ok and type(id) == "number"
 end
 
-local function alarm(r)
-	if r.over or r.alarmed then
-		return
-	end
-	r.alarmed = true
-	local text = say("alarm", { place = r.place.label })
-	if not dispatched(r, text) then
-		table.insert(alerts, { id = r.id, x = r.place.x, y = r.place.y, z = r.place.z, label = say("alarmMap"), till = now() + Config.alertSeconds })
+-- Tells the police of something at `place` ({x, y, z, label}); `label` is what their map calls it.
+local function ring(place, text: string, label: string)
+	if not dispatched(place, text, label) then
+		table.insert(alerts, { x = place.x, y = place.y, z = place.z, label = label, till = now() + Config.alertSeconds })
 		for _, p in XEL.getPlayers() do
 			if is_police(p) then
 				p:notify(text, "warning", 12000)
@@ -419,6 +420,14 @@ local function alarm(r)
 		end
 		send_alerts()
 	end
+end
+
+local function alarm(r)
+	if r.over or r.alarmed then
+		return
+	end
+	r.alarmed = true
+	ring(r.place, say("alarm", { place = r.place.label }), say("alarmMap"))
 	for source in r.crew do
 		local p = XEL.getPlayer(source)
 		if p then
@@ -562,6 +571,15 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 	end)
 end
 
+-- What dye.luau needs too.
+Robbery = { say = say, able = able, ring = ring }
+
+-- The core's short reason, in words.
+function Robbery.reason(reason): string
+	local reasons = texts().reasons or {}
+	return reasons[reason] or Config.text.en.reasons[reason] or tostring(reason)
+end
+
 -- What they got, in words.
 local function got(money: number, give): string
 	local parts = {}
@@ -639,6 +657,10 @@ local function act(p, spot_id: number)
 			table.insert(give, { name = it.name, count = n })
 		end
 	end
+	if money > 0 and step.dye then -- sealed: how much is in it shows when it is opened (dye.luau)
+		table.insert(give, Dye.bag(money, step.dye, r.place))
+		money = 0
+	end
 	local deal = { give = give }
 	if money > 0 then
 		deal.money, deal.account = money, "dirty"
@@ -650,8 +672,7 @@ local function act(p, spot_id: number)
 		local ok, reason = p:exchange(deal, "Robbery: " .. r.place.label)
 		if not ok then
 			tell_crew(r)
-			local reasons = texts().reasons or {}
-			return p:notify(say("failed", { reason = reasons[reason] or Config.text.en.reasons[reason] or reason }), "error")
+			return p:notify(say("failed", { reason = Robbery.reason(reason) }), "error")
 		end
 	end
 	r.done[spot.id] = true
@@ -665,6 +686,9 @@ local function act(p, spot_id: number)
 		end
 	end
 	p:notify(say("taken", { what = got(money, give) }), "success")
+	if step.dye then
+		p:notify(say("bagTaken"), "warning", 8000)
+	end
 	if left_count(r) == 0 then
 		for source in r.crew do
 			local other = XEL.getPlayer(source)

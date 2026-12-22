@@ -1,4 +1,4 @@
 description = "XEL robberies: stores, pawn shops, jewellers and banks held up at gunpoint"
 version = "1.1.1"
-server_scripts = ["xel.luau", "config.luau", "shops.luau", "server.luau"]
+server_scripts = ["xel.luau", "config.luau", "shops.luau", "server.luau", "dye.luau"]
 client_scripts = ["xel.luau", "client.luau"]
