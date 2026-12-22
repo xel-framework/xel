@@ -198,12 +198,14 @@ on("tick", function()
 		return
 	elseif cuff_settings.freeze and cuffed_now() then
 		stopped = car.engine(false) == true -- false: not at the wheel
-		if stopped and can_seat and now() >= out_at then
-			out_at = now() + 3 -- once isn't enough: refused while they fall or are being moved
-			seat.leave()
+		if not stopped then
+			out_at = 0
+		elseif can_seat and now() >= out_at then
+			-- Refused while they fall or are being moved: soon again. Taken: the game brakes first, 14 s from 107 km/h.
+			out_at = now() + (seat.leave() and 20 or 2)
 		end
 	elseif stopped then
-		stopped = false
+		stopped, out_at = false, 0
 		car.engine() -- our own hold only: it stays off, but they may start it
 	end
 end)

@@ -113,9 +113,16 @@ case("handcuffed at the wheel: taken out by the game, and the engine is held off
 	HOST.left = 0
 	cuffed(true) table.clear(HOST.engine)
 	eq(frames(3), "false false false", "held on every frame")
-	eq(HOST.left, 1, "asked to get out") -- once, not on every frame
-	HOST.wait(3.1)
+	HOST.wait(10)
+	eq(HOST.left, 1, "asked to get out") -- once: the game brakes first
+	HOST.wait(11)
 	eq(HOST.left, 2, "asked again when they are still in")
+	-- Out, and at the wheel of another car at once: asked at once. Refused: again soon.
+	HOST.wheel = false frames(1)
+	HOST.wheel, HOST.leaves, HOST.left = true, false, 0
+	frames(1) eq(HOST.left, 1, "asked in the next car")
+	HOST.wait(2.2) eq(HOST.left, 2, "asked again when refused")
+	HOST.leaves = true
 	cuffed(nil) table.clear(HOST.engine)
 	eq(frames(3), "nil", "let go once")
 	-- In a passenger's seat there is nothing to let go of; with cuffs.freeze off nothing is held.
