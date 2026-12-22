@@ -58,8 +58,6 @@ if p and p.job.name == "police" then
 end
 ```
 
-A resource with an `fxmanifest.lua` writes `exports.xel_core:getPlayer(source)`.
-
 | Function | Answer |
 |---|---|
 | `getPlayer(source)` | The character they play, as in [player data](../xel_core/shared/data.md), or nil |
@@ -82,9 +80,7 @@ A resource with an `fxmanifest.lua` writes `exports.xel_core:getPlayer(source)`.
 The others only read, but for `gesture` and `placeOffers`. To give money, take an item or change anything, use the SDK: those calls may wait for the core, and a direct call can't wait.
 
 These are the core's only names for other resources. The SDK uses two more, `rpc` and `rpc.resend`, which belong to
-it: their arguments and answers may change with any version. `xel_core` has a
-`resource.toml`, so it declares no `exports(...)`: the platform turns `exports.xel_core:name(...)` in a resource with an `fxmanifest.lua`
-into the same call as `call("xel_core", "name", ...)`, which reaches every name above.
+it: their arguments and answers may change with any version.
 
 ### Icons and decors for /place
 

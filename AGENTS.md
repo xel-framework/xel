@@ -232,7 +232,8 @@ Then, in the window of the server (not in the game): `refresh`, `ensure my_coffe
   the end, never change one).
 - Nothing waits between a check and the change it allows. Changes that belong together go in `Core.db.atomic`.
 - The platform is GPL-3.0 and XEL is LGPL-3.0: read its code to understand it, never copy from it.
-- Don't write the game's name, its publisher's or its places' anywhere in this repository.
+- Don't write the game's name, its publisher's or its places' anywhere in this repository. Say "the platform" for what runs the
+  servers: no name and no link to it.
 - A bug comes with a test that fails before the fix.
 
 Before a pull request, all of these pass:

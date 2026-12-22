@@ -30,7 +30,8 @@ Reports from the real game are worth a lot: XEL was written with scripted player
 - Check, then change, without waiting in between.
 - Every text players read is in a config or a locale file, in English and French.
 - Comments say why, not what.
-- Plain words in texts and documentation. Don't name the game, its publisher, its places or its brands.
+- Plain words in texts and documentation. Don't name the game, its publisher, its places or its brands, nor
+  the platform XEL runs on: say "the platform", without a link.
 - Don't copy code from elsewhere unless its licence allows it under the LGPL, and say where it comes from. The platform is
   under the GPL: read it, don't copy it.
 
