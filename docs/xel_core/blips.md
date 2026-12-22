@@ -52,9 +52,7 @@ Many come as a pair: `blip_store_gun` is the pin, `blip_ambient_store_gun` the s
 
 ## Colours
 
-![The same two blips in each colour](../images/blip-colours.webp)
-
-The first line is the colour of a pin, the second that of a drawing without one. Give it to a kind of place, or to one place:
+The colour fills the pin. Without a pin, the drawing itself takes it. Give it to a kind of place, or to one place:
 
 ```lua
 XEL.registerPlaceType("pawnshop", {

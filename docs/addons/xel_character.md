@@ -2,8 +2,6 @@
 
 The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches and jewellery, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
-![The character screen: the pictures to choose from on the left, the person in the middle, what is chosen on the right](../images/character-screen.webp)
-
 ::: warning Needs a version of the platform that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of the platform has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::

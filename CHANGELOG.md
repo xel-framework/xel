@@ -123,6 +123,7 @@
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
+- Docs: the pictures taken in the game are gone from the README and the pages.
 
 ## 1.1.2 - 2026-12-22
 

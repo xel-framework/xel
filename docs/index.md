@@ -5,8 +5,6 @@ object, `XEL`, to build on.
 
 XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
 
-![An inventory, with a stash beside it](images/inventory.jpg)
-
 ## Where to start
 
 | You want to | Read |
