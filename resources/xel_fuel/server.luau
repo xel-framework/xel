@@ -1,6 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Fuel for vehicles, owned or taken in the street. The tank is emptied by the way the server sees the driver go;
--- nothing a player's game says about fuel is asked for or believed.
+-- Fuel for vehicles, owned or taken in the street. With `Config.native` the tank is the game's own: what its gauge
+-- loses is lost, and what it gains by itself is put back, for only a driver's own game says it. It gains by what was
+-- poured here, and by what was paid at a pump of the game's. Without it, or with a game that says no gauge, the tank is
+-- emptied by the way the server sees the driver go.
 --
 -- The core has no room for data of others in a vehicle's papers, so the levels are in this
 -- resource's own database, by the number of the vehicle. The plate is kept beside it: the
@@ -27,6 +29,8 @@ end
 -- Tanks
 ---------------------------------------------------------------------------
 
+local native = Config.native ~= false and type(car_set_fuel) == "function" and type(object) == "function"
+
 local cars = {} -- shared car number -> papers of the owned vehicle it is; `position` is kept fresh
 local tanks = {} -- vehicle id -> {plate, level, saved}
 local reading = {} -- vehicle id -> true while its tank is read
@@ -37,6 +41,22 @@ db.run("CREATE TABLE IF NOT EXISTS xel_fuel(id INTEGER PRIMARY KEY, plate TEXT N
 	end
 end)
 
+-- What the gauge of the game says, in litres: that of whoever drives it, or drove it last. Nil: none was read.
+local function said(v): number?
+	local o = native and object(v.object)
+	local share = o and o.fuel
+	return type(share) == "number" and share == share and math.clamp(share, 0, 1) * Config.tank or nil
+end
+
+-- Puts the level on the car's own gauge. The driver's game takes a moment to say so: until then what it says is from
+-- before (follow). Whoever drives it next gets it too.
+local function put(v, tank, tries: number?)
+	tank.object = v.object
+	if native and v.object and car_set_fuel(v.object, math.clamp(tank.level / Config.tank, 0, 1)) then
+		tank.put, tank.rose = { was = said(v), tries = tries or 0 }, nil
+	end
+end
+
 -- The tank of a vehicle once it is read; nil until then.
 local function tank_of(v)
 	local tank = tanks[v.id]
@@ -44,8 +64,9 @@ local function tank_of(v)
 		return tank
 	end
 	if v.street then
+		-- The game gave it some, as every car it makes. A gauge that isn't read has something at random.
 		local low, high = Config.street.low, Config.street.high
-		tanks[v.id] = { plate = "", level = Config.tank * math.random(low, high) / 100, street = true }
+		tanks[v.id] = { plate = "", level = said(v) or Config.tank * math.random(low, high) / 100, street = true }
 		return tanks[v.id]
 	end
 	reading[v.id] = true
@@ -61,6 +82,7 @@ local function tank_of(v)
 			level = math.clamp(level or Config.tank * Config.fresh / 100, 0, Config.tank),
 			saved = level,
 		}
+		put(v, tanks[v.id])
 	end)
 	return nil
 end
@@ -102,7 +124,11 @@ end
 
 local function learn(v)
 	if v.state == "out" and v.object and not Config.without[v.model:lower()] then
+		local tank = tanks[v.id]
 		cars[v.object] = v
+		if tank and tank.object ~= v.object then
+			put(v, tank) -- out again as another car of the game's, which came with a gauge of its own
+		end
 		tank_of(v)
 	end
 end
@@ -172,6 +198,40 @@ local function stranger(source: number, object: number)
 	end
 end
 
+local NEAR = 0.05 -- of a tank: closer than that, the gauge is where it was put
+local TAKES = 8 -- seconds a driver's game has to take a level before it is put again, and a rise to be paid for
+local TRIES = 3
+
+-- What the driver's gauge says of the tank. Falling is burning. Rising by itself is their game's word only: put back.
+local function heed(v, tank, level: number)
+	local set = tank.put
+	if level < Config.tank * 0.001 then
+		level = 0 -- the gauge stops a hair above
+	end
+	if not set then
+		if level <= tank.level + Config.tank * NEAR then
+			tank.level, tank.rose = math.min(tank.level, level), nil
+		else
+			-- At a pump of the game's it rises before the money is asked for.
+			tank.rose = tank.rose or now()
+			if now() - tank.rose >= TAKES then
+				put(v, tank)
+			end
+		end
+	elseif math.abs(level - tank.level) <= Config.tank * NEAR then
+		tank.level, tank.put = math.min(tank.level, level), nil
+	elseif level ~= set.was then
+		set.since = set.since or now()
+		if now() - set.since < TAKES then
+			return
+		elseif set.tries + 1 < TRIES then
+			put(v, tank, set.tries + 1)
+		else
+			tank.level, tank.put = math.min(tank.level, level), nil -- it doesn't take it: what is less counts
+		end
+	end
+end
+
 local function follow(player)
 	local source = player.source
 	local p = record(source)
@@ -195,7 +255,10 @@ local function follow(player)
 	end
 	local tank = tank_of(v)
 	local way, time = XEL.distance(p.pos, trip.pos), now() - trip.at
-	if tank and p.zone == trip.zone and way <= Config.fastest * time + 5 then
+	local gauge = tank and said(v)
+	if gauge then
+		heed(v, tank, gauge)
+	elseif tank and p.zone == trip.zone and way <= Config.fastest * time + 5 then
 		tank.level = math.max(0, tank.level - way / 1000 * Config.perKm)
 	end
 	trip.pos, trip.zone, trip.at = p.pos, p.zone, now()
@@ -223,17 +286,18 @@ local function follow(player)
 	end
 end
 
--- The gauge on the screen of everyone in the vehicle: told to the core when it moves by a percent.
+-- The gauge on the screen of everyone in the vehicle: told to the core when it moves by a percent. "game": theirs reads
+-- the car's own.
 local gauges = {} -- player number -> the last percent they were shown
 local function gauge(source: number)
 	local p = record(source)
 	local v = p and type(p.car) == "table" and cars[p.car.object] or nil
 	local tank = v and tanks[v.id]
 	-- The last drops are still something: 0 is an empty tank.
-	local level = tank and math.ceil(tank.level / Config.tank * 100) or nil
+	local level = if tank and not said(v) then math.ceil(tank.level / Config.tank * 100) elseif native then "game" else false
 	if gauges[source] ~= level and type(call) == "function" then
 		gauges[source] = level
-		call("xel_core", "vehicleHud", source, { fuel = level or false })
+		call("xel_core", "vehicleHud", source, { fuel = level })
 	end
 end
 
@@ -289,7 +353,7 @@ end)
 on("resource_stopping", function()
 	save()
 	for source in gauges do
-		call("xel_core", "vehicleHud", source, { fuel = false })
+		call("xel_core", "vehicleHud", source, { fuel = native and "game" or false })
 	end
 end)
 
@@ -349,6 +413,7 @@ end
 local function pour(v, tank, litres: number)
 	tank.level = math.min(Config.tank, tank.level + litres)
 	tanks[v.id] = tank
+	put(v, tank)
 	save(v.id)
 end
 
@@ -490,6 +555,90 @@ XEL.registerPlaceType("fuel", {
 	while serve(player, place) == false do
 	end
 end)
+
+---------------------------------------------------------------------------
+-- The game's own pumps
+---------------------------------------------------------------------------
+
+-- Their game fills the car and takes the money, which the core books (`money.game`). How much went in: their game reads it
+-- off the car, and what was paid says how much it can be. No answer: what was paid.
+local LENIENT = 4 -- times what the money buys at `pump.game`: some vehicles have a smaller tank
+local paid = {} -- player number -> {v, amount, from}
+
+local function filled(source: number, share: any)
+	local p = paid[source]
+	if not p then
+		return
+	end
+	paid[source] = nil
+	local tank = tanks[p.v.id]
+	if not tank or cars[p.v.object] ~= p.v then
+		return
+	end
+	local bought = Config.tank * p.amount / Config.pump.game
+	-- A level that didn't rise is no answer either: their game was still to pour.
+	local level = if type(share) == "number" and share == share and share * Config.tank > p.from + 0.005 * Config.tank
+		then math.min(math.clamp(share, 0, 1) * Config.tank, p.from + bought * LENIENT)
+		else p.from + bought
+	level = math.max(math.min(level, Config.tank), tank.level)
+	tank.level = if level >= Config.tank * 0.97 then Config.tank else level
+	put(p.v, tank)
+	save(p.v.id)
+end
+
+-- The car beside them, or the one they are in.
+local function at_hand(source: number)
+	local p = record(source)
+	if not p or not p.pos then
+		return nil
+	elseif type(p.car) == "table" and p.car.object then
+		return cars[p.car.object]
+	end
+	local best, least = nil, Config.pump.reach
+	for _, one in cars do
+		local d = one.position and XEL.distance(one.position, p.pos) or math.huge
+		if d <= least and (one.zone or 0) == p.zone then
+			best, least = one, d
+		end
+	end
+	return best
+end
+
+if native then
+	on("xel:moneyChanged", function(source, _, _, delta, reason)
+		if reason ~= "the game: petrol" or type(delta) ~= "number" or delta >= 0 then
+			return
+		end
+		local v = at_hand(source)
+		local tank = v and tanks[v.id]
+		local before = paid[source]
+		if not tank then
+			return
+		elseif before and before.v == v then
+			before.amount -= delta -- in two parts: cash, then the bank
+			return
+		elseif before then
+			filled(source) -- another car already
+		end
+		local p = { v = v, amount = -delta, from = tank.level }
+		paid[source] = p
+		net.emit(source, "xel_fuel:read", v.object)
+		set_timeout(9000, function()
+			if paid[source] == p then
+				filled(source)
+			end
+		end)
+	end)
+	net.on("xel_fuel:read", function(source, object, share)
+		local p = paid[source]
+		if p and p.v.object == object then
+			filled(source, share)
+		end
+	end)
+	on("player_left", function(p)
+		filled(type(p) == "table" and p.id or p)
+	end)
+end
 
 ---------------------------------------------------------------------------
 -- The jerrycan

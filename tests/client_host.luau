@@ -116,6 +116,7 @@ if not NO_PAGE then
 	end,
 		model = function() return HOST.car and HOST.car.model end,
 		health = function() return HOST.car and { body = HOST.car.body or 1, parts = 0 } end,
+		fuel = function() return HOST.car and HOST.car.fuel end,
 		lights = function() return HOST.car and HOST.car.lights end,
 		key_locked = function() if HOST.car then return HOST.car.locked == true end return nil end,
 	}
