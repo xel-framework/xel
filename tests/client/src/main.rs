@@ -92,6 +92,8 @@ fn main() {
                     }
                     "died" => client.died(o["killer"].as_u64().map(|k| k as u32), hex(&o["weapon"])),
                     "respawned" => client.respawned(),
+                    // A game that says something else than what the server did.
+                    "down" => state.down = o["on"].as_bool() == Some(true),
                     // On their shoulders, with the game's own pick-up; without `player`, put down.
                     "carry" => {
                         state.carry = o["player"].as_u64().map(|id| Carry {
