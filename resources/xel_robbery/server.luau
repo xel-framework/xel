@@ -832,6 +832,24 @@ local function cell_id(cx: number, cy: number): number
 	return -((cx + 5000) * 10000 + (cy + 5000) + 1)
 end
 
+-- A robbery of one of the game's banks, or jewellers: at a "robbery" place of that kind, or where the city has one and no
+-- other shop is nearer. The notes themselves don't say: a shop's till and a bank's drawer hold the same ones.
+local BESIDE = 60 -- metres: its map marks the door, or the middle of the building
+local function is_one(r, kind: string, list): boolean
+	if r.kind == kind then
+		return true
+	end
+	local function nearest(list): number
+		local least = math.huge
+		for _, s in list do
+			least = math.min(least, (s[1] - r.place.x) ^ 2 + (s[2] - r.place.y) ^ 2)
+		end
+		return least
+	end
+	local d = nearest(list)
+	return d <= BESIDE * BESIDE and d <= nearest(Shops)
+end
+
 local function site_target(site): number?
 	if not Config.native.anywhere or not Config.kinds[Config.native.kind] then
 		return nil
@@ -851,30 +869,20 @@ local function site_target(site): number?
 			end
 		end
 	end
-	sites[id] = {
+	local target = {
 		place = { id = id, x = site.x, y = site.y, z = site.z, label = say("siteLabel"), data = {} },
 		kind = Config.native.kind,
 		spots = {},
 	}
+	-- What the police reads. The rules stay those of `native.kind`.
+	local kinds = texts().kinds or Config.text.en.kinds
+	if is_one(target, "jewellery", Jewellers) then
+		target.place.label = kinds.jewellery or target.place.label
+	elseif is_one(target, "bank", Banks) then
+		target.place.label = kinds.bank or target.place.label
+	end
+	sites[id] = target
 	return id
-end
-
--- A robbery of one of the game's banks, or jewellers: at a "robbery" place of that kind, or where the city has one and no
--- other shop is nearer. The notes themselves don't say: a shop's till and a bank's drawer hold the same ones.
-local BESIDE = 60 -- metres: its map marks the door, or the middle of the building
-local function is_one(r, kind: string, list): boolean
-	if r.kind == kind then
-		return true
-	end
-	local function nearest(list): number
-		local least = math.huge
-		for _, s in list do
-			least = math.min(least, (s[1] - r.place.x) ^ 2 + (s[2] - r.place.y) ^ 2)
-		end
-		return least
-	end
-	local d = nearest(list)
-	return d <= BESIDE * BESIDE and d <= nearest(Shops)
 end
 
 -- Pays `n` taken in the game's own robbery `r` to `p`: dirty money or marked bills (`native.pay`, `native.payBank`), never more than `native.max` for
