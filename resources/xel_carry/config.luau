@@ -13,9 +13,9 @@ Config = {
 	pause = 10, -- seconds between two questions by the same player
 	askedPause = 20, -- seconds before someone can be asked again, by anyone
 
-	-- How they hang. The platform's own place over the shoulder unless given: offset and rotation are { x =, y =, z = }, in metres
-	-- (x right, y forward, z up) and in degrees; bone is named as the platform does.
-	hold = { bone = nil, offset = nil, rotation = nil },
+	-- How they hang: over the shoulder. offset and rotation are { x =, y =, z = }, in metres (x right, y forward, z up) and in
+	-- degrees; bone is named as the platform does. nil: the platform's own, which has them at the hip.
+	hold = { bone = nil, offset = { x = 0.2, y = -0.05, z = 1.3 }, rotation = nil },
 	-- What they look like meanwhile: a clip of the game. {sex} is male or female. false: as they stand.
 	pose = { dict = "ambient@scenarios@lying@ground@passedout@{sex}_a@average@base", clip = "base" },
 }
