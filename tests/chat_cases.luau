@@ -117,7 +117,7 @@ case("an empty line sends nothing; a very long one stops growing", function()
 	HOST.press("escape")
 end)
 
-case("lines from anyone: ours, the platform's, FiveM scripts'", function()
+case("lines from anyone: ours, the platform's, and `chat:addMessage`", function()
 	HOST.server("chat:add", { kind = "near", author = "Ann Moss", text = "hello" })
 	eq(HOST.shown("line").author, "Ann Moss") eq(HOST.shown("line").kind, "near")
 	emit("server_notice", "kicked")

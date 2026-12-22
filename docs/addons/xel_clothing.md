@@ -2,7 +2,7 @@
 
 A clothes shop: about 7,400 pieces to try on, and buy. Tops, jackets, trousers, dresses, socks, shoes, gloves, hats, glasses, masks, watches and necklaces.
 
-::: warning Needs FasterMP build 193
+::: warning Needs platform build 193
 Before that, the shop says so and nothing else happens.
 :::
 
@@ -25,7 +25,7 @@ Stand where the counter should be:
 
 ## Who can change clothes
 
-On a released FasterMP, the game lets scripts dress two bodies only: its two main characters. So a character who chooses their own clothes has one of those two faces. That is the look **Your own clothes** when a character is made.
+On a released platform build, the game lets scripts dress two bodies only: its two main characters. So a character who chooses their own clothes has one of those two faces. That is the look **Your own clothes** when a character is made.
 
 A character made on the [character screen](xel_character.md), with the look **Your own face**, can be dressed too. The shop opens that screen for them, with the clothes only and at the prices below.
 

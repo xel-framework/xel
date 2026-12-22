@@ -52,7 +52,7 @@ Config.text = {
 		walkedAway = "You walked away.",
 		unable = "You can't do that in your state.",
 		started = "{count} parcels. The places are on your map: stop there, and stand on the mark.",
-		noMarks = "Your version of FasterMP can't show them: /delivery says where they are.",
+		noMarks = "Your version of the multiplayer client can't show them: /delivery says where they are.",
 
 		round = "Your round",
 		left = "Parcels left: {count}. Time left: {minutes} min",
@@ -105,7 +105,7 @@ Config.text = {
 		walkedAway = "Vous vous êtes éloigné.",
 		unable = "Vous ne pouvez pas faire ça dans votre état.",
 		started = "{count} colis. Les lieux sont sur votre carte : arrêtez-vous là, et mettez-vous sur la marque.",
-		noMarks = "Votre version de FasterMP ne peut pas les montrer : /delivery dit où ils sont.",
+		noMarks = "Votre version du client multijoueur ne peut pas les montrer : /delivery dit où ils sont.",
 
 		round = "Votre tournée",
 		left = "Colis restants : {count}. Temps restant : {minutes} min",

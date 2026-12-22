@@ -17,9 +17,9 @@ can't turn off. With `Config.interaction = "menus"` in `xel_core`, each part fal
 - **The game's world systems are off on XEL's servers.** XEL's servers run `empty_world = true`, which switches off the
   game's `Shops` world system (`block_shops`, and `block_world_systems`). With it off, the shops, clerks and the game's
   own robberies don't exist at all. Part 1 below finds out what can be switched on alone.
-- **The game's own shop robberies are shared since FasterMP PR #1116** (merged 2026-12-20). The parts are the clerk at
+- **The game's own shop robberies are shared since 2026-12-20**. The parts are the clerk at
   gunpoint, registers, safes, the alarm panel, the camera recorder and a stash bag, and banks with teller cash and a
-  safe. A client resource can read `sixm:robbery` (site, robber, place, loot). Server resources don't hear it, and the
+  safe. A client resource can read the robbery event (site, robber, place, loot). Server resources don't hear it, and the
   money taken is the game's own (hidden by `hide_cash`).
 - **The game's money is hidden, not removed.** `hide_cash` hides it. What the game pays or takes still changes it.
 - **XEL already has** the wallet (cash, bank, dirty money), items and their uses (eat, drink), hunger and thirst
@@ -28,33 +28,33 @@ can't turn off. With `Config.interaction = "menus"` in `xel_core`, each part fal
 - **The robberies themselves are being written in `xel_robbery`** (separate PR). This bridge only gives it the game's
   own parts: the money, the clerk, the register.
 
-## Found so far (FasterMP main at f9c9ed5, 2026-12-20; release p11.201 is build 196)
+## Found so far (the platform on 2026-12-20; release p11.201 is build 196)
 
-Read from FasterMP's `docs/modding/reference.md` and `docs/hosting/server-toml.md`, and seen on a live XEL 1.0 server
+Read from the platform's `docs/modding/reference.md` and `docs/hosting/server-toml.md`, and seen on a live XEL 1.0 server
 (build 196) that ran with the game's shops on for a day.
 
-| Part | What FasterMP has | What is missing (a FasterMP PR) |
+| Part | What the platform has | What is missing (a change to the platform) |
 |---|---|---|
 | 1. Shops on alone | Yes. Keep `empty_world = true` and set `block_shops = false` in `[empty_world_parts]`: the stock shop interaction and Refuel come back, everything else stays off. `block_world_systems` (build 197) only switches the `Shops` world system off while `block_shops` is on too, so it can stay on. Traffic and crowds are not empty-world parts: `ambient = false` at the top level. | Not seen yet: whether clerks still stand behind counters with `ambient = false`. To check in game. |
 | 2. Game money into XEL | Build 198: `wallet.get`, `wallet.add`, `money_changed`, and the `wallet` resource, which keeps the game's cash at the server's. XEL has the server's half: [`money.game`](../xel_core/configuration/main.md#money). | A bank account for the bodies of XEL's characters: the game's bank stays at 0 there (seen on build 198). |
 | 3. Counters and clerks | The shops work, but they spend the game's wallet. With `hide_cash` the player sees no money and can't buy: XEL cash never reaches the counter. Seen on the live server. | An event when the game's own purchase happens (item, price), or a way to refuse it. With `money.game` they spend the character's cash. A gun bought there is still taken off by XEL. Until then the workable route is `block_shops` on and XEL shops (`xel_shops` places, or `npc.create` clerks with `interact`) where the game's stores are. |
 | 4. Food and drinks | Nothing tells a script that the player ate or drank with the game's own animation. Seen: the game's food and water picked up in the world change nothing in XEL. | An event for the game's own consumption (what, how much). |
 | 5. ATMs | Yes (build 197): `block_atms` switches the game's ATMs off on any server, and client `atm.near(radius)` finds the one the player stands at (`{x, y, z, heading, model}`). Nothing is missing: `xel_banking` can open its cash machine menu there, gated on `type(atm) == "table"` so build 196 stays as it is. | The server can't check that an ATM is there (a client's claim). Acceptable for deposit and withdraw of the player's own money, with `atmLimit` and the usual distance and rate checks. |
-| 6. Robbery money | `sixm:robbery` reaches client resources: `"start"`, `"loot"` (`done` 1 used, 2 emptied, 3 taken) and the server's `"site"` every second within 400 m. Server resources never hear it. | The amount of money taken isn't in it, and the game pays it into the game's wallet (part 2). `xel_robbery` can count `"loot"` items with `done = 3` on registers and safes and pay its own amounts, checked on the server against an open robbery at that place. |
+| 6. Robbery money | the robbery event reaches client resources: `"start"`, `"loot"` (`done` 1 used, 2 emptied, 3 taken) and the server's `"site"` every second within 400 m. Server resources never hear it. | The amount of money taken isn't in it, and the game pays it into the game's wallet (part 2). `xel_robbery` can count `"loot"` items with `done = 3` on registers and safes and pay its own amounts, checked on the server against an open robbery at that place. |
 
-So parts 1, 2, 5 and 6 can be written now; 3 and 4 wait for FasterMP (or take the XEL-shops route for 3).
+So parts 1, 2, 5 and 6 can be written now; 3 and 4 wait for the platform (or take the XEL-shops route for 3).
 
 **Done: part 5.** `xel_banking`'s `gameAtms` (on by default): see [xel_banking](../addons/xel_banking.md#the-games-own-cash-machines).
 
 **Done: part 6**, and part 2 for robbery cash. `xel_robbery` makes the game's own shop robbery one of XEL's from
-`sixm:robbery` in the robber's game (police, alarm, cooldown), and pays the cash `money_changed` shows there in marked
+the robbery event in the robber's game (police, alarm, cooldown), and pays the cash `money_changed` shows there in marked
 bills, taking it back with `wallet.add` (both build 198 and after): see [xel_robbery](../addons/xel_robbery.md).
 
 ## Parts (take one, say so in the PR)
 
-1. **Which of the game's systems can be on.** Find out, with FasterMP's server settings and code, whether shops and
+1. **Which of the game's systems can be on.** Find out, with the platform's server settings and code, whether shops and
    their clerks can run with `empty_world = true` and no traffic or crowds, and what each `block_*` switch removes. If
-   FasterMP has no switch for "shops on, the rest off", write down exactly what is missing: that's a FasterMP PR.
+   the platform has no switch for "shops on, the rest off", write down exactly what is missing: that's a change to the platform.
 2. **Money: the game's into XEL's.** Watch the game's own money in the player's game. When it goes up (loot, a
    robbery, a pickup), set it back and ask the server to add the same amount to XEL. Dirty money for robbery loot, and
    cash otherwise (config). The server decides. It trusts nothing from the client: it checks the amount against what
@@ -66,8 +66,8 @@ bills, taking it back with `wallet.add` (both build 198 and after): see [xel_rob
 4. **Food and drinks.** When the player eats or drinks with the game's own animation (bought, or from a machine), XEL's
    hunger and thirst go up through `xel_vitals`, the same as XEL's items.
 5. **ATMs and bank counters.** Use the game's ATM models and bank tellers as places for `xel_banking`: the game's own
-   prompt or aim on them (FasterMP `prop.place` with `interact`, `target`), which opens XEL's bank.
-6. **Robbery money for `xel_robbery`.** Give `xel_robbery` the game's loot and clerk events (from `sixm:robbery` on the
+   prompt or aim on them (`prop.place` with `interact`, `target`), which opens XEL's bank.
+6. **Robbery money for `xel_robbery`.** Give `xel_robbery` the game's loot and clerk events (from the robbery event on the
    client, sent to the server and checked there), so a robbery at a game shop pays XEL dirty money and alerts the
    police.
 

@@ -3,7 +3,7 @@
 What `XEL` gives to a script that runs on the server. What concerns one player (their money, job, items)
 is on the [player object](player.md).
 
-**Waits** means that the call asks the core and may sleep until the answer comes. On FasterMP build 196 or later
+**Waits** means that the call asks the core and may sleep until the answer comes. On platform build 196 or later
 the SDK asks the core straight through the platform's calls between resources, and most answers are there at once,
 without sleeping; what the core can't answer at once (the database, a player's game) still comes later. Write as if
 each one slept: the rules are the same. Make such a call inside
@@ -739,8 +739,8 @@ XEL.call(method: string, ...: any): ...any
 Waits. Every call above that waits goes through this one. You only need it for the few methods that have no
 function of their own: see [stashes by script](../inventory.md#stashes-by-script).
 
-It asks the core through FasterMP's calls between resources where it can, and by event where it can't: an older
-FasterMP or core, more than 8 calls inside each other, an answer too big for a call. The answer is the same either
+It asks the core through the platform's calls between resources where it can, and by event where it can't: an older
+platform build or core, more than 8 calls inside each other, an answer too big for a call. The answer is the same either
 way, and a method is never run twice. After a change to a player, `player.money` (and the rest of the player
 object) already has the new value when the call returns.
 

@@ -25,7 +25,7 @@ Staff draw zones in the game by walking round them, with [`/zone`](#drawing-one)
 A corner whose side would cross another is refused. If the menu closes, the drawing waits in `/zone`, **Go on drawing**,
 until you leave.
 
-**The marks are only for you.** FasterMP can't draw lines, and the game shows 16 marks at once, up to 75 metres away.
+**The marks are only for you.** The platform can't draw lines, and the game shows 16 marks at once, up to 75 metres away.
 So you see the 12 marks nearest to you: walk along a large zone to see the rest of it. Meanwhile you see fewer of the
 marks of [places](places.md).
 

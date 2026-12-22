@@ -1,8 +1,7 @@
 # XEL
 
-XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP), a multiplayer mod
-scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
-object, `XEL`, to build on. It does on FasterMP what ESX and QBCore do on FiveM.
+XEL is a roleplay framework for multiplayer servers scripted in Luau. It gives a server characters, money, jobs, items and vehicles, and gives script authors one
+object, `XEL`, to build on.
 
 XEL is free and open source. If someone sells it to you, you can get it for free at <https://github.com/xel-framework/xel>.
 
@@ -18,7 +17,6 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | Run a server day to day | [Commands](xel_core/commands.md), [Backups and updates](getting-started/updating.md) |
 | Write a script | [Writing a script](getting-started/scripting.md) |
 | Look up a function | [Server functions](xel_core/server/functions.md), [Player object](xel_core/server/player.md) |
-| Bring something over from FiveM | [Coming from ESX or QBCore](from-fivem.md) |
 | See what comes next | [Roadmap](roadmap.md) |
 
 ## What is in it
@@ -68,7 +66,7 @@ Only `xel_core` is needed. The others are ordinary scripts that use nothing you 
 
 ## Status
 
-Version 1.1.1, for build 197 of FasterMP (release p11.202) or newer. It is tested on the official p11.203 release (build 198) with
+Version 1.1.1, for build 197 of the platform (release p11.202) or newer. It is tested on the official p11.203 release (build 198) with
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
 and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on
@@ -76,4 +74,4 @@ and controllers and servers with many real players are still to be tried. It is 
 
 What the platform itself can't do yet is in [Limits](limits.md).
 
-XEL is not affiliated with FasterMP, nor with the makers of the game.
+XEL is not affiliated with the platform it runs on, nor with the makers of the game.

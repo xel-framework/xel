@@ -7,7 +7,7 @@ import { Server, Player, test, finish, until, sleep } from './harness.mjs';
 const PISTOL = '362c337e', BARE = '5595784f';
 const s = new Server({
   ours: ['xel_core', 'xel_jobs', 'xel_shops', 'xel_robbery'],
-  ambient: true, // FasterMP's server follows the game's own shop robberies only with the game's people on
+  ambient: true, // The platform's server follows the game's own shop robberies only with the game's people on
   config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }',
   files: {
     // Short bars, the alarm at once, a vault door of two seconds, one police officer is enough everywhere.
@@ -371,7 +371,7 @@ await test('a robbery place put down while they play: their game has it within s
   await rob.told(/over for you/, from, 4000);
 });
 
-// What the game gives in its own robbery, as the robber's game says it (FasterMP's money_changed): only for one of the
+// What the game gives in its own robbery, as the robber's game says it (the platform's money_changed): only for one of the
 // crew, near the site, during the robbery, up to the most. Each claim below is one a changed game could make.
 await test('the cash the game gave in its own robbery: marked bills, only for the robber, near, up to the most', async () => {
   const SHOP5 = [0, 1200, 10];
@@ -559,15 +559,15 @@ await test('without xel_jobs running: the alarm and our own mark on the police\'
   }
 });
 
-// FasterMP's server tells the game's own robberies itself (`shop_robbery`, traidy2222/FasterMP#1184): the start goes the
+// The platform's server tells the game's own robberies itself (`shop_robbery`): the start goes the
 // way of the game's signal, each thing taken is paid once in dirty money, and from then on the players' own cash claims
 // aren't paid (nothing twice). Only a server built with it can pass: skipped on one without (the pinned build, until it is
 // released). Last of the game's own robberies, since it ends those claims for the rest of the run.
-const shopRobbery = readFileSync(process.env.SIXM_SERVER).includes('shop_robbery');
-if (!shopRobbery) console.log('skip  the game\'s own robbery, as FasterMP\'s server tells it (this server has no shop_robbery)');
+const shopRobbery = readFileSync(process.env.SERVER_PROGRAM).includes('shop_robbery');
+if (!shopRobbery) console.log('skip  the game\'s own robbery, as the platform\'s server tells it (this server has no shop_robbery)');
 // As it comes (`native.money` off, left so by the made-up robberies above): the start and the alarm stay, the things
 // taken are worth nothing, since that there is a shop at all is only their game's word.
-if (shopRobbery) await test('as FasterMP\'s server tells it, with native.money off: the alarm, and nothing paid', async () => {
+if (shopRobbery) await test('as the platform\'s server tells it, with native.money off: the alarm, and nothing paid', async () => {
   const SHOP9 = [0, 2700, 10];
   await go(ann, SHOP9);
   const mark = ann.events.length;
@@ -592,7 +592,7 @@ if (shopRobbery) await test('as FasterMP\'s server tells it, with native.money o
   await sleep(2500);
 });
 
-if (shopRobbery) await test('the game\'s own robbery, as FasterMP\'s server tells it: dispatch, notes and a register paid once each in dirty money', async () => {
+if (shopRobbery) await test('the game\'s own robbery, as the platform\'s server tells it: dispatch, notes and a register paid once each in dirty money', async () => {
   const SHOP8 = [0, 2400, 10];
   await go(ann, SHOP8);
   const mark = ann.events.length;

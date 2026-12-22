@@ -1,7 +1,7 @@
 # Player object
 
 A character someone is playing. You get it from events, commands, places and callbacks, or with
-[`XEL.getPlayer`](functions.md#getplayer). In ESX terms: what `xPlayer` is.
+[`XEL.getPlayer`](functions.md#getplayer).
 
 ```lua
 XEL.on("playerLoaded", function(player)
@@ -19,7 +19,7 @@ something returns, the fields already show the change.
 | Field | Type | What it is |
 |---|---|---|
 | `source` | number | The player's number on the server. `nil` once they have left or changed character |
-| `name` | string | Their name in FasterMP, not the character's |
+| `name` | string | Their name on the platform, not the character's |
 | `citizenid` | string | The character's identifier: 8 letters and digits. Use it as the key of anything you save |
 | `charId` | number | The character's number in the database |
 | `firstname`, `lastname`, `fullname` | string | The character's name |
@@ -509,7 +509,7 @@ end)
 ## Data kept with the character
 
 Anything you want to keep with a character: a number, a text, `true` or `false`, or a table of those. It is
-saved, and is there at the next visit. ESX and QBCore call it metadata, and so do we.
+saved, and is there at the next visit. Its name is metadata.
 
 XEL uses the keys `hunger`, `thirst`, `isDead`, `cuffed` and `licences`. Start yours with your resource's
 name if another script could use the same word. Setting `cuffed` (to anything but `false` or `nil`) does more than keep

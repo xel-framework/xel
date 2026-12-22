@@ -30,5 +30,5 @@ Config = {
 	-- floor there is at 100; a place is where an admin stood, at their waist, 0.95 above the floor.
 	bench = { x = 90000, y = 90000, z = 100.95, heading = 0 },
 
-	most = 400, -- objects at once on the whole server, for every place together. FasterMP stops at 512
+	most = 400, -- objects at once on the whole server, for every place together. The platform stops at 512
 }

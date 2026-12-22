@@ -18,21 +18,21 @@ much cash here", and neither is believed as it is.
 The game's shops are off in an empty world. In `server.toml`:
 
 ```toml
-ambient = true          # the game's people: FasterMP follows a shop robbery only with them on
+ambient = true          # the game's people: the platform follows a shop robbery only with them on
 
 [empty_world_parts]
 block_shops = false     # the game's shops, their clerks and their robberies
 ```
 
 Keep `hide_cash` on (the default of an empty world): the game's own cash isn't XEL's money and players shouldn't see it.
-With `block_shops = false` the game's counters sell again: on the character's cash from FasterMP build 198 on
+With `block_shops = false` the game's counters sell again: on the character's cash from platform build 198 on
 ([`money.game`](../xel_core/configuration/main.md#money)), for the game's own cash before.
 
-What each part needs from FasterMP:
+What each part needs from the platform:
 
-| Part | FasterMP |
+| Part | Platform |
 |---|---|
-| The robbery is one of XEL's: police, alarm, map mark, cooldown | p11.202 (build 197) and after: the robber's game hears `sixm:robbery` |
+| The robbery is one of XEL's: police, alarm, map mark, cooldown | p11.202 (build 197) and after: the robber's game hears the robbery event |
 | The cash taken becomes dirty money | Build 198 and after: `money_changed`, and `shop_robbery` on the server |
 | The game's cash is taken back | Build 198 and after: `wallet.add` |
 
@@ -41,7 +41,7 @@ cash stays the game's, hidden.
 
 ## A robbery of the game's, step by step
 
-1. **The clerk is threatened.** FasterMP tells the games near the shop every second while the robbery lasts. The
+1. **The clerk is threatened.** The platform tells the games near the shop every second while the robbery lasts. The
    robber's game tells the server where. The server makes it a robbery of XEL's: at the nearest `robbery` place or shop
    of [`xel_shops`](xel_shops.md) within `native.reach` metres, of that place's kind. With none there, at the shop
    itself, of kind `native.kind` (`native.anywhere`). Every check of a hold-up applies: a gun of theirs in hand, police
@@ -70,7 +70,7 @@ when you turn `native.money` on: police on duty, a gun of theirs in hand, `nativ
 false` it also takes a `robbery` place or a shop of `xel_shops` nearby, with its cooldown. At most `native.reports`
 claims in 10 seconds are heard from one player.
 
-**A FasterMP server with `shop_robbery`** (build 198 and after) tells scripts of these robberies itself. `xel_robbery` listens; there is nothing to add. The
+**A server with `shop_robbery`** (build 198 and after) tells scripts of these robberies itself. `xel_robbery` listens; there is nothing to add. The
 start is step 1, with every check and the police dispatch, whatever `native.money` says. What is taken is step 3, and
 is paid only with `native.money` on. The server checks that the player is near and tells each thing once, but that a
 shop is there is still the game's word, so the limits above hold here too.
@@ -108,18 +108,18 @@ safes and vaults. A robbery of the game's at one of these places then has XEL's 
 ### How players do it
 
 1. **Hold the place up.** With a gun of theirs in hand (`weapons`), they walk up to the counter: XEL's prompt **Hold up**
-   shows within `start` metres of the counter or the clerk while a weapon is in hand, on every FasterMP build and in both
+   shows within `start` metres of the counter or the clerk while a weapon is in hand, on every platform build and in both
    [modes](../xel_core/interaction.md#the-two-modes). Any weapon: if it can't do it, pressing the key says why. While it
-   shows, it takes the place of a shop's own prompt. Two more ways start it on FasterMP after build 196, without the key:
-   aiming at the person XEL put at the place, and threatening the game's own clerk in one of the game's shops (FasterMP
-   shares those robberies and tells the robber's game, `sixm:robbery`; the nearest place within `native.reach` metres is
+   shows, it takes the place of a shop's own prompt. Two more ways start it on the platform after build 196, without the key:
+   aiming at the person XEL put at the place, and threatening the game's own clerk in one of the game's shops (the platform
+   shares those robberies and tells the robber's game, the robbery event; the nearest place within `native.reach` metres is
    held up, with every check below). Neither has been tried in the game yet: the prompt is there in case they don't work.
 2. **Work the spots.** XEL's prompt shows at each register, case, safe or vault that can be worked now, with a red mark on
-   the ground. On FasterMP builds with the game's targeting (after build 196), the same spots are on it too, unless the
+   the ground. On platform builds with the game's targeting (after build 196), the same spots are on it too, unless the
    owner chose menus. The HUD says how many are left.
 3. **Get out.** Leaving the zone ends the robbery for them. What they took is theirs already.
 
-The clerk raises their hands in every player's game where FasterMP can do it (after build 196); elsewhere they stand on.
+The clerk raises their hands in every player's game where the platform can do it (after build 196); elsewhere they stand on.
 
 ### Places
 
@@ -165,7 +165,7 @@ The same in the menu: `/place`, then **Robbery**. Put each spot where the player
 Every refusal is said to the player who tried. If nothing at all is said, go down this list.
 
 A robbery of the game's: no clerk or nothing told at all, look at `block_shops = false` and `ambient = true` in
-`server.toml` ([above](#what-the-server-needs)). The alarm but no bills: the server's FasterMP is p11.202 or older, or
+`server.toml` ([above](#what-the-server-needs)). The alarm but no bills: the server's build is p11.202 or older, or
 `native.money` is off, as it is by default. A refusal is in the table below. For XEL's own hold-ups:
 
 1. **Is `holdups = true`?** Then, **is there anything to hold up?** `/place list` must show `shop` places whose `stock`
@@ -218,11 +218,11 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.elsewhere` | number | `3600` | With `anywhere`: seconds before a character can begin another robbery away from every shop of the city (`shops.luau`). 0: no wait |
 | `native.anywhere` | boolean | `true` | A robbery of the game's far from any place is one of XEL's at that shop, of `native.kind`. `false`: only at places |
 | `native.kind` | string | `"store"` | The kind of those: its police, alarm, cooldown, zone |
-| `native.money` | boolean | `false` | The cash the game gives in its robbery becomes dirty money (FasterMP after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
+| `native.money` | boolean | `false` | The cash the game gives in its robbery becomes dirty money (the platform after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
 | `native.pay` | string | `"dirty"` | `"dirty"`: dirty money. `"item"`: `native.item`, one for each dollar |
 | `native.payBank` | string | `"item"` | The same in one of the game's banks, whose notes the game itself calls marked bills |
 | `native.item` | string | `"markedbills"` | The item of the marked bills |
-| `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (FasterMP after p11.202) |
+| `native.takeBack` | boolean | `true` | The robber's game takes the same cash back from the game's wallet (the platform after p11.202) |
 | `native.max` | number | `2000` | The most one robbery pays |
 | `native.perHour` | number | `4000` | The most one character is paid for the game's robberies in an hour, wherever they are. `0`: no limit |
 | `native.grace` | number | `20` | Seconds after a robbery ends that cash the game gives still counts |
@@ -286,7 +286,7 @@ check the amount before you pass it on. Anything else is ignored.
 
 ## Limits
 
-- Not tried in the game yet: the robber's game hearing `sixm:robbery`, the amounts `money_changed` gives for a bundle of
+- Not tried in the game yet: the robber's game hearing the robbery event, the amounts `money_changed` gives for a bundle of
   notes, and `wallet.add` taking it back during a robbery. The game may put some of the take in its stash instead of the
   cash; only a rise of the cash is counted.
 - With `block_shops = false`, the game's counters sell for the character's cash; on build 197, or with `money.game = false`, for the game's own, which players can't see (`hide_cash`).
@@ -295,6 +295,6 @@ check the amount before you pass it on. Anything else is ignored.
   A "suspicious activity" call to the police for those could come later; there is none.
 - The cooldown is of a place or a shop, not of a player. A shop with no place of ours is known by where it is, in
   squares of 20 metres.
-- XEL's own hold-ups: aiming at XEL's clerk, the clerk's raised hands and the game's targeting need FasterMP after
+- XEL's own hold-ups: aiming at XEL's clerk, the clerk's raised hands and the game's targeting need the platform after
   build 196. The game's own registers, cases and safes don't open for XEL's spots: their models aren't known to scripts.
   There is no sound of an alarm.

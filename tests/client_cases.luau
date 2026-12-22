@@ -521,7 +521,7 @@ case("weapons that left the pockets are taken back, once out of the car", functi
 	HOST.server("xel:body:disarm", "nonsense")
 end)
 
-case("the game's own pickup and hand-over are switched off where FasterMP can, and given back when the server says so", function()
+case("the game's own pickup and hand-over are switched off where the platform can, and given back when the server says so", function()
 	local held, calls = {}, 0
 	interaction = { block = function(name, on, opts)
 		calls += 1
@@ -1277,7 +1277,7 @@ case("the list's scene: a first move refused, the next given up in the sky, the 
 			return -- refused: right after joining the game takes no move yet
 		end
 		-- Held high above the place while its ground loads. The first that goes ends up there,
-		-- given up; the next comes down, and FasterMP hands the game its own view back as it ends.
+		-- given up; the next comes down, and the platform hands the game its own view back as it ends.
 		HOST.pos = { x = x, y = y, z = z + 600 }
 		move = { ground = { x = x, y = y, z = z }, down = asked >= 3 and now() + 3 or nil, ends = now() + (asked >= 3 and 6 or 2) }
 	end
@@ -1547,7 +1547,7 @@ case("starving: xel_vitals takes the health, and not from who is down", function
 end)
 
 
--- /noclip: FasterMP's noclip, as a stand-in. `NC.moves`: whether a held key moves them (false: the fault of a long
+-- /noclip: the platform's noclip, as a stand-in. `NC.moves`: whether a held key moves them (false: the fault of a long
 -- flight, after which the game moves nothing and noclip still says on).
 local NC = { on = false, speeds = nil, moves = true }
 -- The still view of an open inventory (view.luau) lets go of its camera once they fly: a camera to let go of.
@@ -1588,7 +1588,7 @@ local function fly(seconds, keys)
 	HOST.held_keys = nil
 end
 
-case("/noclip with no noclip in this FasterMP: said, and the server told it is off", function()
+case("/noclip with no noclip in this platform build: said, and the server told it is off", function()
 	noclip = nil
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { speeds = { normal = 20 }, words = NOCLIP_WORDS })
@@ -1596,14 +1596,14 @@ case("/noclip with no noclip in this FasterMP: said, and the server told it is o
 	assert(Body.onFoot(), "on foot")
 end)
 
-case("/noclip on: the server's speeds where FasterMP takes them, none asked where it can't; off again", function()
+case("/noclip on: the server's speeds where the platform takes them, none asked where it can't; off again", function()
 	fake_noclip(true)
 	HOST.server("xel:body:noclip", true, { speeds = { normal = 20, fast = "fast", slow = -1, other = 5 }, words = NOCLIP_WORDS })
 	eq(NC.on, true) eq(NC.speeds.normal, 20) eq(NC.speeds.fast, nil, "rubbish passed on") eq(NC.speeds.slow, nil, "a negative passed on")
 	eq(NC.speeds.other, nil) assert(told("Noclip on"), "not told") eq(Body.onFoot(), false, "on foot while flying")
 	HOST.server("xel:body:noclip", false, { words = NOCLIP_WORDS })
 	eq(NC.on, false) assert(told("Noclip off"), "not told off")
-	-- A FasterMP without speeds (before build 197): it flies at its own.
+	-- A platform build without speeds (before build 197): it flies at its own.
 	fake_noclip(false) NC.speeds = nil
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { speeds = { normal = 20 }, words = NOCLIP_WORDS })
@@ -1632,7 +1632,7 @@ case("/noclip: letters never count for being stuck, on any keyboard, even one th
 	fake_noclip(true)
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
-	-- Z on a French keyboard, where FasterMP's noclip flies with the letter W: nothing moves, and that is right.
+	-- Z on a French keyboard, where the platform's noclip flies with the letter W: nothing moves, and that is right.
 	NC.moves = false fly(10, { z = true }) NC.moves = true
 	eq(NC.on, true, "put off for Z")
 	-- W flew, then the letters are held for nothing: still not taken for stuck (a letter proves nothing).
@@ -1660,7 +1660,7 @@ case("/noclip: typing in the chat or a page holds no key for it; off, in the air
 	eq(asked, false, "moved by XEL")
 end)
 
-case("/noclip put off by FasterMP, or back to the characters: the server is told", function()
+case("/noclip put off by the platform, or back to the characters: the server is told", function()
 	fake_noclip(true)
 	local from = #HOST.sent
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
@@ -1669,7 +1669,7 @@ case("/noclip put off by FasterMP, or back to the characters: the server is told
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
 	HOST.server("xel:client:unload")
 	eq(NC.on, false, "flying at the list of characters") eq(stops(from), "lost,unloaded")
-	-- A FasterMP that refuses it.
+	-- A platform build that refuses it.
 	noclip.set = function() error("not now") end
 	HOST.server("xel:body:noclip", true, { words = NOCLIP_WORDS })
 	eq(stops(from), "lost,unloaded,refused")

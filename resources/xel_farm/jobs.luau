@@ -9,7 +9,7 @@ local MOST_TEXT = 24000 -- bytes of a job as text
 Colours = { "white", "grey", "black", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
 
 -- The mark on the ground at the points: "" is as usual (the server's marks of places for a job, the job's for a step).
--- FasterMP lists more than were seen in the game: `untried` says which.
+-- The platform lists more than were seen in the game: `untried` says which.
 MarkerKinds = { "", "cylinder", "chevron", "pink_cylinder", "none" }
 MarkerColours = { "", "red", "blue", "green", "yellow", "white", "orange", "purple", "pink", "black", "grey" }
 MarkerSizes = { "", "small", "normal", "large" }

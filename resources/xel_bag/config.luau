@@ -18,7 +18,7 @@ Config = {
 	searches = { "gameplay@interaction_prop@pickup@med_duffle@default@stand@back@ground", "enter_rf", 2500 }, -- from who lies there
 	gives = { "gameplay@interaction_ped@handover@robbery@victim@toss@default_01@rh@stand@bag_hip", "front_0", 2500 },
 
-	-- The bag on the back of who carries one, for everyone to see. Only with a FasterMP after p11.201 (props.attach);
+	-- The bag on the back of who carries one, for everyone to see. Only with a platform build after p11.201 (props.attach);
 	-- until then this does nothing. bone, metres from it, and degrees.
 	back = { model = "cc8b2ec5037e818d", bone = "chest", offset = { x = 0, y = -0.2, z = 0 }, rotation = { x = 0, y = 0, z = 0 } },
 }

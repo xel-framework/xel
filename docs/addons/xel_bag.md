@@ -17,7 +17,7 @@ The same action, **Take the bag**, is on the [interaction layer](../xel_core/int
 
 | `Config.interaction` of `xel_core` | What players get |
 |---|---|
-| `"native"` (default) | The prompt when they look at someone they can take from (the key of places), the game's own targeting on whoever they look at, where FasterMP has it, and the line in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
+| `"native"` (default) | The prompt when they look at someone they can take from (the key of places), the game's own targeting on whoever they look at, where the platform has it, and the line in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
 | `"menus"` | The line in the actions menu (F5) only, and no prompt. It takes from the nearest one in reach it can take from, with the same rules |
 
 The game's targeting has not been tried in the game yet.
@@ -37,4 +37,4 @@ The game's targeting has not been tried in the game yet.
 | `pause` | number | `15` | Seconds between two tries by the same player |
 | `spared` | number | `60` | Seconds nobody can pull at somebody again after it failed |
 | `takes`, `searches`, `gives` | table | | The game's gestures for it: standing, from who lies there, and for who loses it |
-| `back` | table | | The bag on the back, seen by everyone: `model`, `bone`, `offset`, `rotation`. Needs a FasterMP after p11.201, and does nothing before |
+| `back` | table | | The bag on the back, seen by everyone: `model`, `bone`, `offset`, `rotation`. Needs a platform build after p11.201, and does nothing before |

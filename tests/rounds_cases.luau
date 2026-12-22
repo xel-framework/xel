@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The rounds in the game (client/rounds.luau): filled up by FasterMP p11.201, set exactly by the version after it.
+-- The rounds in the game (client/rounds.luau): filled up by platform p11.201, set exactly by the version after it.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -53,7 +53,7 @@ case("another weapon, empty hands or a gun that came late", function()
 	local n = 0 g.onWait = function() n += 1 if n == 3 then g.hand = ES9 end end
 	g.server("xel:rounds:count", ES9, 85) eq(g.have, 85) g.server("xel:rounds:ask", "b") eq(g.sent[2][3], 85) eq(g.sent[2][4], 100)
 end)
-case("a FasterMP without ammo functions", function()
+case("a platform build without ammo functions", function()
 	local g = game(false) ammo = nil net.on, g.hand = net.on, ES9 ROUNDS() g.server("xel:rounds:count", ES9, 85) g.tick() g.server("xel:rounds:ask", "c") eq(g.sent[#g.sent][3], false)
 end)
 print(`\n{passed} passed, {failed} failed`)

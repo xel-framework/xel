@@ -106,7 +106,7 @@ local function errors(p)
 	end, function() return `{say("errorsAbout")} ({Dev.clock(Dev.began)})` end)
 end
 
--- What comes with FasterMP.
+-- What comes with the platform.
 local PLATFORM = {}
 for name in string.gmatch("bug car car-tools chat crash crews dialogs events flight god moderation passive peds playerblips race radio roster save "
 	.. "sprint stats target traffic traffic-cleanup voice waypoint weapons world", "%S+") do

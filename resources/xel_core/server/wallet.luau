@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The game's own money is XEL's (`Config.money.game`, FasterMP build 198 and later). FasterMP's `wallet` resource keeps
+-- The game's own money is XEL's (`Config.money.game`, platform build 198 and later). The platform's `wallet` resource keeps
 -- the cash and the bank of a player's game at the balances sent here, and tells what the game did with them by itself:
 -- a shop, a pump, an ATM. That already happened in their game, and it is only their game's word: what goes down is
 -- booked, what goes up is put back. Whatever comes, the answer is the balances as they are here.
@@ -65,7 +65,7 @@ local KINDS = { Fuel = "the game: petrol", ATM = "the game: ATM" }
 
 local function book(source: number, c, cash: number, bank: number, what: any)
 	local reason = type(what) == "string" and KINDS[what] or "the game: shop"
-	-- All they had, to the dollar: a new body (another model) comes with an empty wallet, and FasterMP tells that as
+	-- All they had, to the dollar: a new body (another model) comes with an empty wallet, and the platform tells that as
 	-- spent (seen on build 198, at every arrival). Put back, not booked.
 	if cash < 0 and -cash == c.money.cash and bank <= 0 then
 		return

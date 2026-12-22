@@ -15,7 +15,7 @@ Config = {
 	-- vehicle, emptied when it goes. false: they have none.
 	street = true,
 
-	-- The boot opens in the game while somebody stands at it, where FasterMP can (car.door), and shuts after.
+	-- The boot opens in the game while somebody stands at it, where the platform can (car.door), and shuts after.
 	boot = true,
 	bootSeconds = 120, -- shut after this long at most
 

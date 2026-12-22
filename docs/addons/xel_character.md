@@ -4,8 +4,8 @@ The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tatt
 
 ![The character screen: the pictures to choose from on the left, the person in the middle, what is chosen on the right](../images/character-screen.webp)
 
-::: warning Needs a version of FasterMP that can make people
-It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of FasterMP has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
+::: warning Needs a version of the platform that can make people
+It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of the platform has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::
 
 ## How it works
@@ -56,14 +56,14 @@ The usual clothes are those every game can show on anybody. About 16,700 more ex
 
 What to know before turning it on:
 
-- **The other players don't see them yet.** They see the character without that piece, or with something else. It takes a change in FasterMP.
+- **The other players don't see them yet.** They see the character without that piece, or with something else. It takes a change in the platform.
 - They have no picture yet: an icon stands in for it. More than 1,200 new choices, each with its colours.
 - Somebody who has the piece has to be near, out of sight. Those who have what the page shows are brought while the player looks, up to 15 of them, and stay until the screen closes. A piece chosen before its owner is there still takes a few seconds.
 - The game made them for one person: some show the body through them, or go badly together. The player judges.
 - Work clothes are among them, police shirts too. [`drop`](#settings) takes a piece out.
 - On coming in, the character first wears an ordinary piece in its place, and their own a few seconds later.
 - **Random** never picks one.
-- With `world.set_cops(false)`, FasterMP takes away the police a script places: clothes only the police have may then be missing.
+- With `world.set_cops(false)`, the platform takes away the police a script places: clothes only the police have may then be missing.
 - Turned off again, or when nobody could be brought, an ordinary piece takes its place. Nobody is ever undressed. What was bought comes back when it is turned on again, unless the character was changed in the meantime.
 
 Swimwear and underwear are among them, as a top, as trousers or as a dress: the plain underwear every character has stays beneath, so
@@ -99,7 +99,7 @@ keep there is what that job wears on duty, from the grade you name up. Your own 
 before the one of the configuration. Men and women have one each, so do it once with a character of each.
 
 ::: warning What the others see
-The uniforms are clothes that only some of the game's own people have. On FasterMP p11.202 the others may see someone in uniform without a part of it.
+The uniforms are clothes that only some of the game's own people have. On platform p11.202 the others may see someone in uniform without a part of it.
 :::
 
 ## Where it happens

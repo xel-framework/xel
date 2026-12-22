@@ -129,7 +129,7 @@ on("tick", function()
 	end
 end)
 
--- FasterMP takes 100 marks from each resource, or what server.toml says (500 from all together; 20 on older builds): those only for
+-- The platform takes 100 marks from each resource, or what server.toml says (500 from all together; 20 on older builds): those only for
 -- the map (the staff's blips) all go in, then the nearest places, `blips.max` of them, so that the
 -- other resources keep room for theirs.
 -- style "icon": each kind of place has the game's own icon, where the platform lets
@@ -137,8 +137,8 @@ end)
 local SURE = 100 -- the marks one resource may have, unless server.toml says more (map_marks_per_resource)
 local shown, icons, most = "", true, math.huge
 
--- The colours of the game's own marks. FasterMP has one list for what stands on a pin and one for the
--- small pictures without: those are all black until they get a colour. An older FasterMP reads neither.
+-- The colours of the game's own marks. The platform has one list for what stands on a pin and one for the
+-- small pictures without: those are all black until they get a colour. An older platform build reads neither.
 local ON_PIN = { white = true, black = true, blue = true, green = true, pink = true, purple = true, red = true, teal = true, yellow = true }
 local BARE = { white = true, grey = true, blue = true, green = true, pink = true, purple = true, red = true, teal = true, yellow = true }
 -- What has no pin, by the beginning of its name (docs/xel_core/blips.md shows them all; tools/blips.mjs checks this).
@@ -354,7 +354,7 @@ function draw_blips()
 		order[i] = i
 	end
 	-- The 12 nearest of them, staff blips or places, have a row in the list beside the game's map
-	-- (FasterMP after build 194; earlier ones ignore it).
+	-- (the platform after build 194; earlier ones ignore it).
 	if blips.listed ~= false then
 		table.sort(order, function(a, b)
 			return always[a].distance < always[b].distance

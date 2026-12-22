@@ -24,7 +24,7 @@ function call(to, name, owner, value)
 end
 local hand = "5595784f"
 weapon.current = function() return hand end
--- The game's own wallet, where FasterMP can set it (after p11.202): what was taken back.
+-- The game's own wallet, where the platform can set it (after p11.202): what was taken back.
 local taken_back = {}
 if ACTS then
 	wallet = { add = function(bucket, delta) table.insert(taken_back, { bucket, delta }) return 0 end }
@@ -59,7 +59,7 @@ case("no gun in hand, no prompt", function()
 	eq(prompt, false)
 end)
 
--- Our prompt near the clerk with a gun in hand, on every build: with peds.aimed (ACTS, as FasterMP after build 196) too,
+-- Our prompt near the clerk with a gun in hand, on every build: with peds.aimed (ACTS, as the platform after build 196) too,
 -- where the clerk players aim at may be the game's own and not XEL's. Hidden there, nothing at all showed (build 197).
 case((if ACTS then "aiming can do it too, " else "") .. "a gun in hand near the clerk: our prompt holds it up", function()
 	hand = "362c337e"
@@ -91,7 +91,7 @@ case("a place put down while they play: the prompt there", function()
 	HOST.wait(0.3)
 end)
 
--- The game's own shop robbery (FasterMP's `sixm:robbery`): ours threatened its clerk, the server is asked to make it
+-- The game's own shop robbery (the platform's robbery event): ours threatened its clerk, the server is asked to make it
 -- one of XEL's. Not for someone else's robbery, not again every second, and again after a while.
 case("threatening the game's own clerk: the server is asked, once for the site", function()
 	local before = sent("xel_robbery:site")
@@ -111,9 +111,9 @@ case("threatening the game's own clerk: the server is asked, once for the site",
 	eq(sent("xel_robbery:site"), before + 2, "15 s later")
 end)
 
--- The cash the game gives at the site of their robbery (FasterMP's `money_changed`): told to the server, and taken back
--- from the game's wallet where FasterMP can. A fall, someone else's robbery, or long after it: nothing.
-case("the game's cash taken in their robbery: told, and taken back where FasterMP can", function()
+-- The cash the game gives at the site of their robbery (the platform's `money_changed`): told to the server, and taken back
+-- from the game's wallet where the platform can. A fall, someone else's robbery, or long after it: nothing.
+case("the game's cash taken in their robbery: told, and taken back where the platform can", function()
 	local before = sent("xel_robbery:took")
 	emit("money_changed", { cash = 650, bank = 0, stash = 0 }, { cash = 400, bank = 0, stash = 0 })
 	eq(sent("xel_robbery:took"), before + 1, "a rise of 250")

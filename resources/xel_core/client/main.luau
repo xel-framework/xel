@@ -9,7 +9,7 @@ local function hello()
 		return
 	end
 	local session = type(roster_session) == "function" and roster_session() or {}
-	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (FasterMP after p11.201).
+	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (the platform after p11.201).
 	local ways = type(weapon_ways) == "table" and table.find(weapon_ways, "give") ~= nil and table.find(weapon_ways, "select") ~= nil
 	net.emit("xel:hello:player", session.mode == "story", ways)
 end
@@ -77,7 +77,7 @@ XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
 
--- Their health in percent, for a bar of our own (/ui). FasterMP tells it only to resources of another kind: the
+-- Their health in percent, for a bar of our own (/ui). The platform tells it only to resources of another kind: the
 -- resource xel_vitals asks, and says it here. Without that resource there is no such bar.
 if type(provide) == "function" then
 	provide("vitals", function(values)

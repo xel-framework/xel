@@ -23,7 +23,7 @@ Config = {
 Config.text = {
 	en = {
 		noKey = "You have no key for this vehicle. The engine stays off.",
-		old = "Your version of FasterMP is too old for this server's vehicle keys. Please update it.",
+		old = "Your version of the multiplayer client is too old for this server's vehicle keys. Please update it.",
 		help = "The keys of your vehicles: lend one, take one back",
 		title = "Your keys",
 		pickOne = "Your vehicles that are out",
@@ -57,7 +57,7 @@ Config.text = {
 	},
 	fr = {
 		noKey = "Vous n'avez pas la clé de ce véhicule. Le moteur reste coupé.",
-		old = "Votre version de FasterMP est trop ancienne pour les clés de véhicule de ce serveur. Mettez-la à jour.",
+		old = "Votre version du client multijoueur est trop ancienne pour les clés de véhicule de ce serveur. Mettez-la à jour.",
 		help = "Les clés de vos véhicules : en prêter une, en reprendre une",
 		title = "Vos clés",
 		pickOne = "Vos véhicules sortis",

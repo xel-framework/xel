@@ -2,8 +2,8 @@
 -- The weapons the platform can put in a player's hand, by the name items use.
 -- The list is the platform's (its `weapons` resource must be running); a hash
 -- that isn't on it is refused by players' games. `lethal` ones are what
--- Config.weapons.enforce watches. `small` ones are carried out of sight: FasterMP can take one out of the hand, but not
--- out of the weapon wheel. Once a later FasterMP can, take the word away here. `melee` ones are held in the hands,
+-- Config.weapons.enforce watches. `small` ones are carried out of sight: the platform can take one out of the hand, but not
+-- out of the weapon wheel. Once a later platform build can, take the word away here. `melee` ones are held in the hands,
 -- such as a bat: in this game one falls to the ground when another weapon comes to the hand, so with
 -- `weapons.wheel` it is put in the hand only when it is used, and nothing else is given while it is held. The fishing
 -- rod is one too: held in both hands, it fell the same way when a player joined (build 196).

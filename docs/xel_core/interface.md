@@ -41,7 +41,7 @@ the page does load, it measures its files once a visit against their sizes in th
 xel_core: resources/xel_core/ui/blips.webp reached #3 Ann's game with 1000000 bytes instead of 982148. Upload that file again, whole: a hosting panel may have cut it short.
 ```
 
-FasterMP already refuses to start a resource with a missing file, and says which; a server script can't read files, so
+The platform already refuses to start a resource with a missing file, and says which; a server script can't read files, so
 one cut short only shows in a player's game. A file you changed yourself and made smaller is named too.
 
 ## Each player's own screen
@@ -63,7 +63,7 @@ Alt to stop that. Without a mouse, Space goes to the piece, the arrows move it, 
 for all their characters, and follows them to another computer. What you set in [the configuration](configuration/main.md)
 is what everyone starts with. `ui.customize = false` switches all of this off.
 
-The game's own three bars at the top left, its map and its phone are drawn by the game. FasterMP has no way to move or
+The game's own three bars at the top left, its map and its phone are drawn by the game. The platform has no way to move or
 recolour them.
 
 ### The map
@@ -99,7 +99,7 @@ belongs to. While they write in the chat, the menu waits.
 In a menu that holds the player, and in forms, a key held when it opens is let go for the game: they stop. Backspace
 erases in a form; Escape cancels it.
 
-Needs FasterMP build 193. On build 192 every menu holds the player.
+Needs platform build 193. On build 192 every menu holds the player.
 
 ## Asking something
 

@@ -1,12 +1,12 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The game's own shop robberies (FasterMP's `sixm:robbery`): where ours threatened a clerk is told to the server, which
+-- The game's own shop robberies (the platform's robbery event): where ours threatened a clerk is told to the server, which
 -- makes it a robbery of XEL's (police, alarm, cooldown), and the cash the game gives there (`money_changed`) is told
--- too, to be paid in dirty money, and taken back from the game's wallet where FasterMP can (`wallet.add`).
+-- too, to be paid in dirty money, and taken back from the game's wallet where the platform can (`wallet.add`).
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
--- on it where FasterMP has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
+-- on it where the platform has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
 -- map. Holding a place up: XEL's prompt near the clerk while a weapon is in hand, always, so that it works whatever the
 -- build can or can't say; aiming at XEL's clerk (the core tells the server), and threatening the game's own clerk where
--- FasterMP shares the game's shop robberies (`sixm:robbery`), start it too. Any weapon: the server says why one won't
+-- the platform shares the game's shop robberies (`sixm:robbery`), start it too. Any weapon: the server says why one won't
 -- do, rather than nothing showing. What goes back is only "this one, now".
 local can_prompt = type(call) == "function"
 local can_map = type(map) == "table" and type(map.marks) == "function"
@@ -85,7 +85,7 @@ local function nearest_spot(at)
 	return best
 end
 
--- A place to hold up with our prompt. It shows even where aiming at the clerk can do it (FasterMP after build 196): the
+-- A place to hold up with our prompt. It shows even where aiming at the clerk can do it (the platform after build 196): the
 -- clerk players aim at is often the game's own, not XEL's, and the aim isn't seen in every game. Never nothing.
 local function nearest_place(at)
 	if state or not holding() or settings.holdups == false then
@@ -122,7 +122,7 @@ set_interval(100, function()
 end)
 
 ---------------------------------------------------------------------------
--- The game's own shop robberies (FasterMP after build 196)
+-- The game's own shop robberies (the platform after build 196)
 ---------------------------------------------------------------------------
 
 -- The server sends the games near a robbery of the game's own `"site", robber, x, y, z, ...` every second while it
@@ -151,7 +151,7 @@ net.on("sixm:robbery", function(kind, robber, x, y, z)
 end)
 
 -- The cash the game gives while ours robs one of its shops, and a little after: the server is told how much, and pays
--- it (`native.pay`) if it holds. The game's own cash is taken back (FasterMP after p11.202: `wallet.add`), so that it
+-- it (`native.pay`) if it holds. The game's own cash is taken back (the platform after p11.202: `wallet.add`), so that it
 -- isn't money twice; taking it back is a fall, never told. Before that build `money_changed` never comes.
 on("money_changed", function(after, before)
 	if not robbing or now() > robbing.till or not settings or not settings.money then

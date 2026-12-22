@@ -46,7 +46,7 @@ Type: boolean. Default: `true`.
 
 Says in the console, and in `/xel`, when a newer XEL is out, or when a resource was left behind by an update. The server
 reads one file, `versions.json` in XEL's repository on GitHub, at the start and every twelve hours. Nothing about your server is
-sent, and nothing is downloaded or changed by itself. FasterMP lets scripts out only to the hosts you name, so add this to `server.toml`
+sent, and nothing is downloaded or changed by itself. The platform lets scripts out only to the hosts you name, so add this to `server.toml`
 and restart the server; without it, the console says so once at each start:
 
 ```toml
@@ -67,17 +67,17 @@ signs like `[97m` around it. The log of a player's game always has it plain.
 
 Type: boolean. Default: `true`.
 
-FasterMP's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
+The platform's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
 making a character; `car` and `peds` give anyone cars and looks. `chat` does too beside
 [`xel_chat`](../../addons/xel_chat.md), which takes its place. With `true`, XEL stops those that run when it starts,
 and every ten seconds after (`chat` only while `xel_chat` runs), and the console says which:
 
 ```text
-xel_core stopped FasterMP's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
+xel_core stopped the platform's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
 ```
 
 It doesn't change their files, so it happens again at each start: turn them off for good with `autostart = false`
-([installation](../../getting-started/installation.md#fastermps-own-resources)) or in your hosting panel. With
+([installation](../../getting-started/installation.md#the-platforms-own-resources)) or in your hosting panel. With
 `false`, they run, and the console has a warning for each at every start.
 
 ### saveSeconds
@@ -97,7 +97,7 @@ How fast staff fly with [`/noclip`](../commands.md#noclip), in metres a second.
 | `noclip.fast` | number | `36` | Shift held |
 | `noclip.slow` | number | `3` | Alt held |
 
-Needs a FasterMP after build 197; an older one flies at its own speeds, the same as these defaults. Each is kept
+Needs a platform build after build 197; an older one flies at its own speeds, the same as these defaults. Each is kept
 between 0.1 and 200, but a step is at most 1 m a frame, so a high speed is reached only at high frame rates.
 
 ## Interface
@@ -181,7 +181,7 @@ How players reach the [actions of their job](../interaction.md).
 
 | Value | |
 |---|---|
-| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of FasterMP that have it, and the [job and actions menus](../jobmenu.md) as well. On a build without it, the menus alone |
+| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of the platform that have it, and the [job and actions menus](../jobmenu.md) as well. On a build without it, the menus alone |
 | `"menus"` | The job and actions menus, places and commands only |
 
 With `"native"`, `keys.jobmenu = ""` and `keys.actions = ""` leave the game's targeting alone; actions done to nobody are then reached by
@@ -203,7 +203,7 @@ their commands.
 | `pad.jobmenu` | string | none | The same on a controller: opens the job menu. Not in the file: add it, such as `jobmenu = "lb+left"` |
 
 Keyboard keys: a letter, a digit, `f1` to `f12`, `tab`, `space`, `insert`, `home` and so on. The
-[platform's list](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md#input) has them all.
+platform's list has them all.
 Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Escape.
 
 ### blips
@@ -212,10 +212,10 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 |---|---|---|---|
 | `blips.enabled` | boolean | `true` | The places near the player are marked on the map. [Blips](../blips.md#blips-made-in-game) made in `/admin` show either way |
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
-| `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of FasterMP |
+| `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of the platform |
 | `blips.max` | number | `70` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 100 at most in all, or `map_marks_per_resource` in `server.toml`. Fewer when the platform takes fewer: 20 before build 194 |
 
-FasterMP takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
+The platform takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
 blips and the places: 70 places leave room for 30 blips before the farthest places are cut. XEL's other resources
 draw their own marks, from their own 100:
 
@@ -230,7 +230,7 @@ With many blips made in `/admin`, lower `blips.max` so that they all fit with th
 
 ### markers
 
-A mark on the ground where a place is. It needs FasterMP build 193; before that, nothing is drawn and the prompt on the screen does its work.
+A mark on the ground where a place is. It needs platform build 193; before that, nothing is drawn and the prompt on the screen does its work.
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
@@ -292,7 +292,7 @@ Choosing and making a character.
 | `characters.isolate` | boolean | `true` | Someone who is choosing is alone in a world of their own, so nobody sees them |
 | `characters.minAge`, `characters.maxAge` | number | `18`, `90` | Ages allowed |
 | `characters.spawn` | table | `nil` | Where characters without a saved position start: `{ x = 0, y = 0, z = 0 }` |
-| `characters.scene` | table or `false` | a rooftop | Where someone choosing a character stands, and the still camera on them: `characters.scene.at` (`{ x, y, z }`), `characters.scene.heading` (degrees), and the camera: `characters.scene.camera.distance` (metres in front), `characters.scene.camera.height` (below them when negative), `characters.scene.camera.side` (positive: they stand right of the middle) and `characters.scene.camera.fov`. `false`: where they are, with the game's camera. While the characters stand there as people of their own, the player's own character waits out of the picture, and is hidden on their own screen where FasterMP can (`ped.hide`). Should the game take the view back from the still camera (as a long move ends), XEL sets it again within a second |
+| `characters.scene` | table or `false` | a rooftop | Where someone choosing a character stands, and the still camera on them: `characters.scene.at` (`{ x, y, z }`), `characters.scene.heading` (degrees), and the camera: `characters.scene.camera.distance` (metres in front), `characters.scene.camera.height` (below them when negative), `characters.scene.camera.side` (positive: they stand right of the middle) and `characters.scene.camera.fov`. `false`: where they are, with the game's camera. While the characters stand there as people of their own, the player's own character waits out of the picture, and is hidden on their own screen where the platform can (`ped.hide`). Should the game take the view back from the still camera (as a long move ends), XEL sets it again within a second |
 | `characters.skyCamera` | boolean | `true` | A character who is more than 60 metres away is reached through the clouds, with the game's own camera. Closer, they are there at once. `false`: a black screen, in one cut |
 | `characters.scene.lastPlace` | boolean | `true` | The scene is where the character in front was last: the first of the list, or the one just left with `/logout`. Playing them is then immediate. `characters.scene.at` is for a new player. `false`: always at `characters.scene.at` |
 | `characters.logoutSeconds` | number | `0` | How long [`/logout`](../commands.md#logout) takes, standing still. `0`: at once |
@@ -323,7 +323,7 @@ Hunger and thirst.
 | `needs.hurt` | number | `5` | Percent of their most health lost each minute at zero (1 to 100) |
 | `needs.least` | number | `0` | It never takes them below this percent of their health. `0`: until they collapse (they go down like any other death). `30` keeps them alive |
 | `needs.remind` | number | `10` | Minutes between two reminders at zero. `0`: they are told once |
-| `needs.game` | table or `false` | | The game's own food and drink count too, on a FasterMP that tells of it (`item_consumed`, after build 198: traidy2222/FasterMP#1181); on an older one nothing happens. `false`: only what is in the pockets counts |
+| `needs.game` | table or `false` | | The game's own food and drink count too, on a platform build that tells of it (`item_consumed`, after build 198); on an older one nothing happens. `false`: only what is in the pockets counts |
 | `needs.game.food.hunger` | number | `15` | What each portion gives. A `thirst` beside it counts too, as it does for the two below. The game says the kind, not the thing: an apple gives as much as a bag of chips |
 | `needs.game.drink.thirst` | number | `20` | The same for a drink |
 | `needs.game.alcohol.thirst` | number | `5` | The same for alcohol |
@@ -336,7 +336,7 @@ Players are warned below 20, and at zero.
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill, and no call to the ambulance |
-| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes FasterMP gets people up by itself |
+| `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes the platform gets people up by itself |
 | `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
 | `death.account` | string | `"bank"` | Where it is taken |
 | `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
@@ -355,7 +355,7 @@ They wake up at the nearest [`hospital`](../places.md#hospital) place. Without o
 | `money.giveDistance` | number | `5` | Metres, to hand over cash or items |
 | `money.game` | boolean | `true` | The game's own shops and pumps use the character's cash. See below |
 
-With `money.game = true`, as it comes, there is one money: FasterMP's own `wallet` resource (build 198 and later) keeps the
+With `money.game = true`, as it comes, there is one money: the platform's own `wallet` resource (build 198 and later) keeps the
 game's cash and bank at the character's. What a player spends at the game's counters or pumps is taken from the character,
 and the game's ATMs move money between the two; each is a line of the journal. The purchase has already happened in the player's game
 and only that game says so, so XEL books what goes down, and puts back what goes up: nobody earns money this way. Marked money
@@ -368,12 +368,12 @@ with the character's cash, at the price the game shows. Not tried yet: a pump an
 counter of the game's is taken off**, as it doesn't come from a XEL item, and
 its price comes back (the last purchase, within a minute, up to $5,000, once in ten minutes for the same gun): sell guns in XEL's own shops.
 
-**On a server with `empty_world = true`, FasterMP doesn't add its own resources, `wallet` included**: copy the folder
-[`wallet`](https://github.com/traidy2222/FasterMP/tree/main/apps/sixm-server/resources/wallet) of your FasterMP release into
+**On a server with `empty_world = true`, the platform doesn't add its own resources, `wallet` included**: copy the folder
+`wallet` of your release of the platform into
 `resources/`, then `refresh` and `start wallet` in the console. Until then XEL says at each start that it is missing.
 
 The game's counters must be open (`block_shops = false` in `server.toml`), and
-`hide_cash = false` shows the game's own figures. On an older FasterMP the setting does nothing.
+`hide_cash = false` shows the game's own figures. On an older platform build the setting does nothing.
 
 ### paycheck
 
@@ -420,11 +420,11 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
-| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. FasterMP p11.201 can add one only by putting it in the hand for a moment; a later FasterMP (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: a weapon enters the wheel when it is first used |
-| `weapons.strip` | boolean | `true` | A weapon in the hand that no item in the pockets backs is taken off at once, out of the game's weapon wheel too where the game lets it: one taken from a person the player fought (a police officer's gun), one off the ground, one the game or FasterMP's `/weapon` handed out. Each time it is picked again it goes again, and the player reads "Only weapons in your pockets can be used here". With the wheel on or off. XEL's own weapons stay: those in the pockets, a thrown one for two minutes, and the spare it hands over for a moment to empty a hand. A weapon only seen in the wheel, never picked, can't be seen by the server: it goes the first time it comes to the hand. `false`: only the damage of such a weapon is cancelled (`enforce`, and `blockUnknown` for one with no item at all) |
+| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. Platform p11.201 can add one only by putting it in the hand for a moment; a later platform build (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: a weapon enters the wheel when it is first used |
+| `weapons.strip` | boolean | `true` | A weapon in the hand that no item in the pockets backs is taken off at once, out of the game's weapon wheel too where the game lets it: one taken from a person the player fought (a police officer's gun), one off the ground, one the game or the platform's `/weapon` handed out. Each time it is picked again it goes again, and the player reads "Only weapons in your pockets can be used here". With the wheel on or off. XEL's own weapons stay: those in the pockets, a thrown one for two minutes, and the spare it hands over for a moment to empty a hand. A weapon only seen in the wheel, never picked, can't be seen by the server: it goes the first time it comes to the hand. `false`: only the damage of such a weapon is cancelled (`enforce`, and `blockUnknown` for one with no item at all) |
 | `weapons.keep` | list | `{}` | Hashes, as `player(id).weapon` gives them (`"1b06d571"`), of things the game holds like a weapon that `strip` never takes off. Empty unless something of the game's own is taken that shouldn't be |
 | `weapons.loose` | boolean | `false` | `true`: a thing the game holds like a weapon that this server has no item for at all, such as a bottle, stays in the hand, to swing or throw; `strip` leaves it. The server can't tell a bottle from a gun it doesn't know, so bullets and explosions of anything without an item never hurt anyone while this is on. It isn't an item: it can't be put in the pockets or given. A weapon on the [list](weapons.md) with no item in the pockets still goes. The first time each one is held, its number is said in the server's console (50 of them at most), so that it can be given an item. Not checked in the game yet |
-| `weapons.gameActions` | list | `{ "pickup", "hand_over_weapon" }` | The game's own interactions switched off in every player's game, so that a weapon isn't picked up in the first place: names of FasterMP's `interaction.block` presets. Only on a FasterMP that has `interaction.block` (after build 196); on build 196 nothing is switched off and `strip` does the work. A name that FasterMP doesn't know is left out, said once in the player's F9 console. `{}` for none. Not checked in the game yet: FasterMP itself says which of the game's two values means off is not proven |
+| `weapons.gameActions` | list | `{ "pickup", "hand_over_weapon" }` | The game's own interactions switched off in every player's game, so that a weapon isn't picked up in the first place: names of the platform's `interaction.block` presets. Only on a platform build that has `interaction.block` (after build 196); on build 196 nothing is switched off and `strip` does the work. A name that the platform doesn't know is left out, said once in the player's F9 console. `{}` for none. Not checked in the game yet: the platform itself says which of the game's two values means off is not proven |
 | `weapons.thrownMinutes` | number | `10` | The game lets a player throw a melee weapon held in the hand (aim to show its arc, attack to throw), and drops one as another weapon comes to the hand; it then lies on the ground as the game's own. With `weapons.wheel`, one that leaves the hand without XEL putting it away leaves the pockets, and its item waits: the thrower who picks the game's one up gets it back, wherever it went (also at once, while XEL is still making sure it left); someone else gets it within 50 m of where it left the hand (the item moves, it is never two). One pick-up each; any other copy picked up leaves the hand again (`strip`). Put away before anyone picks it up, it doesn't come back. This setting is how long the item waits. After that it lies where it went as an XEL pile (`inventory.drop`), for its usual minutes; with drops off, or no room for another pile, the item is gone. Kept in memory: a restart of the core loses the ones waiting |
 | `weapons.worldPickup` | text | `"xel"` | What a weapon of the game picked up in the world becomes: one lying in the map, dropped by someone the game moves. `"xel"`: only weapons that are items count; such a one is taken off at once (`strip`), but for a melee weapon a player threw, which comes back with its item (`thrownMinutes`). `"melee"`: as `"xel"`, and a melee one (bat, crowbar, golf club, machete, sledgehammer...) becomes an item in the pockets of whoever picked it up, with a serial of its own, marked as in the hand. `"all"`: guns too (config/guns.luau); its rounds are the game's, unless the character already has a count for that kind of rounds, which wins. Throwables never. Seen by the server once their game says the weapon is in the hand with no item behind it. Pockets full, or over `worldPickupMax`: taken off, and the player is told why. Each one is in the staff log (/admin, Server, Staff log) and the server's console |
 | `weapons.worldPickupMax` | number | `5` | With `worldPickup` `"melee"` or `"all"`: at most so many weapons of the world made items for one character in 10 minutes; more are taken off. Kept in memory |

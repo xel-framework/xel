@@ -3,7 +3,7 @@
 //! Reads one JSON order a line on stdin and writes what the server sends, one
 //! JSON line each, on stdout. It runs no client scripts: the test plays them.
 //!
-//! Uses sixm's network library (https://github.com/traidy2222/sixm, GPL-3.0-or-later).
+//! Uses the platform's network library (GPL-3.0-or-later).
 
 use larp_net::proto::{ImpactKind, NO_SEAT};
 use larp_net::{Client, Event, Identity, Impact, PlayerState};

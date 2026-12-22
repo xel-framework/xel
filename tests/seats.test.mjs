@@ -121,7 +121,7 @@ await test('too far from the vehicle, from the officer, and walking away during 
 });
 
 await test('a game that can\'t, has no seat, lies or says nothing', async () => {
-  bob.does = 'missing'; await act(cop, `/putin ${bob.id}`, /version of FasterMP can't/);
+  bob.does = 'missing'; await act(cop, `/putin ${bob.id}`, /version of the multiplayer client can't/);
   bob.does = 'full'; await act(cop, `/putin ${bob.id}`, /No free seat/);
   bob.does = 'nothing'; await act(cop, `/putin ${bob.id}`, /couldn't get in/);
   // Somebody else's answer counts for nothing.

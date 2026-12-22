@@ -1,8 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- For resources that don't carry the SDK: what the core knows, answered at once through
--- the platform's own calls between resources (FasterMP after build 192).
+-- the platform's own calls between resources (the platform after build 192).
 --
---     local p = call("xel_core", "getPlayer", source)   -- in a FiveM resource: exports.xel_core:getPlayer(source)
+--     local p = call("xel_core", "getPlayer", source)   -- or, with an fxmanifest.lua: exports.xel_core:getPlayer(source)
 --
 -- They read, but for holdLooks, vehicleHud, gesture and placeOffers. What changes something can wait for the database, and such a
 -- call can't wait: that is the SDK's work. The tables are copies.

@@ -50,7 +50,7 @@ a player but not bring them.
 | `open` | number | `2` | Open reports at once for one player, all their characters together |
 | `pause` | number | `60` | Seconds between two reports of the same player |
 | `length` | number | `300` | Characters in a report, or in an answer |
-| `names` | boolean | `true` | Tells the player who of the staff it is, by their FasterMP name. `false`: "The staff" |
+| `names` | boolean | `true` | Tells the player who of the staff it is, by their name on the platform. `false`: "The staff" |
 | `ms` | number | `12000` | How long the notices stay, in milliseconds. The lines in the chat stay longer |
 | `log` | boolean | `true` | Writes what happens in the server's console |
 | `Config.text` | table | | Every text players read, by language |

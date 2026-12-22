@@ -61,7 +61,7 @@ local function marks(step: number)
 		local function add(m)
 			if #list < MOST then
 				if flashing and look.build then
-					m.flash = true -- the game blinks it (FasterMP with `flash` on map.marks)
+					m.flash = true -- the game blinks it (the platform with `flash` on map.marks)
 				end
 				table.insert(list, m)
 			end

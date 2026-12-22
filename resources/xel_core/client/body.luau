@@ -33,7 +33,7 @@ local function trace(text: string)
 	end)
 end
 
--- The game's own food and drink: the server decides what it gives (`needs.game`). Older FasterMP: it never comes.
+-- The game's own food and drink: the server decides what it gives (`needs.game`). Older platform build: it never comes.
 on("item_consumed", function(kind, times)
 	for _ = 1, math.clamp(tonumber(times) or 1, 1, 5) do
 		net.emit("xel:body:consumed", kind)
@@ -288,7 +288,7 @@ local function place_camera(sc)
 	return camera.set(at, look, fov)
 end
 
--- Whether what the player sees is the scene's camera: FasterMP may say it is held and yet show
+-- Whether what the player sees is the scene's camera: the platform may say it is held and yet show
 -- another view, the game's own behind their player, after a move or a camera of its own (the
 -- sky's) handed the view back. True where the game can't tell.
 local function camera_there(sc): boolean
@@ -304,7 +304,7 @@ local function camera_there(sc): boolean
 end
 
 -- Their own player out of sight on their own screen while people are shown in their place
--- (FasterMP's `ped.hide`, where it has it): the game's camera, should it ever show, finds nobody.
+-- (the platform's `ped.hide`, where it has it): the game's camera, should it ever show, finds nobody.
 local self_hidden = false
 local function hide_self(on_: boolean)
 	if on_ == self_hidden or type(ped) ~= "table" or type(ped.hide) ~= "function" then
@@ -660,7 +660,7 @@ function Body.scene(sc)
 	end)
 end
 
--- The scene's camera, kept: FasterMP can say it is held and yet show the game's own view
+-- The scene's camera, kept: the platform can say it is held and yet show the game's own view
 -- (a move, or the sky's camera, handed the view back after it was set). Seen off its place
 -- twice in a row, past any ease, it is made again. Another resource's camera (held false) is
 -- left alone.
@@ -758,7 +758,7 @@ net.on("xel:client:spawn", function(where)
 		if type(camera) == "table" and camera.held() then
 			camera.clear(0)
 			if sky then
-				-- FasterMP hands the view back a moment later, and would take it from the
+				-- The platform hands the view back a moment later, and would take it from the
 				-- sky camera too if that had gone up meanwhile.
 				XEL.wait(250)
 			end
@@ -814,7 +814,7 @@ set_interval(3000, function()
 	end
 end)
 
--- The game's own controls, kept from it (FasterMP after build 192). Unlike HoldKeys, the
+-- The game's own controls, kept from it (the platform after build 192). Unlike HoldKeys, the
 -- chat, menus and the rest of the keyboard go on working.
 local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
@@ -840,7 +840,7 @@ function Body.hands(why: string, on_: boolean)
 	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
 end
 
--- Whether FasterMP flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
+-- Whether the platform flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
 local function flying(): boolean
 	if type(noclip) ~= "table" or type(noclip.on) ~= "function" then
 		return false
@@ -854,17 +854,17 @@ function Body.onFoot(): boolean
 end
 
 -- Staff's /noclip: the server says on or off (it decides who may), and gives the words to show.
--- FasterMP's guard can stop the game's moves for the rest of a run after a fault in a long flight:
+-- The platform's guard can stop the game's moves for the rest of a run after a fault in a long flight:
 -- noclip then still says it is on, and holds them in the air where they are. So it is watched: a
 -- key that flies held for a while and nothing moved, and it is put off, they are told, and the
 -- server's log says so. Off in the air, they fall: nothing puts them on the ground (an admin can
 -- /revive himself).
 local Noclip = { on = false, words = {}, since = nil, anchor = nil }
--- Only keys that are the same on every keyboard: Space up, Ctrl down. FasterMP's noclip reads the
+-- Only keys that are the same on every keyboard: Space up, Ctrl down. The platform's noclip reads the
 -- letters W A S D as letters, not by their place, so which letter flies depends on the keyboard
 -- (on a French one the key marked W, not Z): a letter held while nothing moves proves nothing.
 local FLY_KEYS = { "space", "ctrl" }
--- FasterMP holds a step up to 3 s for the world ahead to load: longer than that, it is stuck.
+-- The platform holds a step up to 3 s for the world ahead to load: longer than that, it is stuck.
 local STUCK_SECONDS = 6
 
 local function say_noclip(word: string, kind: string)
@@ -907,8 +907,8 @@ local function far_from(a, b, metres: number): boolean
 	return dx * dx + dy * dy + dz * dz > metres * metres
 end
 
--- Off without being asked. `why` for the server's log: stuck, lost (FasterMP put it off), refused,
--- none (no noclip in this FasterMP), unloaded (back to the characters).
+-- Off without being asked. `why` for the server's log: stuck, lost (the platform put it off), refused,
+-- none (no noclip in this platform build), unloaded (back to the characters).
 local function noclip_stopped(why: string)
 	Noclip.on, Noclip.since, Noclip.anchor = false, nil, nil
 	if type(noclip) == "table" and type(noclip.set) == "function" then
@@ -931,7 +931,7 @@ net.on("xel:body:noclip", function(on_, opts)
 		pcall(noclip.set, false)
 		return say_noclip("off", "info")
 	end
-	-- The server's speeds, where this FasterMP can take them (after build 197). Rubbish changes nothing.
+	-- The server's speeds, where this platform build can take them (after build 197). Rubbish changes nothing.
 	if type(noclip.set_speeds) == "function" and type(opts.speeds) == "table" then
 		local speeds = {}
 		for _, k in { "normal", "fast", "slow" } do
@@ -1028,8 +1028,8 @@ net.on("xel:body:disarm", function(hashes)
 end)
 
 -- The game's own interactions the server wants off (`weapons.gameActions`): picking a weapon up in the world, one handed
--- over. Only a FasterMP after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
--- the hand. A name this FasterMP doesn't know raises: it is left out, said once in the F9 console.
+-- over. Only a platform build after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
+-- the hand. A name this platform build doesn't know raises: it is left out, said once in the F9 console.
 local game_blocked = {}
 net.on("xel:client:init", function(message)
 	local list = type(message) == "table" and message.gameActions

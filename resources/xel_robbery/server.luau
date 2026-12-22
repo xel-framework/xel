@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Robberies. The game's own, in its shops (FasterMP's `sixm:robbery`): the police told, the money taken there paid in
+-- Robberies. The game's own, in its shops (the platform's robbery event): the police told, the money taken there paid in
 -- dirty money. And XEL's own hold-ups (`holdups`): a clerk held at gunpoint, then registers, cases, safes and vaults
 -- worked one by one, dirty money and things for it. Everything is decided here. A player's game only says that they
 -- aim at a clerk (the core checks where they stand and that their hand isn't empty), that they threatened the game's
@@ -975,7 +975,7 @@ provide("nativeRobbery", function(source, kind, x, y, z, amount)
 	return true
 end)
 
--- A player's own game says they threatened the clerk of one of the game's shops, here (FasterMP's `sixm:robbery`, heard
+-- A player's own game says they threatened the clerk of one of the game's shops, here (the platform's robbery event, heard
 -- in their game: client.luau). As the hook's "start": only ever a start, with every check; never any loot.
 net.on("xel_robbery:site", function(source, x, y, z)
 	local p = XEL.getPlayer(source)
@@ -984,7 +984,7 @@ net.on("xel_robbery:site", function(source, x, y, z)
 	end
 end)
 
--- A FasterMP server with `shop_robbery` (traidy2222/FasterMP#1184) tells scripts of the game's own robberies itself,
+-- A server with `shop_robbery` tells scripts of the game's own robberies itself,
 -- checked there: a fresh position near the site, only things inside a shop being robbed, each told once. A start goes
 -- the way their game's `xel_robbery:site` goes (every check, the police dispatch), and what is taken is paid as the
 -- cash claims below are (`native.pay`, to someone in that robbery, near, up to `native.max`). The game doesn't say how
@@ -1028,7 +1028,7 @@ on("shop_robbery", function(sp, w)
 	end
 end)
 
--- A player's own game says the game gave it this much cash at the site of its robbery (FasterMP's `money_changed`, after
+-- A player's own game says the game gave it this much cash at the site of its robbery (the platform's `money_changed`, after
 -- p11.202): a claim. Paid only as the hook's "loot" is (a robbery of ours there, with them in it, near, up to
 -- `native.max`), and at most `native.reports` claims in 10 seconds.
 local claims = {} -- source -> times of their last claims

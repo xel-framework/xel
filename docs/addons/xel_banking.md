@@ -20,7 +20,7 @@ More on putting places down: [Places](../xel_core/places.md).
 ### The game's own cash machines
 
 With `gameAtms = true`, as it comes, every cash machine the world has opens the `atm` menu, with no place to put down. The prompt
-shows when a player stands at one. It needs a FasterMP game with `atm.near` (build 197 and later): on older games
+shows when a player stands at one. It needs a game with `atm.near` (build 197 and later): on older games
 nothing shows. Switch the game's own machines off in server.toml, so its money can't come out of them:
 
 ```toml
@@ -37,7 +37,7 @@ With `phoneApp = true`, as it comes, the phone the game gives every player has o
 them, the identifier others need to send them money, and their last movements (11 at most, as many as `history` if that is less).
 It is to read only: money moves at a bank or a cash machine.
 
-It is not a page of ours but one of the phone's own screens with other words in it, so it uses FasterMP's
+It is not a page of ours but one of the phone's own screens with other words in it, so it uses the platform's
 `phone.app_add`. Where a game's phone can't be changed, nothing shows. The tile comes the next time the phone is opened.
 Its icon is `phone_icon.luau`, a PNG as text: put your own there.
 
@@ -61,7 +61,7 @@ block_phone = false     # the game's own phone (arrow up)
 | `history` | number | `20` | Movements shown, 200 at most |
 | `dateFormat` | string | `"%d/%m %H:%M"` | How dates are written. `"%m/%d %I:%M %p"` for month first |
 | `pause` | number | `1` | Seconds between two operations |
-| `gameAtms` | boolean | `true` | The game's own cash machines open the `atm` menu. Needs FasterMP build 197 or later |
+| `gameAtms` | boolean | `true` | The game's own cash machines open the `atm` menu. Needs platform build 197 or later |
 | `gameAtmReach` | number | `2.5` | Metres a player may stand from the machine their game found |
 | `phoneApp` | boolean | `true` | An app in the game's phone |
 | `phoneHide` | table | `{ "daaf4950" }` | Apps of the phone to take off, by id. Contacts is off because opening it on a server crashes the player's game. Add `"0c727881"` for the game's own bank. Only with `phoneApp` |

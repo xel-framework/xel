@@ -175,7 +175,7 @@ case("the pose in handcuffs: on foot, held, again after something ended it, and 
 	eq(HOST.anim, nil, "free and still posing")
 end)
 
-case("the game's own stance where FasterMP has it, instead of the pose; the pose on an older one", function()
+case("the game's own stance where the platform has it, instead of the pose; the pose on an older one", function()
 	HOST.stances = 0
 	settings(true, POSE, true)
 	cuffed(true)

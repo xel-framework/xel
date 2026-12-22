@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The zone a member of the staff draws or looks at (/zone), in marks on the ground: scripts can't draw lines on
--- FasterMP. The game draws 16 marks at once, so the nearest of these take 12 and leave the rest to the places
+-- the platform. The game draws 16 marks at once, so the nearest of these take 12 and leave the rest to the places
 -- (client/world.luau), which have ids of their own.
 
 Zones = { count = 0 } -- how many marks are taken now
