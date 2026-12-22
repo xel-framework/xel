@@ -137,12 +137,14 @@ function Jobs.gesture(player, kind: string)
 	end
 end
 
--- What a player's game needs for handcuffs, which it can't read from this config: whether the hold is full, and the
--- pose while in them (false for none).
+-- What a player's game needs for handcuffs, which it can't read from this config: whether the hold is full, whether
+-- the game's own stance is used where there is one, and else the pose while in them (false for none).
 function Jobs.cuffSettings()
-	local pose = Config.cuffs.anims ~= false and Config.gestures and Config.gestures.cuffed
+	local anims = Config.cuffs.anims ~= false
+	local pose = anims and Config.gestures and Config.gestures.cuffed
 	return {
 		freeze = Config.cuffs.freeze ~= false,
+		game = anims and Config.cuffs.game ~= false,
 		pose = type(pose) == "table" and { dict = pose.dict, clip = pose.clip } or false,
 	}
 end

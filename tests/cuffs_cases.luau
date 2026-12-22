@@ -44,6 +44,16 @@ anim.stop = function(_, dict, clip)
 	return false
 end
 
+-- After build 198 only: the game's own stance. `HOST.stance`: whether it was asked, `HOST.stances`: how often.
+HOST.stance, HOST.stances = false, 0
+if not OLD then
+	ped = ped or {}
+	ped.cuff = function(v)
+		assert(type(v) == "boolean")
+		HOST.stance, HOST.stances = v, HOST.stances + 1
+	end
+end
+
 LOAD()
 emit("resource_started", "xel_jobs")
 eq(HOST.count("xel_jobs:cuffsAsk"), 1, "asked the server for the settings")
@@ -54,19 +64,20 @@ local function cuffed(v, dead)
 	local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v metadata.isDead = dead
 	HOST.server("xel:client:update", "metadata", metadata)
 end
-local function settings(freeze, pose)
-	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose })
+local function settings(freeze, pose, game)
+	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose, game = game })
 end
 
 case("in handcuffs: fists, grabbing, the game's actions on people and things, the wheel and getting out are kept", function()
 	settings(true, false)
 	cuffed(true)
-	for _, control in { "INPUT_VEH_EXIT", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
-		"INPUT_INTERACT_LOCKON_NEG", "INPUT_PICKUP", "INPUT_CONTEXT_A", "INPUT_SELECT_NEXT_WHEEL", "INPUT_SPRINT" } do
+	for _, control in { "INPUT_VEH_EXIT", "INPUT_VEH_ACCELERATE", "INPUT_VEH_MOVE_LR", "INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", "INPUT_INTERACT_LOCKON",
+		"INPUT_INTERACT_LOCKON_NEG", "INPUT_PICKUP", "INPUT_CONTEXT_A" } do
 		eq(HOST.blocked[control], true, control)
 		eq(HOST.claims[control], "cuffs", control .. "'s claim")
 	end
 	if not OLD then
+		eq(HOST.blocked.INPUT_SELECT_NEXT_WHEEL, true, "the next weapon") eq(HOST.blocked.INPUT_SPRINT, true, "sprinting")
 		for _, action in { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "pickup", "loot", "pick_lock", "clone_key", "trunk" } do
 			eq(HOST.actions_kept[action], true, action)
 		end
@@ -127,6 +138,28 @@ case("the pose in handcuffs: on foot, held, again after something ended it, and 
 	eq(HOST.anim and HOST.anim.dict, POSE.dict, "up again")
 	cuffed(nil)
 	eq(HOST.anim, nil, "free and still posing")
+end)
+
+case("the game's own stance where FasterMP has it, instead of the pose; the pose on an older one", function()
+	HOST.stances = 0
+	settings(true, POSE, true)
+	cuffed(true)
+	if OLD then
+		eq(HOST.stances, 0, "asked for a function that isn't there")
+		eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose on an older build")
+	else
+		eq(HOST.stance, true, "the game's stance") eq(HOST.anim, nil, "and the pose with it")
+		HOST.car = { model = "3d45e1e69ec09232" }
+		HOST.wait(2.2)
+		HOST.car = nil
+		eq(HOST.stance, true, "let go in a car") eq(HOST.stances, 1, "asked more than once")
+		settings(true, POSE, false) -- the server changes its mind
+		eq(HOST.stance, false, "off, and still in it") eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose instead")
+		settings(true, POSE, true)
+		eq(HOST.stance, true) eq(HOST.anim, nil, "both")
+	end
+	cuffed(nil)
+	eq(HOST.stance, false, "free and still in it") eq(HOST.anim, nil, "free and still posing")
 end)
 
 case("another resource's clip is never stopped, and no pose without one", function()

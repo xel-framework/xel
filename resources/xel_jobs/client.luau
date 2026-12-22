@@ -134,6 +134,7 @@ end)
 local KEEP = {
 	"INPUT_VEH_EXIT", -- out of a vehicle by themselves
 	"INPUT_MELEE_ATTACK_LIGHT", "INPUT_MELEE_ATTACK_HEAVY", "INPUT_MELEE_BLOCK", -- the game's fists, apart from `punch`
+	"INPUT_VEH_ACCELERATE", "INPUT_VEH_BRAKE", "INPUT_VEH_MOVE_LR", "INPUT_VEH_HANDBRAKE", -- handcuffed at the wheel
 	-- The game's own actions on people they look at: grab, threaten, rob, talk, sell...
 	"INPUT_INTERACT_LOCKON", "INPUT_INTERACT_LOCKON_NEG", "INPUT_INTERACT_LOCKON_NEG_ALTERNATE",
 	"INPUT_INTERACT_LOCKON_Y", "INPUT_INTERACT_LOCKON_A", "INPUT_INTERACT_LOCKON_POS",
@@ -145,7 +146,7 @@ local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "
 local CLAIM = "cuffs"
 
 -- From the server (Config.cuffs, Config.gestures). Until it says, the full hold and no pose.
-local cuff_settings = { freeze = true, pose = false }
+local cuff_settings = { freeze = true, pose = false, game = false }
 local kept = {} -- control or preset -> true, what the game was asked to keep from them
 local function keep(list, wanted: { [string]: boolean }, block)
 	for _, name in list do
@@ -190,7 +191,20 @@ XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
 XEL.on("playerUnloaded", follow_cuffs)
 
--- The pose in handcuffs, on foot and standing: asked again while it lasts, as another gesture
+-- The game's own stance in handcuffs, hands behind the back (FasterMP after build 198, `ped.cuff`): FasterMP keeps it
+-- through a walk, a vehicle and a respawn, and every other game shows it. Whether it is what they have now.
+local can_cuff = type(ped) == "table" and type(ped.cuff) == "function"
+local game_cuffs = false
+local function follow_game_cuffs(): boolean
+	local want = can_cuff and cuff_settings.game and cuffed_now()
+	if want ~= game_cuffs then
+		game_cuffs = want
+		pcall(ped.cuff, want)
+	end
+	return want
+end
+
+-- Without it, a pose of `Config.gestures`, on foot and standing: asked again while it lasts, as another gesture
 -- or a move may end it. Only this resource's clip is ever stopped.
 local can_pose = type(anim) == "table" and type(anim.play) == "function" and type(anim.stop) == "function"
 local posed = nil -- {dict, clip} asked of the game
@@ -213,12 +227,13 @@ local function playing(p): boolean
 end
 
 local function follow_pose()
+	local by_game = follow_game_cuffs()
 	if not can_pose then
 		return
 	end
 	local p = XEL.player
 	local pose = cuff_settings.pose
-	local want = cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
+	local want = not by_game and cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
 	local wanted = want and { dict = sexed(pose.dict), clip = pose.clip } or nil
 	if posed and (not wanted or wanted.dict ~= posed.dict or wanted.clip ~= posed.clip) then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
@@ -236,6 +251,7 @@ local function follow_pose()
 end
 XEL.on("playerUpdated", follow_pose)
 XEL.on("playerUnloaded", function()
+	follow_game_cuffs()
 	if posed and can_pose then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
 	end
@@ -251,7 +267,11 @@ net.on("xel_jobs:cuffs", function(settings)
 	if type(settings) ~= "table" then
 		return
 	end
-	cuff_settings = { freeze = settings.freeze ~= false, pose = good_clip(settings.pose) and settings.pose or false }
+	cuff_settings = {
+		freeze = settings.freeze ~= false,
+		pose = good_clip(settings.pose) and settings.pose or false,
+		game = settings.game == true,
+	}
 	follow_cuffs()
 	if XEL.player then
 		follow_pose()
