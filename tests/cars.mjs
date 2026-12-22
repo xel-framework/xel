@@ -78,8 +78,9 @@ export async function bar(p, from, { early = false, answer = true } = {}) {
   await sleep(early ? 50 : e.args[1].ms + 60);
   p.emit('xel:ui:result', e.args[0], answer);
 }
-export async function usePlace(p, type) {
-  const place = await until(`${p.name} to know of a ${type}`, () => p.places?.find(x => x.type === type));
+// `at`: the one there, [x, y], when there are several of the type; the first otherwise.
+export async function usePlace(p, type, at) {
+  const place = await until(`${p.name} to know of a ${type}`, () => p.places?.find(x => x.type === type && (!at || (Math.abs(x.x - at[0]) < 1 && Math.abs(x.y - at[1]) < 1))));
   await sleep(750);
   p.ui = {};
   p.emit('xel:place:use', place.id);

@@ -355,6 +355,28 @@ await test('the habit lasts through leaving', async () => {
   if (Math.abs(habit(bob) - before) > 0.5) throw new Error(`habit ${habit(bob)} after ${before}`);
 });
 
+for (const [when, first] of [['while high', '/putout'], ['while it burns', null]]) {
+  await test(`leaving ${when}: the screen and the gesture don't follow to the next character`, async () => {
+    await s.run(`t_pure ${cop.id} joint 80 1`, /t_pure true/);
+    await until('a joint', () => has(cop, 'joint') === 1);
+    let from = await light(cop, 'joint');
+    await cop.told(/Mellow/, from);
+    if (first) {
+      cop.say(first);
+      await cop.told(/put out the Joint/, from);
+    }
+    from = cop.events.length;
+    cop.say('/logout');
+    await until('the list', () => cop.characters && !cop.data);
+    await cop.next('xel_smoke:fx', l => l[0] === false && l[2] === false, 3000, from);
+    await cop.next('xel_smoke:act', l => l[0] === false, 3000, from);
+    await sleep(1100);
+    await cop.select();
+    await sleep(1500);
+    if (cop.events.slice(from).some(e => e.name === 'xel_smoke:fx' && e.args[0])) throw new Error('the screen changed again');
+  });
+}
+
 await test('no errors', async () => {
   const errors = s.errors().filter(l => /xel_smoke/.test(l));
   if (errors.length) throw new Error(errors.join('\n'));

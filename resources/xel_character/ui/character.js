@@ -113,7 +113,8 @@
   }
   const tile = (part, o) => choice(part, o, (b) => {
     b.className = 'tile';
-    if (part.sheet && Number.isInteger(o?.at)) b.append(piece(part.sheet, o.at));
+    // What came after the pictures were taken has none yet.
+    if (part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity)) b.append(piece(part.sheet, o.at));
     else if (o?.thumb) b.append(h('img', { src: o.thumb, alt: '', loading: 'lazy', draggable: 'false', onerror: (e) => e.target.replaceWith(icon(cat.icon)) }));
     else b.append(icon(o ? cat.icon : 'none'));
     b.append(h('span', { class: 'name' }, o ? label(part, o) : t('none')));

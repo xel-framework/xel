@@ -173,7 +173,8 @@ local function start(player, place, job: string, fits)
 	if a then
 		drop(a)
 	end
-	player:notify(say("taken", { job = XEL.shared.jobs[job].label }), "success", 8000)
+	local def = XEL.shared.jobs[job]
+	player:notify(say(def.duty == false and "takenNoDuty" or "taken", { job = def.label }), "success", 8000)
 end
 
 -- What they wrote, ready to keep. `false` when there is too much of it.

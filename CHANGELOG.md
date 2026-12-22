@@ -8,9 +8,30 @@
   purity and effects of `xel_grow`'s weed, and is as strong as it. Tobacco builds a habit kept with the character, and a
   smoker who goes without craves one. The police on duty nearby smell weed. **Pass what you smoke** in the actions menu
   (F5), and `/pass` and `/putout`. English and French. By BlackPhantomm.
+- `xel_shops`: a bought vehicle stands outside at once at more dealerships. With no spot of its own free, it takes a free one
+  of a garage within 80 metres (`dealership.spotReach`). When it goes to the garage all the same, the buyer is told why, and
+  the log says which dealership has no spot.
+- `xel_garage`: a garage can have several places where vehicles appear (`north`, `north-2`, `north-3`...): the free one nearest the
+  player is used. Before, only the first was, taken or not. When all are taken the vehicle comes out in front of the player
+  (`whenFull = "front"`), or they are told to wait (`"refuse"`).
+- Fishers and couriers have no duty to go on any more (`duty = false` in `xel_core/config/jobs.luau`): they are always at work, with
+  no duty point and no `/duty`. Their work pays them; the salary of a deckhand and of a courier is now 50, that of someone without
+  a job, so that waiting pays nothing more. The job center no longer tells them to type `/duty`.
+- `xel_shops`: dealerships sell 187 vehicles instead of 48: every car, motorcycle, bicycle and van the core knows by name, with
+  supercars as a category of their own (`super`). Boats, aircraft, buses, trucks and the vehicles of police and rescue stay
+  out. A server that changed its `vehicles.luau` keeps its own list.
+- `xel_clothing`: about 7,400 pieces in the shop instead of 4,000, and socks and gloves have a place and a price of their own
+  (`prices.socks`, `prices.gloves`). A configuration without them keeps working: socks cost what `face` does, gloves what
+  `wrist` does.
+- `xel_character`: 3,300 more clothes to choose from, and socks. Those that have no picture yet show an icon.
 
-## 1.1.1 - 2026-12-21
+## 1.1.1 - 2026-12-22
 
+- `xel_fishing`: the game's own fishing counts. Cast the rod anywhere there is water: the fish you hold up goes in your
+  pockets as what it is, and a fish market buys it. 43 more kinds, each with its price. New resource `xel_catch`: **copy it
+  too**. `game = nil` in the configuration turns it off.
+- Fixed: on a server whose disk is slow for a moment, the platform gives up a read that waited 5 seconds, and the core took
+  that for an answer: someone coming in just then stayed at the door. The read is asked again, three times.
 - `xel_jobs`, `/search`: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may refuse. Before,
   the police emptied anyone's pockets without a word. `search.consent = false` brings that back.
 - `xel_jobs`: the police armoury hands each character at most three times what one may carry of each thing in 12 hours

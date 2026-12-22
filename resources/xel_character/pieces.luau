@@ -13,7 +13,7 @@ Pieces.tabs = {
 	{ id = "makeup", icon = "makeup", focus = "face", parts = { "lips", "liner", "shadow", "blush" }, only = "f" },
 	{ id = "body", icon = "body", focus = "body", light = true, parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
 	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
-	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "shoes", "gloves" } },
+	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } },
 	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
 }
 -- Where a part is on somebody: how far they turn for it to be seen, in degrees.
@@ -27,9 +27,12 @@ local LIGHT = {
 	f = { top = "056aadfa", legs = "3aa10747", shoes = "56e9bac8" },
 }
 -- Jackets that take the place of a one-piece: worn together, nothing is left of it. One or the other.
-local ALONE = { ["2a91a8d5"] = true, ["1d4a0e4a"] = true, ["2b98aae7"] = true, ["72a6b902"] = true, ["47656280"] = true, ["8e427039"] = true }
+local ALONE = {}
+for hash in ("2a91a8d5 1d4a0e4a 2b98aae7 72a6b902 47656280 8e427039 1d030db8 7a57edec"):gmatch("%x+") do
+	ALONE[hash] = true
+end
 -- What is bought in a clothes shop.
-Pieces.garments = { "top", "jacket", "dress", "legs", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
+Pieces.garments = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
 -- Seen on the hands, not on the head.
 Pieces.low = { watch = true, bracelet = true, ring = true, nails = true, toenails = true }
 Pieces.kind = { skin = "tones", haircolor = "tones", browscolor = "tones", beardcolor = "tones", weight = "steps", muscle = "steps" }
@@ -38,7 +41,7 @@ local SHAPES = { "shoulders", "chest", "lift", "belly", "arms", "forearms", "hip
 for _, part in SHAPES do
 	Pieces.kind[part] = "steps"
 end
-local OPTIONAL = { jacket = true, dress = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, nails = true, toenails = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
+local OPTIONAL = { jacket = true, dress = true, socks = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, nails = true, toenails = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
 for _, part in SHAPES do
 	OPTIONAL[part] = true
 end
@@ -126,7 +129,7 @@ end
 -- The same person in light clothes. Underwear is added by Pieces.list, as always.
 function Pieces.light(sex: string, look)
 	local out = table.clone(look)
-	for _, part in { "top", "jacket", "dress", "legs", "shoes", "gloves" } do
+	for _, part in { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } do
 		out[part] = LIGHT[sex][part]
 	end
 	return out

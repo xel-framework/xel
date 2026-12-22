@@ -47,8 +47,8 @@ people have the job.
 | `ambulance` | `medical` | Trainee 400, Paramedic 600, Doctor 850, Head doctor 1,100 (boss) |
 | `mechanic` | `mechanic` | Apprentice 300, Mechanic 500, Garage owner 750 (boss) |
 | `taxi` | | Driver 350, Owner 600 (boss) |
-| `fisher` | | Deckhand 250, Owner 500 (boss) |
-| `courier` | | Courier 250, Owner 500 (boss) |
+| `fisher` | | Deckhand 50, Owner 500 (boss). No duty: always at work |
+| `courier` | | Courier 50, Owner 500 (boss). No duty: always at work |
 | `cardealer` | | Salesperson 350, Owner 650 (boss) |
 
 The work is in the addons: [`xel_jobs`](../../addons/xel_jobs.md) for the police and the ambulance,

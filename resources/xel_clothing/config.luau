@@ -7,7 +7,8 @@ Config = {
 	accounts = { "cash", "bank" }, -- how one may pay, in the order shown
 
 	-- What one piece costs, by where it is worn. 0: free.
-	prices = { top = 35, jacket = 120, whole = 90, legs = 60, shoes = 80, hat = 25, eyes = 40, face = 20, wrist = 150, neck = 110 },
+	prices = { top = 35, jacket = 120, whole = 90, legs = 60, socks = 8, shoes = 80, gloves = 30, hat = 25, eyes = 40, face = 20,
+		wrist = 150, neck = 110 },
 
 	-- The bodies that can wear them: the game lets scripts dress no others. The looks "Your own
 	-- clothes" of xel_core/config/models.luau.
@@ -41,7 +42,7 @@ Config.text = {
 		bodyTitle = "Another look",
 		bodyText = "Your look comes with its own clothes. To choose them yourself you need a new look: your face changes too, and there is no way back here.",
 		slots = {
-			top = "Tops", jacket = "Jackets", whole = "Dresses and overalls", legs = "Trousers and skirts", shoes = "Shoes",
+			top = "Tops", jacket = "Jackets", whole = "Dresses and overalls", legs = "Trousers and skirts", socks = "Socks", shoes = "Shoes", gloves = "Gloves",
 			hat = "Hats and helmets", eyes = "Glasses", face = "Masks and scarves", wrist = "Watches and bracelets", neck = "Necklaces",
 		},
 		types = {
@@ -75,6 +76,18 @@ Config.text = {
 			watchcasual = "Watch", watchdress = "Dress watch", watchsports = "Sports watch", watchblancgiroux = "Luxury watch", watchcrowex = "Diving watch",
 			watchnovak = "Classic watch", braceletbangle = "Bangle", braceletbeaded = "Beaded bracelet", braceletchain = "Chain bracelet", braceletwoven = "Woven bracelet",
 			necklacechain = "Chain", necklacependant = "Pendant", necklacebead = "Bead necklace", necklacebeaded = "Long bead necklace",
+			bootsbiker = "Biker boots", bootslong = "Long boots", bootsmotorcross = "Motocross boots", costumeanimal = "Mascot costume",
+			dressblouson = "Blouson dress", fullbodyoveralls = "Dungarees", fullbodyscuba = "Diving suit", fullbodysport = "Sports suit",
+			giletbiker = "Biker vest", glovescasual = "Gloves", gloveschemical = "Rubber gloves", glovesdisposable = "Disposable gloves",
+			glovesnovelty = "Fancy gloves", glovessports = "Sports gloves", glovestactical = "Tactical gloves", gloveswork = "Work gloves",
+			gogglessafety = "Safety goggles", gogglessports = "Sports goggles", gogglestech = "Tech goggles", hatboater = "Boater", hatflatcap = "Flat cap",
+			hattophat = "Top hat", jacketrobe = "Dressing gown", masksdiving = "Diving mask", masksmasquerade = "Masquerade mask",
+			necklacemulti = "Layered necklace", necklaceriviere = "Stone necklace", neckweartie = "Tie", pantscropped = "Cropped trousers",
+			shadessafety = "Tinted safety glasses", shadesshield = "Shield sunglasses", shirtblouse = "Blouse", shoesboat = "Boat shoes",
+			shoesderby = "Derby shoes", shoesflippers = "Flippers", shoesnovelty = "Fancy shoes", shoesslippers = "Slippers", shoessports = "Sports shoes",
+			shortshotpants = "Hot pants", skirtboho = "Boho skirt", sockssports = "Sports socks", specsround = "Round glasses",
+			sweatshirtturtleneck = "Turtleneck", tshirtoffshoulder = "Off-the-shoulder top", tshirtscoop = "Scoop-neck T-shirt",
+			tshirtvneck = "V-neck T-shirt", vestnolapel = "Suit waistcoat", watchsmart = "Smartwatch",
 		},
 	},
 	fr = {
@@ -103,7 +116,7 @@ Config.text = {
 		bodyTitle = "Une autre apparence",
 		bodyText = "Votre apparence a ses propres vêtements. Pour les choisir vous-même, il en faut une nouvelle : votre visage change aussi, et on ne revient pas en arrière ici.",
 		slots = {
-			top = "Hauts", jacket = "Vestes", whole = "Robes et combinaisons", legs = "Pantalons et jupes", shoes = "Chaussures",
+			top = "Hauts", jacket = "Vestes", whole = "Robes et combinaisons", legs = "Pantalons et jupes", socks = "Chaussettes", shoes = "Chaussures", gloves = "Gants",
 			hat = "Chapeaux et casques", eyes = "Lunettes", face = "Masques et foulards", wrist = "Montres et bracelets", neck = "Colliers",
 		},
 		types = {
@@ -138,6 +151,19 @@ Config.text = {
 			watchcasual = "Montre", watchdress = "Montre habillée", watchsports = "Montre de sport", watchblancgiroux = "Montre de luxe", watchcrowex = "Montre de plongée",
 			watchnovak = "Montre classique", braceletbangle = "Jonc", braceletbeaded = "Bracelet de perles", braceletchain = "Gourmette", braceletwoven = "Bracelet tressé",
 			necklacechain = "Chaîne", necklacependant = "Pendentif", necklacebead = "Collier de perles", necklacebeaded = "Long collier de perles",
+			bootsbiker = "Bottes de motard", bootslong = "Bottes longues", bootsmotorcross = "Bottes de motocross", costumeanimal = "Costume de mascotte",
+			dressblouson = "Robe blousante", fullbodyoveralls = "Salopette", fullbodyscuba = "Combinaison de plongée", fullbodysport = "Combinaison de sport",
+			giletbiker = "Gilet de motard", glovescasual = "Gants", gloveschemical = "Gants en caoutchouc", glovesdisposable = "Gants jetables",
+			glovesnovelty = "Gants fantaisie", glovessports = "Gants de sport", glovestactical = "Gants tactiques", gloveswork = "Gants de travail",
+			gogglessafety = "Lunettes-masque de protection", gogglessports = "Lunettes-masque de sport", gogglestech = "Lunettes-masque futuristes",
+			hatboater = "Canotier", hatflatcap = "Casquette plate", hattophat = "Haut-de-forme", jacketrobe = "Peignoir", masksdiving = "Masque de plongée",
+			masksmasquerade = "Loup de bal", necklacemulti = "Collier à plusieurs rangs", necklaceriviere = "Rivière de pierres", neckweartie = "Cravate",
+			pantscropped = "Pantacourt", shadessafety = "Lunettes de protection teintées", shadesshield = "Lunettes écran", shirtblouse = "Chemisier",
+			shoesboat = "Chaussures bateau", shoesderby = "Derbies", shoesflippers = "Palmes", shoesnovelty = "Chaussures fantaisie",
+			shoesslippers = "Chaussons", shoessports = "Chaussures de sport", shortshotpants = "Mini-short", skirtboho = "Jupe bohème",
+			sockssports = "Chaussettes de sport", specsround = "Lunettes de vue rondes", sweatshirtturtleneck = "Col roulé",
+			tshirtoffshoulder = "Haut épaules nues", tshirtscoop = "T-shirt col rond large", tshirtvneck = "T-shirt col V", vestnolapel = "Gilet de costume",
+			watchsmart = "Montre connectée",
 		},
 	},
 }

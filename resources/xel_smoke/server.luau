@@ -803,8 +803,11 @@ XEL.on("playerDown", function(player)
 	show(id, player)
 end)
 
-XEL.on("playerUnloaded", function(player)
+XEL.on("playerUnloaded", function(player, _, source)
 	local id = player.citizenid
+	-- `player.source` is empty by now. Back at the list, their next character must not get this one's screen or gesture.
+	net.emit(source, "xel_smoke:fx", false, 0, false)
+	net.emit(source, "xel_smoke:act", false)
 	local l = lit[id]
 	if l then
 		lit[id] = nil

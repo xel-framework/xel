@@ -60,6 +60,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The fish held up, with a small stand-in of the game.
+{
+  const file = join(dir, 'catch.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function CATCH()\n${text('resources/xel_catch/client.lua')}\nend\n${text('tests/catch_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The rounds of a gun, with a small stand-in of their own.
 {
   const file = join(dir, 'rounds.luau'), text = f => readFileSync(join(root, f), 'utf8');

@@ -54,7 +54,8 @@ Someone hired this way has the lowest grade. Grades, dismissals and the account 
 | `mechanic` | Its part of each repair ([`xel_repair`](xel_repair.md)) |
 | Any with bills | What customers pay ([`xel_bills`](xel_bills.md)) |
 
-Anyone can fish or deliver without the job. With it, and on duty, there is a paycheck, and the company gets its part.
+Anyone can fish or deliver without the job. With it the company gets its part. These two have no duty to go on
+([`duty = false`](../xel_core/configuration/jobs.md)): what they catch or deliver pays, and the paycheck is small.
 
 ## Configuration
 

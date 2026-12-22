@@ -26,7 +26,7 @@ end
 
 local total = 0 -- of all chances
 for _, c in Config.catches do
-	total += c.chance
+	total += c.chance or 0
 	if c.weight then
 		XEL.registerItem(c.name, {
 			label = function() return item_text(c.name)[1] end,
@@ -88,7 +88,7 @@ local function has_room(player): boolean
 	local lightest, least = nil, math.huge
 	for _, c in Config.catches do
 		local item = c.name and XEL.shared.items[c.name]
-		if item and item.weight < least then
+		if item and c.chance and item.weight < least then
 			lightest, least = c.name, item.weight
 		end
 	end
@@ -127,12 +127,24 @@ end
 local function draw()
 	local n = math.random() * total
 	for _, c in Config.catches do
-		n -= c.chance
+		n -= c.chance or 0
 		if n < 0 then
 			return c
 		end
 	end
 	return Config.catches[#Config.catches]
+end
+
+local function pocket(player, name: string)
+	local ok, reason = player:addItem(name, 1)
+	if ok then
+		player:notify(say("caught", { item = label_of(name) }), "success")
+	elseif reason == "too_heavy" or reason == "no_room" then
+		player:notify(say("letGo", { item = label_of(name) }), "warning")
+	else
+		print(`{name}: {reason}`)
+		player:notify(say("failed"), "error")
+	end
 end
 
 local function fish(player, place)
@@ -162,15 +174,7 @@ local function fish(player, place)
 	if not catch.name then
 		return player:notify(say("gotAway"))
 	end
-	local ok, reason = player:addItem(catch.name, 1)
-	if ok then
-		player:notify(say("caught", { item = label_of(catch.name) }), "success")
-	elseif reason == "too_heavy" or reason == "no_room" then
-		player:notify(say("letGo", { item = label_of(catch.name) }), "warning")
-	else
-		print(`{catch.name}: {reason}`)
-		player:notify(say("failed"), "error")
-	end
+	pocket(player, catch.name)
 end
 
 XEL.registerPlaceType("fishing", {
@@ -190,6 +194,49 @@ XEL.registerPlaceType("fishing", {
 	if not ok then
 		error(reason, 0)
 	end
+end)
+
+---------------------------------------------------------------------------
+-- The game's own fishing: the player's game says what they hold up (xel_catch)
+---------------------------------------------------------------------------
+
+local ROD = "ccca787d" -- the game's rod, as FasterMP names what is in a hand
+
+-- A script like xel_catch gets only the low 53 bits of a model.
+local function short(model: string): string
+	return string.format("%06x%s", tonumber(model:sub(1, 8), 16) % 2 ^ 21, model:sub(9):lower())
+end
+
+local caught_as = {} -- model, short -> item
+for _, c in Config.catches do
+	for _, model in c.name and c.models or {} do
+		caught_as[short(model)] = c.name
+	end
+end
+
+-- Nothing here can check that there was a fish: so the rod has to be theirs and in their hand, and what they get
+-- in an hour is counted together with the spots.
+net.limit("xel_catch:caught", 4, 10000)
+net.on("xel_catch:caught", function(source, model)
+	local name = Config.game and type(model) == "string" and caught_as[model]
+	if not name then
+		return -- a person they carry, or an animal we don't know
+	end
+	XEL.thread(function()
+		local player, who = XEL.getPlayer(source), record(source)
+		if not player or not who or who.zone ~= 0 or who.weapon ~= ROD or not able(player) then
+			return
+		elseif not player:hasItem(Config.rod) then
+			return player:notify(say("needRod"), "error")
+		end
+		local minutes = tired(player.citizenid)
+		if minutes then
+			return player:notify(say("enough", { minutes = minutes }), "warning")
+		elseif XEL.cooldown(source, "catch", Config.game.pause or 0) then
+			count_try(player.citizenid)
+			pocket(player, name)
+		end
+	end)
 end)
 
 ---------------------------------------------------------------------------

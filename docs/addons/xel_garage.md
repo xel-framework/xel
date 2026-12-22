@@ -11,7 +11,7 @@ opens the list: store the one parked there, take one out, or see where the other
 |---|---|
 | `garage` | Store their vehicle, take one out |
 | `impound` | Pay the fee of an impounded vehicle and get it back at once. Also has a vehicle fetched that is out and lost, for `towFee` |
-| `vehiclespawn` | Nothing, players don't see it. Optional: where the vehicles of the place **with the same name** appear, and which way they face. An impound can have more: name them like it with `-2`, `-3`... Without one, they appear in front of the player |
+| `vehiclespawn` | Nothing, players don't see it. Optional: where the vehicles of the place **with the same name** appear, and which way they face. There can be more: name them with `-2`, `-3`... A garage takes the free one nearest the player; at an impound the player picks. Without one, they appear in front of the player |
 
 | Setting | For | What it does |
 |---|---|---|
@@ -29,6 +29,8 @@ A garage with a proper parking spot, facing west:
 
 Stand at the door for the first line, and on the parking spot for the second, less than 150 metres away. `8` is
 the number the second line answered.
+
+A garage with three parking spots: `north`, `north-2` and `north-3`. When all are taken, `whenFull` says what happens.
 
 An impound with three spots where paid vehicles come out:
 
@@ -53,6 +55,7 @@ More on putting places down: [Places](../xel_core/places.md).
 | `accounts` | list | `{ "cash", "bank" }` | What the impound takes, in the order shown |
 | `towFee` | number | `750` | What the impound asks to fetch a vehicle left somewhere, sunk or wrecked. `nil`: it doesn't do that |
 | `pause` | number | `3` | Seconds between two vehicles |
+| `whenFull` | string | `"front"` | Every spot of a garage taken: `"front"` brings the vehicle out in front of the player, `"refuse"` tells them to try again |
 | `spotRoom` | number | `3.5` | Metres. Someone this close to an impound's spot makes it taken: the vehicle comes out at another |
 | `Config.text` | table | | Every text players read, by language |
 

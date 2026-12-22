@@ -86,4 +86,25 @@ test("a jacket that takes the place of a one-piece is worn without it, and the l
 	assert(other.jacket and other.dress, "another jacket goes with it")
 end)
 
+test("a picture is only asked for where the sheet has one", function()
+	for _, sex in { "m", "f" } do
+		for part, sheet in Sheets[sex] do
+			local choices = part == "face" and #Looks[sex].faces or Looks[sex].parts[part] and #Looks[sex].parts[part]
+			assert(choices, part .. " has pictures and no choice")
+			local pictures = sheet.count or choices
+			assert(pictures <= sheet.cols * sheet.rows, `{sex} {part}: {pictures} pictures on a sheet of {sheet.cols * sheet.rows}`)
+			assert(pictures <= choices, `{sex} {part}: more pictures than choices`)
+		end
+	end
+end)
+
+test("socks are clothes: bought in the shop, taken off for the light clothes", function()
+	assert(table.find(Pieces.garments, "socks"), "not sold")
+	for _, sex in { "m", "f" } do
+		local hash = Pieces.hash(Looks[sex].parts.socks[1])
+		assert(Pieces.checked(sex, { socks = hash }).socks == hash, "not kept")
+		assert(Pieces.light(sex, { socks = hash }).socks == nil, "still worn")
+	end
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

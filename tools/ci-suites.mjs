@@ -33,6 +33,7 @@ export const RESOURCES = {
   xel_bills: ['bills', 'jobmenu'],
   xel_bug: ['bug'],
   xel_casino: ['casino'],
+  xel_catch: ['fishing'],
   xel_character: ['evening'],
   xel_chat: ['core', 'ads', 'bug', 'dice', 'radio', 'report', 'jobcenter'],
   xel_clothing: ['evening'],

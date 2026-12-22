@@ -1,6 +1,6 @@
 # xel_clothing
 
-A clothes shop: about 4,000 pieces to try on, and buy. Tops, jackets, trousers, dresses, shoes, hats, glasses, masks, watches and necklaces.
+A clothes shop: about 7,400 pieces to try on, and buy. Tops, jackets, trousers, dresses, socks, shoes, gloves, hats, glasses, masks, watches and necklaces.
 
 ::: warning Needs FasterMP build 193
 Before that, the shop says so and nothing else happens.
@@ -44,7 +44,9 @@ The other looks are people of the street, whose clothes can't be changed. When o
 | `prices.jacket` | number | `120` | Jackets, each. `0`: free |
 | `prices.whole` | number | `90` | Dresses and overalls, each. `0`: free |
 | `prices.legs` | number | `60` | Trousers, shorts and skirts, each. `0`: free |
+| `prices.socks` | number | `8` | Socks, a pair. `0`: free. Left out: the price of `face` |
 | `prices.shoes` | number | `80` | Shoes, each. `0`: free |
+| `prices.gloves` | number | `30` | Gloves, a pair. `0`: free. Left out: the price of `wrist`, where they were before 1.2 |
 | `prices.hat` | number | `25` | Hats and helmets, each. `0`: free |
 | `prices.eyes` | number | `40` | Glasses, each. `0`: free |
 | `prices.face` | number | `20` | Masks and scarves, each. `0`: free |

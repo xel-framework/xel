@@ -32,7 +32,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 | **Vehicles** | Papers, garages, an impound, dealerships |
 | **Police and ambulance** | Handcuffs, searches, fines, licences, rescues, calls for help |
 | **A map you build by walking** | Banks, shops and garages go where you stand, with `/place`. No coordinates to look for |
-| **Clothes** | A shop with about 4,000 pieces, tried on at once and paid at the end |
+| **Clothes** | A shop with about 7,400 pieces, tried on at once and paid at the end |
 | **Chat** | Speech by distance under the character's name, `/me`, `/do`, `/ooc`, whispers |
 | **Menus and forms** | Asked from the server: most scripts need no HTML and no client side |
 | **Safe money** | A payment is whole or doesn't happen, even if the server is killed in the middle |
@@ -134,7 +134,9 @@ coming from FiveM get wrong.
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](docs/addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](docs/addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
+| [`xel_catch`](docs/addons/xel_fishing.md) | What players fish in the game itself, for `xel_fishing` |
 | [`xel_grow`](docs/addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
+| [`xel_smoke`](docs/addons/xel_smoke.md) | Cigarettes, cigars, a pipe, and joints and blunts rolled from weed; tobacconists, a habit, and passing it on |
 | [`xel_delivery`](docs/addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](docs/addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
 | [`xel_bills`](docs/addons/xel_bills.md) | Bills from a company to a person, paid now or later |

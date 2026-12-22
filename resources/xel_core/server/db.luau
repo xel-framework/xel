@@ -24,6 +24,7 @@ Core.db = Db
 
 local MOST = 60 -- statements in one transaction (the platform's limit is 64)
 local READS = 16 -- reads under way at once
+local AGAIN = 3 -- times a read the platform gave up on is asked again; each waits 5 seconds at most
 
 local writes = {} -- {seq, op, key?, sql, values}, oldest first
 local first = 1 -- where the list begins: taking from the front stays cheap
@@ -230,14 +231,24 @@ local function read(kind: string, sql: string, values)
 		table.insert(reads, {
 			after = last_seq,
 			run = function()
-				db[kind](sql, values or {}, function(result, reason)
-					reading -= 1
-					if reason then
-						print(`database: {reason} in {sql}`)
-					end
-					kick()
-					resolve(result, reason)
-				end)
+				local again = AGAIN
+				local function ask()
+					db[kind](sql, values or {}, function(result, reason)
+						-- The disk held everything up and the platform gave the read up before trying it. Asked again: this may be
+						-- someone coming in, who would be left at the door.
+						if reason == "read queue expired" and again > 0 and not closed then
+							again -= 1
+							return ask()
+						end
+						reading -= 1
+						if reason then
+							print(`database: {reason} in {sql}`)
+						end
+						kick()
+						resolve(result, reason)
+					end)
+				end
+				ask()
 			end,
 		})
 		kick()

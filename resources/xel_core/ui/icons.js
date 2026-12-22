@@ -113,7 +113,7 @@ const ITEM_WORDS = [
   [/burger|taco|pizza|hot_?dog|meal|donut/, 'food'],
   [/bread/, 'bread'],
   [/apple|orange|lime|fruit|mango|banana/, 'fruit'],
-  [/fish|shrimp|crab/, 'fish'],
+  [/fish|shrimp|crab|sardine|snapper|grouper|tarpon/, 'fish'],
   [/bandage|gauze|plaster/, 'bandage'],
   [/defib/, 'medkit', 'defib'],
   [/med_?kit|first_?aid|medic/, 'medkit'],

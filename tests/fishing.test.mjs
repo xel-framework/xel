@@ -5,13 +5,14 @@ import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({
-  ours: ['xel_core', 'xel_fishing'],
+  ours: ['xel_core', 'xel_fishing', 'xel_catch'],
   config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }\nConfig.money.max = 100000',
   files: {
     // Only fish bites, after a second; ten tries an hour; and the price goes down fast.
     'xel_fishing/config.luau': t => t + `
 Config.minSeconds, Config.maxSeconds, Config.pause, Config.perHour = 1, 1, 0.2, 5
 Config.market = { drop = 10, lowest = 50, back = 0 }
+Config.game.pause = 3
 for _, c in Config.catches do c.chance = c.name == "fish" and 1 or 0 end
 `,
   },
@@ -145,6 +146,62 @@ await test('going down ends it too', async () => {
   same(count(bob), 1, 'fish');
   await s.run(`revive ${bob.id}`);
   await until('bob up', () => !bob.data.metadata.isDead);
+});
+
+// The game's own fishing: her game says which animal she holds up.
+const ROD = 'ccca787d', BARE = '5595784f', YELLOWTAIL = '16f688dd327ab1af';
+const short = m => (BigInt('0x' + m) & (2n ** 53n - 1n)).toString(16).padStart(14, '0');
+const holdsUp = (p, model) => p.emit('xel_catch:caught', short(model));
+
+await test('the game\'s own fishing: what she holds up is in her pockets, and the market buys it', async () => {
+  await go(ann, AWAY);
+  ann.order({ do: 'hold', weapon: ROD }); await sleep(300);
+  let from = ann.events.length;
+  holdsUp(ann, YELLOWTAIL);
+  await ann.told(/need a fishing rod/, from); // in her hand, and not hers
+  await s.run(`giveitem ${ann.id} fishingrod 1`, /rod/i);
+  // Bare hands, a person she carries, and what isn't a model.
+  ann.order({ do: 'hold', weapon: BARE }); await sleep(300);
+  from = ann.events.length;
+  holdsUp(ann, YELLOWTAIL);
+  ann.order({ do: 'hold', weapon: ROD }); await sleep(300);
+  holdsUp(ann, '362c337e362c337e');
+  ann.emit('xel_catch:caught', { a: 1 });
+  await sleep(500);
+  same(Object.keys(ann.data.items).filter(n => n.startsWith('fish_')).join(), '', 'her pockets');
+  await sleep(10000); // no more than four times in ten seconds is heard
+  from = ann.events.length;
+  holdsUp(ann, YELLOWTAIL);
+  await ann.told(/You caught: Yellowtail snapper/, from);
+  await until('the fish', () => ann.data.items.fish_yellowtail === 1);
+  holdsUp(ann, YELLOWTAIL); // three seconds between two
+  await sleep(500);
+  same(ann.data.items.fish_yellowtail, 1, 'fish');
+  await go(ann, MARKET);
+  await use(ann, 'fish_market');
+  const ui = await until('the list', () => ann.ui.kind === 'menu' && ann.ui);
+  same(ui.def.items.map(i => i.right).join(), '$22,$22', 'prices');
+  await ann.choose('Yellowtail snapper');
+  await until('the money', () => ann.data.money.cash === 22);
+  await s.run(`removeitem ${ann.id} fishingrod 1`);
+  await s.run(`setmoney ${ann.id} cash 0`);
+});
+
+await test('the game\'s own fishing counts for the hour too', async () => {
+  const dora = await play('dora', AWAY);
+  await s.run(`giveitem ${dora.id} fishingrod 1`, /rod/i);
+  dora.order({ do: 'hold', weapon: ROD }); await sleep(300);
+  for (let n = 1; n <= 5; n++) {
+    if (n > 1) await sleep(3100);
+    holdsUp(dora, 'a6da38950fe0cd06');
+    await until(n + ' eels', () => dora.data.items.fish_eel === n);
+  }
+  await sleep(3100);
+  const from = dora.events.length;
+  holdsUp(dora, 'a6da38950fe0cd06');
+  await dora.told(/had enough of you/, from);
+  same(dora.data.items.fish_eel, 5, 'eels');
+  await dora.leave();
 });
 
 await test('so many tries an hour, also after leaving and coming back', async () => {

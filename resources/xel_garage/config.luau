@@ -10,6 +10,8 @@ Config = {
 	-- fetches it for this price, if nobody sits in it. nil: it doesn't.
 	towFee = 750,
 	pause = 3, -- seconds between two vehicles brought out by the same player
+	-- Every spot of a garage taken: "front" brings the vehicle out in front of the player, "refuse" tells them to wait.
+	whenFull = "front",
 	spotRoom = 3.5, -- metres: someone this close to where a vehicle appears makes that spot taken
 }
 

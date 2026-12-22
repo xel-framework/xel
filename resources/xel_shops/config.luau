@@ -14,9 +14,11 @@ Config = {
 		share = 10,
 		society = "cardealer",
 		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
-		-- a `vehiclespawn` place with the dealership's name; without one it waits in the garage. Its papers name a
+		-- a `vehiclespawn` place with the dealership's name, else one of a garage within `spotReach` metres; without
+		-- any free one it waits in the garage, and the buyer is told why. Its papers name a
 		-- garage all the same: the dealership's `garage` setting, else the nearest. false: it is stored there.
 		handOver = true,
+		spotReach = 80,
 		-- A car dealer on duty sells to the person nearest him with a bill, at a price he sets. The buyer
 		-- pays it all; the company gets what is above the price of vehicles.luau, plus `share` of that
 		-- price; the seller gets `sellerShare` of what the company got. To himself, he sells at the list price.
@@ -181,6 +183,8 @@ Config.text = {
 		shareReason = "Sale: {label}",
 		boughtHere = "The {label} is yours. Its garage: {garage}. Store it there or at any other.",
 		boughtVehicle = "The {label} is yours. It is stored at: {garage}",
+		noRoomHere = "Every parking spot here is taken, so it went to the garage.",
+		anotherOut = "Another vehicle of yours is in use, so it went to the garage.",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
 		-- Sales by a car dealer.
 		sell = "Sell a vehicle",
@@ -221,6 +225,7 @@ Config.text = {
 		categories = {
 			sedans = "Coupes & sedans",
 			suvs = "SUVs & pickups",
+			super = "Supercars",
 			sports = "Sports",
 			classics = "Sports classics",
 			muscle = "Muscle",
@@ -267,6 +272,8 @@ Config.text = {
 		shareReason = "Vente : {label}",
 		boughtHere = "Le véhicule {label} est à vous. Son garage : {garage}. Rangez-le là ou dans un autre.",
 		boughtVehicle = "Le véhicule {label} est à vous. Il est rangé ici : {garage}",
+		noRoomHere = "Toutes les places d'ici sont prises : il est parti au garage.",
+		anotherOut = "Un autre de vos véhicules est utilisé : il est parti au garage.",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
 		sell = "Vendre un véhicule",
 		sellHelp = "Les véhicules de la concession où vous êtes, pour vous ou pour la personne la plus proche",
@@ -305,6 +312,7 @@ Config.text = {
 		categories = {
 			sedans = "Coupés et berlines",
 			suvs = "SUV et pick-up",
+			super = "Supersportives",
 			sports = "Sportives",
 			classics = "Sportives anciennes",
 			muscle = "Grosses cylindrées",
