@@ -3,8 +3,6 @@
 What players see in a vehicle: how fast it goes, and what they should know about it. It is part of XEL's HUD, beside the
 mini-map, and there is nothing to install.
 
-![The speedometer beside the mini-map](../images/speedometer.jpg)
-
 ## What it shows
 
 | | When |
@@ -27,8 +25,6 @@ It depends on the vehicle:
 | Bicycles, wheelchairs, kayaks | The speed only |
 
 XEL knows boats, aircraft and bicycles by their model. A model it doesn't know is shown as a car.
-
-![A car with its lights and an indicator on, a motorbike, a helicopter, a boat](../images/speedometer-kinds.jpg)
 
 It comes and goes with the rest of the HUD: it is not there in the inventory, the character list, a loading screen or the
 game's map, and it moves with [`/hudzone`](commands.md#hudzone). With `hud = "off"` there is none.
