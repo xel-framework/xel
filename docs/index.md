@@ -50,6 +50,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_school`](addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_carry`](addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
 | [`xel_trunk`](addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |

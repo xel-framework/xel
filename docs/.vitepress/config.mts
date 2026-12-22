@@ -116,6 +116,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_school', link: '/addons/xel_school' },
       { text: 'xel_taxi', link: '/addons/xel_taxi' },
       { text: 'xel_rope', link: '/addons/xel_rope' },
+      { text: 'xel_carry', link: '/addons/xel_carry' },
       { text: 'xel_ads', link: '/addons/xel_ads' },
       { text: 'xel_bag', link: '/addons/xel_bag' },
       { text: 'xel_dev', link: '/addons/xel_dev' },

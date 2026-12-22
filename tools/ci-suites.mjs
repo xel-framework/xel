@@ -21,7 +21,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
-  'school', 'dealer', 'fleet', 'trunk', 'wallet', 'down'];
+  'school', 'dealer', 'fleet', 'trunk', 'wallet', 'down', 'carry'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -43,7 +43,7 @@ export const RESOURCES = {
   xel_dev_list: ['dev'],
   xel_dev_tests: ['dev'],
   xel_dice: ['dice', 'bug'],
-  xel_emotes: ['bag', 'bag_layer', 'dev'],
+  xel_emotes: ['bag', 'bag_layer', 'carry', 'dev'],
   xel_farm: ['farm', 'farm_templates', 'farm_templates_more'],
   xel_fishing: ['fishing', 'jobcenter'],
   xel_fuel: ['fuel', 'bug'],
@@ -64,6 +64,7 @@ export const RESOURCES = {
   xel_report: ['report'],
   xel_robbery: ['robbery'],
   xel_rope: ['rope'],
+  xel_carry: ['carry'],
   xel_school: ['school'],
   xel_shops: ['core', 'dealer', 'robbery', 'guns'],
   xel_society: ['core', 'farm'],
@@ -75,7 +76,7 @@ export const RESOURCES = {
 
 // Files under tests/ that aren't suites, and the suites that use them.
 export const TEST_FILES = {
-  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
+  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'carry', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
     'mechanic', 'repair', 'rope', 'school', 'taxi', 'trunk'],
   'tests/casino_odds.luau': ['casino'],
   'tests/farm.mjs': ['farm', 'farm_templates', 'farm_templates_more'],
