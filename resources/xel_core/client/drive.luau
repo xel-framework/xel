@@ -55,7 +55,7 @@ local function show(values)
 end
 
 -- What other scripts know of the vehicle this player sits in. They say it when it changes, and say false
--- when it is over.
+-- when it is over. Nobody says anything of the fuel, or they say "game": the game's own gauge is read.
 local TYPES = { fuel = "number", odometer = "number", rpm = "number", gear = "number", engine = "boolean", belt = "boolean" }
 local function learn(values): boolean
 	if type(values) ~= "table" then
@@ -63,7 +63,9 @@ local function learn(values): boolean
 	end
 	for key, type_ in TYPES do
 		local value = values[key]
-		if value == false and type_ == "number" then
+		if value == "game" and key == "fuel" then
+			told.fuel = nil
+		elseif value == false and type_ == "number" then
 			told[key] = false
 		elseif type(value) == type_ and value == value then
 			told[key] = value
@@ -128,6 +130,12 @@ local function read(fn)
 	return nil
 end
 
+-- The game's own gauge, in percent. The last drops are still something: 0 is an empty tank.
+local function tank()
+	local share = read(car.fuel)
+	return type(share) == "number" and share == share and math.ceil(math.clamp(share, 0, 1) * 100 - 0.1) or false
+end
+
 -- What changes now and then. Only the driver's game can read the lights.
 local function look(kind: string)
 	local lights, health = read(car.lights), read(car.health)
@@ -143,7 +151,7 @@ local function look(kind: string)
 		beams = wheels and lights and lights.high_beams == true or false,
 		indicators = wheels and lights and lights.indicators or "off",
 		locked = wheels and read(car.key_locked) == true,
-		fuel = kind ~= "pedal" and told.fuel or false,
+		fuel = kind ~= "pedal" and (if told.fuel ~= nil then told.fuel else tank()) or false,
 		odometer = kind ~= "pedal" and told.odometer or false,
 		engine = told.engine ~= false,
 		belt = told.belt ~= false,

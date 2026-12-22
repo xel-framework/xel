@@ -18,7 +18,8 @@ players join it over the network and send what their games would.
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/ground.test.mjs` | `xel_ground` on a platform build with `prop.place` (a stand-in for it): one object a pile with the game's prompt and none of XEL's, everything into the bag on a press then the pockets, presses from too far or for what is gone, and `interaction = "menus"` | A server and the test player |
 | `tests/trunk.test.mjs` | `xel_trunk`: who opens a trunk or a glovebox and from where, sizes, what stays with the plate, vehicles without papers, the boot. It also keeps who sits where from the script, as a platform build before build 197 does | The same as `keys.test.mjs` |
-| `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
+| `tests/fuel_game.test.mjs` | `xel_fuel` with the game's own gauge: it falls, rises by itself, is filled at a pump of the game's and lied about | The same as `keys.test.mjs` |
+| `tests/fuel.test.mjs` | `xel_fuel` where the game says no gauge: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, the game's own fishing, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
@@ -40,6 +41,7 @@ players join it over the network and send what their games would.
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/wallet.test.mjs` | `money.game`: the game's own money at the character's, against a game that lies | The same |
+| `tests/doors.test.mjs` | `xel_doors`: a lock made in the menus, opened by a job, an item or a code, guesses, a door that locks itself, lies from a game, a restart, and a server without `empty_world` | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/bag_layer.test.mjs` | Taking a bag on the interaction layer: the game's targeting (a pick) and, with `Config.interaction = "menus"`, the actions menu with no prompt; from behind, hands up, nothing near | A server and the test player |

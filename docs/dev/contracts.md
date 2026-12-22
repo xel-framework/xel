@@ -67,7 +67,11 @@ The core itself keeps to the events for its own copy of the SDK.
 them from near; `false` brings them back.
 
 `xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
-comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
+comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows. Without a word
+on `fuel`, or with `"game"`, it reads the game's own gauge.
+
+`xel_fuel:read` with a car's number asks the game of who paid at a pump of the game's what that car's gauge says; it answers
+with the same event, the number and a share from 0 to 1. Without a payment the answer counts for nothing.
 
 `xel:body:freeze` with `true` keeps the player's walking and fighting from the game, and `false` gives them back
 (`/freeze`). `xel:client:run` with a command's name runs it in the player's game as if typed: a tool of another
