@@ -458,8 +458,12 @@ await test('getting up without help isn\'t free', on({}, async s => {
   await until('down', () => bob.data.metadata.isDead);
   await sleep(2500); // their game says they stand again: not our word
   if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up for free');
-  bob.order({ do: 'died', weapon: '0' }); await sleep(120);
-  bob.move([900, 900, 10]); // the game was faster, and took them to its own hospital
+  bob.emit('xel:respawn'); await sleep(400);
+  bob.move([900, 900, 10]); await sleep(2000); // nor does walking away do it
+  if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up by walking away');
+  bob.order({ do: 'respawned' }); await sleep(2000);
+  if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up while kept down');
+  bob.order({ do: 'down', on: false }); bob.order({ do: 'respawned' }); // a game that no longer keeps them down, far from there
   await until('the bill', () => bob.data.money.bank === 2000, 6000);
 }));
 
