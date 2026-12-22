@@ -17,6 +17,7 @@ const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) thro
 const money = p => [p.data.money.cash, p.data.money.bank];
 const company = async name => Number((await s.run(`t_money ${name}`, /t_money: (\d+)/))[1]);
 const refused = async (p, line, told) => { const from = p.events.length; p.ui = {}; p.say(line); await p.told(told, from); if (p.ui.kind) throw new Error('a form all the same'); };
+const refusedWrite = async p => { const from = p.events.length; p.ui = {}; await sleep(520); p.emit('xel_bills:write'); await p.told(/Your job doesn't write bills/, from); if (p.ui.kind) throw new Error('a form all the same'); };
 const form = async p => { p.ui = {}; p.say('/bill'); return until('the form', () => p.ui.kind === 'dialog' && p.ui); };
 // Writes a bill; what the other then has in front of them.
 const bill = async (p, to, amount, what = 'Tyres') => {
@@ -121,6 +122,38 @@ await test('/bills: one step back, and all of it closed', async () => {
   await mia.choose('Bills you wrote'); await mia.choose('Bob Dale'); await mia.shut();
   await rows(bob); await bob.choose('^Mechanic');
   same((await bob.back()).def.title, 'Bills', 'from paying'); await bob.shut();
+});
+
+// The app in the game's phone: its callbacks, as its script calls them.
+let asks = 0;
+const phone = async (p, name, ...more) => { await sleep(520); const id = `f${++asks}`, from = p.events.length; p.emit('xel:cb:xel_bills', id, name, ...more); return (await p.next('xel:cbr:xel_bills', x => x[0] === id, 8000, from)).args[2]; };
+const list = l => Object.values(l ?? {});
+
+await test('the app in the phone: their own bills, paid from it once, and nobody else\'s', async () => {
+  let his = await phone(bob, 'bills'), hers = await phone(mia, 'bills');
+  same(list(his.owe).map(b => [b.from, b.what, b.amount, b.age]), [['Mechanic', 'Tyres', 700, 'today']], 'his');
+  same([list(his.wrote).length, his.boss], [0, false], 'he wrote none');
+  same([list(hers.owe).length, list(hers.wrote).map(b => [b.to, b.amount])], [0, [['Bob Dale', 700]]], 'hers');
+  same((await phone(boss, 'bills')).boss, true, "the boss's");
+  const { id } = list(his.owe)[0], before = [money(bob), money(cop), await company('mechanic')];
+  // Someone else's, one that isn't there, no such account, no money for it, not theirs to cancel.
+  for (const [who, ...what] of [[cop, 'pay', id, 'bank'], [bob, 'pay', 'NOPE', 'bank'], [bob, 'pay', id, 'dirty'], [bob, 'pay', { id }, 'bank'], [bob, 'pay', id, 'cash'], [bob, 'cancel', id], [cop, 'cancel', id]]) await phone(who, ...what);
+  same([money(bob), money(cop), await company('mechanic')], before, 'money after what they may not do');
+  same(list((await phone(bob, 'bills')).owe).length, 1, 'still there');
+  await bill(mia, bob, 5); const from = bob.events.length; await later(bob);
+  await bob.next('xel_bills:changed', () => true, 5000, from);
+  const small = list((await phone(bob, 'bills')).owe).find(b => b.amount === 5);
+  const left = list((await phone(bob, 'pay', small.id, 'bank')).owe);
+  same(left.map(b => b.amount), [700], 'after paying');
+  same(money(bob)[1], before[0][1] - 5, 'bank');
+  await phone(bob, 'pay', small.id, 'bank');
+  same(money(bob)[1], before[0][1] - 5, 'paid twice');
+  await bill(mia, bob, 6); await later(bob);
+  const mine = list((await phone(mia, 'bills')).wrote).find(b => b.amount === 6);
+  same(list((await phone(mia, 'cancel', mine.id)).wrote).map(b => b.amount), [700], 'after cancelling');
+  mia.ui = {}; await sleep(520); mia.emit('xel_bills:write');
+  await until('the form', () => mia.ui.kind === 'dialog'); mia.emit('xel:ui:result', mia.ui.id, false);
+  await refusedWrite(bob);
 });
 
 await test('cancelled by the writer and by the boss, not by others; paid and cancelled at once', async () => {

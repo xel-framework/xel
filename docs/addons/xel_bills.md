@@ -40,6 +40,29 @@ cancel them. The boss sees and cancels those of the whole company.
 
 **Who may:** everyone
 
+## The app in the game's phone
+
+With `phoneApp = true`, as it comes, the phone the game gives every player has one more app, **Bills**:
+
+- at the top, what they have to pay in all, and how many bills
+- **My bills**: each unpaid one. Choose it to see who wrote it and what for, then pay in cash or by bank
+- for those who wrote bills, what is owed to them at the top of that list: choose one to cancel it. The boss has the whole
+  company's
+- **Write a bill**, for a job of `Config.jobs` on duty: the same form as `/bill`
+
+The same rules apply as for `/bill` and `/bills`, which still work.
+
+It isn't a page of ours but one of the phone's own screens with other words in it, so it uses FasterMP's `phone.app_add`.
+Where a game's phone can't be changed, nothing shows. The tile comes the next time the phone is opened. Its icon is
+`phone_icon.luau`, a PNG as text: put your own there.
+
+A server with `empty_world = true` keeps the game's phone away from players. Let it out in server.toml:
+
+```toml
+[empty_world_parts]
+block_phone = false     # the game's own phone (arrow up)
+```
+
 ## Configuration
 
 `resources/xel_bills/config.luau`. After a change: `restart xel_bills`.
@@ -58,6 +81,7 @@ cancel them. The boss sees and cancels those of the whole company.
 | `open` | number | `3` | Unpaid bills one person can have from one company |
 | `written` | number | `20` | Unpaid bills one person can have written |
 | `keepDays` | number | `60` | An unpaid bill is forgotten after that many days, at a start of the resource. `0`: never |
+| `phoneApp` | boolean | `true` | An app in the game's phone |
 | `Config.jobs` | table | ambulance, mechanic, taxi, cardealer, police | Who writes bills (below) |
 | `Config.text` | table | | Every text players read, by language |
 

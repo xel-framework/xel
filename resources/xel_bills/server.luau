@@ -97,6 +97,16 @@ local function new_id(): string
 	return id
 end
 
+-- The app in their phone (phone.luau) asks for the bills again.
+local function changed(bill)
+	for _, citizenid in { bill.citizenid, bill.writer } do
+		local live = Config.phoneApp and XEL.getPlayerByCitizenId(citizenid)
+		if live and live.source then
+			net.emit(live.source, "xel_bills:changed")
+		end
+	end
+end
+
 -- Waits. A bill that counts from now on, or nil.
 local function keep(bill)
 	bills[bill.id] = bill
@@ -108,6 +118,7 @@ local function keep(bill)
 		bills[bill.id] = nil
 		return nil
 	end
+	changed(bill)
 	return bill
 end
 
@@ -159,6 +170,7 @@ end
 local function close_paid(bill, shared: boolean?)
 	bills[bill.id] = nil
 	write("DELETE FROM xel_bills WHERE id = ?", { bill.id })
+	changed(bill)
 	local amount = XEL.money(bill.amount)
 	tell(bill.citizenid, say("youPaid", { amount = amount, company = company(bill.job) }), "success")
 	tell(bill.writer, say("paid", { name = bill.name, amount = amount }), "success")
@@ -506,6 +518,7 @@ local function cancel(player, bill)
 		return player:notify(say("notReady"), "error")
 	end
 	bills[bill.id] = nil
+	changed(bill)
 	print(`bill {bill.id} of {bill.name}, {bill.amount} to {bill.job}, cancelled by {player.fullname} {player.citizenid}`)
 	player:notify(say("cancelled"), "success")
 	tell(bill.citizenid, say("youCancelled", { company = company(bill.job), amount = XEL.money(bill.amount), what = bill.what }))
@@ -571,3 +584,65 @@ XEL.on("playerLoaded", function(player)
 		player:notify(say("waiting", { count = #mine, amount = total(mine) }), "warning", 10000)
 	end
 end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (phone.luau). What it sends is a wish: the same checks as for /bill and /bills.
+---------------------------------------------------------------------------
+
+-- What the app shows: only their own to pay, and those they may cancel.
+local function phone_list(player)
+	local function short(some)
+		local out = {}
+		for _, bill in some do
+			table.insert(out, {
+				id = bill.id,
+				from = company(bill.job),
+				to = bill.name,
+				what = bill.what,
+				amount = bill.amount,
+				age = age(bill),
+				busy = bill.busy,
+			})
+		end
+		return out
+	end
+	return { owe = short(debts_of(player.citizenid)), wrote = short(written(player)), boss = player.job.grade.isBoss == true }
+end
+
+if Config.phoneApp then
+	XEL.registerCallback("bills", function(player)
+		return if loaded and XEL.cooldown(player.source, "phone", 0.5) then phone_list(player) else nil
+	end)
+
+	XEL.registerCallback("pay", function(player, id, account)
+		local bill = type(id) == "string" and bills[id]
+		if not loaded or not table.find(Config.accounts, account) then
+			return nil
+		elseif not XEL.cooldown(player.source, "phoneDo", 0.5) then
+			player:notify(say("slowDown"), "warning")
+		elseif not bill or bill.citizenid ~= player.citizenid then
+			player:notify(say("gone"), "warning")
+		else
+			pay(player, bill, account)
+		end
+		return if player.source then phone_list(player) else nil
+	end)
+
+	XEL.registerCallback("cancel", function(player, id)
+		if not loaded or type(id) ~= "string" then
+			return nil
+		elseif not XEL.cooldown(player.source, "phoneDo", 0.5) then
+			player:notify(say("slowDown"), "warning")
+		else
+			cancel(player, bills[id] or {})
+		end
+		return if player.source then phone_list(player) else nil
+	end)
+
+	net.on("xel_bills:write", function(source)
+		local player = XEL.getPlayer(source)
+		if player and XEL.cooldown(source, "phoneDo", 0.5) then
+			XEL.thread(write_bill, player, nil)
+		end
+	end)
+end

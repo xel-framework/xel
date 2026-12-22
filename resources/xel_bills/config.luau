@@ -14,6 +14,10 @@ Config = {
 	open = 3, -- unpaid bills one person can have from one company
 	written = 20, -- unpaid bills one person can have written
 	keepDays = 60, -- an unpaid bill is forgotten after that. 0: never
+	-- An app in the game's own phone: what they have to pay, paid from there, and the bills they wrote. A phone FasterMP
+	-- can't change shows nothing. A server with `empty_world` keeps the phone away: it needs `block_phone = false` in its
+	-- [empty_world_parts].
+	phoneApp = true,
 }
 
 -- Who writes bills: jobs of xel_core/config/jobs.luau with `society = true`.
@@ -83,6 +87,14 @@ Config.text = {
 		being = "Being paid",
 		today = "today",
 		days = "{count} days ago",
+		phoneCount = "To pay: {count}",
+		phoneNone = "Nothing to pay",
+		phoneOldest = "{from}: {amount}",
+		phoneWrite = "Write a bill",
+		phoneList = "My bills",
+		phoneShort = "not enough",
+		phoneBack = "‹ Back",
+		phoneMore = "More »",
 		cancel = "Cancel this bill",
 		cancelHelp = "{name} won't have to pay it",
 		cancelled = "The bill is cancelled.",
@@ -149,6 +161,14 @@ Config.text = {
 		being = "En cours de paiement",
 		today = "aujourd'hui",
 		days = "il y a {count} jours",
+		phoneCount = "À payer : {count}",
+		phoneNone = "Rien à payer",
+		phoneOldest = "{from} : {amount}",
+		phoneWrite = "Faire une facture",
+		phoneList = "Mes factures",
+		phoneShort = "pas assez",
+		phoneBack = "‹ Retour",
+		phoneMore = "Suite »",
 		cancel = "Annuler cette facture",
 		cancelHelp = "{name} n'aura pas à la payer",
 		cancelled = "La facture est annulée.",

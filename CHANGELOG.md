@@ -10,6 +10,8 @@
   ([`phoneApp`](docs/addons/xel_banking.md#an-app-in-the-games-phone)). To read only.
   With `empty_world` on, it needs `block_phone = false` in `server.toml`.
   The phone's own Contacts app is taken off (`phoneHide`): opened on a server, it crashes the player's game.
+- `xel_bills`: an app in the game's own phone. Bills are paid from it, and those who write bills write and cancel them there
+  ([`phoneApp`](docs/addons/xel_bills.md#the-app-in-the-games-phone)). With `empty_world` on, it needs `block_phone = false` in `server.toml`.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
   the barber's.
 - `xel_character`: new pictures for the hair, faces, eyebrows, beards, make-up, clothes and accessories, 2,283 of them: sharper, in the

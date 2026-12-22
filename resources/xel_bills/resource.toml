@@ -1,3 +1,4 @@
 description = "XEL bills: written by companies, paid now or later"
 version = "1.1.1"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
+client_scripts = ["xel.luau", "config.luau", "phone_icon.luau", "phone.luau"]
