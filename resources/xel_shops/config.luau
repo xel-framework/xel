@@ -75,6 +75,7 @@ Config.stock = {
 			{ name = "fishingrod", price = 95, max = 1 },
 			{ name = "crowbar", price = 60, max = 1 },
 			{ name = "sledgehammer", price = 110, max = 1 },
+			{ name = "dyejammer", price = 1500, max = 1 }, -- of xel_robbery, with its `holdups` on. Else not shown
 		},
 	},
 	clinic = {

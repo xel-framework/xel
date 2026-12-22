@@ -28,6 +28,7 @@ players join it over the network and send what their games would.
 | `tests/farm_templates.test.mjs`, `tests/farm_templates_more.test.mjs` | `xel_farm`: every template placed as staff would and worked for a round, half of them each, because a round takes minutes | A server and the test player |
 | `tests/dispatch.test.mjs` | `xel_jobs`' alerts: who is asked, yes and its GPS route, no, one question at a time, too late, off duty while asked, the same alert again, and lies from a game | A server and the test player |
 | `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, the alarm through the dispatch and without it, and the ways round them | A server and the test player |
+| `tests/dyepack.test.mjs` | `xel_robbery`'s dye packs: bags that tick, go off or are opened, the jammer, and the ways round them | The same |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |

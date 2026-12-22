@@ -23,7 +23,7 @@ test('documentation, markdown and pictures only: no server suite', () => {
 test('a small resource runs its own suites, not the base', () => {
   assert.deepEqual(plan(['resources/xel_dice/server.luau'], { exists: all }).suites, ['dice', 'bug']);
   assert.deepEqual(plan(['resources/xel_bag/client.luau'], { exists: all }).suites, ['bag', 'bag_layer', 'dev']);
-  assert.deepEqual(plan(['resources/xel_robbery/config.luau'], { exists: all }).suites, ['robbery']);
+  assert.deepEqual(plan(['resources/xel_robbery/config.luau'], { exists: all }).suites, ['robbery', 'dyepack']);
 });
 
 test('a resource with several suites runs each, those not written yet left out', () => {
