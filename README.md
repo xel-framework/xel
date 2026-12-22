@@ -43,16 +43,11 @@ Players have it in English or French, with one setting.
 The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
 or runs low, then leaves. The inventory keeps your character in view.
 
-<img src="docs/images/inventory.jpg" alt="Pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/sunset.jpg" alt="In the game at sunset: an old car by the beach, with the whole HUD shown"></td>
-<td width="50%"><img src="docs/images/garage.jpg" alt="In the game at dusk: a red car with white stripes at a garage"></td>
 </tr>
 <tr>
-<td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
-<td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
 </tr>
 </table>
 
