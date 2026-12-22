@@ -178,16 +178,11 @@ end)
 -- They ate or drank something of the game's own. Only their game says so, which could say it without end: `most` in ten
 -- minutes counts, as many as someone really hungry has.
 local eaten = {} -- citizenid -> {times}
+local tells = {} -- citizenid -> true: their game says when they eat
 
-net.on("xel:body:consumed", function(source, kind)
-	local s = Core.sessions[source]
-	local c = s and s.character
+local function feed(c, gives: any)
 	local game = Config.needs.game
-	if not c or c.metadata.isDead or not Config.needs.enabled or type(game) ~= "table" or type(kind) ~= "string" then
-		return
-	end
-	local gives = (kind == "food" or kind == "drink" or kind == "alcohol") and game[kind]
-	if type(gives) ~= "table" then
+	if type(gives) ~= "table" or c.metadata.isDead or not Config.needs.enabled then
 		return
 	end
 	local times = eaten[c.citizenid] or {}
@@ -206,6 +201,28 @@ net.on("xel:body:consumed", function(source, kind)
 		if much then
 			Core.characters.addMeta(c, need, much, 0, 100)
 		end
+	end
+end
+
+net.on("xel:body:consumed", function(source, kind)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local game = Config.needs.game
+	if not c or type(game) ~= "table" or not (kind == "food" or kind == "drink" or kind == "alcohol") then
+		return
+	end
+	tells[c.citizenid] = true
+	feed(c, game[kind])
+end)
+
+-- A platform build that doesn't say what is eaten: something cheap paid in a shop of the game's (wallet.luau) counts when
+-- it is bought. It was paid for, so there is nothing to win by lying.
+on("xel:moneyChanged", function(source, _, _, delta, reason)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local bought = type(Config.needs.game) == "table" and Config.needs.game.bought
+	if c and type(bought) == "table" and reason == "the game: shop" and delta < 0 and -delta <= (tonumber(bought.upTo) or 0) and not tells[c.citizenid] then
+		feed(c, bought)
 	end
 end)
 
