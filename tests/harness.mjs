@@ -14,7 +14,7 @@ const serverExe = process.env.SERVER_PROGRAM;
 const stock = process.env.SERVER_RESOURCES;
 const clientExe = process.env.TESTCLIENT || join(root, 'tests/client/target/release/testclient' + exe);
 if (!serverExe || !stock) {
-  console.error('Set SERVER_PROGRAM to the server's program and SERVER_RESOURCES to its resources folder (see docs/dev/testing.md).');
+  console.error('Set SERVER_PROGRAM to the program of a server and SERVER_RESOURCES to its resources folder (see docs/dev/testing.md).');
   process.exit(2);
 }
 if (!existsSync(clientExe)) {
