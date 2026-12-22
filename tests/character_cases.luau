@@ -75,6 +75,15 @@ test("a piece that can only be worn one way goes with it, and nobody is bare", f
 	end
 end)
 
+test("a man without a beard says so, for the other games", function()
+	local bare = Pieces.checked("m", {})
+	bare.beard = nil
+	assert(table.find(Pieces.list("m", bare), "88a9469c"), "nothing says he is shaven")
+	bare.beard = Pieces.hash(Looks.m.parts.beard[1])
+	assert(not table.find(Pieces.list("m", bare), "88a9469c"), "shaven and bearded")
+	assert(not table.find(Pieces.list("f", Pieces.checked("f", {})), "88a9469c"), "a woman")
+end)
+
 test("a jacket that takes the place of a one-piece is worn without it, and the last choice stays", function()
 	local jacket, dress = "2a91a8d5", Pieces.hash(Looks.f.parts.dress[1])
 	local both = { jacket = jacket, dress = dress }

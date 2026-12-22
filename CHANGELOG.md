@@ -29,6 +29,7 @@
 - `xel_landmarks`: a shop put down with `/place` is no longer on the map twice: the blip of the city's own one is left out while its shows.
 - `blips.max` may go past 100, for a server with the city's shops all over the map: up to `map_marks_per_resource` in `server.toml`
   ([`blips`](docs/xel_core/configuration/main.md#blips)). Until now only the nearest ones showed, and the other side of the map was empty.
+- Fixed, `xel_character`: a man without a beard had one in the other players' games. He says so now, and they see his own face.
 - `xel_chat`: Tab after a command that doesn't exist no longer stops on a script error.
 - `xel_banking`: the game's own cash machines open XEL's menu by default (`gameAtms`). Keep the game's own switched off
   (`block_atms = true` in `server.toml`, which `empty_world` does by itself).
