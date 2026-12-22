@@ -20,7 +20,9 @@ Config = {
 	-- gestures of Config.gestures below (false: none).
 	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
 	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
-	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, alone = { minutes = 10, metres = 60 } },
+	-- game: with `anims`, the game's own stance, hands behind the back, on a FasterMP that has it (`ped.cuff`, after build
+	-- 198); an older one plays `Config.gestures.cuffed`. false: that pose for everyone.
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, game = true, alone = { minutes = 10, metres = 60 } },
 	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
 	-- searched without a word). pause: seconds between two such questions by one officer.
 	search = { grade = 0, ms = 4000, consent = true, pause = 10 },
@@ -140,10 +142,11 @@ Config = {
 }
 
 -- What the bodies do, with `cuffs.anims`: dict and clip are the game's own names ({sex} becomes male or female), ms
--- how long a gesture lasts. `cuffed` loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
+-- how long a gesture lasts. `cuffed` is for a FasterMP without the game's own handcuffed stance (`cuffs.game`), and with
+-- that off: it loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
 -- held). The others are the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. false
 -- for none. These names come from the public list of the game's clips XEL's gestures come from, not yet seen with
--- handcuffs in the game: the game's own hands-behind-the-back pose isn't known. Other poses of that list:
+-- handcuffs in the game. Other poses of that list:
 -- "gameplay@interaction_ped@surrender@idle" "idle" (hands up, the default), "ambient@scenarios@stand@police@guard@{sex}_a@average@base"
 -- "base", "ambient@scenarios@stand@wait@{sex}_a@average@base" "base".
 Config.gestures = {

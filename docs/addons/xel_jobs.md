@@ -266,6 +266,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `cuffs.alone.minutes` | number | `10` | Someone in handcuffs with no police on duty near them for this long gets out of them. `0`: never |
 | `cuffs.alone.metres` | number | `60` | How near that is |
 | `cuffs.freeze` | boolean | `true` | Keeps more of the game's controls from someone in handcuffs: fists, grabbing, the game's own actions on people and things, the weapon wheel ([below](#handcuffs)). `false`: only what the core holds |
+| `cuffs.game` | boolean | `true` | The game's own handcuffed stance, hands behind the back, on a FasterMP that has it ([below](#gestures)). `false`: the pose of `Config.gestures` for everyone. Needs `cuffs.anims` |
 | `cuffs.anims` | boolean | `true` | The gestures of `Config.gestures`: a pose while in handcuffs, the officer's gesture. `false`: none |
 | `Config.gestures` | table | see below | `cuffed`: the pose, looped while in handcuffs on foot. `cuff`, `uncuff`, `seat`: the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. Each `{ dict, clip, ms? }`, the game's own names (`{sex}` becomes `male` or `female`), or `false` for none |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
@@ -379,7 +380,8 @@ below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on 
 | Walk, run, sprint or jump | Look around |
 | Get into a vehicle, fight, aim or use a weapon | Talk, write in the chat, use their voice |
 | Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout), and led with [`/escort`](#escort) |
-| Use a bank, a shop, a garage or any other place | Drive, if they were handcuffed at the wheel |
+| Use a bank, a shop, a garage or any other place | |
+| Drive: at the wheel, they are taken out of the car (`cuffs.freeze`) | |
 | Hand over cash, use the police and ambulance commands | |
 
 They are held still the way [`/freeze`](../xel_core/commands.md#freeze) holds someone: their game keeps those controls from
@@ -388,8 +390,8 @@ It and `/freeze` don't mix: letting a frozen person go doesn't take their handcu
 a frozen person move.
 
 Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, FasterMP build 193).
-**Don't count on it:** the platform takes the name of that control without promising that the game listens, and nobody has
-seen it work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
+It was seen to hold on build 198, at the wheel. The server still doesn't count on it: when someone put in by `/putin` gets out in
+handcuffs, the officer who did it is told at once.
 
 With `cuffs.freeze` (on by default), `xel_jobs` keeps more of the game's controls from them, because a punch and a grab still
 went through in the game: the game's light and heavy punches and its block, its actions on the person they look at (grab,
@@ -399,6 +401,10 @@ rob, hand over a weapon, pick up, loot, pick a lock, copy a key, a car boot, cal
 keeps at most 16 controls from the game: the list goes from what matters most, and the rest stays on. **Don't count on any
 of these either:** the platform takes the names without promising that the game listens.
 
+Handcuffed at the wheel, the game takes them out of the car (`seat.leave`: it brakes first, then they get out as with the key).
+The engine is held off until they are out (`car.engine`, as `xel_keys` and `xel_fuel` do): keeping the pedals and the steering
+from them isn't enough, on build 198 the car drove on. A passenger stays in their seat.
+
 So the server doesn't rely on their game. In handcuffs, nobody is hurt by them: their fists, shoves, shots and anything
 they throw are cancelled before they reach anyone (a car they drive still hits). And the moment handcuffs go on, whatever
 is in their hand goes: bare hands where FasterMP can (after p11.201), else a melee or small weapon back to the pockets, else
@@ -407,7 +413,11 @@ hand, harmless.
 
 ### Gestures
 
-With `cuffs.anims`, someone in handcuffs takes the `cuffed` pose of `Config.gestures` while on foot and standing, asked
+With `cuffs.anims` and `cuffs.game` (both on by default), someone in handcuffs stands as the game's own characters do, hands
+behind the back. It takes a FasterMP with `ped.cuff` (after build 198), which keeps the stance through a walk, a vehicle and
+a respawn. The weapon in their hand goes first, as said above.
+
+On an older FasterMP, or with `cuffs.game = false`, they take the `cuffed` pose of `Config.gestures` while on foot and standing, asked
 again every second (a move of the game may end it); it stops in a vehicle, on the ground, and when the handcuffs come off.
 They keep it while [led](#escort). The officer plays `cuff`, `uncuff` or `seat` for a moment as they act; walking ends it.
 A clip plays the whole body, so the officer leading someone has none.
@@ -422,8 +432,7 @@ Config.gestures = {
 ```
 
 **Not seen in the game yet.** These names come from the same public list of the game's clips as
-[`xel_emotes`](xel_emotes.md): the hands-up pose of someone who gives up, and a standing "inspect" for the officer. The game's
-own hands-behind-the-back pose for handcuffs isn't known. Other poses from that list to try for `cuffed`:
+[`xel_emotes`](xel_emotes.md): the hands-up pose of someone who gives up, and a standing "inspect" for the officer. Other poses from that list to try for `cuffed`:
 `"ambient@scenarios@stand@police@guard@{sex}_a@average@base"` and `"ambient@scenarios@stand@wait@{sex}_a@average@base"`, both
 with `clip = "base"`. One that doesn't exist does nothing.
 

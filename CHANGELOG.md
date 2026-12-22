@@ -19,6 +19,10 @@
   many. The pictures show more, and the list fades at its ends.
 - `xel_robbery`: with `native.money` on, what is taken in the game's own robberies is paid straight to the dirty money account (`native.pay = "dirty"`).
   `"item"` pays it in marked bills, as before. In the game's banks it is marked bills (`native.payBank`), as the game itself calls them.
+- `xel_jobs`: someone in handcuffs (or tied up) has the game's own stance, hands behind the back, once FasterMP has it (`ped.cuff`,
+  after build 198). Until then, and with `cuffs.game = false`, the pose of `Config.gestures` as before.
+- `xel_jobs`: with `cuffs.freeze`, someone handcuffed at the wheel no longer drives: the game takes them out of the
+  car, and the engine is off until then.
 - Fixed, `xel_robbery`: the text of a robbery could stay on the screen after it, far from the shop, when the word that ended it was lost.
 - `xel_landmarks`: a shop put down with `/place` is no longer on the map twice: the blip of the city's own one is left out while its shows.
 - `blips.max` may go past 100, for a server with the city's shops all over the map: up to `map_marks_per_resource` in `server.toml`

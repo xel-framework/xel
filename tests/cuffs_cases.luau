@@ -44,6 +44,16 @@ anim.stop = function(_, dict, clip)
 	return false
 end
 
+-- After build 198 only: the game's own stance. `HOST.stance`: whether it was asked, `HOST.stances`: how often.
+HOST.stance, HOST.stances = false, 0
+if not OLD then
+	ped = ped or {}
+	ped.cuff = function(v)
+		assert(type(v) == "boolean")
+		HOST.stance, HOST.stances = v, HOST.stances + 1
+	end
+end
+
 LOAD()
 emit("resource_started", "xel_jobs")
 eq(HOST.count("xel_jobs:cuffsAsk"), 1, "asked the server for the settings")
@@ -54,8 +64,8 @@ local function cuffed(v, dead)
 	local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v metadata.isDead = dead
 	HOST.server("xel:client:update", "metadata", metadata)
 end
-local function settings(freeze, pose)
-	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose })
+local function settings(freeze, pose, game)
+	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose, game = game })
 end
 
 case("in handcuffs: fists, grabbing, the game's actions on people and things, the wheel and getting out are kept", function()
@@ -94,6 +104,42 @@ case("past the platform's limit of blocks, the first of the list are kept and no
 	eq(next(HOST.blocked), nil)
 end)
 
+case("handcuffed at the wheel: taken out by the game, and the engine is held off until then, never started", function()
+	local function frames(n) for _ = 1, n do HOST.frame() end return table.concat(HOST.engine, " ") end
+	settings(true, false)
+	HOST.wheel = true
+	table.clear(HOST.engine)
+	eq(frames(2), "", "asked of someone free")
+	HOST.left = 0
+	cuffed(true) table.clear(HOST.engine)
+	eq(frames(3), "false false false", "held on every frame")
+	HOST.wait(10)
+	eq(HOST.left, 1, "asked to get out") -- once: the game brakes first
+	HOST.wait(11)
+	eq(HOST.left, 2, "asked again when they are still in")
+	-- Out, and at the wheel of another car at once: asked at once. Refused: again soon.
+	HOST.wheel = false frames(1)
+	HOST.wheel, HOST.leaves, HOST.left = true, false, 0
+	frames(1) eq(HOST.left, 1, "asked in the next car")
+	HOST.wait(2.2) eq(HOST.left, 2, "asked again when refused")
+	HOST.leaves = true
+	cuffed(nil) table.clear(HOST.engine)
+	eq(frames(3), "nil", "let go once")
+	-- In a passenger's seat there is nothing to let go of; with cuffs.freeze off nothing is held.
+	HOST.wheel, HOST.left = false, 0
+	cuffed(true) HOST.wait(3.1) frames(2) cuffed(nil) table.clear(HOST.engine)
+	eq(frames(2), "", "let go of a hold never had")
+	eq(HOST.left, 0, "a passenger taken out")
+	HOST.wheel = true
+	settings(false, false)
+	cuffed(true) table.clear(HOST.engine)
+	eq(frames(2), "", "held with cuffs.freeze off")
+	eq(HOST.left, 0, "taken out with cuffs.freeze off")
+	cuffed(nil)
+	settings(true, false)
+	HOST.wheel = false
+end)
+
 case("cuffs.freeze false: only getting out of a vehicle, as before", function()
 	settings(false, false)
 	cuffed(true)
@@ -127,6 +173,28 @@ case("the pose in handcuffs: on foot, held, again after something ended it, and 
 	eq(HOST.anim and HOST.anim.dict, POSE.dict, "up again")
 	cuffed(nil)
 	eq(HOST.anim, nil, "free and still posing")
+end)
+
+case("the game's own stance where FasterMP has it, instead of the pose; the pose on an older one", function()
+	HOST.stances = 0
+	settings(true, POSE, true)
+	cuffed(true)
+	if OLD then
+		eq(HOST.stances, 0, "asked for a function that isn't there")
+		eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose on an older build")
+	else
+		eq(HOST.stance, true, "the game's stance") eq(HOST.anim, nil, "and the pose with it")
+		HOST.car = { model = "3d45e1e69ec09232" }
+		HOST.wait(2.2)
+		HOST.car = nil
+		eq(HOST.stance, true, "let go in a car") eq(HOST.stances, 1, "asked more than once")
+		settings(true, POSE, false) -- the server changes its mind
+		eq(HOST.stance, false, "off, and still in it") eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose instead")
+		settings(true, POSE, true)
+		eq(HOST.stance, true) eq(HOST.anim, nil, "both")
+	end
+	cuffed(nil)
+	eq(HOST.stance, false, "free and still in it") eq(HOST.anim, nil, "free and still posing")
 end)
 
 case("another resource's clip is never stopped, and no pose without one", function()

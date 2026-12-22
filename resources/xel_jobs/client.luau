@@ -145,7 +145,7 @@ local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "
 local CLAIM = "cuffs"
 
 -- From the server (Config.cuffs, Config.gestures). Until it says, the full hold and no pose.
-local cuff_settings = { freeze = true, pose = false }
+local cuff_settings = { freeze = true, pose = false, game = false }
 local kept = {} -- control or preset -> true, what the game was asked to keep from them
 local function keep(list, wanted: { [string]: boolean }, block)
 	for _, name in list do
@@ -186,11 +186,48 @@ local function follow_cuffs()
 		end)
 	end
 end
+-- Handcuffed at the wheel: the game takes them out of the car its own way, and the engine is off until they are out (or
+-- free, where they can't be taken out). A passenger stays: an officer put them there. The game drives on with its own
+-- controls blocked (`INPUT_VEH_ACCELERATE`, seen on build 198), so it is the engine that is held, as xel_keys and
+-- xel_fuel do: asked for on every frame, as the platform has one hold for all resources and whoever lets go frees it.
+-- Never asked "on".
+local can_stop = type(car) == "table" and type(car.engine) == "function"
+local stopped, out_at = false, 0
+on("tick", function()
+	if not can_stop then
+		return
+	elseif cuff_settings.freeze and cuffed_now() then
+		stopped = car.engine(false) == true -- false: not at the wheel
+		if not stopped then
+			out_at = 0
+		elseif can_seat and now() >= out_at then
+			-- Refused while they fall or are being moved: soon again. Taken: the game brakes first, 14 s from 107 km/h.
+			out_at = now() + (seat.leave() and 20 or 2)
+		end
+	elseif stopped then
+		stopped, out_at = false, 0
+		car.engine() -- our own hold only: it stays off, but they may start it
+	end
+end)
+
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
 XEL.on("playerUnloaded", follow_cuffs)
 
--- The pose in handcuffs, on foot and standing: asked again while it lasts, as another gesture
+-- The game's own stance in handcuffs, hands behind the back (FasterMP after build 198, `ped.cuff`): FasterMP keeps it
+-- through a walk, a vehicle and a respawn, and every other game shows it. Whether it is what they have now.
+local can_cuff = type(ped) == "table" and type(ped.cuff) == "function"
+local game_cuffs = false
+local function follow_game_cuffs(): boolean
+	local want = can_cuff and cuff_settings.game and cuffed_now()
+	if want ~= game_cuffs then
+		game_cuffs = want
+		pcall(ped.cuff, want)
+	end
+	return want
+end
+
+-- Without it, a pose of `Config.gestures`, on foot and standing: asked again while it lasts, as another gesture
 -- or a move may end it. Only this resource's clip is ever stopped.
 local can_pose = type(anim) == "table" and type(anim.play) == "function" and type(anim.stop) == "function"
 local posed = nil -- {dict, clip} asked of the game
@@ -213,12 +250,13 @@ local function playing(p): boolean
 end
 
 local function follow_pose()
+	local by_game = follow_game_cuffs()
 	if not can_pose then
 		return
 	end
 	local p = XEL.player
 	local pose = cuff_settings.pose
-	local want = cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
+	local want = not by_game and cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
 	local wanted = want and { dict = sexed(pose.dict), clip = pose.clip } or nil
 	if posed and (not wanted or wanted.dict ~= posed.dict or wanted.clip ~= posed.clip) then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
@@ -236,6 +274,7 @@ local function follow_pose()
 end
 XEL.on("playerUpdated", follow_pose)
 XEL.on("playerUnloaded", function()
+	follow_game_cuffs()
 	if posed and can_pose then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
 	end
@@ -251,7 +290,11 @@ net.on("xel_jobs:cuffs", function(settings)
 	if type(settings) ~= "table" then
 		return
 	end
-	cuff_settings = { freeze = settings.freeze ~= false, pose = good_clip(settings.pose) and settings.pose or false }
+	cuff_settings = {
+		freeze = settings.freeze ~= false,
+		pose = good_clip(settings.pose) and settings.pose or false,
+		game = settings.game == true,
+	}
 	follow_cuffs()
 	if XEL.player then
 		follow_pose()
