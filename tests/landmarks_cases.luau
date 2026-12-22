@@ -123,7 +123,7 @@ case("a shop put down with /place has the only blip there; the others stay, and 
 	with("rubbish") eq(#HOST.marks, on) choose({}) eq(#HOST.marks, on)
 end)
 
-case(if NEWER then "the big map is open: each kind in its own colour" else "an older FasterMP: pink also on the big map, where the others are squares", function()
+case(if NEWER then "the big map is open: each kind in its own colour" else "an older platform build: pink also on the big map, where the others are squares", function()
 	if not PINNED then choose({ kinds = { fuel = "always" }, nearest = true }) end
 	local pink = count(nil, "pink")
 	assert(pink > 0)

@@ -57,7 +57,7 @@ local function show()
 	end
 end
 
--- A FasterMP without map.icon: the core keeps the game's icons.
+-- A platform build without map.icon: the core keeps the game's icons.
 if type(map) == "table" and type(map.icon) == "function" and type(map.marks) == "function" and type(call) == "function" then
 	set_interval(1000, show)
 end

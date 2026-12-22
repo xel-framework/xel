@@ -613,7 +613,7 @@ local function absorb(changes)
 	end
 end
 
--- Straight to the core with FasterMP's calls between resources where they exist (build 196 and later), else
+-- Straight to the core with the platform's calls between resources where they exist (build 196 and later), else
 -- by event. The core itself keeps to its events.
 local direct = type(call_resource) == "function" and resource ~= CORE
 
@@ -1378,13 +1378,13 @@ function XEL.getPlaces(type_: string?, cb)
 	return call("place.list", type_, cb)
 end
 -- The person standing at a place raises their hands ("hands_up"), cowers ("cower") or stands again ("stand" or nil),
--- in every player's game that can (FasterMP after build 196). The `placeAimed` event says someone points a gun at them.
+-- in every player's game that can (the platform after build 196). The `placeAimed` event says someone points a gun at them.
 function XEL.placePose(id: number, act: string?, cb)
 	return call("place.pose", id, act, cb)
 end
 
 -- An action of a job, declared once and shown by both front ends (Config.interaction): the game's own targeting
--- where FasterMP has it, and the job menu (Config.keys.jobmenu, F6 unless changed). For the jobs it names or the
+-- where the platform has it, and the job menu (Config.keys.jobmenu, F6 unless changed). For the jobs it names or the
 -- job types, on duty, from `grade` (or everyone = true: every character, whatever the job, grade or duty, and the
 -- line is in the actions menu, Config.keys.actions, F5, instead of the job menu):
 -- XEL.registerAction("cuff", {label="Handcuff", types={"law"}, target="player", reach=3}, function(player, target) ... end)

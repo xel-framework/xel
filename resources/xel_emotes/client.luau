@@ -3,7 +3,7 @@
 
 local keys = { menu = "", stop = "" }
 local able = type(anim) == "table" and type(anim.play) == "function"
--- An older FasterMP has no anim.playing: the end of a clip can't be seen, so it is told over at once (nobody is taken
+-- An older platform build has no anim.playing: the end of a clip can't be seen, so it is told over at once (nobody is taken
 -- to be doing a gesture that may be over), and the stop key stops whatever plays.
 local watching = able and type(anim.playing) == "function"
 local playing = false

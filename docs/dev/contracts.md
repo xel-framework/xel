@@ -3,7 +3,7 @@
 How the pieces of XEL talk to each other. Script authors don't need this page: they use the
 [SDK](../xel_core/server/functions.md). It is for people changing the core, the page or the SDK itself.
 
-Platform: [FasterMP](https://github.com/traidy2222/FasterMP) build 192 or later. A resource is one sandboxed
+The platform: build 192 or later. A resource is one sandboxed
 Luau VM per side. Most of what is below is events. On build 196 and later, resources of one side can also call
 functions another provides (`provide` and `call`): synchronous, JSON copies, no waiting inside, at most 8 calls
 inside each other. The SDK uses them for its calls to the core (section 1).
@@ -21,7 +21,7 @@ inside each other. The SDK uses them for its calls to the core (section 1).
 | `xel:rpc:<resource>` | `id, ok, ...` | The answer. `ok` false: the next value is the reason (a short code). |
 | `xel:hello` | `resource` | A resource started and wants the current state. |
 
-With FasterMP's calls between resources, the SDK asks first `call("xel_core", "rpc", resource, id, method, ...)`:
+With the platform's calls between resources, the SDK asks first `call("xel_core", "rpc", resource, id, method, ...)`:
 
 | Answer | Meaning |
 |---|---|
@@ -224,7 +224,7 @@ cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 | `dialogSubmit` | `{id, values}` |
 | `respawn` | `{}` |
 
-The page also receives `{type: "sixm-controller", action}` with `up, down, left, right, accept, back,
+The page also receives the platform's controller messages (`{type, action}`, see `ui/main.js`), whose `action` is one of `up, down, left, right, accept, back,
 secondary, tertiary` while it has focus.
 
 **The page never calls `window.focus()`.** `document.hasFocus()` then says it has the keyboard when it hasn't, and the

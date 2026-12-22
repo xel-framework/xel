@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// The SDK's way to the core: FasterMP's calls between resources where they exist, events where they don't, and
+// The SDK's way to the core: the platform's calls between resources where they exist, events where they don't, and
 // the same answers either way. `node tests/sdk.test.mjs [part of a name]`
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep, root } from './harness.mjs';
@@ -34,7 +34,7 @@ Methods["test.nest"] = function(_, n)
 end
 `;
 
-// A resource of the test's own. `old`: as on a FasterMP without calls between resources.
+// A resource of the test's own. `old`: as on a platform build without calls between resources.
 const PROBE = `
 local function out(...)
 	local parts = {}
@@ -244,21 +244,21 @@ await test('the probe started before the core, then the core restarted: calls wo
   }
 });
 
-await test('a FiveM resource reads the core with exports.xel_core:getPlayer', async () => {
+await test('a resource with an fxmanifest.lua reads the core with exports.xel_core:getPlayer', async () => {
   const s = await boot({ start: false });
-  const d = s.dir + '/resources/zz_fivem';
+  const d = s.dir + '/resources/zz_manifest';
   mkdirSync(d);
-  writeFileSync(d + '/fxmanifest.lua', "fx_version 'cerulean'\ngame 'gta5'\nserver_script 'server.lua'\n");
-  writeFileSync(d + '/server.lua', `RegisterCommand("t_fivem", function(src, args)
+  writeFileSync(d + '/fxmanifest.lua', "fx_version 'cerulean'\nserver_script 'server.lua'\n");
+  writeFileSync(d + '/server.lua', `RegisterCommand("t_manifest", function(src, args)
   local p = exports.xel_core:getPlayer(tonumber(args[1]))
-  print("fivem " .. tostring(p and p.citizenid) .. " " .. tostring(p and p.money.cash))
+  print("manifest " .. tostring(p and p.citizenid) .. " " .. tostring(p and p.money.cash))
 end, true)
 `);
   try {
     await s.start();
     await s.line(/XEL .* ready/);
     const ann = await play(s, 'ann');
-    await said(s, `t_fivem ${ann.id}`, new RegExp(`fivem ${ann.data.citizenid} ${ann.data.money.cash}`));
+    await said(s, `t_manifest ${ann.id}`, new RegExp(`manifest ${ann.data.citizenid} ${ann.data.money.cash}`));
     clean(s);
   } finally {
     await s.remove();

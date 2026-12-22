@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Rounds. One item is one round: used, they go from the pockets into the gun in the hand. The game counts them on the body by
 -- kind, and a new body starts with what the game gives it: so what is left is written down with the character
--- (`metadata.rounds`, by kind), and put back. FasterMP p11.201 can only fill up; the one after it sets the count exactly.
+-- (`metadata.rounds`, by kind), and put back. Platform p11.201 can only fill up; the one after it sets the count exactly.
 
 local Rounds = {}
 Core.rounds = Rounds
@@ -35,7 +35,7 @@ local function item_of(weapon: string): string?
 end
 
 -- In the hand: their game is told how many there are each time the pockets hold another number (more picked up, some
--- given away, none left). FasterMP p11.201 can only raise it; the one after it sets it exactly.
+-- given away, none left). Platform p11.201 can only raise it; the one after it sets it exactly.
 local function throwable(source: number, s, weapon: string)
 	local item = item_of(weapon)
 	if not item then

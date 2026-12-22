@@ -189,7 +189,7 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs FasterMP build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs platform build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 | `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
 | `icon` | Its icon on the map, instead of its type's: a [name](blips.md), or that of [a picture of your own](../addons/xel_decor.md#your-own-pictures) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
@@ -351,7 +351,7 @@ XEL.placePose(id: number, act: string?): (true?, string?)
 ```
 
 Waits. Has the person who stands at a place raise their hands (`"hands_up"`), cower (`"cower"`), or stand again
-(`"stand"` or nil), in the game of every player near it. Their game does it on FasterMP after build 196 (`peds.act`);
+(`"stand"` or nil), in the game of every player near it. Their game does it on the platform after build 196 (`peds.act`);
 before it, they stand as always. It lasts until you change it, the place goes, or the server restarts: let them stand
 when you are done. A place without anyone standing there keeps it for when it has someone. The
 [`placeAimed`](server/events.md#placeaimed) event says when someone points a gun at that person.

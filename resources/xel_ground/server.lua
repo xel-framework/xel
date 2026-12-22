@@ -6,7 +6,7 @@ local slot_of, written, up = {}, {}, {} -- pile -> slot; slot -> its file's text
 local told = false
 local fresh, off = false, false -- one was just started; they aren't there at all
 
--- A FasterMP after p11.201 makes objects itself (prop.place), each in its own zone and with the game's own prompt on it:
+-- A platform build after p11.201 makes objects itself (prop.place), each in its own zone and with the game's own prompt on it:
 -- then none of the slots is needed, and a press goes to xel_core (dropTake). Else the slots, as before.
 local props = type(prop) == 'table' and type(prop.place) == 'function' and type(prop.remove) == 'function'
 local prompts = props -- false once the platform refused words on an object

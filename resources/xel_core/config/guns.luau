@@ -5,9 +5,9 @@
 --   ammo: the rounds they take, a name of Config.ammo below. small: carried out of sight (see weapons.luau)
 --   a gun: { item, label, the game's number for it, weight in grams }. A fifth word: rounds of its own
 --
--- FasterMP p11.201 lets scripts give two of them: "pistol" and "rifle". The others are items that can be
--- carried, given and locked away, but not yet taken in the hand, and no shop sells them. With the next FasterMP they all work, and
--- nothing has to be changed here. FasterMP hasn't tried them one by one: take out one that doesn't behave.
+-- platform p11.201 lets scripts give two of them: "pistol" and "rifle". The others are items that can be
+-- carried, given and locked away, but not yet taken in the hand, and no shop sells them. With the next platform build they all work, and
+-- nothing has to be changed here. The platform hasn't tried them one by one: take out one that doesn't behave.
 
 Config.guns = {
 	pistols = {

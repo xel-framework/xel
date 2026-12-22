@@ -99,5 +99,5 @@ The calls that wait, and work when there are none. While on the way somewhere: w
   stays there is [`xel_bills`](xel_bills.md).
 - The company's part goes to its account after the driver was paid. If it can't, the console says what is owed.
 - The meter follows the vehicle, not the shortest way. The customer reads it once a minute, and with `/taxi`.
-- The marks need FasterMP build 193. On an older one drivers are told, and find the spot with `/fares`.
+- The marks need platform build 193. On an older one drivers are told, and find the spot with `/fares`.
 - If planes are common on your server, `maxSpeed` keeps them from earning as taxis.

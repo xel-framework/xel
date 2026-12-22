@@ -6,8 +6,7 @@ on the way. The exact list of functions is in the reference:
 [interface](../xel_core/interface.md), [places](../xel_core/places.md).
 
 You need a server on your own PC with XEL on it: see [Installation](installation.md). Scripts are written in
-[Luau](https://luau.org/syntax), which is Lua with a few additions. Coming from ESX or QBCore? Read
-[this page](../from-fivem.md) as well.
+[Luau](https://luau.org/syntax), which is Lua with a few additions.
 
 ## A resource
 
@@ -39,7 +38,7 @@ console of the game.
 ### The SDK
 
 Calls that change something may wait for the core. So each resource carries a copy of the SDK,
-`resources/xel_core/sdk/xel.luau`, and the copy talks to the core: straight through FasterMP's calls between
+`resources/xel_core/sdk/xel.luau`, and the copy talks to the core: straight through the platform's calls between
 resources on build 196 or later, by events on an older one, and by events too for an answer the core can't give
 at once. After an update of XEL, this brings every
 copy in a folder up to date:
@@ -50,7 +49,7 @@ node tools/sdk.mjs C:\my-server\resources
 
 ### Without the SDK
 
-On FasterMP build 193 or later, any server script can ask the core directly. The answer is there at once, as a copy:
+On platform build 193 or later, any server script can ask the core directly. The answer is there at once, as a copy:
 
 ```lua
 local p = call("xel_core", "getPlayer", source)
@@ -58,8 +57,6 @@ if p and p.job.name == "police" then
 	print(p.fullname, p.money.cash)
 end
 ```
-
-A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
 
 | Function | Answer |
 |---|---|
@@ -76,14 +73,14 @@ A resource written for FiveM writes `exports.xel_core:getPlayer(source)`.
 | `vehicleHud(source, values)` | Puts fuel, a seatbelt and the like on someone's [speedometer](../xel_core/speedometer.md#from-your-own-script) |
 | `interaction()` | `"native"` or `"menus"`: [`interaction`](../xel_core/configuration/main.md#interaction) of the config. A resource that puts the game's own prompt on its objects leaves it off with `"menus"`, and offers the same through menus |
 | `placeOffers(owner, icons, decors)` | Brings map icons and decors to `/place`: see [below](#icons-and-decors-for-place) |
+| `weapons()` | XEL's weapon names, with the platform's number of each |
+| `fillWheel(source)` | Fills their weapon wheel again from their pockets, after their game lost weapons XEL didn't take |
 | `isReady()`, `version()` | Whether the core has started, and which version it is |
 
 The others only read, but for `gesture` and `placeOffers`. To give money, take an item or change anything, use the SDK: those calls may wait for the core, and a direct call can't wait.
 
 These are the core's only names for other resources. The SDK uses two more, `rpc` and `rpc.resend`, which belong to
-it: their arguments and answers may change with any version. `xel_core` is a resource of its own, not a FiveM one,
-so it has no `exports(...)` of its own to declare: FasterMP turns `exports.xel_core:name(...)` in a FiveM resource
-into the same call as `call("xel_core", "name", ...)`, which reaches every name above.
+it: their arguments and answers may change with any version.
 
 ### Icons and decors for /place
 
@@ -143,10 +140,10 @@ end)
 
 Meanwhile the rest of the server goes on. Two rules come with that.
 
-On FasterMP build 196 or later, most calls don't wait at all: the SDK asks the core straight through the
+On platform build 196 or later, most calls don't wait at all: the SDK asks the core straight through the
 platform's calls between resources, and the answer is there on the same line. Only what the core can't answer at
 once (a character who isn't connected, read from the database; a question to a player's game) still waits. On an
-older FasterMP, every call waits for an event. Write each script as if every call waited: then it works either way.
+older platform build, every call waits for an event. Write each script as if every call waited: then it works either way.
 
 ### Only inside a thread
 
@@ -436,4 +433,4 @@ Anyone can change what runs in their own game and send any event with any values
 ## Sharing your script
 
 Scripts built on XEL may have any licence, closed ones included. The copy of `xel.luau` inside them stays under
-the LGPL: leave its first lines as they are. Say which version of XEL and which build of FasterMP you tested with.
+the LGPL: leave its first lines as they are. Say which version of XEL and which build of the platform you tested with.

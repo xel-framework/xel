@@ -140,7 +140,7 @@ local function show(player, d)
 end
 
 -- Health up or down by `amount`, in the game's points. It never kills: only an overdose does. The figures are their
--- game's own claim (FasterMP 197 and later); without them nothing happens.
+-- game's own claim (platform build 197 and later); without them nothing happens.
 local function nudge(player, amount: number)
 	local r = player.source and record(player.source)
 	local hp, most = r and tonumber(r.health), r and tonumber(r.max_health)

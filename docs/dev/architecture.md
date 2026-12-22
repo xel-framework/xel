@@ -33,14 +33,14 @@ resources/xel_core/
 
 ## Resources and the core
 
-Resources on FasterMP share nothing: no memory, no exports, only events. On the server, `emit` reaches every resource
+Resources on the platform share nothing: no memory, no exports, only events. On the server, `emit` reaches every resource
 in order, after the running handler. Players can't send those events.
 
 The SDK builds its calls on that. `player:addMoney(...)` sends `xel:rpc` with a number, and sleeps. The core
 does the work and sends the answer back with the same number; the SDK wakes the thread. If 10 seconds pass, it
 wakes with `timeout`.
 
-Since build 196 FasterMP also has synchronous calls between resources of one side (`provide`, `call`). The SDK
+Since build 196 the platform also has synchronous calls between resources of one side (`provide`, `call`). The SDK
 asks the core that way first (`rpc`, in [contracts](contracts.md#1-sdk-to-core-server)). A method that ends without
 waiting, as most do for a connected player, answers on the spot, and the thread never sleeps. One that waits goes on
 in its own thread in the core and answers by the event, as before. Anything the call can't carry falls back to the

@@ -21,7 +21,7 @@ Config.models = {
 | `id` | string | A name of your own, different from the others of the list |
 | `label` | string | What players read |
 | `model` | string | The 64-bit hash of a person in the game, in hex |
-| `made` | boolean | `true`: a person made to measure by [`xel_character`](../../addons/xel_character.md). Hidden from players whose FasterMP can't make one |
+| `made` | boolean | `true`: a person made to measure by [`xel_character`](../../addons/xel_character.md). Hidden from players whose client can't make one |
 
 Without `xel_character`, take the two looks `face` out of the lists.
 

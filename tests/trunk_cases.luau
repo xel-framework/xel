@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- xel_trunk in the game: the boot opens and shuts when the server says so, and a FasterMP without car.door is left alone.
+-- xel_trunk in the game: the boot opens and shuts when the server says so, and a platform build without car.door is left alone.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -11,7 +11,7 @@ end
 
 local asked = {}
 if OLD then
-	car = { model = function() return nil end } -- a FasterMP from before car.door
+	car = { model = function() return nil end } -- a platform build from before car.door
 else
 	car = { door = function(object, door, open)
 		assert(type(object) == "number" and (door == "boot" or door == 5) and type(open) == "boolean", "a bad door")

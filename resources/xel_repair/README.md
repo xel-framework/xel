@@ -10,6 +10,6 @@
 
 The setting `company` of a place names the job whose mechanics work there.
 
-Settings and texts are in `config.luau`. `restart xel_repair` after a change. Needs FasterMP build 193 or later.
+Settings and texts are in `config.luau`. `restart xel_repair` after a change. Needs platform build 193 or later.
 
 Full page: `docs/addons/xel_repair.md`.

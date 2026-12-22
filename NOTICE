@@ -1,7 +1,7 @@
 XEL framework
 https://github.com/xel-framework/xel
 
-XEL is a roleplay framework for servers of FasterMP: jobs, money, inventory, vehicles, a character creator and the
+XEL is a roleplay framework for multiplayer servers: jobs, money, inventory, vehicles, a character creator and the
 other parts of a server, written in Luau.
 
 Copyright (c) the XEL authors. The authors are the people who wrote XEL and its contributors; the git history of the

@@ -9,7 +9,7 @@ const s = await new Server({
   ours: ['xel_core', 'xel_emotes', 'xel_bag'],
   config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15\nConfig.weapons.thrownMinutes = 0.5',
   files: {
-    // A FasterMP after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
+    // A platform build after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
     // given weapons the new way.
     'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
 }).start();
@@ -24,7 +24,7 @@ const wire = (p) => {
     take(e);
     // `p.mute`: weapons whose coming to the hand their game doesn't tell the server (slow, or never), as may happen.
     const hold = w => { p.holds = w; if (!p.mute?.has(w)) p.order({ do: 'hold', weapon: w }); };
-    // FasterMP after p11.201: "give" only fills the wheel, "select" only puts one in the hand (or bare hands).
+    // The platform after p11.201: "give" only fills the wheel, "select" only puts one in the hand (or bare hands).
     if (e.name === 'weapons:apply' && e.args[2] === 'give') { p.given.push('g' + e.args[0]); p.wheel.add(e.args[0]); }
     else if (e.name === 'weapons:apply' && e.args[2] === 'select') { p.given.push('s' + e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
     else if (e.name === 'weapons:apply') { if (e.args[0] === '29e48687' && p.holds !== BARE) p.over.push(p.holds); p.given.push(e.args[0]); p.wheel.add(e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
@@ -353,7 +353,7 @@ await test('a bat thrown with the game\'s own throw is never had twice: whoever 
   await p.leave(); await q.leave();
 });
 
-await test('a FasterMP that gives without drawing: the wheel fills and the hand stays as it was', async () => {
+await test('a platform build that gives without drawing: the wheel fills and the hand stays as it was', async () => {
   const cat = wire(await s.join('cat', [200, 0, 10])); cat.emit('xel:hello:player', false, true);
   await until("cat's characters", () => cat.characters || cat.data); await cat.create('Cat', 'Moss'); await sleep(1500); cat.given.length = 0;
   const hands = []; const watch = setInterval(() => hands.push(cat.holds), 50);

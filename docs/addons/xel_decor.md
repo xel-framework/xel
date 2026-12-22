@@ -7,7 +7,7 @@ Two things for [`/place`](../xel_core/places.md#the-menu), both from files of yo
 - **Objects around a place.** A map file in `maps/` can stand around any place: a shop counter, a market stall, an office. It
   moves and turns with the place, and goes with it.
 
-It needs FasterMP p11.202 (build 197) or newer.
+It needs platform p11.202 (build 197) or newer.
 
 ## In the game
 
@@ -51,12 +51,12 @@ lost. A picture without transparency shows as a plain square.
 | How many | 8 from one resource and 10 from all of them, in use at once. The others in the list take no room |
 | Colour | That of the place, or else that of the picture. Blue is a square on the big map, and white and red only show there once zoomed in |
 
-If a player's game can't draw a picture (an older FasterMP, no room left, `xel_decor` stopped), they see the game's own icon
+If a player's game can't draw a picture (an older platform build, no room left, `xel_decor` stopped), they see the game's own icon
 for that type of place. Players who chose plain points instead of icons see points.
 
 ## Objects around a place
 
-A map file is FasterMP's: [its page](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/maps.md) says what is
+A map file is the platform's: its page says what is
 in one. Every object needs all six of its fields:
 
 ```json
@@ -106,7 +106,7 @@ apart: the game may show only one, and the server's window says so as it starts.
 | `icons` | table | 2 pictures | name = `{ file, colour, label }`. `label` is a text, or one for each language |
 | `decors` | table | 4 decors | name = `{ map, at, label }`. `at` is the place's point in the file: `bench` when left out |
 | `bench` | point | `90000, 90000, 100.95` | The point of the files that have no `at` |
-| `most` | number | `400` | Objects at once, for every place together. FasterMP stops at 512. The oldest places come first, and a place that has no room gets none of its objects: the server's window says which |
+| `most` | number | `400` | Objects at once, for every place together. The platform stops at 512. The oldest places come first, and a place that has no room gets none of its objects: the server's window says which |
 
 ## When it doesn't work
 

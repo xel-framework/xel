@@ -132,7 +132,7 @@ local function clips_of(p, title: string, list)
 	end)
 end
 
--- Where a thing hangs on somebody: only with a FasterMP that can (props.attach).
+-- Where a thing hangs on somebody: only with a platform build that can (props.attach).
 local function can_hang(): boolean
 	return type(props) == "table" and type(props.attach) == "function" and type(props.detach) == "function"
 end

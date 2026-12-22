@@ -10,6 +10,6 @@ Each vehicle has a tank, a stolen one too. Driving empties it, by the way the se
 /place add fuel harbour Harbour petrol
 ```
 
-Settings and texts are in `config.luau`. `restart xel_fuel` after a change. Needs FasterMP build 193 or later.
+Settings and texts are in `config.luau`. `restart xel_fuel` after a change. Needs platform build 193 or later.
 
 Full page: `docs/addons/xel_fuel.md`.

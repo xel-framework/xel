@@ -8,12 +8,12 @@ They play on the whole body, so walking ends them. Everyone around sees them.
 **[The list of all of them](xel_emotes-list.md)**, by group, with the command of each.
 
 ::: warning They hold still up to build 194
-`anim.play` of FasterMP kept the first frame of a gesture instead of playing it. The mend is
-[proposed](https://github.com/traidy2222/FasterMP/pull/638). Until it is in your players' version, a dance is a pose, and a
+`anim.play` of the platform kept the first frame of a gesture instead of playing it. Until your
+players have a later version, a dance is a pose, and a
 gesture that begins standing looks like nothing. There is nothing to change here for it.
 :::
 
-On a FasterMP without `anim.playing`, the end of a gesture can't be seen: it is told over at once, so nobody counts as
+On a platform build without `anim.playing`, the end of a gesture can't be seen: it is told over at once, so nobody counts as
 hands up for [`xel_bag`](xel_bag.md) there, and the stop key stops whatever plays. Nothing raises.
 
 The names come from a public list of the game's clips. Some 390 of them were played in the game: they do what they say. If

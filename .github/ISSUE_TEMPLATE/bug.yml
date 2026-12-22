@@ -5,8 +5,8 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: "XEL (type `xel` in the server's console) and the FasterMP build"
-      placeholder: "XEL 0.1.0, FasterMP build 192"
+      description: "XEL (type `xel` in the server's console) and the platform's build"
+      placeholder: "XEL 0.1.0, platform build 192"
     validations:
       required: true
   - type: textarea

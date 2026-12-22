@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- What XEL puts in the world around the player: a mark on the ground at places, and the
--- people who stand there. Both are new in FasterMP after build 192: without them nothing is
+-- people who stand there. Both are new in the platform after build 192: without them nothing is
 -- drawn here, and the prompt on the screen does its work as before.
 
 World = {}

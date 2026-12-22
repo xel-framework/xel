@@ -11,7 +11,7 @@ model, for [`/ped`](../commands.md#ped):
 see [looks](looks.md), where the hash goes in `model`.
 
 - **Not all of them can be worn:** the game refuses some, and then nothing happens.
-- **The same one isn't always dressed the same:** the game picks the clothes. Choosing them needs a version of FasterMP that lets
+- **The same one isn't always dressed the same:** the game picks the clothes. Choosing them needs a version of the platform that lets
   scripts do it.
 
 The names come from [Kerosene](https://github.com/ACDevkit/Kerosene)'s list, under the MIT licence.

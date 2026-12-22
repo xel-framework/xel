@@ -1,7 +1,7 @@
 # XEL, for AI coding agents
 
-XEL is a roleplay framework for servers of [FasterMP](https://github.com/traidy2222/FasterMP), a multiplayer mod scripted in
-sandboxed **Luau**. This page is what an agent needs to write a correct script for it, or to change XEL itself.
+XEL is a roleplay framework for multiplayer servers scripted in sandboxed **Luau**. What runs those servers is called
+"the platform" here: it is a separate project. This page is what an agent needs to write a correct script for it, or to change XEL itself.
 People: give this file to your assistant, or point it here.
 
 All of the documentation in one file: <https://xel-framework.github.io/xel/llms-full.txt>.
@@ -14,21 +14,21 @@ All of the documentation in one file: <https://xel-framework.github.io/xel/llms-
 
 ## Writing a resource
 
-### This is not FiveM
+### What is different here
 
-You know ESX and QBCore. Almost none of that code runs here, so don't port by renaming. What differs:
+Habits from other roleplay frameworks don't carry over. How it works in XEL:
 
-| FiveM habit | Here |
+| You want | Here |
 |---|---|
-| `exports['es_extended']:getSharedObject()`, `exports[...]` | There are no exports. Each resource carries its own copy of `xel.luau`, which gives the global `XEL` |
-| `fxmanifest.lua` | `resource.toml` |
-| `xPlayer.addMoney(50)` returns nothing | Every change returns `true`, or `nil` and a short reason. Check it |
-| `MySQL.query` on the framework's tables | Never touch XEL's database. Use the functions. Your own data goes in your own database, `db` |
-| `RegisterNetEvent` and trusting the arguments | A callback or a place. Whatever comes from a player's game can be a lie |
-| `GetHashKey`, natives, coordinates, model names from another game | None of it applies. Vehicles have names in `xel_core/config/vehicles.luau`. Coordinates come from `/coords` in game |
-| Client scripts with markers, `DrawText3D`, key loops | `XEL.registerPlaceType`: the core shows the prompt, reads the key and checks the distance |
-| NUI for a menu | `player:menu`, `player:input`, `player:confirm`, `player:progress`, all from the server |
-| `Citizen.Wait(0)` loops | Rarely needed. `set_interval(ms, fn)`, `set_timeout(ms, fn)` |
+| The framework's object | Each resource carries its own copy of `xel.luau`, which gives the global `XEL` |
+| The description of a resource | `resource.toml` |
+| To know whether money or an item was given | Every change returns `true`, or `nil` and a short reason. Check it |
+| To keep data | Never touch XEL's database. Use the functions. Your own data goes in your own database, `db` |
+| An event from a player's game | A callback or a place. Whatever comes from a player's game can be a lie |
+| Vehicles and coordinates | Vehicles have names in `xel_core/config/vehicles.luau`. Coordinates come from `/coords` in game |
+| A marker and a key to press | `XEL.registerPlaceType`: the core shows the prompt, reads the key and checks the distance |
+| A menu | `player:menu`, `player:input`, `player:confirm`, `player:progress`, all from the server |
+| A loop | Rarely needed. `set_interval(ms, fn)`, `set_timeout(ms, fn)` |
 
 If a function isn't on this page or in the documentation, it doesn't exist. Don't invent one: say what is missing.
 
@@ -201,8 +201,7 @@ Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnl
 ### Client API
 
 Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name, ...)` (waits), `XEL.notify(text, ms?)`,
-`XEL.isLoaded()`, `XEL.on`. For anything else, the platform's own functions:
-[FasterMP's reference](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md).
+`XEL.isLoaded()`, `XEL.on`. For anything else, the platform's own functions.
 
 ### What can't be done yet
 
@@ -232,8 +231,9 @@ Then, in the window of the server (not in the game): `refresh`, `ensure my_coffe
 - What is released stays: names, arguments and reasons of the SDK, and the steps of `server/schema.luau` (add one at
   the end, never change one).
 - Nothing waits between a check and the change it allows. Changes that belong together go in `Core.db.atomic`.
-- FasterMP is GPL-3.0 and XEL is LGPL-3.0: read its code to understand it, never copy from it.
-- Don't write the game's name, its publisher's or its places' anywhere in this repository.
+- The platform is GPL-3.0 and XEL is LGPL-3.0: read its code to understand it, never copy from it.
+- Don't write the game's name, its publisher's or its places' anywhere in this repository. Say "the platform" for what runs the
+  servers: no name and no link to it.
 - A bug comes with a test that fails before the fix.
 
 Before a pull request, all of these pass:
@@ -250,7 +250,7 @@ node tools/check-docs.mjs         every function, setting, command and reason is
 node tests/client.test.mjs        needs LUAU, the luau program
 node tests/page.test.mjs          needs CHROME, Chrome or Edge
 node tests/emotes.test.mjs
-node tests/core.test.mjs          needs SIXM_SERVER and SIXM_RESOURCES, as do the two below
+node tests/core.test.mjs          needs SERVER_PROGRAM and SERVER_RESOURCES, as do the two below
 node tests/evening.test.mjs
 node tests/attacks.test.mjs
 ```

@@ -89,7 +89,7 @@ Config.text = {
 		help = "Stops your driving test",
 		noTest = "You aren't taking a test.",
 		unable = "You can't do that in your state.",
-		noMarks = "Your version of FasterMP can't show the check points. Please update it.",
+		noMarks = "Your version of the multiplayer client can't show the check points. Please update it.",
 	},
 	fr = {
 		place = "Auto-école",
@@ -142,6 +142,6 @@ Config.text = {
 		help = "Arrête votre examen de conduite",
 		noTest = "Vous ne passez pas d'examen.",
 		unable = "Vous ne pouvez pas faire ça dans votre état.",
-		noMarks = "Votre version de FasterMP ne peut pas montrer les points de passage. Mettez-la à jour.",
+		noMarks = "Votre version du client multijoueur ne peut pas montrer les points de passage. Mettez-la à jour.",
 	},
 }

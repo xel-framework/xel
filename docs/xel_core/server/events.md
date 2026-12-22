@@ -240,7 +240,7 @@ end)
 XEL.on("placeAimed", fn: (player: Player, place: Place) -> ())
 ```
 
-They point something at the person who stands at a place (a shop's clerk, say), as their game says. Needs a FasterMP
+They point something at the person who stands at a place (a shop's clerk, say), as their game says. Needs a platform build
 after build 196; before it, nobody's game says so. Only a hint: the server has checked that the place has someone,
 that they stand within 15 metres of that person, that they may use the place, are not down or in handcuffs, and hold
 something other than bare hands. Check the weapon yourself if it matters: `player(player.source).weapon`. Said again

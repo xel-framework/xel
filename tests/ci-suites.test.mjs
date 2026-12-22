@@ -41,7 +41,7 @@ test('jobs and handcuffs run every suite of a job\'s actions', () => {
 
 test('the core, the SDK, the test player, the harness, the workflow and the tools that write runtime files: everything', () => {
   for (const f of ['resources/xel_core/server.luau', 'resources/xel_core/sdk/xel.luau', 'tests/client/src/main.rs', 'tests/client/Cargo.lock',
-    'tests/server.json', 'tests/harness.mjs', 'tests/lib/x.mjs', '.github/workflows/test.yml', 'tools/ci-suites.mjs', 'tools/sdk.mjs', 'tools/files.mjs']) {
+    'tests/harness.mjs', 'tests/lib/x.mjs', '.github/workflows/test.yml', 'tools/ci-suites.mjs', 'tools/sdk.mjs', 'tools/files.mjs']) {
     const r = plan([f, 'resources/xel_dice/server.luau']);
     assert.equal(r.full, true, f);
     assert.deepEqual(r.suites, FULL, f);
@@ -73,14 +73,6 @@ test('the table names only suites that exist and leaves out the scripts job\'s',
     assert.ok(suites.includes(s), `tests/${s}.test.mjs`);
     assert.ok(!NOT_SERVER.includes(s), s);
   }
-});
-
-test('the server of the suites is the release that the test player is built for', () => {
-  const server = JSON.parse(readFileSync(join(root, 'tests/server.json'), 'utf8'));
-  const rev = readFileSync(join(root, 'tests/client/Cargo.toml'), 'utf8').match(/larp-net = .*rev = "([0-9a-f]{40})"/)?.[1];
-  assert.equal(server.rev, rev, 'rev in tests/server.json and in tests/client/Cargo.toml');
-  assert.ok(server.url.includes(`/download/${server.release}/`), 'the url is of another release');
-  assert.match(server.sha256, /^[0-9a-f]{64}$/);
 });
 
 test('every server suite is reached by something', () => {

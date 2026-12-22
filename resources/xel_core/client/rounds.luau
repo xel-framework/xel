@@ -2,7 +2,7 @@
 -- The rounds of the gun in the hand: put in as the server says, and counted for it as they go.
 
 local can = type(ammo) == "table" and type(ammo.count) == "function" and type(ammo.fill) == "function"
-local exact = can and type(ammo.set) == "function" -- FasterMP after p11.201: fewer, too
+local exact = can and type(ammo.set) == "function" -- The platform after p11.201: fewer, too
 local counting = {} -- the guns the server asked about: number -> how many were last told
 
 local function held(): number?

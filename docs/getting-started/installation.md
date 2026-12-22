@@ -6,16 +6,16 @@ To try XEL first, the [ready-to-play server](ready-server.md) has a city already
 
 You need:
 
-- A FasterMP server, build 197 (release p11.202) or later, on Windows or Linux. It needs neither the game nor a graphics card.
-- The game with FasterMP, on your own PC, to build the map.
+- A server of the platform XEL runs on, build 197 (release p11.202) or later, on Windows or Linux. It needs neither the game nor a graphics card.
+- A PC that can join it, to build the map.
 - [Node.js](https://nodejs.org) 22 or later for the installer. You can also [copy the files by
   hand](#by-hand).
 
-## 1. A FasterMP server that runs
+## 1. A server that runs
 
-Follow [FasterMP's own guide](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md): download
-`sixm-server`, put it in a folder of its own, start it once, answer its two questions, and join it from the
-game. Then stop it.
+XEL is a set of resources for a multiplayer server platform scripted in Luau. The platform is a separate project: it is not
+part of XEL, and these pages don't say how to get it. Start from a server that already ran once and that you could join.
+Then stop it.
 
 The folder now has `server.toml` and `resources/`. The rest of this page calls it `C:\my-server`.
 
@@ -28,11 +28,11 @@ open a terminal and type:
 node tools/install.mjs C:\my-server
 ```
 
-It copies the `xel_...` resources into your server and switches off four of FasterMP's own that fight with a
-roleplay server ([which and why](#fastermps-own-resources)). It also works for [updates](updating.md): files you changed
+It copies the `xel_...` resources into your server and switches off four of the platform's own that fight with a
+roleplay server ([which and why](#the-platforms-own-resources)). It also works for [updates](updating.md): files you changed
 are never written over.
 
-Add `--template` to also copy the example for script authors, and `--keep-stock` to leave FasterMP's own resources
+Add `--template` to also copy the example for script authors, and `--keep-stock` to leave the platform's own resources
 as they are.
 
 ### By hand
@@ -49,7 +49,7 @@ Without Node.js:
 autostart = false
 ```
 
-### FasterMP's own resources
+### The platform's own resources
 
 | Resource | On a roleplay server | Why |
 |---|---|---|
@@ -71,10 +71,9 @@ Turn them off in the panel's list of resources, or with `autostart = false`, to 
 others in the table are your choice: `crews`, `events`, `race`, `sprint`, `passive`, `playerblips`, `waypoint`,
 `car-tools`. Keep `weapons` on: XEL needs it.
 
-Updates of FasterMP leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
-the console lists it at each start
-([details](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/updates.md#the-default-resources)). Use
-`autostart = false` rather than deleting a folder: in Docker, FasterMP puts missing ones back.
+Updates of the platform leave a file alone once you have changed it: the new version waits in `resources/.new/`, and
+the console lists it at each start. Use
+`autostart = false` rather than deleting a folder: in Docker, the platform puts missing ones back.
 
 ## 3. Start it
 
@@ -96,8 +95,8 @@ every `xel_...` one is running. If not: [when something doesn't work](updating.m
 admin add #1
 ```
 
-You are now an admin of FasterMP (kicks, bans, weather) and of XEL (everything), until `admin remove`. For someone who should
-run XEL's commands without being an admin of FasterMP, use a staff group instead, while they play:
+You are now an admin of the platform (kicks, bans, weather) and of XEL (everything), until `admin remove`. For someone who should
+run XEL's commands without being an admin of the platform, use a staff group instead, while they play:
 
 ```text
 setgroup 1 admin

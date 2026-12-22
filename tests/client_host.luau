@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- A stand-in for what the platform gives a client resource: only what the core
--- uses, with the same shapes (sixm build 192), a clock we turn by hand, and a
+-- uses, with the same shapes (platform build 192), a clock we turn by hand, and a
 -- record of everything asked of it.
 
 local clock = 0
@@ -79,7 +79,7 @@ anim = {
 	stop = function() HOST.anim = nil return true end,
 	playing = function() return HOST.anim ~= nil end,
 }
--- What sixm has after build 192; the text cases run without it.
+-- What the platform has after build 192; the text cases run without it.
 if not NO_PAGE then
 	HOST.blocked, HOST.hidden, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, {}, 0
 	input.hide_pad = function(button, v) HOST.hidden[button] = v or nil end

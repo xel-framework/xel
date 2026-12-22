@@ -1,15 +1,16 @@
 [package]
 name = "testclient"
-description = "A scripted player for the tests: joins a sixm server and does what it reads on stdin."
+description = "A scripted player for the tests: joins a server and does what it reads on stdin."
 version = "0.1.0"
 edition = "2024"
-# It links sixm's network library, which is GPL: so this tool is too. The
+# It links the platform's network library, which is GPL: so this tool is too. The
 # framework itself doesn't contain or need it.
 license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-larp-net = { git = "https://github.com/traidy2222/FasterMP", rev = "313d983da69241294ec3e45784a8272e43164522" }
+# Not in this repository: put your copy of the platform's source in tests/client/platform.
+larp-net = { path = "platform/crates/larp-net" }
 serde_json = "1"
 
 [profile.release]
@@ -17,3 +18,4 @@ debug = false
 strip = true
 
 [workspace]
+exclude = ["platform"]

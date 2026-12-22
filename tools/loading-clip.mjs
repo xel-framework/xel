@@ -28,7 +28,7 @@ if (!existsSync(join(resources, 'xel_loading'))) throw new Error('no xel_loading
 const NAME = 'xel_loading_clip_', MARK = "XEL loading screen's clip";
 // A folder this tool made: only those are replaced or taken away.
 const ours = dir => existsSync(join(dir, 'resource.toml')) && readFileSync(join(dir, 'resource.toml'), 'utf8').includes(MARK);
-// What XEL's own test lets a resource send, as FasterMP counts it: text as it is, the rest as base64.
+// What XEL's own test lets a resource send, as the platform counts it: text as it is, the rest as base64.
 const LIMIT = 6 * 1024 * 1024 - 200_000;
 const base64 = n => Math.ceil(n / 3) * 4;
 const code = ['client.luau', 'ui/index.html'].reduce((n, f) => n + statSync(join(template, f)).size + f.length, 0) + 200;

@@ -200,7 +200,7 @@ end)
 -- The game's own fishing: the player's game says what they hold up (xel_catch)
 ---------------------------------------------------------------------------
 
-local ROD = "ccca787d" -- the game's rod, as FasterMP names what is in a hand
+local ROD = "ccca787d" -- the game's rod, as the platform names what is in a hand
 
 -- A script like xel_catch gets only the low 53 bits of a model.
 local function short(model: string): string

@@ -13,7 +13,7 @@ A driving school. A player passes the theory test once, then a driving test for 
 
 Where the vehicle goes and how fast is what the server sees. Only knocks are told by the driver's game.
 
-Needs FasterMP build 193 or later for knocks and for the marks of the way.
+Needs platform build 193 or later for knocks and for the marks of the way.
 
 ## Opening a school
 

@@ -9,16 +9,16 @@ Config = {
 	history = 20, -- movements shown
 	dateFormat = "%d/%m %H:%M", -- "%m/%d %I:%M %p" for month first, 12 hours
 	pause = 1, -- seconds between two operations of the same player
-	-- The game's own cash machines open this cash machine menu, wherever the world has one (false: only `atm` places). Needs a FasterMP
+	-- The game's own cash machines open this cash machine menu, wherever the world has one (false: only `atm` places). Needs a platform build
 	-- game with `atm.near` (build 197 and later); older games show nothing. Switch the game's own off with
 	-- `block_atms` in server.toml.
 	gameAtms = true,
 	gameAtmReach = 2.5, -- metres: how far from where their game says the machine is a player may stand
 	-- An app in the game's own phone: the balance, their identifier for a transfer, and the last movements. To read only.
-	-- No page of ours: it is one of the phone's own screens. A phone FasterMP can't change shows nothing. A server with
+	-- No page of ours: it is one of the phone's own screens. A phone the platform can't change shows nothing. A server with
 	-- `empty_world` keeps the phone away: it needs `block_phone = false` in its [empty_world_parts].
 	phoneApp = true,
-	-- Stock apps taken off the phone, by id. Contacts is: opened on a server, it crashes the player's game (FasterMP's docs
+	-- Stock apps taken off the phone, by id. Contacts is: opened on a server, it crashes the player's game (the platform's docs
 	-- say so). Add "0c727881" to take the game's own bank off too.
 	phoneHide = { "daaf4950" },
 }

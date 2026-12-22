@@ -32,7 +32,7 @@ end, { help = "What you carry" })
 
 ## A screen of your own
 
-A page that covers the whole screen doesn't want XEL's HUD behind it. On FasterMP build 193 or later, a client script asks for it:
+A page that covers the whole screen doesn't want XEL's HUD behind it. On platform build 193 or later, a client script asks for it:
 
 ```lua
 set_interval(1000, function()
@@ -46,7 +46,7 @@ The HUD, the speedometer and the prompts of places go, and the keys of places an
 resource, and say it again at least every three seconds: if your script stops, everything comes back by itself. `false` in place of
 `true` brings it back at once. With two resources, it comes back when both have let go.
 
-Menus, forms and messages still show. The game's own mini-map does too: FasterMP has no way to hide it.
+Menus, forms and messages still show. The game's own mini-map does too: the platform has no way to hide it.
 
 ## An inventory of your own look
 
@@ -171,7 +171,7 @@ player chose is kept by XEL, with the rest of their screen.
 
 ## A prompt and a task of your own
 
-A round of work, a race: what your script asks of a player can look like the rest of XEL. On FasterMP build 193 or later,
+A round of work, a race: what your script asks of a player can look like the rest of XEL. On platform build 193 or later,
 a client script shows XEL's own prompt, and a task under the money on the HUD:
 
 ```lua
@@ -205,7 +205,7 @@ its list; XEL's page puts each one where the camera sees it, every frame:
 set_interval(1000, function()
 	local shown = call("xel_core", "worldLabels", "my_job", { { x = 120, y = -40, z = 31, text = "Break the rock", range = 20 } })
 	if not shown then
-		-- No page, or no camera.get in this FasterMP: label.set draws it.
+		-- No page, or no camera.get in this platform build: label.set draws it.
 	end
 end)
 ```
@@ -214,7 +214,7 @@ Each label is `{x, y, z, text, range?}`: `text` up to 64 characters, `range` in 
 which it is gone, fading over its last quarter. Give the name of your resource, and the list again at least every three
 seconds: if your script stops, they go by themselves. `false` takes them away at once. Up to 32 for a resource, 64 in all.
 They hide behind the camera, over the game's map and menus, and behind XEL's screens and `clearScreen`. It answers `true`
-when the page draws them. Needs FasterMP's `camera.get`.
+when the page draws them. Needs the platform's `camera.get`.
 
 ## Functions
 
@@ -331,7 +331,7 @@ end)
 ## The platform's functions
 
 `ui`, `input`, `map`, `teleport`, `skin`, `anim`, `net`, `on`, `set_timeout` and the rest are
-[FasterMP's own](https://github.com/traidy2222/FasterMP/blob/main/docs/modding/reference.md). They work next to
+the platform's own. They work next to
 XEL. A few things to know:
 
 - The game has 20 map marks for all resources together. XEL uses up to `blips.max` of them.

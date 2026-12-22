@@ -2,7 +2,7 @@
 
 Broken vehicles get whole again: with a repair kit by the road, or at a workshop, where mechanics earn their living.
 
-Needs FasterMP build 193 or later. Someone with an older one is told to update, and loses neither the kit nor any money.
+Needs platform build 193 or later. Someone with an older one is told to update, and loses neither the kit nor any money.
 
 ## The repair kit
 
@@ -77,7 +77,7 @@ of [`xel_society`](xel_society.md). Salaries are paid as before, on top of this.
   once it was seen whole on a vehicle of that model, by any driver, and `xel_repair` remembers it. Until then nobody pays for it.
 - **The driver's game does the repair**, and says whether it worked. Someone who cheats with their game can repair without any of
   this, or say that a repair failed when it didn't, and get the kit or the money back. They can't get more than they paid.
-- FasterMP repairs a vehicle only for the one whose game runs it, at the wheel. A mechanic can't do it from outside, so the driver
+- The platform repairs a vehicle only for the one whose game runs it, at the wheel. A mechanic can't do it from outside, so the driver
   stays in.
 - The line `owed:` in the console means that money or a kit couldn't be given. It says how much, and to whom.
 - Two mechanics can't be paid for one repair, and one mechanic has one repair at a time.

@@ -5,7 +5,7 @@ The client sees a total and says yes or no. The company gets its share.
 
 Any vehicle will do: the client's own, somebody else's, a stolen one, one without papers.
 
-Needs [`xel_repair`](xel_repair.md), whose workshops it uses, and FasterMP build 194 or later. Companies have their account
+Needs [`xel_repair`](xel_repair.md), whose workshops it uses, and platform build 194 or later. Companies have their account
 with [`xel_society`](xel_society.md).
 
 ## How it goes
@@ -73,7 +73,7 @@ the vehicle. So for both to see: get out, and choose. Somebody has to be at the 
   `Refused`, in `measured.luau`.
 - The parts of motorbikes, boats and aircraft can't be read yet. They can be repaired.
 
-**Colours:** FasterMP can't tell a script which colour a paint is. We know the game's name for each, and a swatch is our reading of that
+**Colours:** the platform can't tell a script which colour a paint is. We know the game's name for each, and a swatch is our reading of that
 name, so it can be a little off. Colours read in the game are in `measured.luau` and take its place: two today, the others once they have
 been photographed.
 

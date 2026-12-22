@@ -85,9 +85,9 @@ change with it.
 
 ### The prompt
 
-With [`interaction`](../xel_core/configuration/main.md#interaction) at `"native"` and a FasterMP that has prompts on
+With [`interaction`](../xel_core/configuration/main.md#interaction) at `"native"` and a platform build that has prompts on
 objects (after build 196), the game's own prompt is on the plant: "Water the plant", "Harvest the plant". With
-`"menus"`, or on an older FasterMP, XEL's prompt shows near it instead, with the same words and the key of places. The
+`"menus"`, or on an older platform build, XEL's prompt shows near it instead, with the same words and the key of places. The
 [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) has **The plant or station here** for everyone, too. Each way opens the same menu, and the server decides
 everything again.
 
@@ -147,9 +147,9 @@ What each product does at 100 % purity, with its own effect:
 | Meth | | | 33 | 2 min, then a crash of 1 min | `Drug_Mandy_Spangled` | 0.24 | Tweaking |
 | Pills | 15 | | 8 | 1 min | light haze | | Loose |
 
-Health, armour and the health back need a FasterMP that reads them from the player's game (197 and later). Without it,
+Health, armour and the health back need a platform build that reads them from the player's game (197 and later). Without it,
 they do nothing; the screen, the stamina, the pace, toxicity and overdoses work. The screen's colours are the three
-FasterMP takes; the pace needs `ped.set`. Each part is left out on a platform that doesn't have it.
+the platform takes; the pace needs `ped.set`. Each part is left out on a platform that doesn't have it.
 **Not tried in the game yet**: the gestures, the colours at these strengths, the pace and the stamina.
 
 ## The police
@@ -310,7 +310,7 @@ doesn't have shows nothing: change it in the config.
 
 ## Good to know
 
-- The objects need a FasterMP with server props (`prop.place`, after build 196). Before, plants and tables work all the
+- The objects need a platform build with server props (`prop.place`, after build 196). Before, plants and tables work all the
   same, with XEL's prompt, but nobody sees them: players are told so when they put one down.
 - A plant counts the time while the server is on. While it is off, nothing grows, nothing dries out.
 - XEL's `weed` and `coke` items are what the table and the bench make. Weed or coke from elsewhere, without a purity,

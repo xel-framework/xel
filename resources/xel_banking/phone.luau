@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- An app in the game's own phone (Config.phoneApp): the balance, the identifier others send money to, and the last
--- movements. It is one of the phone's stock screens with our words in it (FasterMP's `phone`), not a page. It only shows
+-- movements. It is one of the phone's stock screens with our words in it (the platform's `phone`), not a page. It only shows
 -- what the server says: the balance the core keeps in this game, and the movements it is asked for.
 
 if not Config.phoneApp or type(phone) ~= "table" or type(phone.app_add) ~= "function" then

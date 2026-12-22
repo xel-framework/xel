@@ -5,16 +5,16 @@ itself when there is only one kind of it, a small box for anything else. Without
 
 Which object an item is, and how it lies there, is in `config.lua`.
 
-## With a FasterMP after p11.201
+## With a platform build after p11.201
 
 The platform makes the objects itself (`prop.place`), each in the world (zone) where it lies, and puts the game's own prompt
 on them with the words xel_core gives ("Pick up: Water"). A press there reaches xel_core, which takes the pile into the
 player's bag and pockets. Nothing below is needed then: the six links can stay, and any of them still running is stopped.
 With `interaction = "menus"` in xel_core the objects carry no words, and XEL's prompt is there instead.
 
-## How it works on an older FasterMP, and the links it needs
+## How it works on an older platform build, and the links it needs
 
-No script of FasterMP p11.201 or older can make an object. A resource can bring a map file, though, whose objects every game puts in the world,
+No script of platform p11.201 or older can make an object. A resource can bring a map file, though, whose objects every game puts in the world,
 and a resource with an `fxmanifest.lua` may write a file in its own folder. So `xel_ground` writes what lies where into one of
 the six small resources in its `slots` folder, and restarts that one.
 

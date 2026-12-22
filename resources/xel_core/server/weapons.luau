@@ -22,7 +22,7 @@ local function is_melee(weapon: any): boolean
 	return w ~= nil and w.melee == true
 end
 
--- FasterMP after p11.201 (traidy2222/FasterMP#1149) gives a weapon without putting it in the hand, and empties a
+-- The platform after p11.201 gives a weapon without putting it in the hand, and empties a
 -- hand, when both the server (`select_weapon`) and the player's game (`weapon_ways`, said in its hello) have it.
 function Weapons.ways(source: number): boolean
 	local s = Core.sessions[source]
@@ -55,7 +55,7 @@ local function platform_ready(): boolean
 	return false
 end
 
--- The guns of config/guns.luau that FasterMP didn't try itself: their games take one only with this list. Every way a
+-- The guns of config/guns.luau that the platform didn't try itself: their games take one only with this list. Every way a
 -- weapon is handed over goes through here, so none of them forgets it. `way`: nil gives and selects; "give" only gives.
 local more = nil
 local function apply(source: number, weapon: string, way: string?)
@@ -343,14 +343,14 @@ function Weapons.letGoMelee(source: number, unless: string?): boolean
 	return true
 end
 
--- Waits. With FasterMP after p11.201: into the wheel without coming to the hand. Their game takes one request at a
+-- Waits. With the platform after p11.201: into the wheel without coming to the hand. Their game takes one request at a
 -- time, and puts back what the hand held within 3 s.
 local function give_only(source: number, weapon: string)
 	apply(source, weapon, "give")
 	XEL.wait(3200)
 end
 
--- Waits. With FasterMP after p11.201: bare hands, and whether their game says so.
+-- Waits. With the platform after p11.201: bare hands, and whether their game says so.
 local function select_bare(source: number): boolean
 	net.emit(source, "weapons:apply", "5595784f", nil, "select")
 	for _ = 1, 30 do
@@ -947,7 +947,7 @@ function Weapons.emptyHand(source: number)
 end
 
 -- Handcuffs went on: what is in the hand goes, the ways that hand nothing else over meanwhile (no spare, unlike
--- `empty_hand`: their game would get a rifle). Bare hands where FasterMP can (after p11.201), else a melee or a small
+-- `empty_hand`: their game would get a rifle). Bare hands where the platform can (after p11.201), else a melee or a small
 -- one back to the pockets, else, without the wheel, the drawn one put away. With the wheel on an older build a gun
 -- stays in the hand; its hits don't count (`impact`), and attacking and aiming are kept from their game.
 function Weapons.cuffed(source: number)

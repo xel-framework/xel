@@ -8,7 +8,7 @@ Keys for owned vehicles. Anyone can still get in: the doors don't lock yet. But 
 
 Cars of the street and cars that staff bring with `/car` have no owner, so they need no key.
 
-Needs FasterMP build 193 or later. Someone with an older one is told to update, and can drive everything meanwhile.
+Needs platform build 193 or later. Someone with an older one is told to update, and can drive everything meanwhile.
 
 ## Commands
 
@@ -90,5 +90,5 @@ local has = call("xel_keys", "hasKey", source, car) -- car: the vehicle's number
 ```
 
 To keep an engine off in a script of yours as well, call `car.engine(false)` on every frame while you need it, and `car.engine()` to
-let go. FasterMP has one hold for all resources, and the last to ask has it: asked for once, yours would be lost when another
+let go. The platform has one hold for all resources, and the last to ask has it: asked for once, yours would be lost when another
 resource lets go. Never call `car.engine(true)`: that starts an engine `xel_keys` keeps off.

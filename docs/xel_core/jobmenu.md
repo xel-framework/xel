@@ -4,7 +4,7 @@ One key, **F6** unless the server changes it, opens a menu with what the player'
 treat, put someone into a vehicle, give a bill. No command to type, no player number to look up. What anyone can do,
 whatever their job, is in the [actions menu](#the-actions-menu) on **F5**.
 
-They are the menus front end of the [actions of jobs](interaction.md). Where FasterMP has the game's own targeting and
+They are the menus front end of the [actions of jobs](interaction.md). Where the platform has the game's own targeting and
 [`interaction`](configuration/main.md#interaction) is `"native"`, the same actions are also on it, done to the one the
 player looks at; the menus stay as a shortcut. With `interaction = "menus"`, the menus are the only way.
 

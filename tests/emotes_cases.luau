@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- xel_emotes in the game: the end of a gesture is told, also on a FasterMP without anim.playing.
+-- xel_emotes in the game: the end of a gesture is told, also on a platform build without anim.playing.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)

@@ -18,7 +18,7 @@ end)
 ```
 
 ::: warning Not on build 192
-Scripts choose blips since build 193 of FasterMP. Before that, places are plain points.
+Scripts choose blips since build 193 of the platform. Before that, places are plain points.
 :::
 
 ## Blips made in game
@@ -27,7 +27,7 @@ Staff put marks on the map from `/admin`, under **Blips**: choose a family, then
 it can take, then the name on the map and who sees it, everyone or one job. The blip goes where you stand.
 
 - They show on the **whole map**, wherever the player is. They do nothing else: no key, no mark on the ground.
-- FasterMP takes 100 marks from each resource (20 on older builds). Blips come first, nearest first, then the places
+- The platform takes 100 marks from each resource (20 on older builds). Blips come first, nearest first, then the places
   near the player, as many as [`blips.max`](configuration/main.md#blips), 100 in all at most.
 - Each one can be changed from its line: name and who sees it, icon, colour, moved where you stand, or removed.
 - Who may: those who may use [`/place`](commands.md#place). They are places of the type `blip`, so `/place set` works on
@@ -38,7 +38,7 @@ Scripts make the same kind of place with [`mapOnly = true`](places.md#registerpl
 ## Which one to take
 
 - **On a pin**: `blip_store_gun`, `blip_garage`, `blip_activity_golf`. These are for places.
-- **Without a pin**: `blip_ambient_store_gun`, `blip_car`, the emojis. They are smaller. Before FasterMP had
+- **Without a pin**: `blip_ambient_store_gun`, `blip_car`, the emojis. They are smaller. Before the platform had
   [colours](#colours) they came out black.
 - **Unnamed**: only the game's code for it is known. Give the code in place of a name, `0x` included.
 
@@ -80,7 +80,7 @@ White is what you get without a colour, and what shows the emojis as they are. T
 made. XEL tells the two kinds apart by the name, so an unnamed blip without a pin stays black.
 
 ::: warning After build 194
-Colours came to FasterMP on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
+Colours came to the platform on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
 :::
 
 ## In the list of the map
@@ -103,7 +103,7 @@ It isn't the picture that decides. Each mark has a **style** too:
 | `blip_style_store_robbable` | Small square | Food, convenience stores |
 | `blip_style_activity` | Small square | Races |
 
-FasterMP puts every blip of a script on `blip_style_store`. So **all of your places are small squares zoomed out**, whatever
+The platform puts every blip of a script on `blip_style_store`. So **all of your places are small squares zoomed out**, whatever
 their picture, and a script can't choose another style today.
 
 ## Where the names come from

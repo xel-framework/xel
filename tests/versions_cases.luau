@@ -63,7 +63,7 @@ test("not allowed by server.toml: how to allow it, once. GitHub away: nothing", 
 	world({}, { 0, nil, {}, "timed out" }) later() same(#heard, 0, "lines when it times out")
 	world({}, { 404, "no", {} }) later() same(#heard, 0, "lines on a 404")
 end)
-test("updates = false, or a FasterMP without http: never asked", function()
+test("updates = false, or a platform build without http: never asked", function()
 	world({ updates = false }) later() same(#asked, 0, "requests")
 	local had = http
 	http = nil world({}) later() http = had

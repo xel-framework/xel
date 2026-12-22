@@ -7,7 +7,7 @@ Fuel for vehicles. Each has a tank of its own that driving empties. An owned one
 - A car that is nobody's, stolen or brought with `/car`, has something in its tank too (`street`), forgotten when it goes. Anyone can fill it.
 - Bicycles need no fuel.
 
-Needs FasterMP build 193 or later. With an older one, a vehicle goes on with an empty tank, and its driver is told to update.
+Needs platform build 193 or later. With an older one, a vehicle goes on with an empty tank, and its driver is told to update.
 
 The [speedometer](../xel_core/speedometer.md) shows what is left, to everyone in the vehicle. `/fuel` says it in litres.
 

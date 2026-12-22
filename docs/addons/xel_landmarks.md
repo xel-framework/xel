@@ -18,7 +18,7 @@ What stays at the edge is pink, because the game keeps no other colour there. By
 
 ## Hide the game's own icons first
 
-FasterMP hides the game's icons with its empty world, all of them or none. While they still show, the game's shops are on the map
+The platform hides the game's icons with its empty world, all of them or none. While they still show, the game's shops are on the map
 already, and `xel_landmarks` would put them there twice. In `server.toml`, set the line that is there:
 
 ```toml
@@ -34,7 +34,7 @@ block_phone = false
 block_weapon_wheel = false
 ```
 
-Then type `restart now` in the server's window. [FasterMP's guide](https://github.com/traidy2222/FasterMP/blob/main/docs/hosting/server-toml.md#turning-parts-off)
+Then type `restart now` in the server's window. The platform's own guide
 lists every part, and what else comes with an empty world. XEL's [ready-to-play pack](../getting-started/ready-server.md) has `empty_world` on already.
 
 ## Configuration
@@ -49,7 +49,7 @@ lists every part, and what else comes with an empty world. XEL's [ready-to-play 
 
 ## How many at once
 
-FasterMP takes 100 marks from one resource, and about 170 show by default. So a player sees the 100 nearest, which change as they
+The platform takes 100 marks from one resource, and about 170 show by default. So a player sees the 100 nearest, which change as they
 move. For all of them, in `server.toml` (a game takes 500 in all, so
 leave some to the places of `/place`):
 

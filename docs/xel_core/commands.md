@@ -266,14 +266,14 @@ Ctrl down, Shift faster, Alt slower. Again to stop. How fast: [`noclip`](configu
 
 - Off in the air, you fall, and a long fall kills: nothing puts you on the ground. Fly down first, or
   [`/revive`](#revive) yourself.
-- FasterMP reads the letters, not their places: on a French (AZERTY) keyboard forward is the key marked W, not Z
+- The platform reads the letters, not their places: on a French (AZERTY) keyboard forward is the key marked W, not Z
   (see [limits](../limits.md)).
 - If the game stops moving you while noclip is on (Space or Ctrl held for 6 seconds and you don't move), it goes off by
   itself and says so. The staff log has a line for it. Only Space and Ctrl count, being the same on every keyboard: a
-  letter held while nothing moves may just be the wrong letter. When that stop comes from a fault FasterMP caught, the
+  letter held while nothing moves may just be the wrong letter. When that stop comes from a fault the platform caught, the
   game refuses every move by script until it is restarted, teleports too: restart the game if you are stuck.
 - It goes off when you go back to the characters, leave the server or `xel_core` stops.
-- Needs a FasterMP with noclip; otherwise it says so.
+- Needs a platform build with noclip; otherwise it says so.
 
 **Who may:** admin
 
@@ -544,7 +544,7 @@ their own vehicles still have one at a time.
 Takes away the vehicle you sit in, or the nearest one within 10 metres. With a radius in metres, all of them around you.
 People inside are put down first. One with papers isn't lost: it goes back to its garage.
 
-With a radius, the game's own traffic and parked cars go too, up to 100 metres around you (FasterMP build 193). New traffic comes as usual.
+With a radius, the game's own traffic and parked cars go too, up to 100 metres around you (platform build 193). New traffic comes as usual.
 
 **Who may:** mod
 
@@ -610,7 +610,7 @@ or take a rectangle or a sphere. [Zones](zones.md) explains it.
 
 **Example:** `/zone show harbour`
 
-On a server that kept FasterMP's own `chat` instead of [`xel_chat`](../addons/xel_chat.md), `/zone` is that chat's, for
+On a server that kept the platform's own `chat` instead of [`xel_chat`](../addons/xel_chat.md), `/zone` is that chat's, for
 moving between worlds: use `/admin`, **Map**, **Zones** there.
 
 ### /coords
@@ -651,7 +651,7 @@ Players choosing a character stand where you stand, facing the way you face, wit
 ```
 
 While the character pointed at stands on the scene as a person of its own, the player choosing waits
-where you stand, out of the camera's picture, and hidden on their own screen where FasterMP can. Kept in the database. `clear`: a couple of metres behind the
+where you stand, out of the camera's picture, and hidden on their own screen where the platform can. Kept in the database. `clear`: a couple of metres behind the
 camera again.
 
 **Who may:** admin
@@ -702,9 +702,9 @@ When two resources have a command of the same name, only one of them gets it:
 2. On the server, the first resource in alphabetical order has it. The platform's resources (`car`, `chat`,
    `moderation`, ...) come before `xel_...`, so **the platform's names win**.
 
-The commands of `xel_chat` replace those of FasterMP's `chat`, [`/zone`](#zone) replaces the `/zone` of that chat, and
+The commands of `xel_chat` replace those of the platform's `chat`, [`/zone`](#zone) replaces the `/zone` of that chat, and
 `/car` and `/dv` those of its `car`: both are switched off. No other command of XEL has the name of a stock command today. If you add one, avoid the
-[platform's names](https://github.com/traidy2222/FasterMP/blob/main/docs/players/commands.md): `tp`, `goto`,
+platform's names: `tp`, `goto`,
 `bring`, `kick`, `ban`, `time` and so on. In the server's console, its own words (`players`,
 `stop`, `restart`, `remove`, `time`, ...) go before any resource.
 

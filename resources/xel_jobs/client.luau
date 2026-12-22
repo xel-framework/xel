@@ -140,7 +140,7 @@ local KEEP = {
 	"INPUT_PICKUP", "INPUT_CONTEXT_A", -- picking up, the use button of the game's prompts
 	"INPUT_SELECT_NEXT_WHEEL", "INPUT_COVER", "INPUT_SPRINT", "INPUT_INTERACT_LOCKON_VEH",
 }
--- The game's own interactions (FasterMP after p11.201, `interaction.block`): taken by preset, most needed first.
+-- The game's own interactions (the platform after p11.201, `interaction.block`): taken by preset, most needed first.
 local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "pickup", "loot", "pick_lock", "clone_key", "trunk", "vehicle_call" }
 local CLAIM = "cuffs"
 
@@ -214,7 +214,7 @@ XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
 XEL.on("playerUnloaded", follow_cuffs)
 
--- The game's own stance in handcuffs, hands behind the back (FasterMP after build 198, `ped.cuff`): FasterMP keeps it
+-- The game's own stance in handcuffs, hands behind the back (the platform after build 198, `ped.cuff`): the platform keeps it
 -- through a walk, a vehicle and a respawn, and every other game shows it. Whether it is what they have now.
 local can_cuff = type(ped) == "table" and type(ped.cuff) == "function"
 local game_cuffs = false

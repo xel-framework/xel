@@ -489,7 +489,7 @@ on("xel:rpc", function(from, id, method, ...)
 	end)
 end)
 
--- The same through FasterMP's calls between resources (build 196 and later), what the SDK uses when it can: no
+-- The same through the platform's calls between resources (build 196 and later), what the SDK uses when it can: no
 -- event to wait for. `call("xel_core", "rpc", resource, id, method, ...)` gives
 --   "done", changes, ok, ...   the method ended without waiting. `changes` are the mirror's changes it made,
 --                              {source, key, value, number}, which the events bring again later;

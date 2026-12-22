@@ -96,7 +96,7 @@ back when the round ends, however it ends: by the end, `/work`, leaving the serv
 A wreck keeps it. The vehicle goes a few seconds after. It shows on the map of its crew only, with its name, as long as
 it is there. In a job **Only for this job**, whoever leaves that job or goes off duty is out of the round; when it is the
 one who started it, the round ends for all, as with `/work`. Steps that load into the vehicle need it within `vehicleReach`: the server counts it
-where someone of the crew last sat in it, since FasterMP doesn't tell a server where an object is. Drive it there.
+where someone of the crew last sat in it, since the platform doesn't tell a server where an object is. Drive it there.
 
 **Clothes**: what you are wearing when you choose **What I am wearing now**, for men or women as you are. Players wear it for
 the round, and their own afterwards. Only the two main bodies of the game can be dressed: see [Limits](../limits.md).
@@ -105,7 +105,7 @@ the round, and their own afterwards. Only the two main bodies of the game can be
 it can't be turned yet), a pink column or none; then its colour and its size (small, normal, large: times the size of
 the server's own). Each one left **As at the server's places** follows [`markers`](../xel_core/configuration/main.md) of
 `xel_core`'s config, a small blue column at first. A step can have its own in **Ground marker**; what it leaves **As the
-job's** is the job's. Choices marked "not seen in game yet" are listed by FasterMP but nobody saw them drawn.
+job's** is the job's. Choices marked "not seen in game yet" are listed by the platform but nobody saw them drawn.
 
 **Who may do it**: anyone, or only a job from a grade. **A company that gets a part on top**: a job with a shared account,
 which gets that percent of every pay, on top of it: nothing is taken from the workers. See
@@ -194,11 +194,11 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
 - Changing a job, switching it off or deleting it ends its rounds at once: people are told, and get their deposit back.
 - The price of a sale falls for everyone who sells there, and a point that gives a number of times is empty for everyone.
   Both come back by themselves; a restart brings them back at once.
-- Nobody sees a box in anyone's hands: cargo is a number. FasterMP has no way yet to carry something while walking (the game
+- Nobody sees a box in anyone's hands: cargo is a number. The platform has no way yet to carry something while walking (the game
   has one, `TASK_CARRIABLE`, that it doesn't offer), nor to put an object on the ground or in a vehicle.
-- Gestures need FasterMP after build 194 to move ([its PR 638](https://github.com/traidy2222/FasterMP/pull/638)); before,
+- Gestures need the platform after build 194 to move; before,
   the body holds the first pose. The object in the hand is shown to others only with held items on.
-- The marks need FasterMP build 193, and the prompt and the task of the HUD too. Without the page, the task comes as a
+- The marks need platform build 193, and the prompt and the task of the HUD too. Without the page, the task comes as a
   message.
 - Everyone sees a job's start. Its other points are sent only to the people of a round, and only those of their step;
   staff see all of a job's with **Show its points** or **Place its points**, until they close `/farm`.
@@ -206,7 +206,7 @@ resource's own database (`data/db/xel_farm.db`, the table `farm_jobs`: one row a
   everyone sees marked (another job's start, a bank: [`marked`](../xel_core/places.md#getplaces)), the job
   draws none, and points less than half a metre apart share one mark and one name.
 - The names over the points are drawn by XEL's page, in the hand of its prompt ([names over the
-  world](../xel_core/client/functions.md#names-over-the-world)). Without the page, or on a FasterMP without `camera.get`,
+  world](../xel_core/client/functions.md#names-over-the-world)). Without the page, or on a platform build without `camera.get`,
   the platform draws them (`label.set`).
 
 ## For scripts

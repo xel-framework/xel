@@ -2,10 +2,16 @@
 
 ## Unreleased
 
-- `money.game` (`true`): with FasterMP build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is
+- The documentation speaks of "the platform" for the multiplayer server XEL runs on, and no longer says where to get it: it is a separate
+  project. Messages to players say "the multiplayer client". The names the platform itself gives to its events and page helpers stay.
+- Docs: the two pages about moving scripts from another framework are gone. The table of `xel_core`'s functions for other resources is in
+  [Writing a script](docs/getting-started/scripting.md#without-the-sdk).
+- Tests: the suites read `SERVER_PROGRAM` and `SERVER_RESOURCES`. The test player is built with your own copy of the platform's source, and no
+  server suite runs on GitHub any more ([testing](docs/dev/testing.md)).
+- `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is
   taken off as before, and its price comes back.
   The server keeps the balance; what the game gives by itself is never added
-  ([`money`](docs/xel_core/configuration/main.md#money)). It needs FasterMP's `wallet` resource, which a server with `empty_world` has to add; the console says so when it is missing.
+  ([`money`](docs/xel_core/configuration/main.md#money)). It needs the platform's `wallet` resource, which a server with `empty_world` has to add; the console says so when it is missing.
 - `xel_banking`: an app in the game's own phone, with the balance, the identifier others send money to and the last movements
   ([`phoneApp`](docs/addons/xel_banking.md#an-app-in-the-games-phone)). To read only.
   With `empty_world` on, it needs `block_phone = false` in `server.toml`.
@@ -19,7 +25,7 @@
   many. The pictures show more, and the list fades at its ends.
 - `xel_robbery`: with `native.money` on, what is taken in the game's own robberies is paid straight to the dirty money account (`native.pay = "dirty"`).
   `"item"` pays it in marked bills, as before. In the game's banks it is marked bills (`native.payBank`), as the game itself calls them.
-- `xel_jobs`: someone in handcuffs (or tied up) has the game's own stance, hands behind the back, once FasterMP has it (`ped.cuff`,
+- `xel_jobs`: someone in handcuffs (or tied up) has the game's own stance, hands behind the back, once the platform has it (`ped.cuff`,
   after build 198). Until then, and with `cuffs.game = false`, the pose of `Config.gestures` as before.
 - `xel_jobs`: with `cuffs.freeze`, someone handcuffed at the wheel no longer drives: the game takes them out of the
   car, and the engine is off until then.
@@ -30,8 +36,8 @@
 - `xel_chat`: Tab after a command that doesn't exist no longer stops on a script error.
 - `xel_banking`: the game's own cash machines open XEL's menu by default (`gameAtms`). Keep the game's own switched off
   (`block_atms = true` in `server.toml`, which `empty_world` does by itself).
-- The game's own food and drink fill hunger and thirst (`needs.game`), once FasterMP tells of it (after build 198).
-- The console says when a newer XEL is out, and which resources an update left behind (`/xel` too). FasterMP must allow it: two lines
+- The game's own food and drink fill hunger and thirst (`needs.game`), once the platform tells of it (after build 198).
+- The console says when a newer XEL is out, and which resources an update left behind (`/xel` too). The platform must allow it: two lines
   in `server.toml`, which the console gives. Nothing about the server is sent. `updates = false` turns it off
   ([`updates`](docs/xel_core/configuration/main.md#updates)).
 - XEL's name at the top of the console when the core starts, in colours (`banner`), and in the log of each player's game.
@@ -65,8 +71,8 @@
 - `xel_clothing`, `xel_character`: six women's clothes that the game takes and doesn't draw are no longer for sale: four leggings, a
   jumpsuit and a boiler suit left their owner in underwear. So is a pair of trousers that showed a hole at the hips. Who wears
   one has plain trousers instead at the next change of clothes.
-- `xel_robbery` hears the game's own shop robberies from FasterMP's server itself, where it has `shop_robbery`
-  (traidy2222/FasterMP#1184, after p11.202): a start goes the way of the robber's game's signal (every check, the police
+- `xel_robbery` hears the game's own shop robberies from the platform's server itself, where it has `shop_robbery`
+ , after p11.202): a start goes the way of the robber's game's signal (every check, the police
   dispatch). With `native.money` on, each bundle of notes taken pays marked bills (`native.bundle`, `native.register`), up to
   `native.max` and `native.perHour`; off, as it comes, nothing. Once the server tells, the players' own cash claims are no
   longer paid, so nothing is paid twice. `new Server({ ambient: true })` starts a test server with the game's people on.
@@ -80,7 +86,7 @@
   rectangle or a sphere, seen on the ground as it is drawn, with its height and a name; shown, moved, drawn again, renamed
   or removed later. Scripts use them by name and are told who goes in and out (`XEL.zones.named`), or make their own from
   coordinates (`XEL.zones.poly`, `box`, `sphere`). See [Zones](docs/xel_core/zones.md). The database goes to schema 7 by
-  itself. On a server that kept FasterMP's own `chat`, `/zone` stays that chat's: use `/admin`.
+  itself. On a server that kept the platform's own `chat`, `/zone` stays that chat's: use `/admin`.
 - `xel_shops`: a bought vehicle stands outside at once at more dealerships. With no spot of its own free, it takes a free one
   of a garage within 80 metres (`dealership.spotReach`). When it goes to the garage all the same, the buyer is told why, and
   the log says which dealership has no spot. A garage with the same number as the dealership, somewhere else in the city, no
@@ -117,7 +123,7 @@
   one used is now (else the first).
 - Another resource can draw the inventory: `call("xel_core", "inventoryScreen", "my_inventory")` in the player's game.
   What is in it, and every rule about it, stays XEL's. When that resource stops, XEL's own inventory is back by itself.
-- New resource, `xel_decor`, for FasterMP p11.202: map icons from the owner's own PNG pictures, and objects around a place
+- New resource, `xel_decor`, for platform p11.202: map icons from the owner's own PNG pictures, and objects around a place
   from map files. Both are chosen in `/place`: **Map icon**, then **Your own pictures**, and the new line **Decor**
   (`/place set <number> decor stall`). A paw and a music note, a shop counter, a market stall, an office desk and a workshop
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
@@ -148,7 +154,7 @@
   and the last save before a stop holds more than 64 of them.
 - `player:exchange` takes `metadata` beside a `slot` in `take`: exactly that stack, or `not_enough_items`.
 - Fixed, `xel_robbery`: a changed game could be paid up to $2,000 in marked bills, again and again, for robberies of shops
-  that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on FasterMP
+  that don't exist. Paying the cash of the game's own robberies (`native.money`) is now **off by default**: on platform
   p11.202 it paid honest players nothing yet anyway. When it is on, `native.perHour` (4,000) bounds what one character is
   paid in an hour, kept through restarts. The police are still told of the game's robberies as before. **If you changed
   `xel_robbery/config.luau`, set `native.money = false` in your copy.**
@@ -178,26 +184,26 @@
   the map and the minimap, its icon and a ring of points around it, that flashes for the first minute, and is asked
   *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no* (English and French). Y sets their GPS route there
   (`map.waypoint`) and tells the others on duty who responds; N or no answer in 20 s puts it away. One question at a
-  time each, the others wait their turn; the keys do nothing while typing or in a menu. All of it works on FasterMP
-  p11.202: the flashing is XEL's own (marks put on and off). FasterMP draws no filled circle yet, so the ring stands in;
-  `dispatch.alerts.buildFlash` is for a FasterMP whose map marks blink by themselves. Without `xel_jobs`, or with
+  time each, the others wait their turn; the keys do nothing while typing or in a menu. All of it works on platform
+  p11.202: the flashing is XEL's own (marks put on and off). The platform draws no filled circle yet, so the ring stands in;
+  `dispatch.alerts.buildFlash` is for a platform build whose map marks blink by themselves. Without `xel_jobs`, or with
   `dispatch = false` in `xel_robbery`, the robbery's mark as before. Not tried in the game yet.
 
 - Fixed: on the list of characters, the game's own camera could stay behind the player's default character, waiting
-  out of the picture, instead of showing the character pointed at; seen on FasterMP builds 201 and 202 when the scene was
+  out of the picture, instead of showing the character pointed at; seen on platform builds 201 and 202 when the scene was
   far from where the player joined. The move there was refused at first (right after joining the game takes none),
   and XEL took a move that ended high above the place as there; and the still camera XEL set could be taken back by
-  the game as the move ended, while FasterMP still said it was held. Now a move counts only once they stand at the
+  the game as the move ended, while the platform still said it was held. Now a move counts only once they stand at the
   place (not above it), refused moves are asked again less and less often, the scene's camera is checked where the
   player sees through it and set again when it is elsewhere (another resource's camera, the creator's, is left
   alone), and the server's log says "scene ready ... the camera on them" only once it is. The player's own character
-  is also hidden on their own screen while the characters are shown as people, where FasterMP has `ped.hide`, and
+  is also hidden on their own screen while the characters are shown as people, where the platform has `ped.hide`, and
   seen again as they press Play. After Play they go where the character was saved, as before: what looked like
   landing "beside" was the move from where they waited, a few metres away. The lines the game sends to the server's
   log at the same moment go as one line, so none is dropped. The test in `tests/client_cases.luau` covers a refused
   move, one given up in the sky and a camera taken back. Not tried in the game yet.
 
-- Guns: the game's 55, by their maker's name, are items (`config/guns.luau`), in the gun shop by sort and in the police armoury. FasterMP p11.201 can put
+- Guns: the game's 55, by their maker's name, are items (`config/guns.luau`), in the gun shop by sort and in the police armoury. Platform p11.201 can put
   two of them in a hand; the others wait for its next version and show by themselves then.
   There, every way a gun is handed over, the wheel too, sends the list of those guns that its game asks for.
 - Rounds are items, twelve kinds. Used, they go into the gun in the hand. What is left in it is kept with the character.
@@ -216,7 +222,7 @@
   the shop a cooldown kept through restarts. The cash the game gives the robber there is paid in **marked bills**, a new
   item (`markedbills`, one for each dollar, bought by a fence for dirty money), checked on the server (a robbery under
   way there with them in it, near, up to `native.max`, at most `native.reports` claims in 10 s), and the game's own cash
-  is taken back. The money needs FasterMP after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
+  is taken back. The money needs the platform after p11.202 (`money_changed`, `wallet.add`); on p11.202 the police are told
   and nothing is paid. `nativeRobbery`'s `"loot"` pays marked bills too (`native.pay = "dirty"` for dirty money).
   XEL's own scripted hold-ups (the prompt, aiming at XEL's clerk, spots) are off by default: `holdups = true` brings
   them back. A robbery of the game's that XEL refuses (too few police, the cooldown, a gun not theirs...) goes on in the
@@ -250,12 +256,12 @@
   show only when close, and on the big map as before. A player can still pick **Always** for a kind in `/ui`, and a server can
   set `always` again. The test `tests/landmarks_cases.luau` covers both.
 
-- Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on FasterMP p11.202 (build 197). There the
+- Fixed: no **Hold up** prompt and nothing on aiming at a store's clerk, on platform p11.202 (build 197). There the
   game can say whom a player aims at (`peds.aimed`), so `xel_robbery` hid its own prompt near any place with a person and
   left it to aiming; but the clerk behind a shop's counter is often the game's own, not the one XEL put there, and
   aiming at it said nothing. XEL's prompt now shows near a place with a weapon in hand on every build and in both modes.
-  Threatening the game's own clerk in one of the game's shops holds up the nearest place too, on a FasterMP that shares
-  those robberies (`sixm:robbery`, heard in the robber's game, then every check on the server). A `robbery` place put
+  Threatening the game's own clerk in one of the game's shops holds up the nearest place too, on a platform build that shares
+  those robberies (the robbery event, heard in the robber's game, then every check on the server). A `robbery` place put
   down with `/place add` reaches players' games within 5 seconds (15 before). Not tried in the game yet.
 
 - Fixed: a weapon picked up in the world could be kept and used, seen in the game: the gun of a police officer a player
@@ -264,9 +270,9 @@
   where the game lets it, again each time it is picked, and the player reads "Only weapons in your pockets can be used
   here" (English and French). With the wheel on or off. XEL's own stay: what is in the pockets, a thrown one, the spare it
   hands over to empty a hand. New settings: `weapons.strip` (on), `weapons.keep` for something of the game's that should
-  stay, and `weapons.gameActions`, the game's own pickup and hand-over switched off at the source on a FasterMP after
-  build 196 (`interaction.block`). [The docs](docs/xel_core/interaction.md#the-games-and-fastermps-own-interactions-with-players)
-  say which prompts on other players are FasterMP's or the game's, and what turns them off.
+  stay, and `weapons.gameActions`, the game's own pickup and hand-over switched off at the source on a platform build after
+  build 196 (`interaction.block`). [The docs](docs/xel_core/interaction.md#the-games-and-the-platforms-own-interactions-with-players)
+  say which prompts on other players are the platform's or the game's, and what turns them off.
 
 - Handcuffs hold fully, and have gestures. In the game a cuffed player could still punch and grab. Now `xel_jobs` keeps
   more of the game's controls from them: its light and heavy punches and block, its actions on the person they look at,
@@ -281,7 +287,7 @@
 - `/noclip` for staff (admin) is back: fly through everything, again to stop. Turned off in the air, they fall (a long
   fall kills; `/revive` yourself). Its speeds are a setting (`noclip`). If the game stops moving them while it is on
   (Space or Ctrl held 6 s for nothing), it goes off by itself, tells them and writes a line in the staff log, instead of
-  leaving them held in the air. Each on and off is in the staff log. English and French. FasterMP's noclip reads the
+  leaving them held in the air. Each on and off is in the staff log. English and French. The platform's noclip reads the
   letters W A S D, so on an AZERTY keyboard forward is the key marked W (in the limits).
 - `xel_robbery`: every hold-up that doesn't begin says why. A knife or a bat ("That won't scare anyone"), a gun whose
   item isn't in the pockets ("That gun isn't yours"), a place that can't be held up, a player in a car or cuffed, the
@@ -301,17 +307,17 @@
 - The duffel bag holds more than the pockets: 40 slots and 50 kg (it was 20 and 25 kg, less than the pockets' 30 and
   30 kg). A bag already holding things keeps them; the new room shows once it is opened. A server that set its own `holds`
   on the item keeps its own numbers.
-- The SDK asks the core straight through FasterMP's calls between resources (`provide`/`call`, build 196 and later)
+- The SDK asks the core straight through the platform's calls between resources (`provide`/`call`, build 196 and later)
   instead of an event and a reply event. A call the core can answer at once (most of them, for a connected player)
   returns on the same line, without sleeping; one that waits for the database or a player's game answers by event as
   before. `XEL.*` is unchanged for scripts: same answers, same reasons, same errors. The events stay for an older
-  FasterMP or core, for more than 8 calls inside each other, and for an answer too big for a call, which the core sends
+  platform build or core, for more than 8 calls inside each other, and for an answer too big for a call, which the core sends
   again by event rather than run the method twice. The player object already has the new values when a call returns, and
   `xel:playerUpdated` now carries a number so that an older value coming by event never replaces a newer one. Copies of
   the SDK from before keep working with this core, and this SDK with an older core. Run `node tools/sdk.mjs` on your own
   resources to take it.
 - `xel_banking`: `gameAtms` (off by default) opens the cash machine menu at the game's own cash machines, with no place
-  to put down. The player's game finds the one they stand at (FasterMP's `atm.near`, build 197 and later) and the
+  to put down. The player's game finds the one they stand at (the platform's `atm.near`, build 197 and later) and the
   server checks they stand near it; it still only moves their own money, up to `atmLimit`. Switch the game's own
   machines off with `block_atms`. Part 5 of the [native bridge](docs/dev/native-bridge.md).
 - `xel_loading`: with no clip and no song, the screen goes by itself once the game is ready, so it no longer shows
@@ -327,7 +333,7 @@
 - Five phone items besides `phone`: `phone_pro`, `phone_classic`, `phone_edge`, `phone_slim` and `phone_blue`, in English
   and French, for sale next to the phone and shown on the ground as their own model. They are phones like the plain one;
   a phone resource can make the one carried the phone that comes out of the pocket, and the one others see in the hand,
-  on a FasterMP with `phone.model`.
+  on a platform build with `phone.model`.
 - Fixed: with `weapons.wheel`, the bat still didn't come back after a pistol was given over it (seen in the game after the
   fix below). Taken back, the spare weapon XEL uses to empty the hand left the wheel but stayed in the hand until it was put
   away, and that only happened after XEL had stopped waiting for bare hands. XEL now puts the spare away itself at once,
@@ -351,8 +357,8 @@
   branch now. The ripe plant was the smallest of the three and the first stage the tallest: the order is turned round, so
   it grows from a small plant to one in flower. The empty pot is a terracotta one, no longer a cooking pot.
 - What lies on the ground is picked up with the game's own prompt on its object, as the game's own things are: with a
-  FasterMP after p11.201, `xel_ground` makes each pile a real object (`prop.place`) in its own world, with the words of
-  the key on it, and XEL's prompt is left out there (back with `interaction = "menus"`, or on an older FasterMP, where
+  platform build after p11.201, `xel_ground` makes each pile a real object (`prop.place`) in its own world, with the words of
+  the key on it, and XEL's prompt is left out there (back with `interaction = "menus"`, or on an older platform build, where
   `xel_ground` keeps its map files). The key now takes **all** of a pile at once, into the bag the player carries as far
   as it goes, the rest into the pockets; if it doesn't all fit, nothing is taken and the pile opens as before. A bag lying
   there still asks whether to open it or take it. `Look through 3 things` is now `Pick up 3 things`.
@@ -363,7 +369,7 @@
   restarts; leaving the zone ends it. The `general` shops of `xel_shops` can be held up as they are. A hook,
   `nativeRobbery`, for a resource that passes on the game's own robberies. English and French.
 - Places: `XEL.placePose` has the person of a place raise their hands, cower or stand again, and the `placeAimed` event
-  says that a player points a gun at them (both need a FasterMP after build 196: `peds.act`, `peds.aimed`). A place type
+  says that a player points a gun at them (both need a platform build after build 196: `peds.act`, `peds.aimed`). A place type
   can be `quiet`: someone stands there, without a key.
 - `xel_grow` makes coke, meth and pills. A chemistry bench or a camping stove cooks a recipe out of what a chemist
   (`lab_supplier`) sells, in steps that come due on the server's clock: the batch shows a sign, and the right line keeps it
@@ -377,7 +383,7 @@
   same way, turns buds into weed of that purity; a buyer (`grow_buyer`) pays by purity, a supplier (`grow_supplier`) sells
   what it takes. Others may harvest a ripe plant (`steal`); the police seize plants and tables from their job menu or the
   object's own menu, and keep what was ripe as evidence. Limits per player, per area and for the server. The game's own
-  prompt is on each object where FasterMP has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
+  prompt is on each object where the platform has it and `interaction` is `"native"`; else XEL's prompt. The job menu (F5)
   has **The plant or station here** for everyone. Each harvest or
   batch is marked before items move, with a receipt in the same step: a server killed in between neither gives twice nor
   loses. The models of the stages are in the config.
@@ -389,7 +395,7 @@
   gone and the job menu is the way. For that, `XEL.registerAction` takes `everyone = true`: the action is every character's,
   whatever their job, grade or duty (the job menu opens for everyone while one exists), and `XEL.shared.config.interaction`
   says whether the owner chose `"native"` or `"menus"`.
-- `xel_emotes` no longer raises an error twice a second on a FasterMP without `anim.playing`: it checks the function is there, as it
+- `xel_emotes` no longer raises an error twice a second on a platform build without `anim.playing`: it checks the function is there, as it
   does for `anim.play`. There the end of a gesture can't be seen, so it is told over at once, and the stop key still stops.
 - Fixed: after `/takeout` (or the job menu's "Take out of the vehicle"), the person could stand more than 3 m from the
   officer, on the far side of the vehicle, so "Remove handcuffs" said "Nobody is close enough." and they stayed cuffed.
@@ -402,7 +408,7 @@
   console says which seat was used, of how many.
 - Fixed: the weapons of one character were still on the next one after a switch, a rejoin or a new look. The game hands a new body
   what the one before carried, a moment after it is made: what the character coming in doesn't have is now taken off as it comes in.
-- `xel_core` stops FasterMP's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
+- `xel_core` stops the platform's `save`, `car`, `peds`, and `chat` beside `xel_chat`, when it starts and whenever one starts
   later, and says so in the console (`stockOff`, on by default). On a hosting panel, where `preparer.cmd` never ran, `save`
   sent new players straight into the world without making a character. It doesn't change their files, so it happens at
   every start; `autostart = false` or the panel's list of resources turns them off for good. With `stockOff = false`, a
@@ -427,35 +433,35 @@
   character remembered before a test and put back after. With the new resources `xel_dev`, `xel_dev_list` and `xel_dev_tests`.
 - Bags: an item with `holds`, such as the new `duffelbag`, has room of its own beside the pockets. It can be set down, looked into and
   taken, with everything in it, and still lies there after a restart. With the new resource `xel_bag` players take one from somebody with
-  their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: FasterMP p11.201 can't hang it there.
+  their hands up, tied up, cuffed or down, or pull it off from behind. It isn't seen on the back yet: platform p11.201 can't hang it there.
 - Fixed: with `weapons.wheel`, a baseball bat given to a player fell to the ground, where anyone could take it, instead of
   going into the weapon wheel, and the player read "That isn't in your pockets any more." about a weapon they never had.
   In this game a weapon held in the hands (`melee` in `config/weapons.luau`: bat, golf club, sledgehammer, machete,
   crowbar) falls as soon as another comes to the hand, and XEL emptied the hand by handing over a spare one. Now a melee
   weapon isn't put in the wheel: it comes to the hand when its item is used, and back to the pockets when used again or
-  before another weapon comes, and the hand is never emptied with a spare one over it. With a FasterMP after p11.201
+  before another weapon comes, and the hand is never emptied with a spare one over it. With a platform build after p11.201
   (`select_weapon`, and a player's game whose `weapon_ways` has `give` and `select`), weapons go into the wheel without
   coming to the hand, and the hand is emptied by choosing bare hands.
 - `weapons.wheel` (off by default): what is in the pockets is in the game's weapon wheel, also after joining, and nothing else is.
-- A weapon that was dropped, stolen or put away somewhere, and that FasterMP couldn't take out of the weapon wheel, such as a knife, leaves
+- A weapon that was dropped, stolen or put away somewhere, and that the platform couldn't take out of the weapon wheel, such as a knife, leaves
   the hand as soon as it is picked there. Before, it could be held, though a hit with it did nothing.
 - Actions of jobs are declared once with `XEL.registerAction` and shown by two front ends: the game's own targeting
   (hold Left Alt, look at someone or something, pick in the game's list) and the job menu (F5). `Config.interaction`
-  chooses: `"native"` (default) uses the game's targeting where FasterMP has it, with the job menu as a shortcut, and the
+  chooses: `"native"` (default) uses the game's targeting where the platform has it, with the job menu as a shortcut, and the
   job menu alone on build 196; `"menus"` keeps the job menu, places and commands only. An action is done to a player, a
   car, a person of the server, every object of a model, a zone, or nobody. The server checks every pick again: job,
   grade, duty, and that what was picked is there and in reach. `XEL.removeAction` takes one away. The police, ambulance,
   taxi, bills and car dealer lines use it. `XEL.registerJobAction` works as before. The game's targeting has not been
-  tried in the game yet: the build of FasterMP that has it is not out.
+  tried in the game yet: the build of the platform that has it is not out.
 - The police can lead someone in handcuffs: **Escort** and **Stop escorting** in the job menu, or `/escort [player]`. They
   follow at the officer's side. The server decides who may lead whom and lets go by itself when they part (`escort.far`,
   10 m), either is down or in a vehicle, someone leaves, or the handcuffs come off; `/putin` lets go first. After build 196
-  FasterMP's `attach_player` does it for every game; on build 196 the led person's game moves them a step from the officer
+  the platform's `attach_player` does it for every game; on build 196 the led person's game moves them a step from the officer
   ten times a second, so others see them slide rather than walk. Not watched in the game yet.
 - **Put into the vehicle** from the job menu takes the nearest person on foot in handcuffs or down (the ambulance: anyone on
   foot), and **Take out of the vehicle** the nearest one in a vehicle. Before, both took whoever stood nearest, such as a
   colleague or a free bystander, and were refused.
-- `/putin`: from FasterMP build 196 the server finds a vehicle by where its game says it is, also one nobody has sat in since
+- `/putin`: from platform build 196 the server finds a vehicle by where its game says it is, also one nobody has sat in since
   a restart of `xel_jobs` or the server; before, a car parked before a restart was "no vehicle here". Next to several, the one
   the officer last sat in. When it doesn't work the officer reads what is missing: no vehicle, the person too far from them
   or from the vehicle, no free seat. The person's game tries `Config.seatOrder`, then any free passenger seat.
@@ -464,8 +470,6 @@
 - Fixed: hunger or thirst at zero never hurt anyone, and made an error each minute in their game. It does now, with `xel_vitals`, and more
   gently: `needs.hurt` is 5 percent each minute instead of 10, never below `needs.least` (30), and they are reminded every `needs.remind` minutes
   (10) instead of 3. **As it was meant before: `hurt = 10`, `least = 0`, `remind = 3`.**
-- Docs: [Port a FiveM script with exports](docs/port-fivem.md). How a FiveM script that runs on FasterMP reads XEL's
-  players, money, items and jobs through `exports.xel_core`, a table from ESX and QBCore, and what has no export yet.
 - Fix: the dispatch's question (*Alarm: ... Respond? [Y] yes / [N] no*) no longer stays on screen for its 20 s once the
   officer answers, it is taken back, it times out or they go off duty. New for any resource: a notice sent with a `tag`
   can be closed early, `call("xel_core", "closeNotice", tag)` on the player's own game.
@@ -486,7 +490,7 @@
   actions menu, `/trunk`), the glovebox from the front seats (**The glovebox**, `/glovebox`). Sizes by kind of vehicle (car,
   sports, SUV, van, bike, boat; none for bicycles and aircraft) and per model, in grams. Opened by the owner, who has a key
   (`xel_keys`), the police on duty and staff; others read *It's locked, and you have no key.* Vehicles without papers get one
-  for as long as they exist, shut by the platform's lock. The boot opens in the game where FasterMP has `car.door`. English
+  for as long as they exist, shut by the platform's lock. The boot opens in the game where the platform has `car.door`. English
   and French. `xel_keys` provides `hasKey` for it. Not tried in the game yet.
 
 ## 1.0.1 - 2026-12-20
@@ -535,7 +539,7 @@
 
 ## 1.0.0 - 2026-12-20
 
-For FasterMP build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
+For platform build 196 (p11.201): the character creator makes the player piece by piece (`skin.make`), places have a row in the list beside the map (`listed`), and gestures move.
 
 - Every player can arrange their own screen, with `/ui` or the gear of their pockets: move and size the pockets, the trunk, the chosen item,
   the status bars, the money, the speedometer, the prompt and the messages, and choose how they look. Bars or rings, colours,
@@ -601,7 +605,7 @@ For FasterMP build 196 (p11.201): the character creator makes the player piece b
 - Jobs: `duty = false` in a job of `config/jobs.luau` (or `XEL.registerJob`) gives it no duty: its people are always on
   duty, for salaries and every resource; `/duty` says the job has none, `player:setDuty(false)` answers `no_duty`, and `/place`
   asks no duty point for it. A place type says it is a job's duty point with `duty = true`. Jobs keep their duty by default.
-- The map shows every place up to `blips.max`, now 70 (it was 12, and never more than 20): FasterMP takes 100 marks from all
+- The map shows every place up to `blips.max`, now 70 (it was 12, and never more than 20): the platform takes 100 marks from all
   resources. The 12 nearest keep their row in the list beside the map; the other resources of XEL keep room for 30. A build
   that takes 20 gets the 20 nearest.
 - The HUD (hunger and thirst too) leaves from the frame the game's map or pause menu opens, and a change of the needs
@@ -649,17 +653,17 @@ For FasterMP build 196 (p11.201): the character creator makes the player piece b
 - `xel_emotes`: 1,982 gestures instead of 337: talking with the hands, greetings and other things two people do, sports,
   eating and drinking, machines, jobs, cars, drunk, hurt, scared, held up. The names you know haven't changed. Big groups
   open on their parts, a search takes several words, and a wave is done once instead of again and again. The names come
-  from a public list: some 390 were tried in the game. They move on FasterMP build 196 ([its PR 638](https://github.com/traidy2222/FasterMP/pull/638)).
+  from a public list: some 390 were tried in the game. They move on platform build 196.
 - `xel_character`: the character screen. 213 faces, skin tones, hair, eyebrows, beards and their colours, make-up, body, tattoos and an
   outfit, chosen with the mouse from pictures. `/face` opens it again for staff.
 - 558 styles of clothes with their colours, from the clothes shop, and a tab for hats, glasses, watches, jewellery and nails.
 - Tattoos by part of the body, each with its picture. They turn to the side it is on, in light clothes, and dress again afterwards.
 - The body has twelve measures for women and ten for men, each in steps from least to most.
 - The clothes shop dresses people with a face of their own: on the character screen, at the shop's prices.
-- A new look, "Your own face", first in the list. Players whose FasterMP can't make one don't see it.
+- A new look, "Your own face", first in the list. Players whose client can't make one don't see it.
 - **Menus don't stop the player any more.** They walk, drive, look around, talk and write in the chat meanwhile; only the
   menu's own keys are kept from the game. `hold = true` in `player:menu` keeps them there with the mouse, as before. A menu
-  of a place closes when they walk away from it (`near`, `reach`). Needs FasterMP build 193.
+  of a place closes when they walk away from it (`near`, `reach`). Needs platform build 193.
 - **One step back in menus:** Backspace, or B on a controller, goes to the menu before, on the row they came from. Escape
   closes everything. Scripts whose menus are in loops have it without a change; `back` is for the others.
   See [menus in menus](docs/xel_core/interface.md#menus-in-menus).
@@ -690,7 +694,7 @@ For FasterMP build 196 (p11.201): the character creator makes the player piece b
 - Blips in `/admin`: staff put marks on the map with the game's own icons, chosen by their pictures, in the game's
   colours, for everyone or one job. They show on the whole map and do nothing else. Scripts make the same with
   `mapOnly = true` in a place type, and a menu row can show a map icon (`blip`).
-- The map takes 100 marks on FasterMP build 195 (20 before): blips first, then the nearest places.
+- The map takes 100 marks on platform build 195 (20 before): blips first, then the nearest places.
 - `/admin` in parts: Me, Players, Vehicles, Map, World, Server and Other tools, each line with an icon and the parts
   with a word on what is in them. New in it: finding a player, the nearest first, money, pockets (take an item, empty
   them) and work of one player in parts of their own, a kick, vehicles chosen from a list or found by a word, spawn
@@ -725,7 +729,7 @@ New, on every version:
   gets its share.
 - `xel_fuel`: owned vehicles use fuel for the way they go, stop when the tank is empty, and are filled at pumps or from a jerrycan.
 
-On every version of FasterMP:
+On every version of the platform:
 
 - `xel_fishing`: a first honest job. Fishing spots and fish markets, both put down with `/place`. Prices go down a little
   when a lot is sold, and come back.
@@ -737,7 +741,7 @@ On every version of FasterMP:
   `/ads` shows the last ones, and the staff can take one down there.
 - `xel_dice`: `/roll 2d6` and `/coin`, drawn by the server and read by those nearby.
 - `xel_jobs`: `/putin` and `/takeout`, for the police and the ambulance, put someone into a vehicle and take them out. Needs
-  FasterMP build 194 in the game of the person who is moved.
+  platform build 194 in the game of the person who is moved.
 - `xel_bills`: `/bill` gives someone near you a bill for your company. They pay now or later, or refuse; `/bills` lists the unpaid
   ones, to pay or to cancel. A fine paid on the spot stays `/fine`.
 - `xel_jobcenter`: a job center. Public jobs are taken at once, companies are applied to, and their boss answers with `/applications`.
@@ -749,7 +753,7 @@ On every version of FasterMP:
 
 - The 12 nearest places have a row in the list beside the game's map (`blips.listed`).
 - Places have a [colour](docs/xel_core/blips.md#colours) on the map: `colour` in `registerPlaceType`, or `/place set <number> colour green`.
-  Banks are green and garages teal. Blips without a pin are no longer black. After build 194 of FasterMP.
+  Banks are green and garages teal. Blips without a pin are no longer black. After build 194 of the platform.
 - A speedometer in the HUD, beside the mini-map: speed, fuel with `xel_fuel`, lights, damage, and the way an owned vehicle has gone. Two
   looks and two places (`speedometer` in the configuration). `call("xel_core", "vehicleHud", source, values)` puts something of your own on it.
 - The papers of a vehicle have an `odometer`, in metres.
@@ -775,12 +779,12 @@ And in what was there:
 
 ## 0.4.1
 
-- An owned vehicle keeps its colour and its parts each time it comes out (FasterMP build 193).
-- Ready for PostgreSQL, for the version of FasterMP that will have it. Nothing changes on SQLite.
+- An owned vehicle keeps its colour and its parts each time it comes out (platform build 193).
+- Ready for PostgreSQL, for the version of the platform that will have it. Nothing changes on SQLite.
 
 ## 0.4.0
 
-For FasterMP build 193. On build 192 XEL works as before, without what is new there.
+For platform build 193. On build 192 XEL works as before, without what is new there.
 
 New with build 193:
 
@@ -791,7 +795,7 @@ New with build 193:
 - `/dv` with a radius also takes the game's own traffic and parked cars away.
 - Any resource can ask the core about a player with `call("xel_core", "getPlayer", source)`, without the SDK.
 
-On every version of FasterMP:
+On every version of the platform:
 
 - With the game's own map or menu open, the prompt of a place is gone and its key does nothing.
 - The key of a place no longer sends the player running to the nearest wall: it is also the game's own for taking cover (needs build 193).
@@ -829,12 +833,12 @@ What the first evening in the game asked for.
   coming back, and marked in your pockets.
 - **HUD:** bosses see the company's money; your gang is under your job.
 - **Chat:** held arrow keys go on by themselves, and Ctrl+V pastes.
-- **Map:** the game's own icons, by name, for when FasterMP lets scripts choose them.
+- **Map:** the game's own icons, by name, for when the platform lets scripts choose them.
 - `/kill`, `/openinv me`, and a call to 911 also reaches its caller when they are on duty.
 
 ## 0.1.0
 
-The first version. For build 192 of FasterMP. Tested on a real FasterMP server with scripted players, and played in the game
+The first version. For build 192 of the platform. Tested on a real server with scripted players, and played in the game
 for the first time on 15 December 2026: see the status in the README for what is still to be tried.
 
 - **Chat:** `xel_chat`, speech by distance under the character's name, typed without a click.
