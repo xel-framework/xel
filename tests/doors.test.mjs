@@ -80,6 +80,11 @@ await test('a job opens it: from the grade, on duty, and from here only', async 
   bob.move([0, 1, 10]);
   await s.run(`setjob ${bob.id} police 0`); await until('no prompt', () => prompt(bob) === '', 4000);
   await press(bob, 1); await sleep(300); same(await s.locked(A), true, 'below the grade');
+  // Taken off the list, and put back.
+  await s.run(`setjob ${bob.id} police 1`); await s.run(`t_duty ${bob.id}`, /t_duty: done/); await until('the prompt again', () => /^Unlock/.test(prompt(bob)), 4000);
+  await pick(ann, /^Job: Police/); await until('no prompt', () => prompt(bob) === '', 4000);
+  if (Object.values((await menu(ann)).items).some(x => /^Job/.test(x.label))) throw new Error('still in the menu');
+  await s.run(`setjob ${bob.id} police 0`);
 });
 
 await test('an item is a key', async () => {
