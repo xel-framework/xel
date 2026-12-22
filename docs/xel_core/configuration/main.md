@@ -323,10 +323,14 @@ Hunger and thirst.
 | `needs.hurt` | number | `5` | Percent of their most health lost each minute at zero (1 to 100) |
 | `needs.least` | number | `0` | It never takes them below this percent of their health. `0`: until they collapse (they go down like any other death). `30` keeps them alive |
 | `needs.remind` | number | `10` | Minutes between two reminders at zero. `0`: they are told once |
-| `needs.game` | table or `false` | | The game's own food and drink count too, on a platform build that tells of it (`item_consumed`, after build 198); on an older one nothing happens. `false`: only what is in the pockets counts |
+| `needs.game` | table or `false` | | The game's own food and drink count too, on a platform build that tells of it (`item_consumed`, after build 198). On build 198, what is bought counts instead (`bought`, below). `false`: only what is in the pockets counts |
 | `needs.game.food.hunger` | number | `15` | What each portion gives. A `thirst` beside it counts too, as it does for the two below. The game says the kind, not the thing: an apple gives as much as a bag of chips |
 | `needs.game.drink.thirst` | number | `20` | The same for a drink |
 | `needs.game.alcohol.thirst` | number | `5` | The same for alcohol |
+| `needs.game.bought` | table or `false` | | Where the platform doesn't tell what is eaten: something cheap paid in a shop of the game's counts as soon as it is paid. It needs [`money.game`](#money), and stops by itself for a player whose game does tell |
+| `needs.game.bought.upTo` | number | `12` | Dollars: what costs more isn't food |
+| `needs.game.bought.hunger` | number | `15` | What it gives. The game tells the price, not the thing, so it is a little of both |
+| `needs.game.bought.thirst` | number | `10` | The same for thirst |
 | `needs.game.most` | number | `10` | Portions that count for one character in 10 minutes. Only the player's game says that they ate, so a changed one could say it at will |
 
 Players are warned below 20, and at zero.

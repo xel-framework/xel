@@ -133,6 +133,9 @@ Config = {
 			drink = { thirst = 20 },
 			alcohol = { thirst = 5 },
 			most = 10,
+			-- Where the platform doesn't tell of it: what costs `upTo` dollars or less in a shop of the game's counts when it is
+			-- paid, whatever it was (needs money.game). bought = false: it doesn't.
+			bought = { upTo = 12, hunger = 15, thirst = 10 },
 		},
 	},
 

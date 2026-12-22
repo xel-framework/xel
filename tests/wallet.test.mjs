@@ -107,13 +107,22 @@ await test('the game\'s food and drink fill the needs, ten portions in ten minut
       .catch(e => { throw new Error(`${e.message}: ${ann.data.metadata.hunger}, ${ann.data.metadata.thirst}`); });
   };
   await s.run(`t_needs ${ann.id} 40 40`, /needs set/); await need(40, 40, 'hungry');
+  // A game that doesn't say what is eaten: something cheap from a shelf counts once it is paid.
+  const cash = ann.data.money.cash;
+  await s.run(`addmoney ${ann.id} cash 73`, /cash/); await until('the money', () => ann.data.money.cash === cash + 73);
+  await game(-3, 0); await need(55, 50, 'chips from a shelf');
+  await game(-60, 0); await game(-10, 0, 'Fuel'); await sleep(300); await need(55, 50, 'neither a shirt nor petrol');
+  await until('it is paid', () => ann.data.money.cash === cash);
+  await s.run(`t_needs ${ann.id} 40 40`, /needs set/); await need(40, 40, 'hungry again');
+  // One that does: only what it says is eaten.
   ann.emit('xel:body:consumed', 'food'); await need(55, 40, 'a portion of food');
   ann.emit('xel:body:consumed', 'drink'); await need(55, 60, 'a drink');
   ann.emit('xel:body:consumed', 'alcohol'); await need(55, 65, 'a beer');
   for (const bad of ['other', 'most', 5, null, { food: 1 }]) ann.emit('xel:body:consumed', bad);
   await sleep(300); await need(55, 65, 'nothing for what is neither');
   await s.run(`t_needs ${ann.id} 0 0`, /needs set/);
-  for (let i = 0; i < 30; i++) ann.emit('xel:body:consumed', 'drink'); // three counted before: seven more
+  await s.run(`addmoney ${ann.id} cash 3`, /cash/); await game(-3, 0); await sleep(300); await need(0, 0, 'bought, not eaten yet');
+  for (let i = 0; i < 30; i++) ann.emit('xel:body:consumed', 'drink'); // four counted before: six more
   await sleep(500); await s.run(`t_needs ${ann.id} 0 0`, /needs set/);
   ann.emit('xel:body:consumed', 'drink');
   await sleep(300); await need(0, 0, 'no more than ten in ten minutes');

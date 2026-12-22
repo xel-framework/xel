@@ -80,6 +80,7 @@ local Defaults = {
 			drink = { thirst = 20 },
 			alcohol = { thirst = 5 },
 			most = 10,
+			bought = { upTo = 12, hunger = 15, thirst = 10 },
 		},
 	},
 	death = {

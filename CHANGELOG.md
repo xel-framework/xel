@@ -128,6 +128,8 @@
   `block_shops = false`; the level is kept with the vehicle ([`native`](docs/addons/xel_fuel.md#the-games-own-pumps)). `native = false` counts the
   way driven, as before.
 - The speedometer reads the game's own gauge in the player's game, with or without `xel_fuel`. `vehicleHud` takes `fuel = "game"` to go back to it.
+- Food and drink taken from the shelves of the game's stores count for hunger and thirst, on the released platform build too: what costs $12 or
+  less there counts when it is paid ([`needs.game.bought`](docs/xel_core/configuration/main.md#needs)).
 
 ## 1.1.2 - 2026-12-22
 
