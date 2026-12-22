@@ -16,8 +16,6 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 [Writing a script](docs/getting-started/scripting.md) ·
 [Discord](https://discord.gg/hDVnQeczrK)
 
-<img src="docs/images/hero.jpg" alt="In the game by day, in a park: a character with a helmet, an open shirt and tattoos, health, hunger and thirst at the top left, bank, cash and job at the top right, and the map" width="100%">
-
 </div>
 
 ## What you get
@@ -43,24 +41,8 @@ Players have it in English or French, with one setting.
 The interface speaks the game's own language. The HUD carries on the one that is already there: it shows what changes
 or runs low, then leaves. The inventory keeps your character in view.
 
-<img src="docs/images/inventory.jpg" alt="Pockets on the left, the trunk of a car on the right, and the character between them" width="100%">
-
-<table>
-<tr>
-<td width="50%"><img src="docs/images/sunset.jpg" alt="In the game at sunset: an old car by the beach, with the whole HUD shown"></td>
-<td width="50%"><img src="docs/images/garage.jpg" alt="In the game at dusk: a red car with white stripes at a garage"></td>
-</tr>
-<tr>
-<td><img src="docs/images/characters.jpg" alt="The list of a player's characters"></td>
-<td><img src="docs/images/menu.jpg" alt="The menu of a shop"></td>
-</tr>
-</table>
-
 Colours, name and logo are yours to set, and there is a second style in smoked glass. See
 [theme](docs/xel_core/configuration/main.md#theme).
-
-<sub>The first picture was set up in the game, with the HUD kept on. The two with a car below it were taken while playing,
-in French. The inventory, the characters and the shop are the real interface with sample data, over captures of the game.</sub>
 
 ## Install
 

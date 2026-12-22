@@ -125,6 +125,9 @@
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
+- Docs: the pictures taken in the game are gone from the README and the pages.
+- Food and drink taken from the shelves of the game's stores count for hunger and thirst, on the released platform build too: what costs $12 or
+  less there counts when it is paid ([`needs.game.bought`](docs/xel_core/configuration/main.md#needs)).
 
 ## 1.1.2 - 2026-12-22
 

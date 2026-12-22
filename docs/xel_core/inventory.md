@@ -16,8 +16,6 @@ A player opens it with the inventory key. There they can use an item, move it, s
 someone within 5 metres, drop it [on the ground](#on-the-ground), or destroy it. A weapon in their hand is put away by
 using it again. It doesn't open while they are down or in handcuffs, and closes when that happens to them.
 
-![An inventory with a stash beside it](../images/inventory.jpg)
-
 With mouse and keyboard, on foot, they **go on walking** while it is open: W, A, S, D, running and jumping are still
 the game's, and the pointer does everything else. So the letters of the card (use, give, drop) aren't there then. Typing an
 amount takes the keyboard until it is done. In a vehicle, with a controller, or with `inventory.walk = false`, the
