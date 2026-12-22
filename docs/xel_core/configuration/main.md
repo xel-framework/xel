@@ -345,8 +345,14 @@ Players are warned below 20, and at zero.
 | `death.account` | string | `"bank"` | Where it is taken |
 | `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
 | `death.rejoinDead` | boolean | `true` | Someone who leaves while down comes back down, and the wait starts again. `false`: they come back on their feet |
+| `death.carry` | boolean | `true` | Anyone may pick up someone who is down and carry them on their shoulders, with the game's own key and gestures. `false`: nobody can |
 
 They wake up at the nearest [`hospital`](../places.md#hospital) place. Without one, where they lie.
+
+Someone down lies there as a body, for everyone, and the platform keeps them there. Whoever stands by them gets the game's own
+key to pick them up; the same one puts them down. They are still down wherever they are put. Someone in handcuffs carries nobody.
+Carrying needs platform build 198 or later. A platform build that can't keep someone down has them lie in a pose, as before, and
+nobody can pick them up.
 
 ## Money
 

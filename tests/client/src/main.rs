@@ -5,7 +5,7 @@
 //!
 //! Uses the platform's network library (GPL-3.0-or-later).
 
-use larp_net::proto::{ImpactKind, NO_SEAT};
+use larp_net::proto::{Carried, Carry, ImpactKind, NO_SEAT};
 use larp_net::{Client, Event, Identity, Impact, PlayerState};
 use serde_json::{Value, json};
 use std::io::BufRead;
@@ -53,7 +53,13 @@ fn main() {
                     say(json!({"event": "gone", "why": why}));
                     return;
                 }
-                Event::Script { name, args } => say(json!({"event": "script", "name": name, "args": args})),
+                Event::Script { name, args } => {
+                    // Kept down, or let up, by the server: their game says so in its state.
+                    if name.ends_with(":attach") && args.first().and_then(|a| a.as_str()) == Some("down") {
+                        state.down = args.get(1).and_then(|a| a.as_bool()) == Some(true);
+                    }
+                    say(json!({"event": "script", "name": name, "args": args}));
+                }
                 Event::Notice(text) => say(json!({"event": "notice", "text": text})),
                 Event::Impact { from, impact } => say(json!({"event": "impact", "from": from, "damage": impact.damage})),
                 Event::Object(o) => say(json!({"event": "object", "id": o.id, "owner": o.owner, "model": format!("{:x}", o.model), "pos": o.pos})),
@@ -88,6 +94,18 @@ fn main() {
                     }
                     "died" => client.died(o["killer"].as_u64().map(|k| k as u32), hex(&o["weapon"])),
                     "respawned" => client.respawned(),
+                    // A game that says something else than what the server did.
+                    "down" => state.down = o["on"].as_bool() == Some(true),
+                    // On their shoulders, with the game's own pick-up; without `player`, put down.
+                    "carry" => {
+                        state.carry = o["player"].as_u64().map(|id| Carry {
+                            carried: Carried::Player(id as u32),
+                            offset: [0.0, 0.2, 0.6],
+                            rotation: [0.0; 3],
+                            clip: 0,
+                            carrier_clip: 0,
+                        });
+                    }
                     "hit" => {
                         let kind = if o["kind"] == "melee" { ImpactKind::Melee } else { ImpactKind::Bullet };
                         let target = o["target"].as_u64().unwrap_or(0) as u32;

@@ -881,30 +881,23 @@ await test('someone goes down: the call, the rescue', async () => {
   doc.emit('xel:ui:result', bar.args[0], true);
   await bob.next('xel:body:revive', () => true, 5000, b);
   await until('bob up', () => bob.data.metadata.isDead === false);
+  await sleep(300); // on their feet in their game too
 });
 
-await test('down is down until we say so; the game\'s own hospital counts as a way up', async () => {
+await test('down is down until we say so', async () => {
   let from = bob.events.length;
   bob.order({ do: 'died', weapon: '362c337e' });
   await bob.next('xel:client:death', l => l[0].visible && l[0].seconds > 0, 4000, from);
-  await bob.next('respawned', () => true, 500, from).catch(() => {}); // lifted where they fell
   await sleep(2200);
   if (bob.data.metadata.isDead !== true) throw new Error('up by themselves');
   from = bob.events.length;
   bob.order({ do: 'died', weapon: '362c337e' }); // hurt again on the ground
-  await bob.next('xel:body:lift', () => true, 3000, from);
+  await sleep(500);
   if (bob.events.slice(from).some(e => e.name === 'xel:client:death')) throw new Error('the wait began again');
   ann.say(`/revive ${bob.id}`);
   await bob.next('xel:client:death', l => l[0].visible === false, 3000, from);
   await until('bob up', () => bob.data.metadata.isDead === false);
-  // The game was faster: it took them far away.
-  const at = bob.at;
-  await sleep(1200);
-  bob.order({ do: 'died', weapon: '362c337e' });
-  await until('bob down', () => bob.data.metadata.isDead === true);
-  bob.move([at[0] + 900, at[1], at[2]]);
-  await until('bob up again', () => bob.data.metadata.isDead === false, 6000);
-  bob.move(at); await sleep(300);
+  bob.order({ do: 'respawned' }); await sleep(300);
 });
 
 await test('chat: those around hear you, by your character\'s name; the others don\'t', async () => {

@@ -8,6 +8,7 @@ players join it over the network and send what their games would.
 | `tests/core.test.mjs` | The core: characters, money, items, weapons, going down, restarts, and a server killed in the middle of trades | A server and the test player |
 | `tests/attacks.test.mjs` | Every way in that was once found open: things had twice, rights kept too long, a server killed at any instant with a look at what is on the disk | The same, and Node.js with SQLite inside: 22.13 or later, or 24 |
 | `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
+| `tests/down.test.mjs` | Someone down: kept there by the platform, carried by another player with the game's own pick-up, up again, back after leaving while down, `death.carry = false`, and the way of before for a platform build without `down` | The same |
 | `tests/id.test.mjs` | `xel_id`: what the card says, who can be shown it | The same |
 | `tests/radio.test.mjs` | `xel_radio`: who hears what, and when a radio goes off | The same |
 | `tests/report.test.mjs` | `xel_report`: from the player to the staff and back, and who may do what | The same |
