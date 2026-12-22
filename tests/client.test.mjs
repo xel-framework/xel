@@ -112,6 +112,13 @@ for (const name of readdirSync(join(root, 'resources'))) {
   if (!ok) bad++;
   if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }
+// Each sheet of pictures of the character screen, and where its wall is, is among the files players get.
+{
+  const folder = join(root, 'resources/xel_character'), sent = readFileSync(join(folder, 'resource.toml'), 'utf8');
+  const lost = [...readFileSync(join(folder, 'sheets.luau'), 'utf8').matchAll(/(?:src|wall) = "([^"]+)"/g)].map(m => m[1]).filter(f => !sent.includes(`"ui/${f}"`) || !existsSync(join(folder, 'ui', f)));
+  if (lost.length) bad++;
+  console.log(lost.length ? `FAIL the character screen's pictures: not sent: ${lost.join(', ')}` : "ok   the character screen's pictures are all sent");
+}
 // Every text the core's scripts name is in each language: one that isn't shows its key to players.
 const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));
 const locales = join(root, 'resources/xel_core/locales'), keys = {};

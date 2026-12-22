@@ -2,7 +2,7 @@
 // The screen where a character gets a face. It knows nothing of the game: the Luau side says what there is
 // to choose, and hears what was chosen.
 //
-// To the page:    {action: 'open', catalogue, look, name, sub, strings, theme, ready}
+// To the page:    {action: 'open', catalogue, look, name, sub, strings, theme, background, ready}
 //                 {action: 'stock', parts: {part: text}}   the choices, in as many messages as it takes, before 'open'; a part may come in several:
 //                   'id;colour;tag' one after the other with '|' between, 'id id id' for the colours of a style
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
@@ -18,7 +18,7 @@
 //   common: only the first so many are picked at random
 //   An option of 'tiles' may have {all: [ids]}: the colours of one style, its own id first.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
-//   picture with all its thumbnails, and then each option {at}: which one is its own, from 0.
+//   picture with all its thumbnails, and then each option {at}: which one is its own, from 0. {wall}: where its wall is.
 // look: {part id: option id}; a part left out wears nothing.
 'use strict';
 
@@ -30,7 +30,7 @@
     less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', title: 'New character',
   };
   let s = STRINGS, stock = {}, catalogue = [], look = {}, first = {}, past = [], waiting = null;
-  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '';
+  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', gray = false;
 
   const t = (key, vars = {}) => (s[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
   const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []); // Luau's empty table is {}
@@ -108,18 +108,27 @@
     b.sync();
     return b;
   }
-  function piece({ src, cols, rows }, at) {
+  function piece({ src, cols, rows, wall }, at) {
     const el = h('i', { class: 'thumb' });
-    el.style.backgroundImage = `url("${encodeURI(String(src))}")`;
-    el.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
-    el.style.backgroundPosition = `${cols > 1 ? (at % cols) / (cols - 1) * 100 : 0}% ${rows > 1 ? Math.floor(at / cols) / (rows - 1) * 100 : 0}%`;
+    const size = `${cols * 100}% ${rows * 100}%`;
+    const place = `${cols > 1 ? (at % cols) / (cols - 1) * 100 : 0}% ${rows > 1 ? Math.floor(at / cols) / (rows - 1) * 100 : 0}%`;
+    const url = (file) => `url("${encodeURI(String(file))}")`;
+    Object.assign(el.style, { backgroundImage: url(src), backgroundSize: size, backgroundPosition: place });
+    // The pictures are purple. For gray ones the colour is taken out of the wall: `wall` is a small picture of where it is;
+    // without one, what is purple is the wall.
+    if (gray && wall) {
+      const over = h('i', { class: 'wall' });
+      Object.assign(over.style, { maskImage: url(wall), maskSize: size, maskPosition: place });
+      el.append(over);
+    } else if (gray) el.classList.add('keyed');
     return el;
   }
+  // What came after the pictures were taken has none yet, nor have the gaps.
+  const pictured = (part, o) => Boolean(part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at));
   const tile = (part, o) => choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
     if (part.common) b.addEventListener('pointerenter', () => seen(o, 80));
-    // What came after the pictures were taken has none yet, nor have the gaps.
-    if (part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at)) b.append(piece(part.sheet, o.at));
+    if (pictured(part, o)) b.append(piece(part.sheet, o.at));
     else if (o?.thumb) b.append(h('img', { src: o.thumb, alt: '', loading: 'lazy', draggable: 'false', onerror: (e) => e.target.replaceWith(icon(cat.icon)) }));
     else b.append(icon(o ? cat.icon : 'none'));
     b.append(h('span', { class: 'name' }, o ? label(part, o) : t('none')));
@@ -198,7 +207,7 @@
     box.scrollTop = 0;
     if (measures) {
       $('chips').replaceChildren();
-      $('count').textContent = '';
+      $('count').textContent = ''; $('count').dataset.all = '';
       box.replaceChildren(h('div', { class: 'measures' }, measures.map(measure)));
       return;
     }
@@ -206,11 +215,19 @@
     const shown = tab.options.filter((o) => !tag || o.tag === tag);
     $('chips').replaceChildren(...(tags.length < 2 ? [] : [null, ...tags].map((x) => h('button', { class: 'chip', 'aria-pressed': String(x === tag), onclick: () => { tag = x; fill(null); } },
       x ? t(`tag_${x}`) : t('all'), h('small', {}, String(x ? tab.options.filter((o) => o.tag === x).length : tab.options.length))))));
-    $('count').textContent = String(shown.length);
+    $('count').dataset.all = String(shown.length);
+    counted();
     box.replaceChildren(tab.kind === 'tones' ? tones(tab) : h('div', { class: 'tiles' }, tab.none ? tile(tab, null) : null, shown.map((o) => tile(tab, o))));
     const at = box.querySelector('[aria-pressed="true"]');
     if (at) box.scrollTop = Math.max(0, at.offsetTop - box.offsetTop - box.clientHeight / 2);
     seen();
+  }
+
+  // Which one it is, of how many: "81 / 173".
+  function counted() {
+    if (!tab || !$('count').dataset.all) return;
+    const o = tab.kind === 'tiles' ? option(tab) : null;
+    $('count').replaceChildren(...(o ? [label(tab, o), h('small', {}, ` / ${$('count').dataset.all}`)] : [$('count').dataset.all]));
   }
 
   // Under the tiles: the colours a hair or a beard can have, or those of the style that is worn.
@@ -231,18 +248,19 @@
     if (tab?.common) seen();
     if (cat) extras(mains(cat).every((p) => p.kind === 'steps'));
     sync();
+    counted();
     for (const b of $('rail').children) {
       const c = catalogue.find((x) => x.id === b.dataset.id);
       b.toggleAttribute('data-changed', c.parts.some((p) => look[p.id] !== first[p.id]));
     }
-    const line = (what, value, dot, go) => h('li', {}, h('button', { onclick: go }, h('span', { class: 'what' }, what),
-      h('span', { class: 'value' }, value, dot ? painted(h('i', { class: 'dot' }), dot) : null)));
+    const line = (what, value, dot, go, shot) => h('li', {}, h('button', { onclick: go }, h('span', { class: 'what' }, what),
+      h('span', { class: 'value' }, value, dot ? painted(h('i', { class: 'dot' }), dot) : null, shot ? h('span', { class: 'shot' }, shot) : null)));
     $('chosen').replaceChildren(...catalogue.flatMap((c) => {
       // Many small places, as tattoos: one line that counts them.
       if (c.short) { const n = c.parts.filter((p) => look[p.id] !== undefined).length; return [line(c.label, n ? String(n) : t('none'), null, () => show(c))]; }
       return mains(c).filter((p) => p.kind !== 'steps').map((p) => {
         const o = option(p), col = colour(c, p);
-        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p));
+        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(p.sheet, o.at) : null);
       });
     }));
     $('undo').disabled = !past.length;
@@ -303,6 +321,7 @@
     catalogue = list(m.catalogue).map((c) => ({ ...c, parts: list(c.parts).map((p) => ({ ...p, options: p.options ? list(p.options) : unpack(stock[p.id] ?? '') })).filter((p) => p.options.length) })).filter((c) => c.parts.length);
     stock = {};
     said = ''; look = { ...(m.look ?? {}) }; first = { ...look }; past = []; waiting = null; cat = null;
+    gray = m.background === 'gray';
     for (const name of ['accent', 'surface']) if (HEX.test(m.theme?.[name])) document.documentElement.style.setProperty(`--${name}`, m.theme[name]);
     if (!catalogue.length) return;
     $('who').textContent = m.name || t('title');

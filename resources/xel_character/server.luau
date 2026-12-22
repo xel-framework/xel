@@ -190,6 +190,7 @@ local function open(player, fresh: boolean, prices, reason: string?, work): (boo
 		work = work ~= nil, -- a uniform: nothing to pay, and unchanged clothes are kept too
 		drop = Config.drop,
 		street = Pieces.street,
+		background = (Config.background == "gray" or Config.background == "grey") and "gray" or nil,
 	})
 	return true
 end
