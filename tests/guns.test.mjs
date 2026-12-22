@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// The guns and their rounds: what FasterMP holds since build 197, what an older one can (its functions hidden from the core),
+// The guns and their rounds: what the platform holds since build 197, what an older one can (its functions hidden from the core),
 // and the rounds from the pockets to the gun and back after leaving, on both. `node tests/guns.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 

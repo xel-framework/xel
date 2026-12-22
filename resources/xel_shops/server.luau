@@ -206,7 +206,7 @@ table.sort(names)
 XEL.registerPlaceType("shop", {
 	label = function() return say("shop") end,
 	icon = "blip_store_convenience",
-	ped = "s_m_x_aa_shopkeeperbodega_00", -- who stands there, where FasterMP can show them
+	ped = "s_m_x_aa_shopkeeperbodega_00", -- who stands there, where the platform can show them
 	prompt = function() return say("shopPrompt") end,
 	radius = 2,
 	group = "shops",

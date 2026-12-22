@@ -1,6 +1,6 @@
 # Ready-to-play server
 
-The quickest way to try XEL: a pack with every resource and a city already set up. You unzip it on a FasterMP server,
+The quickest way to try XEL: a pack with every resource and a city already set up. You unzip it on your server,
 start it, and play. Nothing to type to install it, no database to create.
 
 ::: warning Experimental
@@ -30,28 +30,21 @@ files. XEL needs no database server.
 
 - A Windows PC or a Windows or Linux server (a small VPS will do). The server needs neither the game nor a graphics card,
   and can be the PC you play on.
-- The game with FasterMP **p11.203 (build 198)**, for you and for every player
-  ([how to install it](https://github.com/traidy2222/FasterMP#readme)). A game on another build is refused.
-- About 15 minutes.
+- A server of the platform XEL runs on, with its players on the same build: XEL is tested on build 198 (release p11.203).
+- About ten minutes.
 
-## 1. Make a FasterMP server
+## 1. Have a server that runs
 
-FasterMP is the platform XEL runs on. It is not in the pack: you take it from its own release.
+XEL is a set of resources for a multiplayer server platform scripted in Luau. The platform is a separate project: it is not
+in the pack, and these pages don't say how to get it. Start from a server that:
 
-1. Open FasterMP's release [p11.203](https://github.com/traidy2222/FasterMP/releases/tag/p11.203) and download
-   **`sixm-server-p11.zip`** (on Linux: `sixm-server-linux-x64.tar.gz`).
-2. Unzip it into a folder of its own, for example `C:\xel-server`. The rest of this page calls it the server's folder.
-3. Double-click **`start.bat`**. A window opens: it is the server's **console**. The first time, it asks two things:
-   - who may join: answer **2** (`friends`, people you send a code to). You can change it later with `who`;
-   - the server's name.
-4. It writes `server.toml`, `admins.txt`, `resources\` and the server's identity (`sixm-server.key` and
-   `sixm-server.cert`). Keep those two files and never share them: players' games know your server by them.
-5. Try it: start the game with FasterMP, press **F8**, and join your server. Then **stop the server**: close its window,
-   or press Ctrl+C in it.
+- already ran once, so that its folder has `server.toml`, `admins.txt` and `resources\`. The rest of this page calls it the
+  server's folder;
+- you could join from the game;
+- is stopped now: its window closed, or Ctrl+C in it.
 
-On Linux: `tar -xzf sixm-server-linux-x64.tar.gz && cd sixm-server && ./sixm-server`, the same two questions.
-[FasterMP's hosting guide](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) has every
-detail, Docker included.
+The server's folder also holds its identity, a `.key` file and a `.cert` file. Keep those two and never share them: players'
+games know your server by them.
 
 ## 2. Put XEL in
 
@@ -59,11 +52,11 @@ detail, Docker included.
 2. Unzip it **into the server's folder**. `resources\xel_...`, `city\` and `preparer.cmd` land beside `start.bat`. This is
    for a **first install**: to update a server that already has XEL, see [Updating](updating.md).
 3. Double-click **`preparer.cmd`**. It puts the city and the pack's `server.toml` in place, unless there is a
-   database of XEL's already: then it leaves both alone. It switches off four of FasterMP's own resources that fight with a roleplay
-   server ([why](installation.md#fastermps-own-resources)), and links the six small resources that show dropped items on
+   database of XEL's already: then it leaves both alone. It switches off four of the platform's own resources that fight with a roleplay
+   server ([why](installation.md#the-platforms-own-resources)), and links the six small resources that show dropped items on
    the ground ([`xel_ground`](https://github.com/xel-framework/xel/tree/main/resources/xel_ground)).
 4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
-   replaced the one FasterMP wrote (kept as `server.toml.before`), so the answers of the first start are gone: `who` is
+   replaced the one the platform wrote (kept as `server.toml.before`), so the answers of the first start are gone: `who` is
    `friends` again.
 5. Start the server with `start.bat`. The console says `XEL 1.1.1 ready: 89 places`.
 
@@ -74,17 +67,17 @@ On Linux, step 3 is `sh preparer.sh`. On a hosting panel where neither runs, and
 
 1. **Join it** from the game (F8) and make your character.
 2. **Become admin.** In the console, type `players` to see your number, then `admin add #1` with your number. For staff
-   who aren't FasterMP admins: `setgroup 1 admin`.
+   who aren't platform admins: `setgroup 1 admin`.
 3. **Friends:** type `invite` in the console and send them the line it shows (`connect ...`). They type it in the game's
    F9 console.
 4. **Everyone:** type `who everyone`. The server goes on the public list, under F8 in every game.
 
-**On a hosting panel** (a rented server where you upload files and can't run `preparer.cmd`): XEL stops FasterMP's
+**On a hosting panel** (a rented server where you upload files and can't run `preparer.cmd`): XEL stops the platform's
 `save`, `car`, `peds`, and `chat` beside `xel_chat`, by itself at every start, and the console says so. Without that, a
 new player would skip making a character and appear somewhere at random. Turn them off for good in the panel's list of
 resources, or with `autostart = false` at the end of their `resource.toml`. Optional, your choice: `crews`, `events`,
 `race`, `sprint`, `passive`, `playerblips`, `waypoint` (it lets everyone teleport), `car-tools`. Keep `weapons` on: XEL
-needs it. [Why each](installation.md#fastermps-own-resources).
+needs it. [Why each](installation.md#the-platforms-own-resources).
 
 If players stay on the loading screen and never see the list of characters, part of XEL didn't reach the server, often a
 file that a hosting panel's upload cut short or left out. After `giveUp` (90 seconds) the screen goes by itself, the player

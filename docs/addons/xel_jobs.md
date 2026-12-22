@@ -12,7 +12,7 @@ and escort for the police; revive, treat, put in and take out for the ambulance.
 checks as the commands. **Put into the vehicle** takes the nearest person on foot who is in handcuffs or down (for the
 ambulance, anyone on foot), and **Take out of the vehicle** the nearest one in a vehicle, not simply whoever stands
 nearest: a colleague beside you is never the one. **Escort** too takes the nearest in handcuffs. On the game's own
-[targeting](../xel_core/interaction.md), where FasterMP has it, the same actions are done to the one looked at, with the
+[targeting](../xel_core/interaction.md), where the platform has it, the same actions are done to the one looked at, with the
 same checks. Its words are the `menu...` lines of `Config.text`.
 
 ## Commands
@@ -132,15 +132,15 @@ to several, it is the one you last sat in, else the nearest.
 | `law` | Someone in handcuffs, or down |
 | `medical` | The same, and anyone who says yes: the others are asked |
 
-From FasterMP build 196 the server knows where every vehicle of a player or a script is, also one nobody has sat in since
+From platform build 196 the server knows where every vehicle of a player or a script is, also one nobody has sat in since
 a restart; the game's own parked cars don't count. On an older server it only knows a vehicle once somebody has sat in it,
 and the officer is told so.
 
 When it doesn't work, the officer reads what is missing: no vehicle next to them, the person too far from them or from the
-vehicle, the vehicle still moving, an older FasterMP, or a person who couldn't get in (no free seat, or the vehicle not
+vehicle, the vehicle still moving, an older platform build, or a person who couldn't get in (no free seat, or the vehicle not
 close enough in their game).
 
-Needs FasterMP build 194 in the game of the person who is moved. On an older one the officer is told.
+Needs platform build 194 in the game of the person who is moved. On an older one the officer is told.
 
 **Who may:** `law` and `medical`, from grade `seat.grade`
 
@@ -176,7 +176,7 @@ Leads someone in handcuffs (or tied up) who stands next to you: you walk, they f
 The server checks that twice a second, and decides who may lead whom: the police on duty, from `escort.grade`, next to
 someone in handcuffs, both on foot, one officer for one person.
 
-How they follow depends on FasterMP:
+How they follow depends on the platform:
 
 - **After build 196** (`attach_player`): the platform hangs them on the officer, at their right, for every game. No
   walking animation is played on them yet.
@@ -217,14 +217,14 @@ One question at a time for each officer: an alert raised while they are asked wa
 The keys do nothing while the chat, the console or one of XEL's menus is open. Someone who comes on duty while an alert
 lasts sees it on the map within 15 seconds, without the question.
 
-What needs which FasterMP:
+What needs which build of the platform:
 
-| Part | FasterMP |
+| Part | Platform |
 |---|---|
 | The icon, the ring, the flashing, the notice, the keys | p11.202 and later. The flashing is XEL's: its marks are put on and off the map twice a second |
-| The GPS route | `map.waypoint` (p11.202). On a build without it, FiveM's `SetNewWaypoint` where it is; otherwise they are told to follow the zone |
-| A filled circle for the zone | None yet: FasterMP's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
-| The game blinking the marks itself | A FasterMP whose `map.marks` take `flash` ([FasterMP #1416](https://github.com/traidy2222/FasterMP/pull/1416), not merged yet). Set `alerts.buildFlash = true` there |
+| The GPS route | `map.waypoint` (p11.202). On a build without it, `SetNewWaypoint` where it is; otherwise they are told to follow the zone |
+| A filled circle for the zone | None yet: the platform's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
+| The game blinking the marks itself | A platform build whose `map.marks` take `flash` (no released build yet). Set `alerts.buildFlash = true` there |
 
 On a build before map icons (195), a plain mark at the place, without the ring.
 
@@ -266,7 +266,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `cuffs.alone.minutes` | number | `10` | Someone in handcuffs with no police on duty near them for this long gets out of them. `0`: never |
 | `cuffs.alone.metres` | number | `60` | How near that is |
 | `cuffs.freeze` | boolean | `true` | Keeps more of the game's controls from someone in handcuffs: fists, grabbing, the game's own actions on people and things, the weapon wheel ([below](#handcuffs)). `false`: only what the core holds |
-| `cuffs.game` | boolean | `true` | The game's own handcuffed stance, hands behind the back, on a FasterMP that has it ([below](#gestures)). `false`: the pose of `Config.gestures` for everyone. Needs `cuffs.anims` |
+| `cuffs.game` | boolean | `true` | The game's own handcuffed stance, hands behind the back, on a platform build that has it ([below](#gestures)). `false`: the pose of `Config.gestures` for everyone. Needs `cuffs.anims` |
 | `cuffs.anims` | boolean | `true` | The gestures of `Config.gestures`: a pose while in handcuffs, the officer's gesture. `false`: none |
 | `Config.gestures` | table | see below | `cuffed`: the pose, looped while in handcuffs on foot. `cuff`, `uncuff`, `seat`: the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. Each `{ dict, clip, ms? }`, the game's own names (`{sex}` becomes `male` or `female`), or `false` for none |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
@@ -299,13 +299,13 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `dispatch.ms` | number | `12000` | How long the notice stays. It is in the chat too |
 | `dispatch.alerts.ask` | number | `20` | Seconds to answer an [alert](#alerts-the-dispatch). `0`: no question, only the notice and the map |
 | `dispatch.alerts.queue` | number | `5` | Alerts waiting for one officer's answer. One more pushes out the oldest |
-| `dispatch.alerts.keys.yes`, `dispatch.alerts.keys.no` | string | `"y"`, `"n"` | The keyboard keys, as FasterMP names them |
+| `dispatch.alerts.keys.yes`, `dispatch.alerts.keys.no` | string | `"y"`, `"n"` | The keyboard keys, as the platform names them |
 | `dispatch.alerts.others` | boolean | `true` | The others on duty told who responds |
 | `dispatch.alerts.radius` | number | `60` | Metres of the zone drawn around the place, unless the alert says. `0`: only the place |
 | `dispatch.alerts.ring` | number | `8` | Points that draw the zone's edge (at most 16) |
 | `dispatch.alerts.flash` | number | `60` | Seconds an alert flashes from when it is raised. `0`: never |
 | `dispatch.alerts.blink` | number | `0.5` | Seconds on, then as long off, while it flashes |
-| `dispatch.alerts.buildFlash` | boolean | `false` | `true` on a FasterMP whose `map.marks` take `flash`: the game blinks the marks. Elsewhere leave it `false`, or nothing blinks |
+| `dispatch.alerts.buildFlash` | boolean | `false` | `true` on a platform build whose `map.marks` take `flash`: the game blinks the marks. Elsewhere leave it `false`, or nothing blinks |
 | `Config.text` | table | | Every text players read, by language |
 
 ### armouries
@@ -363,7 +363,7 @@ Config.fleet.jobs.sheriff = {
 | `grade` | The lowest grade that may take it |
 | `version` | A preset of the model, such as a police livery, as eight hex digits. Leave it out if you don't know one |
 
-Plates can't be written yet (FasterMP has no call for it). Who took which, and when it went back and why, are lines
+Plates can't be written yet (the platform has no call for it). Who took which, and when it went back and why, are lines
 in the console.
 
 ## Handcuffs
@@ -389,13 +389,13 @@ them for as long as the server's mark says so. It follows the mark, so it comes 
 It and `/freeze` don't mix: letting a frozen person go doesn't take their handcuffs off, and taking them off doesn't let
 a frozen person move.
 
-Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, FasterMP build 193).
+Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, platform build 193).
 It was seen to hold on build 198, at the wheel. The server still doesn't count on it: when someone put in by `/putin` gets out in
 handcuffs, the officer who did it is told at once.
 
 With `cuffs.freeze` (on by default), `xel_jobs` keeps more of the game's controls from them, because a punch and a grab still
 went through in the game: the game's light and heavy punches and its block, its actions on the person they look at (grab,
-threaten, rob, talk, sell), picking up and the game's use button, the next weapon, taking cover and sprinting. With FasterMP
+threaten, rob, talk, sell), picking up and the game's use button, the next weapon, taking cover and sprinting. With the platform
 after p11.201 the game's own interactions are switched off for them too (`interaction.block`: restrain, lift, hold hands,
 rob, hand over a weapon, pick up, loot, pick a lock, copy a key, a car boot, calling a vehicle). On build 196 a resource
 keeps at most 16 controls from the game: the list goes from what matters most, and the rest stays on. **Don't count on any
@@ -407,17 +407,17 @@ from them isn't enough, on build 198 the car drove on. A passenger stays in thei
 
 So the server doesn't rely on their game. In handcuffs, nobody is hurt by them: their fists, shoves, shots and anything
 they throw are cancelled before they reach anyone (a car they drive still hits). And the moment handcuffs go on, whatever
-is in their hand goes: bare hands where FasterMP can (after p11.201), else a melee or small weapon back to the pockets, else
+is in their hand goes: bare hands where the platform can (after p11.201), else a melee or small weapon back to the pockets, else
 the weapon put away. With [`weapons.wheel`](../xel_core/configuration/main.md) on an older build, a gun may stay in the
 hand, harmless.
 
 ### Gestures
 
 With `cuffs.anims` and `cuffs.game` (both on by default), someone in handcuffs stands as the game's own characters do, hands
-behind the back. It takes a FasterMP with `ped.cuff` (after build 198), which keeps the stance through a walk, a vehicle and
+behind the back. It takes a platform build with `ped.cuff` (after build 198), which keeps the stance through a walk, a vehicle and
 a respawn. The weapon in their hand goes first, as said above.
 
-On an older FasterMP, or with `cuffs.game = false`, they take the `cuffed` pose of `Config.gestures` while on foot and standing, asked
+On an older platform build, or with `cuffs.game = false`, they take the `cuffed` pose of `Config.gestures` while on foot and standing, asked
 again every second (a move of the game may end it); it stops in a vehicle, on the ground, and when the handcuffs come off.
 They keep it while [led](#escort). The officer plays `cuff`, `uncuff` or `seat` for a moment as they act; walking ends it.
 A clip plays the whole body, so the officer leading someone has none.
@@ -464,7 +464,7 @@ local id, told = call("xel_jobs", "alert", {
 	place = "Grove St. pharmacy", -- what the answers name
 	text = "Alarm at Grove St. pharmacy.", -- the notice and the chat line; the question is added to it
 	label = "Alarm", -- on the map, up to 32 characters
-	icon = "blip_cash_robbery", colour = "red", -- as FasterMP's map.marks take them; leave out for a plain mark
+	icon = "blip_cash_robbery", colour = "red", -- as the platform's map.marks take them; leave out for a plain mark
 	jobs = { "law" }, -- job types, on duty. Default { "law" }
 	seconds = 300, -- how long it lasts. Default 300
 	radius = 40, -- metres of the zone. Default dispatch.alerts.radius

@@ -66,7 +66,7 @@ local function words(text: string): string
 	return text:sub(1, cut)
 end
 
--- The resource xel_ground puts an object there for each pile. With a FasterMP after p11.201 it is a real object with
+-- The resource xel_ground puts an object there for each pile. With a platform build after p11.201 it is a real object with
 -- the game's own prompt on it, and xel_ground answers "prompts": XEL's prompt is then left out, and a press comes back
 -- through `dropTake`. Without xel_ground there is XEL's prompt alone. `prompt` only when the owner wants the game's own.
 local shown = ""

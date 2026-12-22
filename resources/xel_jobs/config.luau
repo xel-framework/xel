@@ -20,7 +20,7 @@ Config = {
 	-- gestures of Config.gestures below (false: none).
 	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
 	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
-	-- game: with `anims`, the game's own stance, hands behind the back, on a FasterMP that has it (`ped.cuff`, after build
+	-- game: with `anims`, the game's own stance, hands behind the back, on a platform build that has it (`ped.cuff`, after build
 	-- 198); an older one plays `Config.gestures.cuffed`. false: that pose for everyone.
 	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, game = true, alone = { minutes = 10, metres = 60 } },
 	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
@@ -58,7 +58,7 @@ Config = {
 				{ name = "flashlight", grade = 0, max = 1 },
 				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
 				{ name = "bandage", grade = 0, max = 5 },
-				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what FasterMP can't put in a hand yet isn't shown
+				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what the platform can't put in a hand yet isn't shown
 				{ name = "pistol", grade = 1, max = 1 },
 				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
 				{ name = "flashbang", grade = 2, max = 2 },
@@ -96,7 +96,7 @@ Config = {
 	-- Service vehicles: at a "fleet" place, people on duty take one of their job's. It is
 	-- nobody's: never in a garage, never sold, nothing to pay. `name`: one of
 	-- xel_core/config/vehicles.luau. `grade`: the lowest grade that may take it. `version`:
-	-- a preset of the model (a livery), as FasterMP's spawn_car takes it, if you know one.
+	-- a preset of the model (a livery), as the platform's spawn_car takes it, if you know one.
 	-- It goes back at the place, when they go off duty or leave, and when nobody sat in it for
 	-- `alone` seconds. `most`: how many one person may have out at once.
 	fleet = {
@@ -128,13 +128,13 @@ Config = {
 		alerts = {
 			ask = 20, -- seconds to answer; then the next alert waiting for them. 0: no question, only the map
 			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
-			keys = { yes = "y", no = "n" }, -- keyboard keys, as FasterMP names them
+			keys = { yes = "y", no = "n" }, -- keyboard keys, as the platform names them
 			others = true, -- the others told who goes
 			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
-			ring = 8, -- points that draw the zone's edge on the map (FasterMP has no filled circle yet)
+			ring = 8, -- points that draw the zone's edge on the map (the platform has no filled circle yet)
 			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
 			blink = 0.5, -- seconds on, then as long off, while it flashes
-			-- true on a FasterMP build whose map.marks take `flash` (FasterMP PR 1416): the game blinks the marks itself, and no list is
+			-- true on a platform build whose map.marks take `flash`: the game blinks the marks itself, and no list is
 			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
 			buildFlash = false,
 		},
@@ -142,7 +142,7 @@ Config = {
 }
 
 -- What the bodies do, with `cuffs.anims`: dict and clip are the game's own names ({sex} becomes male or female), ms
--- how long a gesture lasts. `cuffed` is for a FasterMP without the game's own handcuffed stance (`cuffs.game`), and with
+-- how long a gesture lasts. `cuffed` is for a platform build without the game's own handcuffed stance (`cuffs.game`), and with
 -- that off: it loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
 -- held). The others are the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. false
 -- for none. These names come from the public list of the game's clips XEL's gestures come from, not yet seen with
@@ -306,7 +306,7 @@ Config.text = {
 		takenOut = "{name} is out of the vehicle.",
 		youTakenOut = "{name} took you out of the vehicle.",
 		seatFull = "No free seat for {name}.",
-		seatMissing = "{name}'s version of FasterMP can't do that yet.",
+		seatMissing = "{name}'s version of the multiplayer client can't do that yet.",
 		seatFailed = "{name} couldn't get in: no free seat, or the vehicle isn't close enough in their game. Try again beside it.",
 		leaveFailed = "{name} couldn't get out. Try again in a moment.",
 		gotAway = "{name} got out of the vehicle!",
@@ -321,7 +321,7 @@ Config.text = {
 		escortAlready = "You are already leading {name}.",
 		escortIsDown = "{name} is down.",
 		escortOnFoot = "Both of you have to be on foot.",
-		escortMissing = "{name}'s version of FasterMP can't be led yet (build 196 needed).",
+		escortMissing = "{name}'s version of the multiplayer client can't be led yet (build 196 needed).",
 		escortFailed = "{name} couldn't be led. Try again.",
 		nobodyToLead = "Nobody in handcuffs next to you, on foot.",
 		escortWhy = {
@@ -501,7 +501,7 @@ Config.text = {
 		takenOut = "{name} est sorti du véhicule.",
 		youTakenOut = "{name} vous a sorti du véhicule.",
 		seatFull = "Pas de place libre pour {name}.",
-		seatMissing = "La version de FasterMP de {name} ne le permet pas encore.",
+		seatMissing = "La version du client multijoueur de {name} ne le permet pas encore.",
 		seatFailed = "{name} n'a pas pu monter : pas de place libre, ou le véhicule n'est pas assez près dans son jeu. Réessayez à côté.",
 		leaveFailed = "{name} n'a pas pu descendre. Réessayez dans un instant.",
 		gotAway = "{name} est sorti du véhicule !",
@@ -515,7 +515,7 @@ Config.text = {
 		escortAlready = "Vous emmenez déjà {name}.",
 		escortIsDown = "{name} est à terre.",
 		escortOnFoot = "Il faut être à pied tous les deux.",
-		escortMissing = "La version de FasterMP de {name} ne permet pas encore de l'emmener (build 196 nécessaire).",
+		escortMissing = "La version du client multijoueur de {name} ne permet pas encore de l'emmener (build 196 nécessaire).",
 		escortFailed = "Impossible d'emmener {name}. Réessayez.",
 		nobodyToLead = "Personne de menotté à côté de vous, à pied.",
 		escortWhy = {

@@ -5,7 +5,7 @@ ask on [Discord](https://discord.gg/hDVnQeczrK).
 
 ## Reporting a bug
 
-Open an issue with: the version of XEL (`xel` in the server's console), the build of FasterMP, what you did, what
+Open an issue with: the version of XEL (`xel` in the server's console), the build of the platform, what you did, what
 happened, and the lines of the server's console around it. Cut out players' names and keys first.
 
 Something that lets a player get money or items, or act as someone else, doesn't go in an issue: see
@@ -31,7 +31,7 @@ Reports from the real game are worth a lot: XEL was written with scripted player
 - Every text players read is in a config or a locale file, in English and French.
 - Comments say why, not what.
 - Plain words in texts and documentation. Don't name the game, its publisher, its places or its brands.
-- Don't copy code from elsewhere unless its licence allows it under the LGPL, and say where it comes from. FasterMP is
+- Don't copy code from elsewhere unless its licence allows it under the LGPL, and say where it comes from. The platform is
   under the GPL: read it, don't copy it.
 
 Your contributions are under the licence of the project, LGPL-3.0-or-later (GPL-3.0-or-later for `tests/client`).

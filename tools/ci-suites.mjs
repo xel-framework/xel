@@ -5,7 +5,7 @@
 //   node tools/ci-suites.mjs --full                 every suite, as for a release
 //   node tools/ci-suites.mjs --base origin/dev-server  the suites of what changed since that branch
 //   node tools/ci-suites.mjs <file> <file>...       the suites of those files
-//   add --run to run them here (needs SIXM_SERVER, SIXM_RESOURCES, LUAU and TESTCLIENT in the environment) and get a summary
+//   add --run to run them here (needs SERVER_PROGRAM, SERVER_RESOURCES, LUAU and TESTCLIENT in the environment) and get a summary
 // It prints the suites and why. In GitHub Actions it also writes `suites=<names>` to $GITHUB_OUTPUT: empty when the
 // pull request changes nothing a server suite covers (documentation, pictures), and the server job is then skipped.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -153,7 +153,7 @@ export function parseArgs(args) {
 
 // Runs the suites one after another, all of them even after a failure; returns [{ name, ok, seconds }].
 function runSuites(names) {
-  const missing = ['SIXM_SERVER', 'SIXM_RESOURCES', 'LUAU', 'TESTCLIENT'].filter(k => !process.env[k]);
+  const missing = ['SERVER_PROGRAM', 'SERVER_RESOURCES', 'LUAU', 'TESTCLIENT'].filter(k => !process.env[k]);
   if (missing.length) console.log(`warning: ${missing.join(', ')} not set in the environment`);
   const results = [];
   for (const name of names) {

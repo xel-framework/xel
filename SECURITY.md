@@ -6,7 +6,7 @@ Please don't open a public issue. Use **Report a vulnerability** under the **Sec
 only the maintainers see it. If that button isn't there, open an issue that says only "security report, please
 contact me", and wait.
 
-Say which version of XEL and which build of FasterMP, what a player has to do, and what they gain. Steps that can be
+Say which version of XEL and which build of the platform, what a player has to do, and what they gain. Steps that can be
 repeated help most.
 
 ## What counts
@@ -18,8 +18,8 @@ repeated help most.
 - Reading what a player's game shouldn't receive, such as other players' keys.
 
 Not a vulnerability, though worth an ordinary issue: cheats inside the player's own game (seeing through walls,
-moving fast). Scripts can't prevent them. Problems of FasterMP itself go to
-[FasterMP](https://github.com/traidy2222/FasterMP/security).
+moving fast). Scripts can't prevent them. Problems of the platform itself
+belong to its own project.
 
 ## What is done about them
 
@@ -33,5 +33,5 @@ The latest one. Fixes are not brought back to older versions.
 ## For server owners
 
 - Give staff groups sparingly. `admin` can create money.
-- Keep `sixm-server.key`, `admins.txt` and the database private: players' keys are in the database.
+- Keep the server's key (the `.key` file beside `server.toml`), `admins.txt` and the database private: players' keys are in the database.
 - Run only resources you trust. A resource on your server can do what XEL can do, on every player's account.

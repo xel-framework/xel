@@ -5,16 +5,16 @@ the police armoury have them too.
 
 ## What works today
 
-| | FasterMP p11.201 | The next one |
+| | Platform p11.201 | The next one |
 |---|---|---|
 | Guns that can be held | Two: `pistol` (the ES9) and `rifle` (the Laird 350) | All of them |
 | The others | Items that can be carried, given and locked away. No shop or armoury shows them | Nothing to change here |
 | Rounds | Go into the gun from the pockets. What is left is kept with the character | The same, and the count is exact |
 
-FasterMP p11.201 can fill a gun up, but not take rounds out of it, and the game gives some with each gun. So today a character who leaves and
-comes back with an empty gun finds some rounds in it again. The next FasterMP can set the count, and XEL uses that by itself.
+Platform p11.201 can fill a gun up, but not take rounds out of it, and the game gives some with each gun. So today a character who leaves and
+comes back with an empty gun finds some rounds in it again. The next platform build can set the count, and XEL uses that by itself.
 
-Only a few of the guns were tried one by one in FasterMP. Take out the line of one that doesn't behave.
+Only a few of the guns were tried one by one in the platform. Take out the line of one that doesn't behave.
 
 ## Guns
 

@@ -1,6 +1,6 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The game's own money kept at the character's: what a player's game may and may not do to it. The test player says
-// what FasterMP's `wallet` resource would. `node tests/wallet.test.mjs [part of a name]`
+// what the platform's `wallet` resource would. `node tests/wallet.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({ ours: ['xel_core'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
@@ -30,7 +30,7 @@ async function game(cash, bank, what = 'Game') {
   return balances(from).at(-1);
 }
 
-await test('a server without the wallet resource is told what is missing', () => s.line(/FasterMP's `wallet` resource isn't running/, 20000));
+await test('a server without the wallet resource is told what is missing', () => s.line(/the platform's `wallet` resource isn't running/, 20000));
 
 await test('nothing before a character is played, whatever their game says', async () => {
   ann.emit('wallet:hello'); ann.emit('wallet:game', -100, 0, 'Game');

@@ -102,7 +102,7 @@ How long you still have to stay, and why.
 A weapon a prisoner takes out leaves their hand within a few seconds, and what it hits isn't hurt. The item stays in their
 pockets, and they take it out again once they are free. It comes as the game gives it, so loose ammunition can be lost.
 
-This uses `take_weapon`, which needs FasterMP build 194 or later and its resource `weapons`. The platform says that pistols are put
+This uses `take_weapon`, which needs platform build 194 or later and its resource `weapons`. The platform says that pistols are put
 away rather than taken. Without it, weapons stay in the hand and still hurt nobody.
 
 ## For scripts

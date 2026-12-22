@@ -7,14 +7,13 @@ XEL is free and open source. If someone sells it to you, you can get it for free
   <img src="docs/images/xel-light.svg" alt="XEL" width="320">
 </picture>
 
-**A roleplay framework for [FasterMP](https://github.com/traidy2222/FasterMP) servers**
+**A roleplay framework for multiplayer servers, written in Luau**
 
 Characters, money, jobs, items and vehicles for your server,<br>and one object, `XEL`, to build your scripts on.
 
 [Documentation](https://xel-framework.github.io/xel/) ·
 [Installation](docs/getting-started/installation.md) ·
 [Writing a script](docs/getting-started/scripting.md) ·
-[Coming from ESX or QBCore](docs/from-fivem.md) ·
 [Discord](https://discord.gg/hDVnQeczrK)
 
 <img src="docs/images/hero.jpg" alt="In the game by day, in a park: a character with a helmet, an open shirt and tattoos, health, hunger and thirst at the top left, bank, cash and job at the top right, and the map" width="100%">
@@ -66,9 +65,10 @@ in French. The inventory, the characters and the shop are the real interface wit
 ## Install
 
 To try it first, take the **ready-to-play server**: every resource and a city of 89 points already placed, unzipped
-on a FasterMP server and started, nothing to type. The [guide](docs/getting-started/ready-server.md) has the steps.
+on your server and started, nothing to type. The [guide](docs/getting-started/ready-server.md) has the steps.
 
-To build your own city, you need a [FasterMP server](https://github.com/traidy2222/FasterMP/blob/main/apps/sixm-server/HOSTING.md) and
+XEL is a set of resources for a multiplayer server platform scripted in Luau. The platform is a separate project: it is
+not part of XEL and is not given here. To build your own city, you need a server of it that already runs, and
 [Node.js](https://nodejs.org) 22. Download this repository, then in its folder:
 
 ```text
@@ -107,7 +107,7 @@ end)
 The [scripting guide](docs/getting-started/scripting.md) builds a fishing job step by step.
 
 **Writing it with an AI?** Give it [AGENTS.md](AGENTS.md): how a script is built here, every function, and what people
-coming from FiveM get wrong.
+get wrong most often.
 
 ## Resources
 
@@ -125,7 +125,7 @@ coming from FiveM get wrong.
 | [`xel_shops`](docs/addons/xel_shops.md) | Shops and dealerships |
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
-| [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of FasterMP's chat |
+| [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of the platform's chat |
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
@@ -155,14 +155,14 @@ coming from FiveM get wrong.
 
 ## Status
 
-Version 1.1.1, for **build 197** of FasterMP (release p11.202) or newer. Older builds lack what the character creator,
+Version 1.1.1, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
 [Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
 next is on the [roadmap](docs/roadmap.md).
 
-- Tested on the official FasterMP release p11.203 (build 198), on a real server, with scripted players who join over the network,
+- Tested on the official platform release p11.203 (build 198), on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
   shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
@@ -187,9 +187,8 @@ Every source file carries a header with this licence. If you share or sell XEL, 
 the notices and the licence, give the source of XEL with your changes, and say what you changed. You may not present it
 as your own work. What that means in plain words is in [NOTICE](NOTICE).
 
-- Built for [FasterMP](https://github.com/traidy2222/FasterMP) by traidy2222 and contributors (GPL-3.0-or-later). XEL contains
-  none of its code. Only the test player in `tests/client` links its network library, and is GPL-3.0-or-later for that
-  reason.
+- XEL contains none of the code of the platform it runs on. Only the test player in `tests/client` links the platform's
+  network library (GPL-3.0-or-later), and is GPL-3.0-or-later for that reason.
 - The hashes of vehicles and people come from [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT).
 - The positions of `xel_landmarks` come from a map its community fills in (CC BY 4.0), by way of Kerosene, whose
   [file](https://github.com/ACDevkit/Kerosene/blob/main/data/locations.txt) names its authors.
@@ -198,4 +197,4 @@ as your own work. What that means in plain words is in [NOTICE](NOTICE).
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
   License. Their licences are next to them, in `resources/xel_core/ui/fonts`.
 
-XEL is not affiliated with FasterMP, nor with the makers of the game.
+XEL is not affiliated with the platform it runs on, nor with the makers of the game.

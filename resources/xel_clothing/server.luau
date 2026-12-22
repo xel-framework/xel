@@ -303,7 +303,7 @@ XEL.registerPlaceType("clothing", {
 	label = function() return say("shop") end,
 	prompt = function() return say("shopPrompt") end,
 	icon = "blip_store_clothes",
-	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where FasterMP can show them
+	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where the platform can show them
 	radius = 2,
 	group = "clothes",
 	need = true,

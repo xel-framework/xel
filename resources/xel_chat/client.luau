@@ -455,8 +455,8 @@ end)
 net.on("chat:add", show)
 on("chat:add", show)
 
--- The way FiveM scripts say it: {args = {"name", "text"}} or {"text"}.
-local function from_fivem(message)
+-- The other usual way to say it, `chat:addMessage`: {args = {"name", "text"}} or {"text"}.
+local function from_args(message)
 	if type(message) == "string" then
 		return note(message)
 	end
@@ -471,7 +471,7 @@ local function from_fivem(message)
 		})
 	end
 end
-on("chat:addMessage", from_fivem)
+on("chat:addMessage", from_args)
 
 on("server_notice", function(text)
 	note(tostring(text))

@@ -3,7 +3,7 @@
 A loading screen while players join. As it comes: a big XEL logo, gone by itself once the game is ready. With your own
 clip and song: the clip over the whole screen and the song, in a loop, and each player goes in when they choose.
 
-It needs FasterMP build 195 with its browser pages (WebView2), and `xel_core`.
+It needs platform build 195 with its browser pages (WebView2), and `xel_core`.
 
 ## What players see
 
@@ -44,7 +44,7 @@ went before that, by **Enter** after `most` seconds or a page that broke: they a
 
 ## Your clip and song
 
-FasterMP sends players at most 6 MiB for a resource, and counts a video or a song a third more than its file: the clip
+The platform sends players at most 6 MiB for a resource, and counts a video or a song a third more than its file: the clip
 and the song together must stay under about 4.4 MB. Make them fit with [ffmpeg](https://ffmpeg.org):
 
 ```text

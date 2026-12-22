@@ -1,7 +1,6 @@
 name: test
-# A pull request runs only the fast scripts job and the plan, which says which server suites to run locally before
-# merging (tools/ci-suites.mjs --run). The Windows server job runs every suite on main, a release's tag, a published
-# release and the "Run workflow" button. See docs/dev/testing.md, "What runs when".
+# The fast scripts job, and the plan, which says which server suites to run locally before merging
+# (tools/ci-suites.mjs --run). No server suite runs here. See docs/dev/testing.md, "What runs when".
 on:
   push:
     branches: [main]
@@ -83,47 +82,3 @@ jobs:
         run: |
           if [ "$EVENT" = pull_request ]; then node tools/ci-suites.mjs --base "origin/$BASE"
           else node tools/ci-suites.mjs --full; fi
-
-  # The core on a real server: the official FasterMP release of tests/server.json, and the test player built for it. Never on
-  # a pull request: too slow for the pace of fixes; the author runs the suites of the plan locally.
-  server:
-    needs: plan
-    if: github.event_name != 'pull_request' && needs.plan.outputs.suites != ''
-    runs-on: windows-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: The official server
-        shell: bash
-        run: |
-          get() { node -p "require('./tests/server.json').$1"; }
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/server.zip" "$(get url)"
-          echo "$(get sha256) *$RUNNER_TEMP/server.zip" | sha256sum -c -
-          # Windows' own tar reads a zip; the shell of the Windows runner has no unzip.
-          mkdir -p "$RUNNER_TEMP/server"
-          /c/Windows/System32/tar.exe -xf "$(cygpath -w "$RUNNER_TEMP/server.zip")" -C "$(cygpath -w "$RUNNER_TEMP/server")"
-          at="$(cygpath -m "$RUNNER_TEMP/server/$(get folder)")"
-          test -f "$at/sixm-server.exe" && test -d "$at/resources"
-          echo "SIXM_SERVER=$at/sixm-server.exe" >> "$GITHUB_ENV"
-          echo "SIXM_RESOURCES=$at/resources" >> "$GITHUB_ENV"
-      # Kept as soon as it is built, so that a suite that fails doesn't have it built again the next time.
-      - uses: actions/cache/restore@v4
-        id: player
-        with:
-          path: tests/client/target/release/testclient.exe
-          key: testclient-${{ runner.os }}-${{ hashFiles('tests/client/Cargo.toml', 'tests/client/Cargo.lock', 'tests/client/rust-toolchain.toml', 'tests/client/src/**') }}
-      - name: Build the test player
-        if: steps.player.outputs.cache-hit != 'true'
-        run: cargo build --release --locked
-        working-directory: tests/client
-      - uses: actions/cache/save@v4
-        if: steps.player.outputs.cache-hit != 'true'
-        with:
-          path: tests/client/target/release/testclient.exe
-          key: ${{ steps.player.outputs.cache-primary-key }}
-      # All of them even after a failure, and which ones failed at the end.
-      - name: The suites
-        run: node tools/ci-suites.mjs --run --full

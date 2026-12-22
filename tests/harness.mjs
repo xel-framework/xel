@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// Runs a real sixm server with the framework on it, and players who join it over
+// Runs a real server with the framework on it, and players who join it over
 // the network. Nothing is faked but the game itself: the tests play its part.
 import { spawn, execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, appendFileSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
@@ -10,11 +10,11 @@ import { createInterface } from 'node:readline';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const exe = process.platform === 'win32' ? '.exe' : '';
-const serverExe = process.env.SIXM_SERVER;
-const stock = process.env.SIXM_RESOURCES;
+const serverExe = process.env.SERVER_PROGRAM;
+const stock = process.env.SERVER_RESOURCES;
 const clientExe = process.env.TESTCLIENT || join(root, 'tests/client/target/release/testclient' + exe);
 if (!serverExe || !stock) {
-  console.error('Set SIXM_SERVER to a sixm-server program and SIXM_RESOURCES to its resources folder (see docs/dev/testing.md).');
+  console.error('Set SERVER_PROGRAM to the server's program and SERVER_RESOURCES to its resources folder (see docs/dev/testing.md).');
   process.exit(2);
 }
 if (!existsSync(clientExe)) {
@@ -43,7 +43,7 @@ export async function until(what, check, ms = 8000) {
 export class Server {
   constructor({ ours, stocks = ['chat', 'weapons'], config = '', files = {}, ambient = false } = {}) {
     this.dir = mkdtempSync(join(tmpdir(), 'xeltest-'));
-    this.ambient = ambient; // the game's people and traffic: FasterMP follows the game's shop robberies only with them
+    this.ambient = ambient; // the game's people and traffic: the platform follows the game's shop robberies only with them
     this.lines = [];
     this.players = [];
     const to = join(this.dir, 'resources');

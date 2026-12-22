@@ -160,7 +160,7 @@ for name, def in Config.decors or {} do
 	end
 end
 if not can then
-	print("this FasterMP can't put objects down by script: no decor around places")
+	print("this platform build can't put objects down by script: no decor around places")
 end
 set_interval(2000, look)
 XEL.on("ready", look)

@@ -37,13 +37,13 @@ The other look, the side of the screen, km/h or mph: see [the settings](configur
 
 ## What it can't show
 
-FasterMP tells a script neither the revs of an engine, nor the gear, nor whether the engine runs. So the band is the
+The platform tells a script neither the revs of an engine, nor the gear, nor whether the engine runs. So the band is the
 speed's, without a red zone, and nothing is guessed. The speed is measured from the way the player goes, over a quarter of a
 second.
 
 ## From your own script
 
-On FasterMP build 193 or later, a script can put what it knows on someone's speedometer: a fuel script of your own, a
+On platform build 193 or later, a script can put what it knows on someone's speedometer: a fuel script of your own, a
 seatbelt. Say it when it changes.
 
 ```lua

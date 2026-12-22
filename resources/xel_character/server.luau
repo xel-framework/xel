@@ -319,7 +319,7 @@ for kind, icon in { barber = "blip_store_barber", tattoo = "blip_store_tattoo" }
 			label = function() return say(kind) end,
 			prompt = function() return say(kind .. "Prompt") end,
 			icon = icon,
-			ped = "a_f_x_kl_genshopkeeper_00", -- who stands there, where FasterMP can show them
+			ped = "a_f_x_kl_genshopkeeper_00", -- who stands there, where the platform can show them
 			radius = 2,
 			group = "shops",
 		}, function(player)

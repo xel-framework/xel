@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// Puts XEL in a FasterMP server's folder, or updates it there.
+// Puts XEL in a server's folder, or updates it there.
 //   node tools/install.mjs <server folder> [--keep-stock] [--template]
 //
 // - Files you changed are never written over: the new version is put beside yours
@@ -22,7 +22,7 @@ const stop = text => { console.error(text); process.exit(1); };
 if (!folder) stop('Say where your server is: node tools/install.mjs C:\\my-server');
 const server = resolve(folder);
 const target = join(server, 'resources');
-if (!existsSync(target)) stop(`No resources folder in ${server}. Run \`sixm-server init\` there first, or give the folder that has server.toml.`);
+if (!existsSync(target)) stop(`No resources folder in ${server}. Start the server there once first, or give the folder that has server.toml.`);
 
 const STOCK_OFF = {
   save: 'it puts players and their looks back itself, against XEL',

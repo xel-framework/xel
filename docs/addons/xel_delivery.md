@@ -85,7 +85,7 @@ are back. The time goes on meanwhile too.
 - When someone gets there too fast, waiting before they hand over doesn't help: what counts is when they arrived.
 - The hour of `perHour` begins with the first round. Leaving and coming back doesn't begin it again; restarting the
   resource does.
-- The marks need FasterMP build 193. On an older one players are told, and find the places with `/delivery`.
+- The marks need platform build 193. On an older one players are told, and find the places with `/delivery`.
 
 ## For scripts
 

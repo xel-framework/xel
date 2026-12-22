@@ -490,7 +490,7 @@ staff("noclip", "Fly through everything; again to land", {}, function(ctx)
 	net.emit(ctx.source, "xel:body:noclip", s.noclip == true, { speeds = Config.noclip, words = words })
 end)
 
--- Their game put noclip off by itself: stuck in the air, FasterMP took it back, none there, back to the characters.
+-- Their game put noclip off by itself: stuck in the air, the platform took it back, none there, back to the characters.
 local NOCLIP_STOPS = { stuck = true, lost = true, refused = true, none = true, unloaded = true }
 net.on("xel:body:noclipStopped", function(source, why)
 	local s = Core.sessions[source]

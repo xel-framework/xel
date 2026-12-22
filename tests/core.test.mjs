@@ -969,7 +969,7 @@ await test('/place: a place duplicated here, again and again with the menu open,
 });
 
 await test('/zone: drawn by walking, followed by scripts, in and out once each, kept through restarts', async () => {
-  // Without FasterMP's chat, as beside xel_chat: that one has a /zone of its own, for worlds.
+  // Without the platform's chat, as beside xel_chat: that one has a /zone of its own, for worlds.
   const t = new Server({ ours: ['xel_core'], stocks: ['weapons'] });
   const d = t.dir + '/resources/zz_probe';
   mkdirSync(d);
@@ -1235,7 +1235,7 @@ await test('a broken page or loading screen in a game: one line each in the cons
   } finally { await t.remove(); }
 });
 
-await test('FasterMP\'s save, car, peds, and chat beside xel_chat: stopped at start, said in the console; kept with stockOff = false', async () => {
+await test('The platform\'s save, car, peds, and chat beside xel_chat: stopped at start, said in the console; kept with stockOff = false', async () => {
   const state = async (t) => {
     const from = t.lines.length;
     t.process.stdin.write('resources\n');
@@ -1252,7 +1252,7 @@ await test('FasterMP\'s save, car, peds, and chat beside xel_chat: stopped at st
   let t = await new Server({ ours: ['xel_core', 'xel_chat'], stocks: ['save', 'car', 'peds', 'chat', 'weapons'] }).start();
   try {
     await t.line(/XEL .* ready/);
-    await t.line(/xel_core stopped FasterMP's save, car, peds, chat \(save: it puts players back.*Config\.stockOff = false/);
+    await t.line(/xel_core stopped the platform's save, car, peds, chat \(save: it puts players back.*Config\.stockOff = false/);
     const s = await until('the four stopped', async () => { const s = await state(t); return s.save === 'stopped' && s.car === 'stopped' && s.peds === 'stopped' && s.chat === 'stopped' && s; });
     if (s.weapons !== 'running' || s.xel_chat !== 'running') throw new Error(JSON.stringify(s));
     if (t.errors().length) throw new Error(t.errors().join('\n'));
@@ -1260,7 +1260,7 @@ await test('FasterMP\'s save, car, peds, and chat beside xel_chat: stopped at st
   // Without xel_chat the platform's chat stays: commands need a chat.
   t = await new Server({ ours: ['xel_core'], stocks: ['save', 'chat', 'weapons'] }).start();
   try {
-    await t.line(/xel_core stopped FasterMP's save \(/);
+    await t.line(/xel_core stopped the platform's save \(/);
     await sleep(1000);
     const s = await state(t);
     if (s.save !== 'stopped' || s.chat !== 'running') throw new Error(JSON.stringify(s));
@@ -1269,10 +1269,10 @@ await test('FasterMP\'s save, car, peds, and chat beside xel_chat: stopped at st
   t = await new Server({ ours: ['xel_core'], stocks: ['save', 'car', 'weapons'], config: 'Config.stockOff = false' }).start();
   try {
     await t.line(/XEL .* ready/);
-    await t.line(/WARNING, FasterMP's save is running .*skips making a character.*autostart = false/);
-    await t.line(/WARNING, FasterMP's car is running/);
+    await t.line(/WARNING, the platform's save is running .*skips making a character.*autostart = false/);
+    await t.line(/WARNING, the platform's car is running/);
     await sleep(11000);
-    if (t.lines.filter(l => /WARNING, FasterMP's save/.test(l)).length !== 1) throw new Error('said more than once');
+    if (t.lines.filter(l => /WARNING, the platform's save/.test(l)).length !== 1) throw new Error('said more than once');
     const s = await state(t);
     if (s.save !== 'running' || s.car !== 'running') throw new Error(JSON.stringify(s));
   } finally { await t.remove(); }

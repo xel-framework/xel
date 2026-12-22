@@ -264,7 +264,7 @@ XEL.registerAction("take", {
 end)
 
 ---------------------------------------------------------------------------
--- On the back, where FasterMP can
+-- On the back, where the platform can
 ---------------------------------------------------------------------------
 
 local worn = {} -- source -> {prop, name}

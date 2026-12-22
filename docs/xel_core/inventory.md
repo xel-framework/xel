@@ -33,10 +33,10 @@ Which items exist, and what using one does, is in [items](configuration/items.md
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
 
 With the resource `xel_ground` they lie there as real objects: a bottle of water is a bottle, and what has no object of its
-own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. With a FasterMP
+own, or a pile of different things, is a small box. Which object an item is stands in its `config.lua`. With a platform build
 after p11.201 the object carries **the game's own prompt**, as the game's own things do ("Pick up: Weed ×3"), in every
 world (zone), and XEL's prompt is left out there; with [`interaction = "menus"`](configuration/main.md) it is XEL's prompt
-again. On an older FasterMP, `xel_ground` needs six links in the `resources` folder, which the installer makes; its README
+again. On an older platform build, `xel_ground` needs six links in the `resources` folder, which the installer makes; its README
 says how to make them by hand.
 
 - Anyone can, with the key. **All of it** is taken at once: into the [bag](#bags) they carry as far as it goes, the rest
@@ -61,7 +61,7 @@ of who carries it.
 - What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
 - It can't be destroyed with things in it.
 
-It isn't seen on the back of who carries it: FasterMP p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
+It isn't seen on the back of who carries it: platform p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
 (`props.attach`).
 
 With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
@@ -137,7 +137,7 @@ end)
 A weapon is an item. Using it puts it in the player's hand, through the platform's `weapons` resource, which
 must be running.
 
-On FasterMP build 193 or later, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
+On platform build 193 or later, a weapon also leaves the hand when its item leaves the pockets, and when the player changes character.
 
 A character comes into the game with empty hands, after a rejoin too: the weapon items stay in the pockets, and using one
 takes it out again.

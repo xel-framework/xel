@@ -2,7 +2,7 @@
 -- Leading someone in handcuffs: the officer walks, they follow at their side. The server decides
 -- who leads whom and when it ends; it looks twice a second and lets go as soon as it no longer may.
 --
--- FasterMP after build 196 hangs one player on another for every game (attach_player): used when
+-- the platform after build 196 hangs one player on another for every game (attach_player): used when
 -- there. On build 196 the led person's own game keeps them a step from the officer by moving them
 -- (teleport.to with exact), which the handcuff hold allows: it only keeps the controls from them.
 

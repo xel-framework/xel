@@ -13,7 +13,7 @@ Config = {
 	open = 2, -- open reports at once for one player
 	pause = 60, -- seconds between two reports of the same player
 	length = 300, -- characters in a report, or in an answer
-	names = true, -- tell the player who of the staff it is, by their FasterMP name
+	names = true, -- tell the player who of the staff it is, by their name on the platform
 	ms = 12000, -- how long the notices stay; the lines in the chat stay longer
 	log = true, -- write what happens in the server's console
 }

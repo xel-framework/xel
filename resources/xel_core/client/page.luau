@@ -800,7 +800,7 @@ end)
 
 net.on("xel:client:characters", function(message)
 	if message.open then
-		-- A face of one's own needs a version of FasterMP that can make people.
+		-- A face of one's own needs a version of the multiplayer client that can make people.
 		if not (type(skin) == "table" and type(skin.make) == "function") then
 			for sex, list in message.models do
 				local left = {}

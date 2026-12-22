@@ -120,7 +120,7 @@ Config.stock = {
 		items = {
 			{ name = "knife", price = 180, max = 1 },
 			{ name = "bat", price = 70, max = 1 },
-			-- Guns and rounds, as in xel_core/config/guns.luau. One that FasterMP can't put in a hand yet isn't shown. group: a name of
+			-- Guns and rounds, as in xel_core/config/guns.luau. One that the platform can't put in a hand yet isn't shown. group: a name of
 			-- Config.text.groups; with many things on the shelf they are asked for that first.
 			{ name = "pistol", price = 2500, max = 1, licence = "weapon", group = "pistols" },
 			{ name = "pistol_es18", price = 4200, max = 1, licence = "weapon", group = "pistols" },

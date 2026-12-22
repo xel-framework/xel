@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// What lies on the ground, as real objects with the game's own prompt on them (a FasterMP after p11.201, played here by a
+// What lies on the ground, as real objects with the game's own prompt on them (a platform build after p11.201, played here by a
 // stand-in for its `prop`): a press takes all of it, into the bag they carry as far as it goes, the rest into their
 // pockets. `node tests/ground.test.mjs [part of a name]`
 import { appendFileSync } from 'node:fs';

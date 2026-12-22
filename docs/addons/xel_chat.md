@@ -1,9 +1,9 @@
 # xel_chat
 
 The chat, made for roleplay: what people say is heard by those around them, under their character's name. It takes
-the place of FasterMP's own `chat`.
+the place of the platform's own `chat`.
 
-Press `T` to speak, `/` for a command, and type: there is nothing to click. Both keys are FasterMP's own, and each player
+Press `T` to speak, `/` for a command, and type: there is nothing to click. Both keys are the platform's own, and each player
 can change them in its settings.
 
 | While typing | |
@@ -85,7 +85,7 @@ Answers the last one who whispered to you.
 /players
 ```
 
-Who is here, with their numbers. In the server's console, this word is FasterMP's own.
+Who is here, with their numbers. In the server's console, this word is the platform's own.
 
 **Who may:** everyone
 
@@ -224,7 +224,7 @@ Its colours follow the [theme](../xel_core/configuration/main.md#theme) of `xel_
 
 ## For scripts
 
-Lines travel as FasterMP's own event, so whatever wrote in its chat writes in this one:
+Lines travel as the platform's own event, so whatever wrote in its chat writes in this one:
 
 ```lua
 net.emit(player.source, "chat:add", { kind = "system", text = "The shop closes in five minutes." })
@@ -239,15 +239,15 @@ net.emit(player.source, "chat:add", { kind = "system", text = "The shop closes i
 | `color` | `{r, g, b}`, for the name, or for the text when there is no name |
 | `tag` | `{text = "Admin", color = {r, g, b}, staff = true?}`, before the name. Without `staff`, a player who hides the staff's tags still sees it |
 
-FiveM scripts that use `chat:addMessage` work too. A command made with
+Scripts that use `chat:addMessage` work too. A command made with
 [`registerCommand`](../xel_core/server/functions.md#registercommand) is offered only to those it allows.
 
 ## Good to know
 
-- Don't run it beside FasterMP's `chat`: both would open. The [installer](../getting-started/installation.md) switches
-  FasterMP's off.
-- FasterMP leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well,
+- Don't run it beside the platform's `chat`: both would open. The [installer](../getting-started/installation.md) switches
+  the platform's off.
+- The platform leaves it to the chat to keep players in story mode apart from those in free roam. This one does it as well,
   except for someone in handcuffs, down or in a fight: they stay with the others until it is over.
-- FasterMP's chat also has `/zone`, for admins. This one doesn't. Its `/tag` changes a tag's words and colour; here they
+- The platform's chat also has `/zone`, for admins. This one doesn't. Its `/tag` changes a tag's words and colour; here they
   are settings, and `/tag` hides or shows it.
 - Where the page can't open (no WebView2, some Linux setups), the chat is drawn as plain text.

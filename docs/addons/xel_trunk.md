@@ -18,7 +18,7 @@ on the road.
 
 | `Config.interaction` of `xel_core` | What players get |
 |---|---|
-| `"native"` (default) | **Open the trunk** on the game's own targeting, on any car (hold Left Alt, look at it), where FasterMP has it. And the two lines of the actions menu below |
+| `"native"` (default) | **Open the trunk** on the game's own targeting, on any car (hold Left Alt, look at it), where the platform has it. And the two lines of the actions menu below |
 | `"menus"` | The lines **The trunk here** (the vehicle whose back they stand at) and **The glovebox** in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
 
 [`/trunk`](#trunk) and [`/glovebox`](#glovebox) do the same, in both modes.
@@ -41,7 +41,7 @@ The same rule for the trunk and the glovebox:
 With `street = true` (the default), they get a trunk and a glovebox of their own for as long as the vehicle exists, named after
 its number in the shared world (`trunk:tmp:<number>`). Anyone may open them, unless:
 
-- the vehicle is locked by the platform (`car_lock`, FasterMP after p11.201);
+- the vehicle is locked by the platform (`car_lock`, the platform after p11.201);
 - it is a service vehicle of `xel_jobs`: then those `xel_keys` lets start it (who took it, and colleagues on duty), and the
   police and staff.
 
@@ -50,7 +50,7 @@ whose numbers start again, they are emptied too. With `street = false`, these ve
 
 ## The boot
 
-Where FasterMP can (`car.door`, after p11.201), the boot opens in the game while somebody stands at it with the trunk
+Where the platform can (`car.door`, after p11.201), the boot opens in the game while somebody stands at it with the trunk
 open, and shuts when the last of them walks away, gets in, or after `bootSeconds`. Older builds leave the boot as it is.
 
 ## Sizes
@@ -107,11 +107,11 @@ Opens the glovebox of the vehicle they sit in, in front.
 | `police` | list | `{ "law" }` | Types of jobs that open any trunk and glovebox while on duty |
 | `staff` | string | `"admin.trunk"` | A permission: staff who have it open any of them. `""`: nobody |
 | `street` | boolean | `true` | Vehicles without papers get a trunk and a glovebox for as long as they exist |
-| `boot` | boolean | `true` | The boot opens in the game, where FasterMP can |
+| `boot` | boolean | `true` | The boot opens in the game, where the platform can |
 | `bootSeconds` | number | `120` | It shuts after this long at most |
 | `glovebox.slots` | number | `5` | Slots of a glovebox |
 | `glovebox.maxWeight` | number | `4000` | Grams in a glovebox |
-| `glovebox.seats` | list | `{ -1, 0 }` | Seats it is reached from: the driver's (`-1`) and the one beside it (`0`). On FasterMP p11.201, which doesn't say who sits where, the driver's alone |
+| `glovebox.seats` | list | `{ -1, 0 }` | Seats it is reached from: the driver's (`-1`) and the one beside it (`0`). On platform p11.201, which doesn't say who sits where, the driver's alone |
 | `default` | string | `"car"` | The kind of a vehicle that no list of `Config.classes` names |
 | `Config.sizes` | table | | Each kind: `{ slots, maxWeight }`, with `glovebox = false` for a trunk alone; `false` for neither |
 | `Config.classes` | table | | Each kind: a list of vehicles, by name or by the model's hash in hex |
@@ -122,7 +122,7 @@ Opens the glovebox of the vehicle they sit in, in front.
 
 - **The server checks everything**: where the player stands, as it last saw them and the vehicle (at its back: the side its
   nose doesn't point to), which seat they sit in, and who they are. What their game says it looked at is only a hint.
-- On FasterMP p11.201 the server doesn't know which way a vehicle faces: any side within `reach` counts as its back there.
+- On platform p11.201 the server doesn't know which way a vehicle faces: any side within `reach` counts as its back there.
   p11.202 says it.
 - The plate is the key of the stash: a vehicle deleted for good leaves its trunk behind, under its plate. A new vehicle given
   the same plate later finds it.

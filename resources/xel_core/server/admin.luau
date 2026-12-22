@@ -823,7 +823,7 @@ local function icon_of(text: any): string?
 	return if Core.blips.byName["blip_" .. text] then "blip_" .. text else nil
 end
 local MAP_COLOURS = { "white", "black", "grey", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
--- The marks on the ground. FasterMP lists more than were seen in the game: those come last.
+-- The marks on the ground. The platform lists more than were seen in the game: those come last.
 local MARKER_KINDS = { { "cylinder", true }, { "chevron", true }, { "pink_cylinder", false } }
 local MARKER_COLOURS = {
 	{ "red", true }, { "blue", true }, { "green", true }, { "yellow", true }, { "white", true },

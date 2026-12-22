@@ -3,7 +3,7 @@
 For a test server. Players report a bug with `/bug`, and the errors of every XEL script, on the server and in the players'
 games, are gathered without anyone doing anything. All of it is in one list, which outlives a restart.
 
-::: warning Turn off FasterMP's own `bug`
+::: warning Turn off the platform's own `bug`
 It has a `/bug` command too, and would answer in place of this one. In `resources/bug/resource.toml`, add `autostart = false`.
 :::
 
@@ -59,7 +59,7 @@ node tools/bugs.mjs store.json --all    the closed ones too
 
 ## What is kept about a player
 
-The name of their character, the first eight signs of their FasterMP key, and what is listed above. No address, no message.
+The name of their character, the first eight signs of their key on the platform, and what is listed above. No address, no message.
 Tell your players: the welcome line says that this is a test server.
 
 ## Configuration
@@ -85,5 +85,5 @@ Tell your players: the welcome line says that this is a test server.
 ## Limits
 
 - An error before the SDK is loaded, a script without the SDK, and a game that crashes are not in the list. Crashes are in
-  FasterMP's own log.
+  the platform's own log.
 - A script that is stopped for taking too long may not be in it either.

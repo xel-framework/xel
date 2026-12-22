@@ -10,8 +10,8 @@ For those who publish XEL.
    some release had there was never changed by the owner, and can be replaced. Without the last release in it, a server
    set up by hand or from the pack can't be updated properly: that happened with 1.1.0.
 3. `node tests/install.test.mjs`: a first install, then real updates from each 1.x release.
-4. The server suites, on the FasterMP release this version is for. Run them by hand on `dev-server`:
-   Actions, *test*, *Run workflow*.
-5. Build the pack and try it once on an empty FasterMP server, then once more over a server that already has characters:
+4. The server suites, on the platform's release this version is for. Run them by hand on `dev-server`:
+   `node tools/ci-suites.mjs --run --full`.
+5. Build the pack and try it once on an empty server, then once more over a server that already has characters:
    `preparer.cmd` must leave `data/db` and `server.toml` as they are.
 6. Merge to `main`, tag `v*`, publish the release with the pack.

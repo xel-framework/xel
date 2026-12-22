@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Says in the console when a newer XEL is out, or when a resource was left behind by an update. The list of the last
 -- release is a file on GitHub, read when the server starts and twice a day: a plain request, nothing about the server is
--- sent. FasterMP lets a script out only to the hosts server.toml names. `Config.updates = false`: never asked.
+-- sent. The platform lets a script out only to the hosts server.toml names. `Config.updates = false`: never asked.
 
 local LIST = "https://raw.githubusercontent.com/xel-framework/xel/main/versions.json"
 local PAGE = "https://github.com/xel-framework/xel/releases"

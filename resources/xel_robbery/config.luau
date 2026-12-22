@@ -36,7 +36,7 @@ Config = {
 	pause = 1, -- seconds between two things one player does
 
 	-- The game's own robberies, in its shops (they need `block_shops = false` in server.toml). The robber's game says
-	-- where (FasterMP's `sixm:robbery`), and how much cash the game gave it there (`money_changed`, after p11.202).
+	-- where (the platform's robbery event), and how much cash the game gave it there (`money_changed`, after p11.202).
 	native = {
 		reach = 15, -- metres from a "robbery" place or a shop that a robbery of the game's is that one's
 		anywhere = true, -- one far from any of them is a robbery of `kind` at that shop: police, alarm, cooldown
@@ -44,17 +44,17 @@ Config = {
 		-- With `anywhere`: seconds before the same character can begin another one away from every shop of the city
 		-- (shops.luau). A changed game can tell of a robbery in an empty field, only to send the police there. 0: no wait
 		elsewhere = 3600,
-		-- true: the cash the game gives there becomes dirty money (FasterMP after p11.202). Off: the amount, and that there
+		-- true: the cash the game gives there becomes dirty money (the platform after p11.202). Off: the amount, and that there
 		-- is a shop at all, are only what the player's own game says, and a changed game can say anything. `max` and
 		-- `perHour` are then all that holds it back.
 		money = false,
 		pay = "dirty", -- "dirty": dirty money. "item": the `item` below, one for each dollar, that a fence buys
 		payBank = "item", -- the same for a bank's: the game itself calls the notes in its drawers marked bills
 		item = "markedbills",
-		takeBack = true, -- the game's own cash is taken back in the robber's game (FasterMP after p11.202)
+		takeBack = true, -- the game's own cash is taken back in the robber's game (the platform after p11.202)
 		max = 2000, -- the most one robbery pays
 		perHour = 4000, -- the most one character is paid for the game's robberies in an hour, wherever they are. 0: no limit
-		-- A FasterMP server with `shop_robbery` (traidy2222/FasterMP#1184) tells what was taken itself. With `money`
+		-- A server with `shop_robbery` tells what was taken itself. With `money`
 		-- on it then pays, instead of the cash claims: what each bundle of notes taken and each register emptied is worth, {least, most}
 		bundle = { 60, 140 },
 		register = { 0, 0 },
