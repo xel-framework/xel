@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The shared base: the core, the known attacks, every resource together.
 export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
-export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fishing', 'delivery', 'seats', 'bills',
+export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
   'school', 'dealer', 'fleet', 'trunk', 'wallet'];
@@ -46,7 +46,7 @@ export const RESOURCES = {
   xel_emotes: ['bag', 'bag_layer', 'dev'],
   xel_farm: ['farm', 'farm_templates', 'farm_templates_more'],
   xel_fishing: ['fishing', 'jobcenter'],
-  xel_fuel: ['fuel', 'bug'],
+  xel_fuel: ['fuel', 'fuel_game', 'bug'],
   xel_garage: ['garage', 'core', 'dealer', 'fleet'],
   xel_ground: ['core', 'ground'],
   xel_grow: ['grow', 'lab', 'grow_use'],
@@ -75,7 +75,7 @@ export const RESOURCES = {
 
 // Files under tests/ that aren't suites, and the suites that use them.
 export const TEST_FILES = {
-  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
+  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'fuel', 'fuel_game', 'garage', 'grow', 'jobmenu', 'keys', 'lab',
     'mechanic', 'repair', 'rope', 'school', 'taxi', 'trunk'],
   'tests/casino_odds.luau': ['casino'],
   'tests/farm.mjs': ['farm', 'farm_templates', 'farm_templates_more'],

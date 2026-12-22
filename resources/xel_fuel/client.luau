@@ -6,6 +6,8 @@
 -- nothing): whoever else lets go, ours is back at once. And we never ask for "on", which
 -- would start an engine that another resource keeps off.
 
+-- It also reads a car's gauge once, after a pump of the game's was paid.
+
 local able = type(car) == "table" and type(car.engine) == "function"
 local held, again = false, false
 
@@ -41,4 +43,22 @@ on("tick", function()
 	if held and not car.engine(false) then
 		let_go()
 	end
+end)
+
+-- What the tank has once it stops rising: the game may still be pouring when the money is gone.
+net.on("xel_fuel:read", function(object)
+	if type(object) ~= "number" or type(car) ~= "table" or type(car.fuel) ~= "function" then
+		return
+	end
+	local last, still, looks = nil, 0, 0
+	local function look()
+		local share = car.fuel(object)
+		still = if share and share == last then still + 1 else 0
+		last, looks = share or last, looks + 1
+		if still >= 3 or looks >= 28 then
+			return net.emit("xel_fuel:read", object, last)
+		end
+		set_timeout(250, look)
+	end
+	look()
 end)

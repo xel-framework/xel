@@ -124,6 +124,10 @@
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
 - Docs: the pictures taken in the game are gone from the README and the pages.
+- `xel_fuel`: the tank is the game's own. The game burns the fuel and its pumps fill it, for the character's money, with
+  `block_shops = false`; the level is kept with the vehicle ([`native`](docs/addons/xel_fuel.md#the-games-own-pumps)). `native = false` counts the
+  way driven, as before.
+- The speedometer reads the game's own gauge in the player's game, with or without `xel_fuel`. `vehicleHud` takes `fuel = "game"` to go back to it.
 
 ## 1.1.2 - 2026-12-22
 
