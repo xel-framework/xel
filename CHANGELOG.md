@@ -2,12 +2,6 @@
 
 ## Unreleased
 
-- The documentation speaks of "the platform" for the multiplayer server XEL runs on, and no longer says where to get it: it is a separate
-  project. Messages to players say "the multiplayer client". The names the platform itself gives to its events and page helpers stay.
-- Docs: the two pages about moving scripts from another framework are gone. The table of `xel_core`'s functions for other resources is in
-  [Writing a script](docs/getting-started/scripting.md#without-the-sdk).
-- Tests: the suites read `SERVER_PROGRAM` and `SERVER_RESOURCES`. The test player is built with your own copy of the platform's source, and no
-  server suite runs on GitHub any more ([testing](docs/dev/testing.md)).
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is
   taken off as before, and its price comes back.
   The server keeps the balance; what the game gives by itself is never added
@@ -129,6 +123,17 @@
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.
 - For scripts: `call("xel_core", "placeOffers", ...)` on the server and `iconMarks` in the game let another resource bring
   icons and decors of its own.
+
+## 1.1.2 - 2026-12-22
+
+Texts only: XEL works as in 1.1.1.
+
+- The documentation speaks of "the platform" for the multiplayer server XEL runs on, and no longer says where to get it: it is a separate
+  project. Messages to players say "the multiplayer client". The names the platform itself gives to its events and page helpers stay.
+- Docs: the two pages about moving scripts from another framework are gone. The table of `xel_core`'s functions for other resources is in
+  [Writing a script](docs/getting-started/scripting.md#without-the-sdk).
+- Tests: the suites read `SERVER_PROGRAM` and `SERVER_RESOURCES`. The test player is built with your own copy of the platform's source, and no
+  server suite runs on GitHub any more ([testing](docs/dev/testing.md)).
 
 ## 1.1.1 - 2026-12-22
 

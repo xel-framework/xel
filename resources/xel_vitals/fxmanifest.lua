@@ -3,5 +3,5 @@
 -- one tells xel_core when it changes, and takes some of it when they starve (`needs` in xel_core's config).
 fx_version 'cerulean'
 description 'XEL vitals: the health for the HUD'
-version '1.1.1'
+version '1.1.2'
 client_script 'client.lua'
