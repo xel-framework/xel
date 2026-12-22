@@ -11,7 +11,12 @@
   With `empty_world` on, it needs `block_phone = false` in `server.toml`.
   The phone's own Contacts app is taken off (`phoneHide`): opened on a server, it crashes the player's game.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
-  the barber's. They have no picture yet: an icon stands in for it.
+  the barber's.
+- `xel_character`: new pictures for the hair, faces, eyebrows, beards, make-up, clothes and accessories, 2,283 of them: sharper, in the
+  game's own colours, and one for every hairstyle. The wall behind the people is purple or gray
+  ([`background`](docs/addons/xel_character.md#the-pictures)).
+- `xel_character`: the list on the right shows a small picture of each piece that is chosen, and the top of a tab says which one it is, of how
+  many. The pictures show more, and the list fades at its ends.
 - `xel_robbery`: with `native.money` on, what is taken in the game's own robberies is paid straight to the dirty money account (`native.pay = "dirty"`).
   `"item"` pays it in marked bills, as before. In the game's banks it is marked bills (`native.payBank`), as the game itself calls them.
 - Fixed, `xel_robbery`: the text of a robbery could stay on the screen after it, far from the shop, when the word that ended it was lost.

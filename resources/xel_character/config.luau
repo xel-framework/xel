@@ -41,6 +41,9 @@ Config = {
 	-- DON'T SEE THEM until FasterMP can show them. Off again, who wears one gets an ordinary piece in its place.
 	street = false,
 
+	-- What is behind the people in the pictures of the character screen, the clothes shop and the barber: "purple" or "gray".
+	background = "purple",
+
 	drop = {}, -- pieces nobody may choose, by their hash: { ["c83bab95"] = true }
 }
 

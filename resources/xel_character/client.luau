@@ -457,7 +457,7 @@ net.on("xel_character:open", function(m)
 		for _, parts in Pieces.stock(m.sex, names, m.drop) do
 			SendNUIMessage({ action = "stock", parts = parts })
 		end
-		SendNUIMessage({ action = "open", catalogue = tabs, look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and not m.work and m.words.pay or nil, strings = m.words.page, theme = m.theme })
+		SendNUIMessage({ action = "open", catalogue = tabs, look = m.look, name = m.name, ready = m.ready, leave = m.leave, pay = m.prices and not m.work and m.words.pay or nil, strings = m.words.page, theme = m.theme, background = m.background })
 		SetNuiFocus(true, true)
 		follow()
 	end)

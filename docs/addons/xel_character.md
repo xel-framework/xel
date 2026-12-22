@@ -2,6 +2,8 @@
 
 The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches and jewellery, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
+![The character screen: the pictures to choose from on the left, the person in the middle, what is chosen on the right](../images/character-screen.webp)
+
 ::: warning Needs a version of FasterMP that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of FasterMP has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::
@@ -22,12 +24,23 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 - The look stays with the character: after a death, after coming back, on every restart.
 - Nobody is ever undressed: underwear, a top, trousers and shoes are always there. A dress takes the place of the top and the trousers.
 - In the **Tattoos** and **Body** tabs the person wears light clothes, so that the skin shows, and turns to the side of the tattoo. Their own clothes are back in the other tabs.
-- 173 hairstyles for men and 148 for women. The last 114 and 84 have no picture yet: an icon stands in for it.
+- 173 hairstyles for men and 148 for women, each with its picture.
+- The list on the right shows a small picture of what is chosen, and the top of the tab says which one it is, of how many: `81 / 173`.
 - In the **Hair**, **Beard** and **Make-up** tabs they take off their hat, mask and glasses, and have them back in the others.
 - One women's jacket can't be worn with a one-piece: the last of the two that is chosen stays.
 - A garment has one picture, for its style. When it has other colours, a bar at the bottom offers them.
 - Nails, and tattoos on the hands, can be chosen too. Toenails only show in open shoes.
 - Some tops can only be worn one way or another: outside the trousers, tucked in, open. They are worn outside and closed where they can be.
+
+## The pictures
+
+Each part has one sheet of pictures in `ui/sheets`, ten in a row, in the order of `looks.luau`. `sheets.luau` says how many there are.
+
+They are taken in front of a purple wall. With [`background = "gray"`](#settings) the page takes the colour out of the wall and leaves
+the person as they are, so both come from the same files. `ui/sheets/walls` has a small picture for each sheet, white where the
+wall is. Tattoos and toenails have none: there, what is purple is the wall.
+
+The files are AVIF pictures under the name `.webp`, which keeps them within what a resource may send.
 
 ## The body
 
@@ -155,6 +168,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players don't see them yet |
+| `background` | string | `"purple"` | What is behind the people in [the pictures](#the-pictures) of this screen, the clothes shop and the barber: `"purple"` or `"gray"` |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |
 | `Config.text` | table | | Every text players read, by language |
 

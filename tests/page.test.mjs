@@ -319,6 +319,29 @@ try {
     console.log(`FAIL the character screen: ${e.message}`);
   }
   cases.push([]);
+  // Its pictures are purple. Gray ones are the same with the colour taken out of the wall: where the sheet says it is, or what is purple.
+  try {
+    const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);
+    const opened = async (background) => {
+      await says({ action: 'stock', parts: { top: 'aaaaaaa1|aaaaaaa2', tattooneck: 'ccccccc1' } });
+      await says({ action: 'open', background, look: { top: 'aaaaaaa2', tattooneck: 'ccccccc1' }, catalogue: [{ id: 'outfit', label: 'Outfit', icon: 'outfit', parts: [
+        { id: 'top', label: 'Top', kind: 'tiles', sheet: { src: 'sheets/m_top.webp', wall: 'sheets/walls/m_top.webp', cols: 10, rows: 14 } },
+        { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8 } }] }] });
+      await sleep(200);
+      const of = () => page(`[...document.querySelectorAll('#scroll .thumb')].map((x) => [x.querySelector('.wall')?.style.maskImage ?? '', x.querySelector('.wall')?.style.maskPosition === x.style.backgroundPosition, x.classList.contains('keyed')])`);
+      const top = await of(), count = await page(`document.getElementById('count').textContent`), shots = await page(`document.querySelectorAll('#chosen .shot .thumb').length`);
+      await page(`document.querySelectorAll('#tabs .chip')[1].click(), 0`);
+      return JSON.stringify([top, await of(), count, shots]);
+    };
+    const wall = 'url("sheets/walls/m_top.webp")', purple = await opened(), gray = await opened('gray');
+    if (purple !== JSON.stringify([[['', false, false], ['', false, false]], [['', false, false]], '2 / 2', 2])) throw new Error(`purple: ${purple}`);
+    if (gray !== JSON.stringify([[[wall, true, false], [wall, true, false]], [['', false, true]], '2 / 2', 2])) throw new Error(`gray: ${gray}`);
+    console.log('ok   the character screen: purple and gray pictures, which one of how many, and a picture of what is chosen');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen's pictures: ${e.message}`);
+  }
+  cases.push([]);
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {
