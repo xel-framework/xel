@@ -14,7 +14,7 @@ The platform's place over the shoulder and the pose are first guesses. Both are 
 | Who | Asked? | Can they get down by themselves? |
 |---|---|---|
 | Anyone with free hands | Yes. The question closes by itself after 15 seconds, and no answer is a no | Yes |
-| Hands up ([**G**](xel_emotes.md)) | No (`askHandsUp`) | Yes |
+| Hands up (`/e handsup`, [`xel_emotes`](xel_emotes.md)) | No (`askHandsUp`) | Yes |
 | [Tied up](xel_rope.md) or in [handcuffs](xel_jobs.md#handcuffs) | No | No, until their hands are free |
 
 It takes 1.5 seconds, next to each other and on foot. The one who carries walks as usual. The one carried can't walk, fight or

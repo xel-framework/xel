@@ -105,6 +105,12 @@ await test('someone down is for the game\'s own pick-up', async () => {
   await s.run(`revive ${bob.id}`); await until('bob up', () => bob.data.metadata.isDead === false); bob.order({ do: 'respawned' }); await sleep(300);
 });
 
+await test('the resource restarted while somebody is carried: let go, and it can be done again', async () => {
+  let from = await ask({}); await bar(ann, from); await carried(bob, ann);
+  await s.change('xel_carry', t => t); await carried(bob, null);
+  from = await ask({}); await bar(ann, from); await carried(bob, ann); bob.emit('xel_carry:down'); await carried(bob, null);
+});
+
 await test('nobody near, oneself, gone before the end: nothing, and it can be done again', async () => {
   let from = await say(cat, '/carry'); await cat.told(/nobody close/, from);
   from = await say(ann, `/carry ${ann.id}`); await ann.told(/in your state/, from);

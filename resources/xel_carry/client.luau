@@ -7,9 +7,11 @@ local pose = nil -- {dict, clip}
 local can_pose = type(anim) == "table" and type(anim.play) == "function"
 
 -- For the poses of other resources (handcuffs, say): theirs would take the place of ours, again and again.
-provide("carried", function()
-	return role == "carried"
-end)
+if type(provide) == "function" then
+	provide("carried", function()
+		return role == "carried"
+	end)
+end
 
 local function follow_pose()
 	if not pose or (type(anim.playing) == "function" and anim.playing()) then
