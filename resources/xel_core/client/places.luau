@@ -52,7 +52,7 @@ end
 -- The game's own button where it can, on whoever or whatever it is about; else the page's.
 local by_game = false
 local function show_prompt(place)
-	local about, page = place.ped and place.pedAt or place, not by_game
+	local about, page = not place.run and World.theirs(place.id) or place.ped and place.pedAt or place, not by_game
 	by_game = GameMenu.prompt(place.prompt, if type(about.x) == "number" then about else nil)
 	if by_game then
 		if page then
