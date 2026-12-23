@@ -15,7 +15,8 @@ Config = {
 	-- Who is told of a robbery, and counts as police for `police` below: job types, on duty.
 	police = { "law" },
 	lawCanRob = false, -- true: police on duty may rob too
-	alertSeconds = 300, -- how long the robbery stays on the police's map after the alarm
+	alertSeconds = 300, -- how long the robbery stays on the police's map after the alarm, at most
+	alertAfter = 60, -- and once the robbers are gone: seconds more, for those on their way; 0: off the map at once
 	-- true: the alarm goes through xel_jobs' dispatch, a zone that flashes on the police's map and a question each
 	-- officer answers with a key (yes sets their GPS route there). false, or without xel_jobs: a mark on their map only.
 	dispatch = true,

@@ -21,6 +21,7 @@ Config.native.perHour = 0
 Config.native.bundle = { 300, 300 }
 Config.native.register = { 50, 50 }
 Config.pause = 0.2
+Config.alertAfter = 2
 Config.kinds.store.alarm = 0
 Config.kinds.store.steps.register.ms = 600
 Config.kinds.store.steps.register.dirty = { 100, 200 }
@@ -195,12 +196,14 @@ await test('the register: a bar, then dirty money; the same register twice gives
   same(dirty(rob), now, 'dirty money');
 });
 
-await test('leaving the zone ends it: the clerk stands again', async () => {
-  const from = rob.events.length;
+await test('leaving the zone ends it: the clerk stands again, and it leaves the police\'s map soon after', async () => {
+  const from = rob.events.length, copFrom = cop.events.length;
   await go(rob, AWAY);
   await rob.told(/hold-up is over for you/, from, 4000);
   await rob.next('xel_robbery:state', a => a[0] === false, 3000, from);
   await until('the clerk standing', () => rob.places?.find(x => x.id === shop) && !rob.places.find(x => x.id === shop).pose);
+  await cop.next('xel_jobs:alerts', a => { const l = Object.values(a[0] ?? {}); return l.length === 1 && l[0].seconds <= 2; }, 3000, copFrom);
+  await cop.next('xel_jobs:alerts', a => Object.values(a[0] ?? {}).length === 0, 5000, copFrom);
 });
 
 await test('the same shop again: nothing to take yet, also after a restart of the resource', async () => {

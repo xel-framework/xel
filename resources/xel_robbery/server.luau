@@ -400,7 +400,11 @@ local function dispatched(r, text: string): boolean
 		seconds = Config.alertSeconds,
 		radius = Config.alertRadius,
 	})
-	return ok and type(id) == "number"
+	if ok and type(id) == "number" then
+		r.alert = id
+		return true
+	end
+	return false
 end
 
 local function alarm(r)
@@ -435,6 +439,16 @@ local function finish(r)
 	r.ended = now()
 	active[r.id] = nil
 	recent[r.id] = r
+	-- The robbers are gone: it isn't left on the police's map for the rest of its five minutes.
+	if r.alert then
+		pcall(call, "xel_jobs", "alertEnd", r.alert, Config.alertAfter)
+	end
+	for _, a in alerts do
+		if a.id == r.id then
+			a.till = math.min(a.till, now() + Config.alertAfter)
+			send_alerts()
+		end
+	end
 	if r.id > 0 then
 		XEL.thread(XEL.placePose, r.id, "stand") -- without waiting: the caller may be walking through `active`
 	end

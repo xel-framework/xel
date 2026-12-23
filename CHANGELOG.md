@@ -28,6 +28,9 @@
   after build 198). Until then, and with `cuffs.game = false`, the pose of `Config.gestures` as before.
 - `xel_jobs`: with `cuffs.freeze`, someone handcuffed at the wheel no longer drives: the game takes them out of the
   car, and the engine is off until then.
+- Fixed, `xel_robbery`: the alert stayed on the police's map for five minutes, robbers gone or not. It now ends a minute after they
+  leave ([`alertAfter`](docs/addons/xel_robbery.md#configuration)), and an officer who is there ends it for everybody with
+  [`/code4`](docs/addons/xel_jobs.md#code4).
 - Fixed, `xel_robbery`: the text of a robbery could stay on the screen after it, far from the shop, when the word that ended it was lost.
 - `xel_landmarks`: a shop put down with `/place` is no longer on the map twice: the blip of the city's own one is left out while its shows.
 - `blips.max` may go past 100, for a server with the city's shops all over the map: up to `map_marks_per_resource` in `server.toml`

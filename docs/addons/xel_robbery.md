@@ -203,7 +203,8 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `holdups` | boolean | `false` | XEL's own scripted hold-ups: the Hold up prompt, aiming at XEL's clerk, the spots. `false`: only the game's own robberies |
 | `police` | list | `{ "law" }` | Job types that are told, and count as police |
 | `lawCanRob` | boolean | `false` | `true`: police on duty may rob too |
-| `alertSeconds` | number | `300` | How long the robbery stays on the police's map |
+| `alertSeconds` | number | `300` | How long the robbery stays on the police's map after the alarm, at most |
+| `alertAfter` | number | `60` | And once the robbers are gone: seconds more, for the officers on their way. `0`: off the map at once |
 | `dispatch` | boolean | `true` | The alarm through [`xel_jobs`' dispatch](xel_jobs.md#alerts-the-dispatch). `false`: a mark on the map only |
 | `alertRadius` | number | `nil` | Metres of the flashing zone. `nil`: `xel_jobs`' `dispatch.alerts.radius` (60) |
 | `weapons` | table | | Item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
