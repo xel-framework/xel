@@ -506,6 +506,7 @@ Locales.fr = {
 	["error.not_allowed"] = "Ce n'est pas pour vous.",
 	["error.not_found"] = "Introuvable.",
 	["error.offline"] = "Cette personne n'est pas là.",
+	["error.no_database"] = "Le serveur ne peut pas lire sa sauvegarde. Personne ne peut jouer tant que son équipe ne l'a pas réparée : réessayez plus tard.",
 	["error.is_down"] = "Pas en étant à terre.",
 	["error.impounded"] = "Ce véhicule est en fourrière.",
 	["error.already_out"] = "Ce véhicule est déjà sorti.",

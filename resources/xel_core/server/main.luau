@@ -23,6 +23,14 @@ local function every(seconds: number, fn)
 	end)
 end
 
+-- Without the database nobody has a character: rather than an empty town, who joins is told why at the door. Those who are in
+-- already stay.
+on("player_connecting", function()
+	if Core.broken then
+		return false, L("error.no_database")
+	end
+end)
+
 local function start()
 	Core.registry.load()
 	Core.weapons.load()
@@ -31,6 +39,7 @@ local function start()
 	-- No group: /place's checklist leaves them out, they have their own menu.
 	Core.places.register("blip", { label = L("blip.type"), mapOnly = true, group = "" }, "xel_core")
 	if not Core.migrate() then
+		Core.broken = true
 		print("xel_core can't run without its database: nobody can play until this is fixed and it is restarted")
 		return
 	end
@@ -41,7 +50,8 @@ local function start()
 	Core.startWait = Core.getSetting("startwait")
 	local resume = Core.getSetting("resume")
 	if not Core.sessionsApi.load() or not Core.characters.load() or not Core.vehicles.load() or not Core.places.load() or not Core.zones.load() or not Core.society.load() then
-		print("xel_core couldn't read its database: see the lines above, then `restart xel_core`")
+		Core.broken = true
+		print("xel_core couldn't read its database: nobody can play. See the lines above, then `restart xel_core`")
 		return
 	end
 	-- Anyone already here: the resource was restarted while they played. They go
