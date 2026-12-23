@@ -47,8 +47,9 @@ Config.anims = {
 	-- A duffel bag: something goes in or out of it, it is set down, and pulled up onto the back.
 	bag_in = { dict = "gameplay@interaction_prop@looting@generic@sml_item@stand@unarmed@duffle@front@rh@ground", clip = "chain_rh", ms = 2500, once = true },
 	bag_out = { dict = "gameplay@interaction_prop@looting@generic@sml_item@stand@unarmed@duffle@front@rh@ground", clip = "rf_enter", ms = 2500, once = true },
-	bag_down = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@rh@ground", clip = "base", ms = 1500, once = true },
-	bag_up = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@back@ground", clip = "enter_rf", ms = 2500, once = true },
+	-- The hand is on the ground after 0.65 seconds: the bag changes places then (GRAB in server/drops.luau, handMs in xel_bag).
+	bag_down = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@rh@ground", clip = "enter_rf", ms = 800, once = true },
+	bag_up = { dict = "gameplay@interaction_prop@pickup@med_duffle@default@stand@rh@ground", clip = "enter_rf", ms = 800, once = true },
 	coffee = {
 		dict = "ambient@iteminteraction@drink@can@righthand@male@storyped@high",
 		clip = "chug_a",

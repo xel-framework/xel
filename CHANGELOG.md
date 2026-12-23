@@ -4,6 +4,9 @@
 
 - `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground
   ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
+- `xel_bag`: the bag is worn the game's way ([on the back](docs/addons/xel_bag.md#on-the-back)). It hangs on the back, comes and goes when
+  the hand reaches it, and lies in front of whoever puts it down. With a platform that has `props.carry`, the game carries it: its strap is over
+  the shoulder and the game's own wheel puts it down. If you changed `back` in its `config.luau`, look at the new values.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
