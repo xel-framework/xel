@@ -112,6 +112,54 @@ set_interval(5000, function()
 	alone_since = kept
 end)
 
+-- The game's own handcuffs, put on from the server where the platform has it (`cuff`): the platform keeps them on through a
+-- walk, a vehicle and a respawn, nothing of ours in the player's game has a say in it, and any resource can ask who is in
+-- them (`cuffed`). They follow the mark, whoever changed it: the police, a rope, the jail, the staff, another character.
+-- Without it, their own game puts them on (client.luau); never both.
+if type(cuff) == "function" and Jobs.cuffSettings().game then
+	local worn = {} -- player number -> true: in the platform's handcuffs, by us
+	local said = false
+
+	local function wear(source: number, on_: boolean)
+		if (worn[source] == true) == on_ then
+			return
+		end
+		-- False alone: it was so already. False and why: another resource has them in handcuffs, or they left.
+		local called, result, why = pcall(cuff, source, on_)
+		why = if called then why else tostring(result)
+		worn[source] = on_ and why == nil or nil
+		if why ~= nil and why ~= "no such player" and not said then
+			said = true
+			print(`handcuffs: the platform didn't put them on or take them off: {why}`)
+		end
+	end
+
+	local function follow(player)
+		if player.source then
+			wear(player.source, player.metadata.cuffed and true or false)
+		end
+	end
+	XEL.on("playerLoaded", follow)
+	XEL.on("playerUpdated", function(player, key)
+		if key == "metadata" then
+			follow(player)
+		end
+	end)
+	XEL.on("playerUnloaded", function(_, _, source)
+		wear(source, false)
+	end)
+	-- Another resource let them go: ours go on now, if they should be.
+	on("player_cuffed", function(id, on_)
+		local player = not on_ and XEL.getPlayer(id)
+		if player then
+			follow(player)
+		end
+	end)
+	on("player_left", function(p)
+		worn[p.id] = nil
+	end)
+end
+
 -- Their game asks when this resource starts there, and is told again with each character: a restart of either side
 -- finds the other ready. The answer is the same for everyone.
 net.on("xel_jobs:cuffsAsk", function(source)
@@ -303,12 +351,14 @@ function Jobs.licence(officer, target, action_: string, kind_: string)
 	if not rule then
 		return officer:notify(say("licenceUnknown", { list = licence_list() }), "error")
 	end
-	if target == officer then
-		return officer:notify(say("notYourself"), "error")
-	end
-	-- Paperwork: they needn't stand next to each other.
-	if not Jobs.can(officer, LAW, rule.grade) then
-		return
+	-- Staff who may, to anybody and to themselves, whatever their job. The police to others: it is paperwork, so they
+	-- needn't stand next to each other.
+	if not officer:can("command.licence") then
+		if target == officer then
+			return officer:notify(say("notYourself"), "error")
+		elseif not Jobs.can(officer, LAW, rule.grade) then
+			return
+		end
 	end
 
 	local old = target:getMeta("licences")

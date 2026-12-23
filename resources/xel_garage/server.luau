@@ -4,45 +4,13 @@
 -- may ask for which one, and where.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
--- The server's language, unless this config names another. Known once the core has
--- answered, so it is looked up each time.
-local mine = setmetatable({}, {
-	__index = function(_, key)
-		return (Config.text[XEL.language(Config.locale)] or english)[key]
-	end,
-})
-
--- A line of Config.text, English where the translation lacks it.
-local function say(key: string, values): string
-	local text = mine[key] or english[key] or key
-	if values then
-		text = text:gsub("{(%w+)}", values)
-	end
-	return text
-end
-
--- The core's short reason, in words.
-local function why(reason): string
-	local code = tostring(reason)
-	local list = mine.reasons or english.reasons
-	local text = list[code] or english.reasons[code]
-	if not text then
-		print("refused: " .. code) -- one config.luau has no words for: the owner should see it
-		text = list.other or english.reasons.other
-	end
-	return text
-end
-
--- How far one may be: further when the place itself was made bigger.
-local function reach(place): number
-	return math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)
-end
+-- The lines of Config.text, in the server's language unless this config names another. `why`: the core's short reason.
+local words = XEL.texts(Config.text, Config.locale)
+local say, why = words.say, words.why
 
 -- Still connected, still this character, up and with their hands free, still at the place.
 local function near(player, place): boolean
-	return player.source ~= nil and XEL.getPlayer(player.source) == player and not player.metadata.isDead
-		and not player.metadata.cuffed and player:isNear(place, reach(place))
+	return not player.metadata.isDead and not player.metadata.cuffed and player:isStillAt(place, Config.reach)
 end
 
 -- The same, and tells them. Asked again after every wait.
@@ -310,14 +278,9 @@ end
 
 -- The closest garage anyone may use: where a released vehicle waits.
 local function nearest(place, known)
-	local best, least = nil, math.huge
-	for _, p in known or {} do
-		local d = XEL.distance(p, place)
-		if d < least and not p.data.job then
-			best, least = p, d
-		end
-	end
-	return best
+	return (XEL.nearest(known, place, nil, function(p)
+		return not p.data.job
+	end))
 end
 
 -- Which spot first: the one they pick when there are several, then the free ones nearest them.

@@ -52,6 +52,11 @@ The other looks are people of the street, whose clothes can't be changed. When o
 | `prices.face` | number | `20` | Masks and scarves, each. `0`: free |
 | `prices.wrist` | number | `150` | Watches and bracelets, each. `0`: free |
 | `prices.neck` | number | `110` | Necklaces, each. `0`: free |
+| `prices.vest` | number | `140` | Vests, each, on the [character screen](xel_character.md#vests-belts-badges-diving-tanks-and-teeth) only, as the four below. `0`: free. Left out: the price of `jacket` |
+| `prices.belt` | number | `45` | Belts and pouches, each. `0`: free. Left out: the price of `wrist` |
+| `prices.badge` | number | `30` | Badges, each. `0`: free. Left out: the price of `wrist` |
+| `prices.bag` | number | `70` | Diving tanks, each. `0`: free. Left out: the price of `jacket` |
+| `prices.teeth` | number | `400` | Teeth and grillz, each. `0`: free. Left out: the price of `neck` |
 | `bodies.m` | string | `"fbf1dae41545b75d"` | The man who can be dressed. Leave it |
 | `bodies.f` | string | `"6b13b6b43f959856"` | The woman who can be dressed. Leave it |
 | `Config.text` | table | | Every text players read, by language: the names of the clothes are there too |

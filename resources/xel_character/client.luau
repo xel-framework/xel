@@ -36,10 +36,12 @@ local function same(a, b): boolean
 end
 
 -- Whole, from nothing. Waits for its turn; true when they are there.
-local function make(sex: string, look, still_wanted): boolean
+-- `need`: the models of who has some of their clothes. A platform that takes them has every other player's game bring
+-- them too, so that all see these clothes; the others leave them unread.
+local function make(sex: string, look, still_wanted, need): boolean
 	local model, list = Pieces.model(sex), Pieces.list(sex, look)
 	for _ = 1, 80 do
-		local ok, why = skin.make(model, list)
+		local ok, why = skin.make(model, list, need)
 		if ok then
 			break
 		elseif why ~= "too soon" and why ~= "changing already" then
@@ -73,6 +75,7 @@ local placed = {} -- the same, as the game was last asked for them
 local den, spots = nil, {} -- where they are, and who has which spot there: moved, they would have to be made again
 local came = {} -- model -> when they were first seen there
 local SETTLE = 3 -- seconds they have to be there first: the time their pieces were seen to come in, tried on 40 of them
+local NAMED = 4 -- how many of them the platform takes with a look
 local ROOM = 15 -- with the stand-in, all that one resource may have
 local worn = {} -- those the stand-in needs for what they wear
 -- Who has the clothes on the page now: brought before anything of theirs is chosen, so that it is on at once.
@@ -329,6 +332,17 @@ local function stand_down()
 	ped.hide(false)
 end
 
+-- Those of `need` who came, as many as a look may name; nil for nobody.
+local function here_of(need, gone)
+	local list = {}
+	for _, model in need do
+		if not gone[model] and #list < NAMED then
+			table.insert(list, model)
+		end
+	end
+	return list[1] and list or nil
+end
+
 -- Out of the screen: who they are, made whole.
 -- `donor`: the model of whoever has their uniform, or nil.
 local function become(sex: string, look, donor: string?)
@@ -348,7 +362,7 @@ local function become(sex: string, look, donor: string?)
 				break
 			end
 			-- Somebody didn't come: once more, and in the end without what they have.
-			if (try == 3 or not next(gone)) and make(sex, Pieces.without(sex, look, gone), still) then
+			if (try == 3 or not next(gone)) and make(sex, Pieces.without(sex, look, gone), still, here_of(need, gone)) then
 				break
 			end
 			XEL.wait(3000)
@@ -413,7 +427,7 @@ local function catalogue(sex: string, words, prices)
 			end
 		end
 		if #parts > 0 then
-			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, light = tab.light, bare = tab.bare, short = tab.short, parts = parts })
+			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, light = tab.light, bare = tab.bare, short = tab.short, random = tab.random, parts = parts })
 		end
 	end
 	return tabs, names
@@ -513,7 +527,7 @@ if can then
 		local part = data.part
 		e.look = Pieces.checked(e.sex, data.look, nil, part)
 		-- One of two that can't be worn together came off: the page has to know.
-		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket) then
+		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket or e.look.vest ~= data.look.vest) then
 			SendNUIMessage({ action = "look", look = e.look })
 		end
 		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])

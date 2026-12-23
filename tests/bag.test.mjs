@@ -227,15 +227,15 @@ await test('a game that lies: no bag from afar, from the front, or without being
 await test('two hands in one bag, hundreds of moves: never one thing more or less', async () => {
   for (const [p, what] of [[ann, 'bread 9'], [bob, 'cola 7'], [bob, 'lockpick 11']]) await s.run(`giveitem ${p.id} ${what}`, /./);
   stand(ann, 0, 0, 0); stand(bob, 1, 0, 0); await sleep(300);
-  const inv = await open(bob, 'Duffel bag'); bob.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1); await sleep(600);
-  const pile = ann.events.findLast(e => e.name === 'xel:client:drops').args[0][0];
+  const inv = await open(bob, 'Duffel bag'); bob.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  const pile = await until('the bag on the ground, once the hand is there', () => ann.events.findLast(e => e.name === 'xel:client:drops')?.args[0][0]);
   for (const p of [ann, bob]) { p.emit('xel:drop:take', pile.id); await p.choose('Open it'); await until('open', () => p.inventory?.other); }
   const all = () => { const t = {}; for (const box of [ann.inventory.player, bob.inventory.player, ann.inventory.other]) for (const [k, v] of Object.entries(items(box))) t[k] = (t[k] ?? 0) + v; return t; };
   await sleep(300); const sum = {}; const add = box => { for (const i of list(box)) sum[i.name] = (sum[i.name] ?? 0) + i.count; }; add(ann.inventory.player); add(bob.inventory.player); add(ann.inventory.other);
   for (let r = 0; r < 60; r++) { for (const p of [ann, bob]) { const [f, t] = Math.random() < 0.5 ? ['player', 'other'] : ['other', 'player']; p.emit('xel:inv:move', f, 1 + Math.floor(Math.random() * 6), t, Math.floor(Math.random() * 7), 1 + Math.floor(Math.random() * 4)); } await sleep(60); }
   await sleep(900); const after = {}; for (const box of [ann.inventory.player, bob.inventory.player, ann.inventory.other]) for (const i of list(box)) after[i.name] = (after[i.name] ?? 0) + i.count;
   const same = JSON.stringify(Object.entries(sum).sort()) === JSON.stringify(Object.entries(after).sort()); if (!same) throw new Error(JSON.stringify([sum, after]));
-  ann.emit('xel:drop:take', pile.id); bob.emit('xel:drop:take', pile.id); await Promise.all([ann.choose('Take the bag'), bob.choose('Take the bag')]); await sleep(800);
+  ann.emit('xel:drop:take', pile.id); bob.emit('xel:drop:take', pile.id); await Promise.all([ann.choose('Take the bag'), bob.choose('Take the bag')]); await sleep(1500);
   const who = [ann, bob].filter(p => p.events && true); let n = 0; for (const p of who) if (slot((await open(p)).player, 'duffelbag')) n++; if (n !== 1) throw new Error(n + ' bags');
 });
 

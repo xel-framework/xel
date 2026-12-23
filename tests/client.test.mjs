@@ -27,7 +27,7 @@ const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, Reg
 for (const [head, cases, resource, only, settings, extra = ''] of [
   ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'dev_panel_cases.luau', 'xel_dev'],
-  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'sheets.luau', 'pieces.luau']],
+  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'sheets.luau', 'pieces.luau']],
   ['', 'street_cases.luau', 'xel_character'],
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
@@ -50,6 +50,8 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'zones_cases.luau', 'xel_core'],
   ['', 'grow_use_cases.luau', 'xel_grow'],
   ['', 'trunk_cases.luau', 'xel_trunk'], ['OLD = true', 'trunk_cases.luau', 'xel_trunk'],
+  ['', 'sdk_cases.luau', 'xel_core', ['sdk/xel.luau']],
+  ['', 'repair_cases.luau', 'xel_repair'], ['OLD = true', 'repair_cases.luau', 'xel_repair'],
 ]) {
   const file = join(dir, cases);
   writeFileSync(file, [head, readFileSync(join(root, 'tests/client_host.luau'), 'utf8'), `resource = ${JSON.stringify(resource)}`, 'function LOAD()', load(resource, only, settings), 'end', extra, readFileSync(join(root, 'tests', cases), 'utf8')].join('\n'));
@@ -62,6 +64,15 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'needs.luau'), text = f => readFileSync(join(root, f), 'utf8');
   writeFileSync(file, `function CONFIG()\n${text('resources/xel_core/config/config.luau')}\nend\nfunction LIFE()\n${text('resources/xel_core/server/life.luau')}\nend\nfunction VITALS()\n${text('resources/xel_vitals/client.lua')}\nend\n${text('tests/needs_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// Teeth, vests, belts, badges and bags: the server half of the character screen, with a small stand-in of the core.
+{
+  const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
+  const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'pieces', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;

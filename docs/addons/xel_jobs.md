@@ -90,9 +90,10 @@ refuse.
 
 Gives or takes a licence, from any distance: `weapon`, `driver`, `bike` or `truck`.
 
-**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`)
+**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`), never to themselves. Staff with the permission
+`command.licence` (admins have it) to anybody, themselves too, whatever their job.
 
-**Example:** `/licence give 12 weapon`
+**Example:** `/licence give 12 weapon`, or `/licence give me weapon` for staff
 
 ### /rescue
 
@@ -141,6 +142,9 @@ vehicle, the vehicle still moving, an older platform build, or a person who coul
 close enough in their game).
 
 Needs platform build 194 in the game of the person who is moved. On an older one the officer is told.
+
+Where the platform has it (`seat_put` and `seat_leave`), the server asks the platform to seat them and to take them out, and XEL's script in
+their game has no say in it. The officer's game then says which seats the vehicle has, as it stands beside it.
 
 **Who may:** `law` and `medical`, from grade `seat.grade`
 
@@ -432,6 +436,13 @@ hand, harmless.
 With `cuffs.anims` and `cuffs.game` (both on by default), someone in handcuffs stands as the game's own characters do, hands
 behind the back. It takes a platform build with `ped.cuff` (after build 198), which keeps the stance through a walk, a vehicle and
 a respawn. The weapon in their hand goes first, as said above.
+
+Where the platform has it (`cuff`), the server puts these handcuffs on and takes them off, and XEL's script in their game asks
+for nothing. They follow the mark `cuffed`, whoever changes it: `/cuff`, a rope, the jail, the staff, a restart of the script. Every
+other resource can then ask the platform who is in handcuffs, with `cuffed(id)` on the server. Handcuffs another resource put on
+through the platform are left alone; XEL's go on once that one lets go. With `cuffs.game = false` the platform isn't asked.
+The platform keeps some controls from them by itself then, also with `cuffs.freeze = false`: attacks, aiming, running,
+jumping, the use button, getting into a vehicle and out of it.
 
 On an older platform build, or with `cuffs.game = false`, they take the `cuffed` pose of `Config.gestures` while on foot and standing, asked
 again every second (a move of the game may end it); it stops in a vehicle, on the ground, and when the handcuffs come off.

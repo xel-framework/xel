@@ -2,7 +2,7 @@
 // The job menu (Config.keys.jobmenu) and the actions menu (Config.keys.actions): who gets them, which lines, who an action
 // is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`
-import { test, finish, until, sleep } from './harness.mjs';
+import { test, finish, until, sleep, OWN_SEATS } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -10,7 +10,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
     // Handcuffs keep their default, 0: at once, without a bar.
-    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
+    xel_jobs: t => OWN_SEATS + t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
@@ -210,6 +210,28 @@ await test('licences from the menu: give, then take away', async () => {
   same(cop.ui.def.items.find(i => i.label === 'driving').right, 'Take away', 'driving after');
   await cop.choose('driving');
   await cop.told(/Bob Dale no longer has a licence: driving/, from);
+});
+
+await test('/licence: staff to anybody and to themselves, whatever their job; the police to others only', async () => {
+  let from = cop.events.length;
+  cop.say(`/licence give ${cop.id} weapon`);
+  await cop.told(/yourself/i, from);
+  if (cop.data.metadata.licences?.weapon) throw new Error('a licence of their own making');
+  from = ann.events.length;
+  ann.say(`/licence give ${bob.id} weapon`);
+  await ann.told(/./, from);
+  if (bob.data.metadata.licences?.weapon) throw new Error('a licence from anybody');
+  const group = ann.data.group;
+  await s.run(`setgroup ${ann.id} admin`, /admin/i);
+  ann.say('/licence give me weapon');
+  await until('her licence', () => ann.data.metadata.licences?.weapon);
+  ann.say('/licence remove me weapon');
+  await until('none', () => !ann.data.metadata.licences?.weapon);
+  ann.say(`/licence give ${bob.id} weapon`);
+  await until('his licence', () => bob.data.metadata.licences?.weapon);
+  ann.say(`/licence remove ${bob.id} weapon`);
+  await until('none', () => !bob.data.metadata.licences?.weapon);
+  await s.run(`setgroup ${ann.id} ${group ?? 'user'}`, /./);
 });
 
 await test('ambulance: revive the nearest who is down, treat the nearest', async () => {

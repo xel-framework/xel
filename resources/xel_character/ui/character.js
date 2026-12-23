@@ -15,7 +15,7 @@
 //   bare: shown without hat, mask and glasses
 //   light: shown in light clothes, for the skin to be seen    side: how far to turn them, in degrees
 //   kind 'tiles': options {id, label, thumb, tag}    'tones': {id, color}    'steps': {id}, in order
-//   common: only the first so many are picked at random
+//   common: only the first so many are picked at random, the others are slow to show (0: all of them)
 //   An option of 'tiles' may have {all: [ids]}: the colours of one style, its own id first.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
 //   picture with all its thumbnails, and then each option {at}: which one is its own, from 0. {wall}: where its wall is.
@@ -91,7 +91,7 @@
     const changes = {};
     for (const c of cats) for (const p of c.parts) {
       if (!p.options.length || p.random === false) continue;
-      const those = p.common ? p.options.filter((o) => o.at < p.common) : p.options; // the others take long to show
+      const those = p.common !== undefined ? p.options.filter((o) => o.at < p.common) : p.options; // the others take long to show
       if (!those.length) continue;
       const o = those[Math.floor(Math.random() * those.length)], ids = o.all ?? [o.id];
       changes[p.id] = p.none && Math.random() < 0.6 ? null : ids[Math.floor(Math.random() * ids.length)];
@@ -127,7 +127,7 @@
   const pictured = (part, o) => Boolean(part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at));
   const tile = (part, o) => choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
-    if (part.common) b.addEventListener('pointerenter', () => seen(o, 80));
+    if (part.common !== undefined) b.addEventListener('pointerenter', () => seen(o, 80));
     if (pictured(part, o)) b.append(piece(part.sheet, o.at));
     else if (o?.thumb) b.append(h('img', { src: o.thumb, alt: '', loading: 'lazy', draggable: 'false', onerror: (e) => e.target.replaceWith(icon(cat.icon)) }));
     else b.append(icon(o ? cat.icon : 'none'));
@@ -141,7 +141,7 @@
     clearTimeout(looking);
     looking = setTimeout(() => {
       const ids = [];
-      if (open && tab?.common) {
+      if (open && tab?.common !== undefined) {
         const rare = (o) => o && o.at >= tab.common, box = $('scroll').getBoundingClientRect();
         const worn = option(tab);
         if (rare(under)) ids.push(under.id);
@@ -245,7 +245,7 @@
   }
 
   function paint() {
-    if (tab?.common) seen();
+    if (tab?.common !== undefined) seen();
     if (cat) extras(mains(cat).every((p) => p.kind === 'steps'));
     sync();
     counted();

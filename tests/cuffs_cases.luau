@@ -64,8 +64,8 @@ local function cuffed(v, dead)
 	local metadata = table.clone(XEL.player.metadata) metadata.cuffed = v metadata.isDead = dead
 	HOST.server("xel:client:update", "metadata", metadata)
 end
-local function settings(freeze, pose, game)
-	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose, game = game })
+local function settings(freeze, pose, game, server)
+	HOST.server("xel_jobs:cuffs", { freeze = freeze, pose = pose, game = game, server = server })
 end
 
 case("in handcuffs: fists, grabbing, the game's actions on people and things, the wheel and getting out are kept", function()
@@ -216,6 +216,30 @@ case("the game's own stance where the platform has it, instead of the pose; the 
 	end
 	cuffed(nil)
 	eq(HOST.stance, false, "free and still in it") eq(HOST.anim, nil, "free and still posing")
+end)
+
+case("put on by the server: nothing is asked of the game here, and no pose over it", function()
+	HOST.stances, HOST.stance = 0, false
+	settings(true, POSE, true, true)
+	cuffed(true)
+	HOST.wait(2.2)
+	eq(HOST.stances, 0, "asked here as well as by the server")
+	-- A game from before the game's own stance passes the server's over too: the pose there.
+	eq(HOST.anim and HOST.anim.dict, OLD and POSE.dict or nil, "the pose")
+	eq(HOST.blocked.INPUT_MELEE_ATTACK_LIGHT, true, "fists")
+	if not OLD then
+		-- The server stops doing it, and does it again: only ever one of the two.
+		settings(true, POSE, true, false)
+		eq(HOST.stance, true, "nobody has them in it")
+		settings(true, POSE, true, true)
+		eq(HOST.stance, false, "ours still on under the server's") eq(HOST.anim, nil, "the pose instead")
+	end
+	cuffed(nil)
+	eq(HOST.stance, false) eq(HOST.anim, nil, "free and still posing")
+	settings(true, POSE, false, true) -- the config wants the pose
+	cuffed(true)
+	eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose the config asks for")
+	cuffed(nil)
 end)
 
 case("another resource's clip is never stopped, and no pose without one", function()

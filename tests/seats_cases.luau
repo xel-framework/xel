@@ -70,4 +70,25 @@ case("a vehicle this game doesn't know: Config.seatOrder as it is", function()
 	eq(a[1], 1, "first seat asked")
 end)
 
+case("the platform seats someone from the server: this game says which seats the vehicle beside us has, and asks for none", function()
+	HOST.wait(12) -- the seats of the case before are asked for to the end
+	local function seats(passengers: number?, object: number?)
+		HOST.passengers, HOST.car, asked = passengers, nil, {}
+		ticket += 1
+		HOST.server("xel_jobs:seats", ticket, object or 102, { 1, 2, 3, 0 })
+		HOST.wait(1)
+		eq(#asked, 0, "seats asked for")
+		local said = HOST.last("xel_jobs:seats")
+		eq(said[1], ticket, "ticket")
+		return table.concat(said[2], " "), said[3]
+	end
+	local order, most = seats(3)
+	eq(order, "1 2 0", "a back bench") eq(most, 3, "passenger seats")
+	eq((seats(1)), "0", "a two-seater")
+	eq((seats(2)), "0 1", "no back bench")
+	order, most = seats(1, 103)
+	eq(order, "1 2 3 0", "a vehicle this game doesn't know") eq(most, nil)
+	for _, junk in { "x", {}, false } do HOST.server("xel_jobs:seats", 1, junk, junk) end
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

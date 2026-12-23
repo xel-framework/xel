@@ -30,8 +30,8 @@ end)
 
 | | |
 |---|---|
-| Players | [`getPlayer`](#getplayer), [`getPlayers`](#getplayers), [`getPlayerByCitizenId`](#getplayerbycitizenid), [`getPlayersByJob`](#getplayersbyjob), [`getCharacter`](#getcharacter), [`nearbyPlayers`](#nearbyplayers), [`findPlayer`](#findplayer), [`notify`](#notify) |
-| Commands and callbacks | [`registerCommand`](#registercommand), [`registerCallback`](#registercallback), [`registerTest`](#registertest), [`cooldown`](#cooldown) |
+| Players | [`getPlayer`](#getplayer), [`getPlayers`](#getplayers), [`getPlayerByCitizenId`](#getplayerbycitizenid), [`getPlayersByJob`](#getplayersbyjob), [`getCharacter`](#getcharacter), [`nearbyPlayers`](#nearbyplayers), [`nearestPlayer`](#nearestplayer), [`findPlayer`](#findplayer), [`notify`](#notify) |
+| Commands and callbacks | [`registerCommand`](#registercommand), [`registerCallback`](#registercallback), [`ask`](#ask), [`registerTest`](#registertest), [`cooldown`](#cooldown), [`once`](#once) |
 | Events | [`on`](#on) |
 | Adding to the server | [`registerItem`](#registeritem), [`registerUsableItem`](#registerusableitem), [`registerJob`](#registerjob), [`registerGang`](#registergang) |
 | Shared accounts | [`society.balance`](#societybalance), [`society.add`](#societyadd), [`society.remove`](#societyremove), [`society.deposit`](#societydeposit), [`society.withdraw`](#societywithdraw), [`society.history`](#societyhistory), [`society.members`](#societymembers) |
@@ -40,7 +40,7 @@ end)
 | Zones | [`zones.named`](../zones.md#zonesnamed), [`zones.names`](../zones.md#zonesnames), and [those made from coordinates](../shared/functions.md#zones) |
 | Vehicles | [`vehicles.get`](../vehicles.md#vehiclesget) and the rest of `XEL.vehicles` |
 | The core by name | [`call`](#call) |
-| On both sides | [`thread`, `wait`, `await`, `money`, `comma`, `distance`, `int`, `trim`](../shared/functions.md) |
+| On both sides | [`thread`, `wait`, `await`, `texts`, `money`, `comma`, `distance`, `nearest`, `direction`, `int`, `trim`, `cleanText`](../shared/functions.md) |
 
 ## Players
 
@@ -206,6 +206,37 @@ XEL.registerUsableItem("lighter", function(player)
 end)
 ```
 
+### nearestPlayer
+
+```luau
+XEL.nearestPlayer(source: number, reach: number, fits: ((player: Player, distance: number) -> boolean)?): (Player?, number?)
+```
+
+The other player nearest to one of them, in the same world (zone), by where the server has everyone.
+
+**Parameters**
+
+- `source`: `number`. The player to look around
+- `reach`: `number`. That many metres at most
+- `fits`: `function?`. `fits(player, distance)`: only those it answers `true` for
+
+**Returns**
+
+- The player object and how far they are. `nil` for nobody
+
+**Example**
+
+```lua
+XEL.registerUsableItem("bandage", function(player)
+	local hurt = XEL.nearestPlayer(player.source, 3, function(other)
+		return not other.metadata.isDead
+	end)
+	if hurt and player:removeItem("bandage", 1) then
+		hurt:heal()
+	end
+end)
+```
+
 ### findPlayer
 
 ```luau
@@ -367,6 +398,48 @@ XEL.registerCallback("price", function(player, name)
 end)
 ```
 
+### ask
+
+```luau
+XEL.ask(source: number, name: string, seconds: number?, data: any?): ...any
+```
+
+Waits. The other way round: asks a player's game something only the game knows or can do. The client side of your resource
+answers with [`XEL.registerCallback`](../client/functions.md#registercallback). For a character you hold, there is
+[`player:ask`](player.md#ask).
+
+**A player's game can answer anything.** Check every value, and never let it decide about money or items. The answer of
+another player is never taken. What is on their screen stays: a question closes no menu.
+
+**Parameters**
+
+- `source`: `number`. The player's number
+- `name`: `string`. The question's name, in your resource
+- `seconds`: `number?`. How long to wait (15), to the second or so
+- `data`: `any?`. One value to send with it: a table for several
+
+**Returns**
+
+- What the function in their game returned
+- Or `nil` and one of the reasons below
+
+| Reason | Meaning |
+|---|---|
+| `timeout` | No answer in time |
+| `offline` | They aren't connected, or left before they answered. Also when they went back to their characters |
+| `unknown callback` | The client side has no function of that name |
+| `failed` | That function stopped on an error |
+
+**Example**
+
+```lua
+-- client.luau: XEL.registerCallback("street", function() return "a name only the game knows" end)
+XEL.registerCommand("where", { playersOnly = true }, function(ctx)
+	local street = XEL.cleanText(XEL.ask(ctx.source, "street", 5), 1, 40)
+	ctx.reply(street or "Your game doesn't say.")
+end)
+```
+
 ### cooldown
 
 ```luau
@@ -393,6 +466,39 @@ XEL.registerCommand("horn", { playersOnly = true }, function(ctx)
 		return ctx.reply("Not so fast.")
 	end
 	XEL.notify(-1, "A horn sounds in the distance.")
+end)
+```
+
+### once
+
+```luau
+XEL.once(key: any, fn: () -> ()): boolean
+```
+
+Runs something, unless the same thing is already under way. A second click, or a second person, can't do it twice while
+the first one waits for a menu or for the core.
+
+**Parameters**
+
+- `key`: `any`. What must not happen twice at once, such as `"pay:" .. player.citizenid`. Other resources have their own
+- `fn`: `function`. What to do. It may wait. If it stops on an error, the key is free again and the error goes on to you
+
+**Returns**
+
+- `true` once it is done, `false` at once if it was under way already
+
+**Example**
+
+```lua
+XEL.registerPlaceType("chest", { label = "Chest", prompt = "Open the chest" }, function(player, place)
+	local free = XEL.once(place.id, function()
+		if player:progress({ label = "Opening", ms = 5000 }) and player:isStillAt(place) then
+			player:addItem("goldbar", 1)
+		end
+	end)
+	if not free then
+		player:notify("Somebody is at it.", "warning")
+	end
 end)
 ```
 

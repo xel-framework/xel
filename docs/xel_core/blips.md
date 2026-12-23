@@ -81,6 +81,21 @@ made. XEL tells the two kinds apart by the name, so an unnamed blip without a pi
 Colours came to the platform on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
 :::
 
+## Two icons at one shop
+
+Where the game's own icons show, a shop of the city has the game's icon and yours. With `empty_world = true` in `server.toml`,
+as in XEL's [ready-to-play pack](../getting-started/ready-server.md), the game's are hidden already.
+
+Without an empty world, set this in `xel_core/config/config.luau`, then `restart xel_core`:
+
+```lua
+Config.blips.game = false
+```
+
+It takes a platform that has `map.hide_game_icons`; on an older one nothing changes. All the game's icons go, its gangs and strangers
+with its shops: the platform can't take off one alone. [`xel_landmarks`](../addons/xel_landmarks.md) brings the shops back, those that have a
+place of yours left out.
+
 ## In the list of the map
 
 The 12 marks nearest to a player, places or blips, also have a row in the list beside the game's map, under *Personal*: they pick one there and the

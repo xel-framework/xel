@@ -55,8 +55,9 @@ end
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
 | Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`exchange`](#exchange), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
-| Body | [`position`](#position), [`isNear`](#isnear), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
+| Body | [`position`](#position), [`isNear`](#isnear), [`isStillHere`](#isstillhere), [`isStillAt`](#isstillat), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
+| Their game | [`ask`](#ask) |
 
 `XEL.Player` is the table behind every player object of your resource. A function you add to it becomes a
 method:
@@ -1092,6 +1093,60 @@ XEL.registerPlaceType("fountain", { label = "Fountain", prompt = "Make a wish" }
 end)
 ```
 
+### isStillHere
+
+```luau
+player:isStillHere(): boolean
+```
+
+Whether they are still connected, and still play this character. A player object you kept over a wait may be of someone who
+left, or who chose another character since.
+
+**Returns**
+
+- `true` or `false`. Always `false` for a character who is away
+
+**Example**
+
+```lua
+XEL.registerCommand("lateword", { playersOnly = true }, function(ctx)
+	XEL.wait(60000)
+	if ctx.player:isStillHere() then
+		ctx.player:notify("A minute has passed.")
+	end
+end)
+```
+
+### isStillAt
+
+```luau
+player:isStillAt(place: Place | Point | Player, reach: number?): boolean
+```
+
+The same, and whether they are still there: at a place, at a point, or beside another player. Ask it after each wait at a
+place. What else matters (are they down, in handcuffs, on duty?) is yours to ask.
+
+**Parameters**
+
+- `place`: `Place, point or player`. What they were at
+- `reach`: `number?`. How many metres away they may be. A place that an admin made bigger (`radius`, with `/place set`) lets them be
+  further: 3 metres past its circle. Without it: as far as a menu of that place stays open, which is 3 metres past its circle,
+  or 5 metres for a point
+
+**Returns**
+
+- `true` or `false`
+
+**Example**
+
+```lua
+XEL.registerPlaceType("well", { label = "Well", prompt = "Drink" }, function(player, place)
+	if player:confirm("Well", "Is it clean? Drink anyway?") and player:isStillAt(place) then
+		player:addMeta("thirst", 30)
+	end
+end)
+```
+
 ### revive
 
 ```luau
@@ -1197,6 +1252,36 @@ Disconnects them.
 ```lua
 XEL.registerCommand("bye", { playersOnly = true }, function(ctx)
 	ctx.player:kick("See you soon.")
+end)
+```
+
+## Their game
+
+### ask
+
+```luau
+player:ask(name: string, seconds: number?, data: any?): ...any
+```
+
+Waits. Asks their game something, as [`XEL.ask`](functions.md#ask) does: the same answers, the same reasons, and the same
+warning. A player's game can answer anything.
+
+**Parameters**
+
+- `name`: `string`. The question's name, in your resource
+- `seconds`: `number?`. How long to wait (15)
+- `data`: `any?`. One value to send with it
+
+**Returns**
+
+- What the function in their game returned, or `nil` and a reason
+
+**Example**
+
+```lua
+XEL.registerUsableItem("compass", function(player)
+	local heading = XEL.int(player:ask("heading", 5), 0, 359)
+	player:notify(heading and `{heading} degrees` or "The needle turns and turns.")
 end)
 ```
 
