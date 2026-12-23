@@ -832,6 +832,24 @@ local function cell_id(cx: number, cy: number): number
 	return -((cx + 5000) * 10000 + (cy + 5000) + 1)
 end
 
+-- A robbery of one of the game's banks, or jewellers: at a "robbery" place of that kind, or where the city has one and no
+-- other shop is nearer. The notes themselves don't say: a shop's till and a bank's drawer hold the same ones.
+local BESIDE = 60 -- metres: its map marks the door, or the middle of the building
+local function is_one(r, kind: string, list): boolean
+	if r.kind == kind then
+		return true
+	end
+	local function nearest(list): number
+		local least = math.huge
+		for _, s in list do
+			least = math.min(least, (s[1] - r.place.x) ^ 2 + (s[2] - r.place.y) ^ 2)
+		end
+		return least
+	end
+	local d = nearest(list)
+	return d <= BESIDE * BESIDE and d <= nearest(Shops)
+end
+
 local function site_target(site): number?
 	if not Config.native.anywhere or not Config.kinds[Config.native.kind] then
 		return nil
@@ -851,30 +869,20 @@ local function site_target(site): number?
 			end
 		end
 	end
-	sites[id] = {
+	local target = {
 		place = { id = id, x = site.x, y = site.y, z = site.z, label = say("siteLabel"), data = {} },
 		kind = Config.native.kind,
 		spots = {},
 	}
+	-- What the police reads. The rules stay those of `native.kind`.
+	local kinds = texts().kinds or Config.text.en.kinds
+	if is_one(target, "jewellery", Jewellers) then
+		target.place.label = kinds.jewellery or target.place.label
+	elseif is_one(target, "bank", Banks) then
+		target.place.label = kinds.bank or target.place.label
+	end
+	sites[id] = target
 	return id
-end
-
--- A robbery of one of the game's banks: at a "robbery" place of the kind bank, or where the city has a bank and no other
--- shop is nearer. The notes themselves don't say: a shop's till and a bank's drawer hold the same ones.
-local BANK = 60 -- metres: its map marks the middle of the building
-local function in_bank(r): boolean
-	if r.kind == "bank" then
-		return true
-	end
-	local function nearest(list): number
-		local least = math.huge
-		for _, s in list do
-			least = math.min(least, (s[1] - r.place.x) ^ 2 + (s[2] - r.place.y) ^ 2)
-		end
-		return least
-	end
-	local d = nearest(Banks)
-	return d <= BANK * BANK and d <= nearest(Shops)
 end
 
 -- Pays `n` taken in the game's own robbery `r` to `p`: dirty money or marked bills (`native.pay`, `native.payBank`), never more than `native.max` for
@@ -892,7 +900,7 @@ local function pay(p, r, n: number)
 	r.native = (r.native or 0) + amount -- counted before the wait: two at once can't both pay
 	count_paid(citizen, amount)
 	local why = "Robbery: " .. r.place.label
-	local how = if in_bank(r) then Config.native.payBank or "item" else Config.native.pay
+	local how = if is_one(r, "bank", Banks) then Config.native.payBank or "item" else Config.native.pay
 	local bills = how == "item" and XEL.shared.items[Config.native.item] ~= nil
 	if bills and p:addItem(Config.native.item, amount) then
 		return p:notify(say("bills", { money = XEL.money(amount) }), "success")
@@ -904,8 +912,110 @@ local function pay(p, r, n: number)
 	count_paid(citizen, -amount)
 end
 
--- Whether one of the city's shops is there: its map marks the door, or the middle of the building.
-local BESIDE = 60
+-- Gives `n` of an item taken in the game's own robbery `r` to `p`: up to `native.maxThings` for the robbery, and what a fence
+-- pays for them counts in `native.perHour` as money does. What finds no room in the pockets stays behind.
+local function give(p, r, name: string, n: number)
+	local citizen, price = p.citizenid, tonumber(Config.fence[name]) or 0
+	local most = math.min(n, (tonumber(Config.native.maxThings) or 0) - (r.things or 0))
+	if price > 0 then
+		most = math.min(most, left_for(citizen) // price)
+	end
+	if most <= 0 then
+		if not r.enough then
+			r.enough = true -- said once
+			p:notify(say("billsEnough"), "warning")
+		end
+		return
+	end
+	r.things = (r.things or 0) + most -- counted before the wait, as money is
+	count_paid(citizen, most * price)
+	local had = most
+	while had > 0 and not p:addItem(name, had) do
+		had -= 1
+	end
+	r.things -= most - had
+	count_paid(citizen, (had - most) * price)
+	if had > 0 then
+		p:notify(say("taken", { what = got(0, { { name = name, count = had } }) }), "success")
+	end
+	if had < most then
+		p:notify(say("thingsNoRoom", { what = got(0, { { name = name, count = most - had } }) }), "warning")
+	end
+end
+
+-- A model in hex, however it is written: "0x001A2B" and "1a2b" are the same.
+local function plain(model: any): string
+	return (tostring(model):lower():gsub("^0x", ""):gsub("^0+", ""))
+end
+local by_model = {} -- of `native.takes`
+for key, is in type(Config.native.takes) == "table" and Config.native.takes or {} do
+	by_model[plain(key)] = is
+end
+
+local TAKEN, EMPTIED = 3, 2 -- what the platform says was done to a thing
+
+-- What a thing taken or emptied in the robbery `r` is (`native.takes`): "money", an item {name, count}, or false. A jeweller's
+-- trays are emptied and stay there; anywhere else what is emptied is a till.
+local function taken_is(r, model: string, done: number)
+	local takes = Config.native.takes
+	if not Config.native.things or type(takes) ~= "table" then
+		return "money"
+	end
+	local is = by_model[model]
+	if is == nil and is_one(r, "jewellery", Jewellers) then
+		is = takes.jewellery
+	elseif is == nil and done == TAKEN then
+		is = takes[if is_one(r, "bank", Banks) then "bank" else r.kind]
+	end
+	return if is == nil then "money" else is
+end
+
+-- What the server says was taken, emptied or used in the game's own robbery `r` by `p`.
+local function worth(done: number): number
+	local range = if done == TAKEN then Config.native.bundle elseif done == EMPTIED then Config.native.register else nil
+	if type(range) ~= "table" or (tonumber(range[2]) or 0) < 1 then
+		return 0
+	end
+	local least = math.max(0, math.floor(tonumber(range[1]) or 0))
+	return math.random(least, math.max(least, math.floor(range[2])))
+end
+
+local function loot(p, r, things)
+	local money, items = 0, {}
+	for _, thing in things do
+		if type(thing) ~= "table" then
+			continue
+		end
+		local done, model = tonumber(thing.done) or 0, plain(thing.model)
+		local is = if done == TAKEN or done == EMPTIED then taken_is(r, model, done) else "money"
+		if done >= EMPTIED and Config.native.tell then
+			print(`robbery: {p.fullname} {if done == TAKEN then "took" else "emptied"} {model} at {r.place.label}: {if type(is) == "table" then is.name else is}`)
+		end
+		if type(is) == "table" then
+			-- Emptied, then taken: one thing.
+			local key = `{model} {math.floor((tonumber(thing.x) or 0) * 10)} {math.floor((tonumber(thing.y) or 0) * 10)}`
+			r.got = r.got or {}
+			if r.got[key] then
+				continue
+			end
+			r.got[key] = true
+		end
+		if is == "money" then
+			money += worth(done)
+		elseif type(is) == "table" and XEL.shared.items[is.name] then
+			local count = type(is.count) == "table" and is.count or { 1, 1 }
+			items[is.name] = (items[is.name] or 0) + math.random(count[1], math.max(count[1], count[2]))
+		end
+	end
+	if money > 0 and Config.native.money then
+		pay(p, r, money)
+	end
+	for name, n in items do
+		give(p, r, name, n)
+	end
+end
+
+-- Whether one of the city's shops is there.
 local function at_shop(site): boolean
 	for _, s in Shops do
 		if (s[1] - site.x) ^ 2 + (s[2] - site.y) ^ 2 <= BESIDE * BESIDE then
@@ -917,9 +1027,9 @@ end
 local strayed = {} -- citizen id -> when they last began one away from every shop
 
 -- `"start"`: holds up the nearest place within `native.reach` of the site (or the game's shop there, `native.anywhere`),
--- with every check. `"loot"`: money taken there, paid to someone who is or was in that robbery, near the site, during it
--- or within `native.grace` seconds after it.
-local function native(source: number, kind: string, site, amount: any)
+-- with every check. `"loot"`: money taken there, or `things` as the server tells them, for someone who is or was in that
+-- robbery, near the site, during it or within `native.grace` seconds after it.
+local function native(source: number, kind: string, site, amount: any, things: any)
 	local p = XEL.getPlayer(source)
 	if not p or not p:isNear(site, Config.native.reach) then
 		return
@@ -957,10 +1067,14 @@ local function native(source: number, kind: string, site, amount: any)
 	end
 	local r = best and (active[best] or recent[best])
 	local n = XEL.int(amount, 1)
-	if not r or not n or not r.ever[source] or (r.over and now() - r.ended > Config.native.grace) then
+	if not r or not (n or things) or not r.ever[source] or (r.over and now() - r.ended > Config.native.grace) then
 		return
 	end
-	if XEL.getPlayer(source) == p and not p.metadata.cuffed and not p.metadata.isDead then
+	if XEL.getPlayer(source) ~= p or p.metadata.cuffed or p.metadata.isDead then
+		return
+	elseif things then
+		loot(p, r, things)
+	else
 		pay(p, r, n)
 	end
 end
@@ -989,21 +1103,11 @@ end)
 -- the way their game's `xel_robbery:site` goes (every check, the police dispatch), and what is taken is paid as the
 -- cash claims below are (`native.pay`, to someone in that robbery, near, up to `native.max`). The game doesn't say how
 -- much a bundle of notes held: `native.bundle` is what each is worth. The server knows where the player is, but that
--- there is a shop at all is still their game's word: like the claims, nothing is paid unless `native.money` is on, and
--- `native.perHour` holds here too. Once the server has told one, it is the one
+-- there is a shop at all is still their game's word: like the claims, no money is paid unless `native.money` is on, and
+-- `native.perHour` holds here too. Things are another matter (`native.things`): they need one of the city's jewellers, or
+-- a place of the owner's, and the server knows where those are. Once the server has told one, it is the one
 -- that pays: their games' cash claims are no longer paid (the game's cash is still taken back), so nothing is paid twice.
-local TAKEN, EMPTIED = 3, 2
 local serverTells = false
-
-local function worth(done: number): number
-	local range = if done == TAKEN then Config.native.bundle elseif done == EMPTIED then Config.native.register else nil
-	if type(range) ~= "table" or (tonumber(range[2]) or 0) < 1 then
-		return 0
-	end
-	local least = math.max(0, math.floor(tonumber(range[1]) or 0))
-	return math.random(least, math.max(least, math.floor(range[2])))
-end
-
 on("shop_robbery", function(sp, w)
 	if type(sp) ~= "table" or type(sp.id) ~= "number" or type(w) ~= "table" then
 		return
@@ -1015,16 +1119,8 @@ on("shop_robbery", function(sp, w)
 	serverTells = true
 	if w.kind == "start" then
 		XEL.thread(native, sp.id, "start", site)
-	elseif w.kind == "loot" and Config.native.money and type(w.things) == "table" then
-		local amount = 0
-		for _, thing in w.things do
-			if type(thing) == "table" then
-				amount += worth(tonumber(thing.done) or 0)
-			end
-		end
-		if amount > 0 then
-			XEL.thread(native, sp.id, "loot", site, amount)
-		end
+	elseif w.kind == "loot" and type(w.things) == "table" then
+		XEL.thread(native, sp.id, "loot", site, nil, w.things)
 	end
 end)
 
