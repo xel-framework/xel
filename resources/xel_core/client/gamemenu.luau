@@ -85,6 +85,9 @@ function GameMenu.close()
 	end
 end
 
+-- The game would keep it on screen, with nobody to hear the answer.
+on("resource_stopping", GameMenu.close)
+
 -- The menu on screen, as its script described it: until it is taken down, so that nothing shows between two menus.
 function GameMenu.menuOpen()
 	return open and open.def or nil

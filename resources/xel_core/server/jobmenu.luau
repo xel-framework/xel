@@ -377,6 +377,33 @@ local function rows_of(lines)
 	return items
 end
 
+local function lying(target: number): boolean
+	local s = Core.sessions[target]
+	return s ~= nil and s.character ~= nil and s.character.metadata.isDead == true
+end
+
+-- Their game is close to someone: whether they lie there, and the word for the game's prompt on them then (nil: nothing
+-- can be done). Asked again every second: it is what `person` below would do now.
+net.on("xel:near", function(source, target)
+	local id = XEL.int(target, 1)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	if not id or not c or Config.people ~= true or not XEL.cooldown(source, "near", 0.1) then
+		return
+	end
+	local here, there = player(source), player(id)
+	if not here or not there or not here.pos or not there.pos or XEL.distance(here.pos, there.pos) > NEAR + 3 then
+		return
+	end
+	local down, word = lying(id), nil
+	if down and able(c) then
+		local general, job = Jobmenu.onPerson(c, id)
+		local all = #general + #job
+		word = if all == 1 then (general[1] or job[1]).action.label elseif all > 1 then L("ui.person") else nil
+	end
+	net.emit(source, "xel:near", id, down, word)
+end)
+
 local function person(source: number, target: number)
 	local s = Core.sessions[source]
 	local c = s and s.character
@@ -404,9 +431,10 @@ local function person(source: number, target: number)
 		return
 	end
 	local inside = false -- in the list of their job
+	local only = lying(target) -- the game's prompt on them bears the name of the one thing to do: no list then
 	while true do
 		local general, job = Jobmenu.onPerson(c, target)
-		inside = inside and #job > 0
+		inside = #job > 0 and (inside or #general == 0) -- nothing but their job's: its list at once
 		local items
 		if inside then
 			items = rows_of(job)
@@ -419,13 +447,19 @@ local function person(source: number, target: number)
 		if #items == 0 then
 			return Core.tell(source, "person.nothing", nil, "info")
 		end
-		local id, _, back = p:menu({
-			title = if inside then c.job.label else L("ui.person"),
-			items = items,
-			back = inside,
-			game = true,
-		})
-		if back and inside then
+		local id, back
+		if only and #general + #job == 1 then
+			id = (general[1] or job[1]).id
+		else
+			local _
+			id, _, back = p:menu({
+				title = if inside then c.job.label else L("ui.person"),
+				items = items,
+				back = inside and #general > 0,
+				game = true,
+			})
+		end
+		if back and inside and #general > 0 then
 			inside = false
 		elseif id == JOB then
 			inside = true

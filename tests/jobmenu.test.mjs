@@ -683,6 +683,8 @@ const w = await boot({
   settings: { xel_jobs: t => OWN_SEATS + t },
   probe: `
 XEL.registerAction("t_hug", { label = "Hug", everyone = true, target = "player", when = { "up", "afoot" }, order = 1 }, function(p, t) print("t_hug: " .. p.fullname .. " to " .. t.fullname) end)
+go("t_free", function(w) return (XEL.getPlayer(tonumber(w[1])):setMeta("cuffed", false)) end)
+XEL.registerAction("t_lone", { label = "Lone", jobs = { "taxi" }, target = "player", when = "down" }, function(p, t) print("t_lone: " .. p.fullname .. " to " .. t.fullname) end)
 XEL.registerAction("t_odd", { label = "Odd", everyone = true, target = "player", when = "asleep" }, function() end)
 `,
 });
@@ -745,6 +747,28 @@ await test('the menu on a person: what can\'t be done now isn\'t there', async (
   // In handcuffs, one opens nothing.
   rob.ui = {}; rob.emit('xel:person', pam.id);
   await nothing(rob, rob.events.length);
+});
+
+await test('someone who lies there: the word for the game\'s prompt, and what it does', async () => {
+  const ask = async (p, who) => { await sleep(150); const from = p.events.length; p.emit('xel:near', who.id); return (await p.next('xel:near', () => true, 3000, from)).args; };
+  await w.run(`t_free ${rob.id}`, /t_free/); await until('rob free', () => !cuffed(rob));
+  same((await ask(pam, rob)).slice(0, 2), [rob.id, false], 'on his feet');
+  rob.order({ do: 'died', weapon: '362c337e' }); await until('rob down', () => rob.data.metadata.isDead === true);
+  same(await ask(pam, rob), [rob.id, true, 'Interact'], 'the police: several');
+  const def = await on(pam, rob);
+  if (labels(def).some(l => /Hug|money/.test(l)) || jobs_row(def) || !labels(def).includes('Search')) throw new Error(`down, the job's own at once: ${labels(def)}`);
+  same(def.back, false, 'nothing to go back to');
+  await pam.shut();
+  await w.run(`setjob ${pam.id} unemployed 0`); await until('no job', () => pam.data.job.name === 'unemployed');
+  const none = await ask(pam, rob);
+  same([none[1], none[2] ?? null], [true, null], 'nothing to do');
+  await serve(pam, 'taxi', 0);
+  same(await ask(pam, rob), [rob.id, true, 'Lone'], 'one thing: its name');
+  pam.ui = {}; await sleep(600); pam.emit('xel:person', rob.id);
+  await w.line(/t_lone: Pam Dale to Rob Dale/);
+  if (pam.ui.kind) throw new Error('a list for one thing');
+  const from = zoe.events.length; zoe.emit('xel:near', rob.id); await sleep(400);
+  if (zoe.events.slice(from).some(e => e.name === 'xel:near')) throw new Error('told from afar');
 });
 
 await test('the menu on a person: nobody far away, oneself, a stranger\'s number or nonsense', async () => {

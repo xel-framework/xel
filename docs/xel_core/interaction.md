@@ -51,7 +51,18 @@ opens the game's list:
 A job adds to the list and takes nothing away. What can't be done now is left out: "Handcuff" isn't there on someone in
 handcuffs (`when`, below). The menus on F5 and F6 stay; the game's targeting then has things only, no longer players.
 
-It needs a build of the platform with the button and the list (after build 198) and `Config.gameMenus`; elsewhere the
+**Someone who lies there** already has two prompts of the game on them: hold the button to pick them up, tap it to search
+them (a gesture that gives nothing). The first stays the game's. The second says and does what XEL allows:
+
+| What you can do to them | The second prompt |
+|---|---|
+| Nothing | Not there |
+| One thing | Its name; it is done at once |
+| Several | "Interact", which opens the list. With nothing for everyone in it, it is your job's list at once |
+
+The second prompt needs a platform with `interaction.body_search`; elsewhere XEL's own button is on them as on anyone.
+
+The menu needs a build of the platform with the button and the list (after build 198) and `Config.gameMenus`; elsewhere the
 targeting keeps the players. Where the platform has a button of its own on players, turn that one off, or there are two.
 
 ## What the server checks
