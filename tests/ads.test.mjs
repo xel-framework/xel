@@ -104,26 +104,26 @@ await test('three an hour, also after leaving and with another character', async
 });
 
 await test('a company: its name and colour, and it pays', async () => {
-  await silent(ann, '/announce hello', /no ads of its own/);
+  await silent(ann, '/advert hello', /no ads of its own/);
   await s.run(`setjob ${ann.id} mechanic 0`, /mechanic/i);
   await until('the job', () => ann.data.job.name === 'mechanic');
-  await silent(ann, '/announce hello', /grade doesn't let you/);
+  await silent(ann, '/advert hello', /grade doesn't let you/);
   await s.run(`setjob ${ann.id} mechanic 1`, /mechanic/i);
-  await silent(ann, '/announce hello', /off duty/);
+  await silent(ann, '/advert hello', /off duty/);
   await s.run(`t_duty ${ann.id}`, /t_duty: true/);
-  await silent(ann, '/announce hello', /company can't pay/);
+  await silent(ann, '/advert hello', /company can't pay/);
   await s.run('t_give mechanic 30', /t_give: /);
-  const before = bank(ann), line = await ad(ann, 'Repairs all day', '/announce');
+  const before = bank(ann), line = await ad(ann, 'Repairs all day', '/advert');
   same(line.author, `Mechanic (#${ann.id})`, 'from'); same(JSON.stringify(line.color), '[240,140,60]', 'colour');
   same(await company('mechanic'), 10, 'the company'); same(bank(ann), before, 'her bank');
   await pause();
-  await silent(ann, '/announce again', /company can't pay/);
+  await silent(ann, '/advert again', /company can't pay/);
   same(await company('mechanic'), 10, 'the company');
 });
 
 await test('in handcuffs or down: none', async () => {
   await s.run(`t_cuff ${ann.id} true`, /t_cuff: true/);
-  await silent(ann, '/announce help', /in your state/); await silent(ann, '/ad help', /in your state/);
+  await silent(ann, '/advert help', /in your state/); await silent(ann, '/ad help', /in your state/);
   await s.run(`t_cuff ${ann.id} false`, /t_cuff: true/);
 });
 
