@@ -212,6 +212,28 @@ await test('licences from the menu: give, then take away', async () => {
   await cop.told(/Bob Dale no longer has a licence: driving/, from);
 });
 
+await test('/licence: staff to anybody and to themselves, whatever their job; the police to others only', async () => {
+  let from = cop.events.length;
+  cop.say(`/licence give ${cop.id} weapon`);
+  await cop.told(/yourself/i, from);
+  if (cop.data.metadata.licences?.weapon) throw new Error('a licence of their own making');
+  from = ann.events.length;
+  ann.say(`/licence give ${bob.id} weapon`);
+  await ann.told(/./, from);
+  if (bob.data.metadata.licences?.weapon) throw new Error('a licence from anybody');
+  const group = ann.data.group;
+  await s.run(`setgroup ${ann.id} admin`, /admin/i);
+  ann.say('/licence give me weapon');
+  await until('her licence', () => ann.data.metadata.licences?.weapon);
+  ann.say('/licence remove me weapon');
+  await until('none', () => !ann.data.metadata.licences?.weapon);
+  ann.say(`/licence give ${bob.id} weapon`);
+  await until('his licence', () => bob.data.metadata.licences?.weapon);
+  ann.say(`/licence remove ${bob.id} weapon`);
+  await until('none', () => !bob.data.metadata.licences?.weapon);
+  await s.run(`setgroup ${ann.id} ${group ?? 'user'}`, /./);
+});
+
 await test('ambulance: revive the nearest who is down, treat the nearest', async () => {
   for (const p of [bob, ann]) p.move([100, 1 + p.at[0], 10]);
   await duty(doc, 'ambulance', 0);

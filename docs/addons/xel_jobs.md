@@ -90,9 +90,10 @@ refuse.
 
 Gives or takes a licence, from any distance: `weapon`, `driver`, `bike` or `truck`.
 
-**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`)
+**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`), never to themselves. Staff with the permission
+`command.licence` (admins have it) to anybody, themselves too, whatever their job.
 
-**Example:** `/licence give 12 weapon`
+**Example:** `/licence give 12 weapon`, or `/licence give me weapon` for staff
 
 ### /rescue
 
