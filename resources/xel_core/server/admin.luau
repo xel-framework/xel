@@ -2039,7 +2039,7 @@ local function draw_zone(p, d)
 			return {}
 		end
 		local zone, why = zone_of(d)
-		Core.zones.show(source, "draft", zone and { points = zone.points, x = zone.x, y = zone.y, z = zone.z, radius = zone.radius } or { points = d.points })
+		Core.zones.show(source, "draft", zone and { points = zone.points, bottom = zone.bottom, top = zone.top, x = zone.x, y = zone.y, z = zone.z, radius = zone.radius } or { points = d.points })
 		local lines = {}
 		table.insert(lines, {
 			label = L(if sphere then "admin.zone_centre" else "admin.zone_corner"), icon = "plus", right = not sphere and tostring(#d.points) or nil,
