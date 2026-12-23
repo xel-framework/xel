@@ -78,6 +78,14 @@ local SETTLE = 3 -- seconds they have to be there first: the time their pieces w
 local NAMED = 4 -- how many of them the platform takes with a look
 local ROOM = 15 -- with the stand-in, all that one resource may have
 local worn = {} -- those the stand-in needs for what they wear
+local QUICK = 8 -- seconds the platform has to bring them itself, where it can
+-- Whether the platform brings who has a piece itself, and makes the person the moment the piece is loaded. No build takes
+-- this list: one that knows `donors` says so first.
+local brings = false
+local function can_bring(): boolean
+	local ok, why = pcall(peds.place, { { x = 0, y = 0, z = 0, model = "0", preset = "00000000", pieces = { "00000001" }, donors = "?" } })
+	return not ok and string.find(tostring(why), "donors", 1, true) ~= nil
+end
 -- Who has the clothes on the page now: brought before anything of theirs is chosen, so that it is on at once.
 local ahead = {}
 local fetching = false
@@ -122,7 +130,7 @@ end
 local function stand(e): boolean
 	stood = {
 		x = e.at.x, y = e.at.y, z = e.at.z, heading = e.yaw,
-		model = Pieces.model(e.sex), pieces = Pieces.list(e.sex, e.standing),
+		model = Pieces.model(e.sex), pieces = Pieces.list(e.sex, e.standing), donors = e.with,
 	}
 	return place()
 end
@@ -157,6 +165,18 @@ local function company(models: { string }): { string }
 			if #all < ROOM and not table.find(all, model) then
 				table.insert(all, model)
 			end
+		end
+	end
+	return all
+end
+
+-- Those of them who have come. The game makes one person at a time: whoever is still on the way would go before what the
+-- player just chose.
+local function arrived(): { string }
+	local states, all = peds.states(), {}
+	for i, model in placed do
+		if states[i + (stood and 1 or 0)] == "here" and table.find(near, model) then
+			table.insert(all, model)
 		end
 	end
 	return all
@@ -250,7 +270,9 @@ local function follow()
 					table.insert(need, model)
 				end
 			end
-			if #need > 0 then
+			-- Those who are here already need no bringing; the others come quicker by the platform, where it can.
+			local with = brings and not e.slow and #need <= NAMED and next(missing(need)) and need or nil
+			if #need > 0 and not with then
 				local late = now()
 				local gone = bring(need, function()
 					if not told and editing == e and now() - late > 0.6 then
@@ -283,11 +305,11 @@ local function follow()
 					continue
 				end
 			end
-			worn = need
-			near = company(need)
-			e.standing = Pieces.without(e.sex, want, e.gone)
+			worn = with and {} or need
+			near = with and arrived() or company(worn) -- the others come after, see fetch
+			e.standing, e.with = Pieces.without(e.sex, want, e.gone), with
 			-- One person a second at most: the last choice by then is the one that counts.
-			local other = false
+			local other, before = false, stood
 			while editing == e and not other and not stand(e) do
 				XEL.wait(50)
 				other = not same(wanted(e), want)
@@ -300,11 +322,17 @@ local function follow()
 				XEL.wait(50)
 				local states, missing = peds.states()
 				if states[1] == "here" then
+					-- They stay in sight until then: nobody looks at an empty spot.
+					ped.hide(true)
+					break
+				elseif with and (states[1] == "failed" or now() - since > QUICK) then
+					-- Not that way, then: brought first, with the one they saw back in sight.
+					e.slow, stood = true, before
 					break
 				elseif states[1] == "failed" or now() - since > 12 then
 					print(`nobody to show: {missing[1] and table.concat(missing[1], " ") or states[1]}`)
 					break
-				elseif #need == 0 and now() - since > 3 and not same(wanted(e), want) then
+				elseif (with or #need == 0) and now() - since > (with and 1.5 or 3) and not same(wanted(e), want) then
 					break -- something else was chosen meanwhile: that one may be quicker
 				elseif not told and now() - since > 0.6 then
 					told = true
@@ -316,7 +344,9 @@ local function follow()
 				SendNUIMessage({ action = "look" })
 			end
 			-- Here or not, they aren't asked for again for ever.
-			e.shown = want
+			if not (with and e.slow) then
+				e.shown = want
+			end
 		end
 		if told and editing then
 			SendNUIMessage({ action = "look" })
@@ -357,7 +387,7 @@ local function become(sex: string, look, donor: string?)
 	end
 	XEL.thread(function()
 		for try = 1, 3 do
-			local gone = #need > 0 and bring(need, still) or {}
+			local gone = #need > 0 and not (try == 1 and brings and #need <= NAMED) and bring(need, still) or {}
 			if not still() then
 				break
 			end
@@ -461,10 +491,9 @@ net.on("xel_character:open", function(m)
 		if not at then
 			return
 		end
-		dressed = nil
+		dressed, brings = nil, can_bring()
 		Pieces.street = m.street == true
 		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = heading or 0, from = heading or 0, gone = {}, away = m.words.away }
-		ped.hide(true)
 		look_at_them()
 		SetNuiPersistent(true)
 		local tabs, names = catalogue(m.sex, m.words, m.prices)
