@@ -187,8 +187,12 @@ local function open(player, place, atm: boolean)
 	end
 	-- Back to this menu after each operation, until they close it or leave.
 	while near(player, place) do
+		-- The game's list shows no balance above the rows: each says what there is to move.
+		items[1].short = `{say("deposit")} ({XEL.money(player:getMoney("cash"))})`
+		items[2].short = `{say("withdraw")} ({XEL.money(player:getMoney("bank"))})`
 		local choice = player:menu({
 			title = place.label,
+			game = true,
 			subtitle = say("balances", {
 				bank = XEL.money(player:getMoney("bank")),
 				cash = XEL.money(player:getMoney("cash")),

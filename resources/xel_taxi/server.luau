@@ -628,7 +628,7 @@ local function work(player)
 	local items = {}
 	for _, r in rides do
 		if r.state == "waiting" and r.customer ~= player.citizenid then
-			table.insert(items, { label = `#{r.id} {r.name}`, description = where(player, r.at), icon = "person", value = r })
+			table.insert(items, { label = `#{r.id} {r.name}`, description = where(player, r.at), short = `{r.name}, {where(player, r.at)}`, icon = "person", value = r })
 		end
 	end
 	table.sort(items, function(a, b)
@@ -641,7 +641,7 @@ local function work(player)
 	elseif n == 0 then
 		return player:notify(say("noCalls"))
 	end
-	local choice = player:menu({ title = say("calls"), subtitle = n == 0 and say("noCalls") or tostring(n), items = items })
+	local choice = player:menu({ title = say("calls"), subtitle = n == 0 and say("noCalls") or tostring(n), items = items, game = true })
 	if choice == "look" then
 		if free_driver(player) then
 			find_fare(player)
