@@ -120,12 +120,12 @@ await test('their game asks again for what it needs to show a prompt: it gets it
   await rob.next('xel_robbery:places', a => Object.values(a[0] ?? {}).some(x => x.id === shop), 3000, from);
 });
 
-await test('no gun in hand: they are told which guns do it', async () => {
+await test('no gun in hand: they are told it takes one', async () => {
   await go(rob, SHOP);
   await hold(rob, BARE);
   const from = rob.events.length;
   await start(rob, shop);
-  await rob.told(/gun in your hand: ES9 pistol or Laird 350 sniper rifle/, from);
+  await rob.told(/You need a gun in your hand/, from);
 });
 
 await test('a knife in hand: not a gun, and they are told so', async () => {
@@ -140,6 +140,20 @@ await test('a gun in hand that isn\'t in the pockets doesn\'t count, and they ar
   const from = rob.events.length;
   await start(rob, shop);
   await rob.told(/That gun isn't yours/, from);
+});
+
+await test('any gun of the server does it, not only the first ones', async () => {
+  const DRX = '9fcad864';
+  await hold(rob, DRX);
+  let from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/That gun isn't yours/, from);
+  await s.run(`giveitem ${rob.id} pistol_drx 1`, /DRX/i);
+  await until('the DRX', () => count(rob, 'pistol_drx') === 1);
+  from = rob.events.length;
+  await start(rob, shop);
+  await rob.told(/not enough police on duty/, from);
+  await hold(rob, PISTOL);
 });
 
 await test('somewhere that can\'t be held up: they are told', async () => {
