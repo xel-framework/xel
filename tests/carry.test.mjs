@@ -111,6 +111,22 @@ await test('the resource restarted while somebody is carried: let go, and it can
   from = await ask({}); await bar(ann, from); await carried(bob, ann); bob.emit('xel_carry:down'); await carried(bob, null);
 });
 
+await test('the game\'s own carry forbidden on this server: carried the other way', async () => {
+  await s.change('xel_carry', t => t + `
+local real = attach_player
+attach_player = function(id, to, o)
+	if o.mode == "shoulder" then
+		return false, "the game's own carry is forbidden here"
+	end
+	return real(id, to, o)
+end
+`);
+  const mine = bob.events.length, from = await ask({}); await bar(ann, from); await carried(bob, ann);
+  const h = bob.events.slice(mine).findLast(e => e.name === 'xel_carry:held').args;
+  if (!h[2] || h[2].clip !== 'base') throw new Error('no pose');
+  bob.emit('xel_carry:down'); await carried(bob, null);
+});
+
 await test('nobody near, oneself, gone before the end: nothing, and it can be done again', async () => {
   let from = await say(cat, '/carry'); await cat.told(/nobody close/, from);
   from = await say(ann, `/carry ${ann.id}`); await ann.told(/in your state/, from);

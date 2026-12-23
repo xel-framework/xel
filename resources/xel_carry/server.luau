@@ -125,8 +125,9 @@ local function hang(player, target)
 		-- The game's own carry. A platform that hasn't it raises: ours, then.
 		called, ok, why = pcall(attach_player, target.source, player.source, { mode = "shoulder" })
 	end
-	local games = called
-	if not called then
+	-- Forbidden on this server (`native_carry(false)`, xel_core's Config.death.carry): ours too.
+	local games = called and not (not ok and type(why) == "string" and why:find("forbidden", 1, true) ~= nil)
+	if not games then
 		local h = type(Config.hold) == "table" and Config.hold or {}
 		called, ok, why = pcall(attach_player, target.source, player.source, { mode = "carry", bone = h.bone, offset = h.offset, rotation = h.rotation })
 	end
