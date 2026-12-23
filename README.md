@@ -126,6 +126,7 @@ get wrong most often.
 | [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_carry`](docs/addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
 | [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
