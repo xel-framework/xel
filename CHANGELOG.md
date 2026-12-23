@@ -6,6 +6,8 @@
   ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
+- `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
+  in the game. It now counts from as far as the game begins it (`native.reach`, 15 metres).
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.

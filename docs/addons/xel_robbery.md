@@ -236,7 +236,7 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |
 | `shops` | table | | Shops of `xel_shops` robbed as a kind, by their `stock`. `{}`: none |
 | `shops.general` | string | `"store"` | Shops that sell `general` are held up as stores |
-| `start` | number | `8` | Metres from the clerk or the point to hold it up. XEL's prompt **Hold up** shows that far too |
+| `start` | number | `8` | Metres from the clerk or the point to hold it up. XEL's prompt **Hold up** shows that far too. A robbery of the game's begins from further: `native.reach` |
 | `reach` | number | `2` | Metres from a spot to work it |
 | `pause` | number | `1` | Seconds between two things one player does |
 | `native.reach` | number | `15` | Metres from a `robbery` place or a shop within which a robbery of the game's is that place's |

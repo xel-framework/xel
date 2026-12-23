@@ -374,6 +374,30 @@ await test('a robbery place put down while they play: their game has it within s
   await rob.told(/over for you/, from, 4000);
 });
 
+await test('the game\'s own robbery begins with a gun drawn at the door, further from the clerk than our prompt', async () => {
+  const SHOP7 = [300, 900, 10];
+  await go(ann, SHOP7);
+  let from = ann.events.length;
+  ann.say('/place add robbery doorway Door shop');
+  await ann.told(/^place \d+:/, from);
+  await go(ann, [0, -900, 10]);
+  await hold(rob, PISTOL);
+  await go(rob, [SHOP7[0] + 20, SHOP7[1], SHOP7[2]]);
+  await sleep(2100);
+  // Too far even for the game's: nothing.
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', ...SHOP7);
+  await sleep(800);
+  if (rob.notices(from).length) throw new Error('told something: ' + rob.notices(from).join(', '));
+  await go(rob, [SHOP7[0] + 12, SHOP7[1], SHOP7[2]]);
+  await sleep(1300);
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', ...SHOP7);
+  await rob.told(/Hold-up: Door shop/, from);
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
 // What the game gives in its own robbery, as the robber's game says it (the platform's money_changed): only for one of the
 // crew, near the site, during the robbery, up to the most. Each claim below is one a changed game could make.
 await test('the cash the game gave in its own robbery: marked bills, only for the robber, near, up to the most', async () => {
