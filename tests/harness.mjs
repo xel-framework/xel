@@ -40,6 +40,10 @@ export async function until(what, check, ms = 8000) {
   }
 }
 
+// Put before the config of xel_jobs by the suites whose test players answer XEL's own way into and out of a seat: a server
+// that seats people itself (`seat_put`) doesn't then. tests/cuffs.test.mjs has that way.
+export const OWN_SEATS = 'seat_put, seat_leave = false, false\n';
+
 export class Server {
   constructor({ ours, stocks = ['chat', 'weapons'], config = '', files = {}, ambient = false } = {}) {
     this.dir = mkdtempSync(join(tmpdir(), 'xeltest-'));

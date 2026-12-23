@@ -203,7 +203,9 @@ Config = {
 	-- have a row in the list beside the map (`listed`). For shops all over the city: max = 300 here, and
 	-- map_marks_per_resource = 300 in server.toml. style: "icon", the game's own icon for each kind of place
 	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 70, style = "icon", listed = true },
+	-- game: false takes all the game's own icons off the map, its shops, gangs and strangers, so that no shop is there twice.
+	-- It is for a server without empty_world, which hides them already; it needs a platform that has `map.hide_game_icons`.
+	blips = { enabled = true, max = 70, style = "icon", listed = true, game = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After platform build 192. kind: "cylinder", "chevron" or "pink_cylinder".

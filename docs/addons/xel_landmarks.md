@@ -18,8 +18,13 @@ What stays at the edge is pink, because the game keeps no other colour there. By
 
 ## Hide the game's own icons first
 
-The platform hides the game's icons with its empty world, all of them or none. While they still show, the game's shops are on the map
-already, and `xel_landmarks` would put them there twice. In `server.toml`, set the line that is there:
+The platform hides the game's icons all of them or none. While they still show, the game's shops are on the map
+already, and `xel_landmarks` would put them there twice.
+
+**Only the icons**, where the platform has it (`map.hide_game_icons`): set
+[`blips.game = false`](../xel_core/configuration/main.md#blips) in `xel_core/config/config.luau`. The rest of the game stays as it is.
+
+**With an empty world**, on any platform build. In `server.toml`, set the line that is there:
 
 ```toml
 empty_world = true

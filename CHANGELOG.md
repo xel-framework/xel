@@ -4,6 +4,11 @@
 
 - `xel_character`: clothes of the street people are seen by the other players too, with a platform whose `skin.make` takes `donors`
   ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
+- `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
+  out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
+  ask the platform who is in handcuffs.
+- `blips.game = false` takes the game's own icons off the map, on a server without `empty_world`, so that no shop is there twice
+  ([Two icons at one shop](docs/xel_core/blips.md#two-icons-at-one-shop)). On (`true`) by default: nothing changes. It needs a platform that has `map.hide_game_icons`.
 - `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground
   ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
 - `xel_bag`: the bag is worn the game's way ([on the back](docs/addons/xel_bag.md#on-the-back)). It hangs on the back, comes and goes when

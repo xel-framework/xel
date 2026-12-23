@@ -217,6 +217,28 @@ case("places all over a big map: as many as the server allows, and the nearest 1
 	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
 end)
 
+case("the game's own icons: off the map with blips.game = false alone, kept off, and back when it changes", function()
+	local asked = {}
+	local function init(game)
+		local settings = table.clone(INIT)
+		settings.blips = { enabled = true, max = 70, style = "icon", listed = true, game = game }
+		HOST.server("xel:client:init", settings)
+		HOST.wait(2.5)
+	end
+	init(false) -- a platform without it: nothing to ask, nothing breaks
+	map.hide_game_icons = function(on_) assert(type(on_) == "boolean") table.insert(asked, on_) end
+	init(true) eq(#asked, 0, "asked though the server keeps them")
+	init(nil) eq(#asked, 0, "asked by a config from before")
+	init(false) eq(asked[1], true, "still on the map")
+	HOST.wait(4.5) eq(#asked >= 3, true, "not asked again: another resource may have let go")
+	table.clear(asked)
+	init(true) eq(asked[#asked], false, "not given back")
+	local n = #asked
+	HOST.wait(6) eq(#asked, n, "given back again and again")
+	map.hide_game_icons = nil
+	HOST.server("xel:client:init", INIT) HOST.wait(2.5)
+end)
+
 case("the world: a place may have no mark on the ground, or one of its own", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.5 }
 	HOST.pos = { x = 100, y = 50, z = 10 }
