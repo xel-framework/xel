@@ -4,7 +4,24 @@
 
 Pieces = {}
 
--- The tabs of the screen, and what each has. `none`: it can be left out.
+-- Teeth, vests, belts, badges and bags (gear.luau) are parts like the others.
+for sex, one in { m = Gear.m, f = Gear.f } do
+	for part, list in one.parts do
+		Looks[sex].parts[part] = list
+	end
+	for hash, state in one.states do
+		Looks[sex].states[hash] = state
+	end
+end
+local function set_of(text: string): { [string]: boolean }
+	local out = {}
+	for hash in text:gmatch("%x+") do
+		out[hash] = true
+	end
+	return out
+end
+
+-- The tabs of the screen, and what each has. `none`: it can be left out. `random = false`: "Random" leaves it as it is.
 Pieces.tabs = {
 	{ id = "face", icon = "face", focus = "face", parts = { "face" } },
 	{ id = "skin", icon = "skin", focus = "face", parts = { "skin" } },
@@ -14,10 +31,12 @@ Pieces.tabs = {
 	{ id = "body", icon = "body", focus = "body", light = true, parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
 	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
 	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } },
+	{ id = "gear", icon = "gear", focus = "body", random = false, parts = { "vest", "belt", "badge", "bag" } },
+	{ id = "mouth", icon = "mouth", focus = "face", random = false, parts = { "teeth", "grillz" } },
 	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
 }
 -- Where a part is on somebody: how far they turn for it to be seen, in degrees.
-Pieces.side = { tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
+Pieces.side = { bag = 180, tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
 function Pieces.sideOf(sex: string, part: string, hash: string?): number?
 	return Pieces.side[part] and (Looks[sex].sides[hash or ""] or Pieces.side[part])
 end
@@ -27,18 +46,19 @@ local LIGHT = {
 	f = { top = "056aadfa", legs = "3aa10747", shoes = "56e9bac8" },
 }
 -- Jackets that take the place of a one-piece: worn together, nothing is left of it. One or the other.
-local ALONE = {}
-for hash in ("2a91a8d5 1d4a0e4a 2b98aae7 72a6b902 47656280 8e427039 1d030db8 7a57edec 123e172c 1a84ab75 b8865000 2fa16b45"):gmatch("%x+") do
-	ALONE[hash] = true
-end
+local ALONE = set_of("2a91a8d5 1d4a0e4a 2b98aae7 72a6b902 47656280 8e427039 1d030db8 7a57edec 123e172c 1a84ab75 b8865000 2fa16b45")
+-- Jackets of the street people that are vests for the game: nobody of it wears two. One or the other.
+local VESTS = set_of(Gear.vests)
+-- What the police wear, for the setting `police`.
+Pieces.police = set_of(Gear.police)
 -- What is bought in a clothes shop.
-Pieces.garments = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
+Pieces.garments = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "vest", "belt", "badge", "bag", "teeth", "grillz" }
 -- Whether a shop can sell it: anything but the head and its skin, which are who they are.
 function Pieces.part(part: string): boolean
 	return part ~= "face" and part ~= "skin" and (Looks.m.parts[part] ~= nil or Looks.f.parts[part] ~= nil)
 end
--- What a uniform takes the place of. Glasses, masks and jewellery stay theirs.
-Pieces.work = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "hat" }
+-- What a uniform takes the place of. Glasses, masks, jewellery and teeth stay theirs.
+Pieces.work = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "hat", "vest", "belt", "badge", "bag" }
 -- The same person in the clothes of `other`, for Pieces.checked.
 function Pieces.dress(look, other)
 	local out = table.clone(look)
@@ -66,7 +86,7 @@ local SHAPES = { "shoulders", "chest", "lift", "belly", "arms", "forearms", "hip
 for _, part in SHAPES do
 	Pieces.kind[part] = "steps"
 end
-local OPTIONAL = { jacket = true, dress = true, socks = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, nails = true, toenails = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
+local OPTIONAL = { teeth = true, grillz = true, vest = true, belt = true, badge = true, bag = true, jacket = true, dress = true, socks = true, gloves = true, hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, nails = true, toenails = true, hair = true, beard = true, lips = true, liner = true, shadow = true, blush = true }
 for _, part in SHAPES do
 	OPTIONAL[part] = true
 end
@@ -103,11 +123,18 @@ end
 -- which the server says. Worn already, a piece is known either way. Its text is searched as it is: reading them all
 -- into tables would take a slow computer too long.
 Pieces.street = false
-local people = {} -- sex -> the models of who has them, in their order
+local people = {} -- Street[sex] or Gear[sex].street -> the models of who has them, in their order
+
+-- Where a part of theirs is written down: a table with the texts of the parts, and its own `donors`.
+local function street_of(sex: string, part: string)
+	local gear = Gear[sex].street
+	return gear[part] and gear or type(Street) == "table" and Street[sex] or nil
+end
 
 -- Where a piece is in the text of its part. A state is written the same way, after a ":".
 local function find_street(sex: string, part: string, hash: any): (number?, string)
-	local text = type(Street) == "table" and Street[sex] and Street[sex][part]
+	local from = street_of(sex, part)
+	local text = from and from[part]
 	if part == "donors" or type(text) ~= "string" or type(hash) ~= "string" or not hash:match("^%x%x%x%x%x%x%x%x$") then
 		return nil, ""
 	end
@@ -127,11 +154,12 @@ function Pieces.donor(sex: string, part: string, hash: string): string?
 	if not at then
 		return nil
 	end
-	if not people[sex] then
-		people[sex] = Street[sex].donors:split("\n")
+	local from = street_of(sex, part)
+	if not people[from] then
+		people[from] = from.donors:split("\n")
 	end
 	-- The last one named before it. A line starts with one, and is never this long.
-	return people[sex][tonumber(text:sub(math.max(1, at - 1000), at):match(".*@(%d+)"))]
+	return people[from][tonumber(text:sub(math.max(1, at - 1000), at):match(".*@(%d+)"))]
 end
 
 -- Who has to be there for this look to be made.
@@ -195,6 +223,9 @@ function Pieces.checked(sex: string, look, drop, last: string?)
 	if out.dress and ALONE[out.jacket or ""] then
 		out[last == "dress" and "jacket" or "dress"] = nil
 	end
+	if out.vest and VESTS[out.jacket or ""] then
+		out[last == "vest" and "jacket" or "vest"] = nil
+	end
 	return out
 end
 
@@ -214,7 +245,7 @@ end
 -- The same person in light clothes. Underwear is added by Pieces.list, as always.
 function Pieces.light(sex: string, look)
 	local out = table.clone(look)
-	for _, part in { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } do
+	for _, part in { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves", "vest", "belt", "badge", "bag" } do
 		out[part] = LIGHT[sex][part]
 	end
 	return out
@@ -291,7 +322,7 @@ function Pieces.stock(sex: string, parts: { string }, drop): { { [string]: strin
 			end
 		end
 		-- The street people's come after them, without who has them.
-		local street = Pieces.street and type(Street) == "table" and Street[sex][part] or ""
+		local street = Pieces.street and part ~= "donors" and (street_of(sex, part) or {})[part] or ""
 		for line in street:gmatch("[^\n]+") do
 			local text = line:gsub("@%d+ ", ""):gsub(":%x+", "")
 			table.insert(texts, drop and drop[text:sub(1, 8)] and "" or text)

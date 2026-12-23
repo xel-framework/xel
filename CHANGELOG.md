@@ -17,6 +17,10 @@
   The phone's own Contacts app is taken off (`phoneHide`): opened on a server, it crashes the player's game.
 - `xel_bills`: an app in the game's own phone. Bills are paid from it, and those who write bills write and cancel them there
   ([`phoneApp`](docs/addons/xel_bills.md#the-app-in-the-games-phone)). With `empty_world` on, it needs `block_phone = false` in `server.toml`.
+- `xel_character`: vests, belts and pouches, badges, backpacks, teeth and grillz on the character screen and in the clothes shop
+  ([`gear`](docs/addons/xel_character.md#vests-belts-badges-bags-and-teeth)). They are only for looks: a vest stops no bullet and a badge
+  gives no rights. What the police wear is for `/uniform` only, unless `police = true`; that now goes for the police vests among the clothes
+  of the street people too. A uniform takes the place of vest, belt, badge and bag.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
   the barber's.
 - `xel_character`: new pictures for the hair, faces, eyebrows, beards, make-up, clothes and accessories, 2,283 of them: sharper, in the

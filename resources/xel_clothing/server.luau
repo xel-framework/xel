@@ -79,7 +79,7 @@ local function wear(player, clothes, strip: boolean)
 	net.emit(player.source, "xel_clothing:wear", Config.bodies[sex_of(player)], items, strip)
 end
 
-local LIKE = { gloves = "wrist", socks = "face" } -- a configuration from before 1.2 has no price for them
+local LIKE = { gloves = "wrist", socks = "face", vest = "jacket", belt = "wrist", badge = "wrist", bag = "jacket", teeth = "neck" } -- an older configuration has no price for them
 local function price_of(slot: string): number
 	return Config.prices[slot] or Config.prices[LIKE[slot] or ""] or 0
 end
@@ -223,6 +223,7 @@ end
 local PARTS = {
 	jacket = "jacket", top = "top", dress = "whole", legs = "legs", socks = "socks", shoes = "shoes", gloves = "gloves", hat = "hat", glasses = "eyes",
 	mask = "face", neck = "neck", piercing = "neck", watch = "wrist", bracelet = "wrist", ring = "wrist",
+	vest = "vest", belt = "belt", badge = "badge", bag = "bag", teeth = "teeth", grillz = "teeth", -- only on that screen
 }
 local function on_screen(player): boolean
 	local prices = {}

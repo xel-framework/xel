@@ -41,6 +41,11 @@ Config = {
 	-- DON'T SEE THEM until the platform can show them. Off again, who wears one gets an ordinary piece in its place.
 	street = false,
 
+	-- What the police wear: badges, their vests and holsters. false: nobody chooses them for themselves, but /uniform has them
+	-- for a job. true: anyone may. Only for looks, like every vest and badge: they protect nobody and give no rights.
+	-- Badges are among the clothes of `street` above.
+	police = false,
+
 	-- What is behind the people in the pictures of the character screen, the clothes shop and the barber: "purple" or "gray".
 	background = "purple",
 
@@ -56,6 +61,7 @@ Config.text = {
 		tattoos = "Tattoos", tattooneck = "Neck", tattooleft = "Left arm", tattooright = "Right arm", tattoohandl = "Left hand", tattoohandr = "Right hand", tattoochest = "Chest", tattooback = "Back", tattoolegl = "Left leg", tattoolegr = "Right leg",
 		outfit = "Outfit", top = "Top", jacket = "Jacket", dress = "One-piece", legs = "Trousers", socks = "Socks", shoes = "Shoes", gloves = "Gloves",
 		extras = "Extras", hat = "Hat", glasses = "Glasses", mask = "Mask", neck = "Necklace", piercing = "Piercing", watch = "Watch", bracelet = "Bracelet", ring = "Ring", nails = "Nails", toenails = "Toenails",
+		gear = "Gear", vest = "Vest", belt = "Belt and pouches", badge = "Badge", bag = "Backpack", mouth = "Teeth", teeth = "Teeth", grillz = "Grillz",
 		barber = "Barber", barberPrompt = "Have your hair done", barberBought = "Barber",
 		tattoo = "Tattoo parlour", tattooPrompt = "Get a tattoo", tattooBought = "Tattoos",
 		uniform = "Put the uniform on or take it off", uniformOn = "In uniform.", uniformOff = "In your own clothes.",
@@ -72,6 +78,7 @@ Config.text = {
 		tattoos = "Tatouages", tattooneck = "Cou", tattooleft = "Bras gauche", tattooright = "Bras droit", tattoohandl = "Main gauche", tattoohandr = "Main droite", tattoochest = "Torse", tattooback = "Dos", tattoolegl = "Jambe gauche", tattoolegr = "Jambe droite",
 		outfit = "Tenue", top = "Haut", jacket = "Veste", dress = "Une pièce", legs = "Bas", socks = "Chaussettes", shoes = "Chaussures", gloves = "Gants",
 		extras = "Accessoires", hat = "Chapeau", glasses = "Lunettes", mask = "Masque", neck = "Collier", piercing = "Piercing", watch = "Montre", bracelet = "Bracelet", ring = "Bague", nails = "Ongles", toenails = "Ongles des pieds",
+		gear = "Équipement", vest = "Gilet", belt = "Ceinture et sacoches", badge = "Insigne", bag = "Sac à dos", mouth = "Dents", teeth = "Dents", grillz = "Grillz",
 		barber = "Coiffeur", barberPrompt = "Se faire coiffer", barberBought = "Coiffeur",
 		tattoo = "Salon de tatouage", tattooPrompt = "Se faire tatouer", tattooBought = "Tatouages",
 		uniform = "Mettre ou enlever l'uniforme", uniformOn = "En uniforme.", uniformOff = "Dans tes propres habits.",

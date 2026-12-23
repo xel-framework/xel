@@ -3,6 +3,13 @@
 -- what a player's game sends is read through Pieces.checked and never worn as it came.
 
 Pieces.street = Config.street == true
+-- What nobody may choose for themselves: `drop`, and what the police wear when `police` is off. A uniform may have the latter.
+local FREE = table.clone(type(Config.drop) == "table" and Config.drop or {})
+if Config.police ~= true then
+	for hash in Pieces.police do
+		FREE[hash] = true
+	end
+end
 
 local able = {} -- player number -> their game can make faces; nil: not heard yet
 local choosing = {} -- player number -> {citizenid, prices: in a shop, what a new piece of each part it sells costs, reason: for the bank}
@@ -84,7 +91,7 @@ local function wear(player)
 	local look = player:getMeta("look")
 	if player.source and look and ours(player) then
 		local sex = sex_of(player)
-		net.emit(player.source, "xel_character:wear", sex, dressed(player, Pieces.checked(sex, look, Config.drop)))
+		net.emit(player.source, "xel_character:wear", sex, dressed(player, Pieces.checked(sex, look, FREE)))
 	end
 end
 
@@ -181,14 +188,14 @@ local function open(player, fresh: boolean, prices, reason: string?, work): (boo
 	net.emit(source, "xel:client:alone", true)
 	net.emit(source, "xel_character:open", {
 		sex = sex,
-		look = Pieces.checked(sex, work and work.look or player:getMeta("look"), Config.drop),
+		look = Pieces.checked(sex, work and work.look or player:getMeta("look"), work and Config.drop or FREE),
 		name = `{player.firstname} {player.lastname}`,
 		words = words,
 		ready = say(fresh and "ready" or work and "uniformKeep" or prices and "leave" or "keep"),
 		leave = not fresh and say("leave") or nil,
 		prices = prices,
 		work = work ~= nil, -- a uniform: nothing to pay, and unchanged clothes are kept too
-		drop = Config.drop,
+		drop = work and Config.drop or FREE,
 		street = Pieces.street,
 		background = (Config.background == "gray" or Config.background == "grey") and "gray" or nil,
 	})
@@ -201,7 +208,7 @@ local function keep(source, look)
 		return
 	end
 	local sex = sex_of(player)
-	local kept = Pieces.checked(sex, look, Config.drop)
+	local kept = Pieces.checked(sex, look, c.work and Config.drop or FREE)
 	if c.work then
 		local parts = {}
 		for _, part in Pieces.work do
@@ -211,14 +218,14 @@ local function keep(source, look)
 			return net.emit(source, "xel_character:note", say("failed"))
 		end
 		choosing[source] = nil
-		shut(source, sex, dressed(player, Pieces.checked(sex, player:getMeta("look"), Config.drop)))
+		shut(source, sex, dressed(player, Pieces.checked(sex, player:getMeta("look"), FREE)))
 		print(`{player.fullname} {player.citizenid} made the uniform of {c.work.job} ({sex}), from grade {c.work.grade}`)
 		return player:notify(say("uniformKept"), "success")
 	end
 	local total, account = 0, nil
 	if c.prices then
 		-- A shop changes what it sells, whatever else was sent.
-		local before = Pieces.checked(sex, player:getMeta("look"), Config.drop)
+		local before = Pieces.checked(sex, player:getMeta("look"), FREE)
 		local bought = table.clone(before)
 		for part, price in c.prices do
 			bought[part] = kept[part]
@@ -284,7 +291,7 @@ end)
 -- on right after.
 provide("pieces", function(sex, model, look)
 	sex = sex == "f" and "f" or "m"
-	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.without(sex, Pieces.checked(sex, look, Config.drop))) or nil
+	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.without(sex, Pieces.checked(sex, look, FREE))) or nil
 end)
 
 -- For a clothes shop: `call("xel_character", "shop", source, {top = 35, ...})`. Nil for someone this
@@ -419,7 +426,7 @@ XEL.registerCommand("uniform", {
 	elseif not player:getMeta("look") or not ours(player) then
 		return ctx.reply(say("notOurs"))
 	end
-	local look = Pieces.checked(sex, player:getMeta("look"), Config.drop)
+	local look = Pieces.checked(sex, player:getMeta("look"), FREE)
 	local now_ = made_for(args.job, sex, grade)
 	local free = {}
 	for _, part in Pieces.work do
