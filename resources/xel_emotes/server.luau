@@ -42,6 +42,10 @@ local all, by_name = {}, {}
 local groups = {} -- group -> its gestures
 local parts = {} -- group -> the names of its parts, in the list's order, "other" last
 local of_part = {} -- "group/part" -> its gestures
+local walking = {} -- what one does while walking
+for _, name in Config.walking or { HANDS } do -- the config of an older version has no such list
+	walking[name] = true
+end
 local hidden = {}
 for _, name in Config.hidden do
 	hidden[name] = true
@@ -128,7 +132,7 @@ local function play(player, e)
 	local s = e.sex or (player.sex == "f" and "f" or "m")
 	local who = { s = s, sex = if s == "f" then "female" else "male" }
 	local dict, clip = e.dict:gsub("{(%w+)}", who), e.clip:gsub("{(%w+)}", who)
-	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000)
+	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000, walking[e.name])
 	doing[player.source] = e.name
 	remember(player, e.name)
 end

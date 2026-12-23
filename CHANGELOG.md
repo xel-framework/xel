@@ -28,7 +28,8 @@
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
   in the game. It now counts from as far as the game begins it (`native.reach`, 15 metres).
 - `/licence`: staff may give and take any licence, their own too, without being police ([/licence](docs/addons/xel_jobs.md#licence)).
-- `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).
+- `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)). With a platform that can play a
+  gesture on the upper body alone, the player walks with the hands up ([`walking`](docs/addons/xel_emotes.md#hands-up)); build 198 can't.
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is

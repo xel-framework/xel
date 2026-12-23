@@ -53,4 +53,52 @@ case("the key of the hands asks the server, and not while something is written",
 	eq(HOST.count("xel_emotes:hands"), 1, "with the chat open")
 end)
 
+-- The hands up while walking. The first platform takes no notice of `upper`, the second one refuses what isn't true or false.
+case("a platform without the upper body: walking ends the hands up, as ever", function()
+	HOST.server("xel_emotes:play", "surrender@idle", "idle", nil, true)
+	eq(HOST.anim.clip, "idle")
+	eq(HOST.anim.how.cancel_on_move, true)
+	eq(HOST.anim.how.upper, nil)
+end)
+local plays = anim.play
+anim.play = function(dict, clip, how)
+	if how.upper ~= nil and type(how.upper) ~= "boolean" then error("upper: true or false") end
+	return plays(dict, clip, how)
+end
+local function hands()
+	HOST.car = nil
+	XEL.player.metadata = {}
+	HOST.server("xel_emotes:play", "surrender@idle", "idle", nil, true)
+	eq(HOST.anim and HOST.anim.how.upper, true, "upper")
+	HOST.wait(0.6)
+end
+case("a platform with it: walking doesn't end the hands up", function()
+	hands()
+	eq(HOST.anim and HOST.anim.how.cancel_on_move, nil)
+	HOST.press("x")
+	eq(HOST.anim, nil, "after the stop key")
+end)
+case("a gesture of the whole body still ends with walking", function()
+	HOST.server("xel_emotes:play", "dance@club", "base")
+	eq(HOST.anim.how.cancel_on_move, true)
+	eq(HOST.anim.how.upper, nil)
+end)
+if not OLD then
+	case("a vehicle, handcuffs or going down brings the hands down", function()
+		for name, what in {
+			vehicle = function() HOST.car = { model = "0x1", body = 1000 } end,
+			cuffs = function() XEL.player.metadata.cuffed = true end,
+			down = function() XEL.player.metadata.isDead = true end,
+		} do
+			hands()
+			local told = HOST.count("xel_emotes:ended")
+			eq(HOST.anim ~= nil, true, "before the " .. name)
+			what()
+			HOST.wait(0.6)
+			eq(HOST.anim, nil, "after the " .. name)
+			eq(HOST.count("xel_emotes:ended"), told + 1, "told of the " .. name)
+		end
+	end)
+end
+
 HOST.print(`\n{passed} passed, {failed} failed`)

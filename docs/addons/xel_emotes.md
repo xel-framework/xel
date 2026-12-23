@@ -3,7 +3,7 @@
 Gestures: 1,982 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
 sitting, lying down, leaning, eating, phoning, working out, playing, working, being drunk, hurt or scared.
 
-They play on the whole body, so walking ends them. Everyone around sees them.
+They play on the whole body, so walking ends them. [Hands up](#hands-up) is the exception. Everyone around sees them.
 
 **[The list of all of them](xel_emotes-list.md)**, by group, with the command of each.
 
@@ -47,8 +47,14 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 
 ## Hands up
 
-**G** puts the hands up, and down again (`handsKey`). It is `/e handsup`: walking ends it too, and [`xel_bag`](xel_bag.md) sees it. The
-game's clip takes the whole body, so nobody walks with their hands up.
+**G** puts the hands up, and down again (`handsKey`). It is `/e handsup`, and [`xel_bag`](xel_bag.md) sees it.
+
+One **walks with the hands up**, runs and turns, until **G** again or `stopKey`. Getting into a vehicle, being handcuffed or going down
+brings them down too. This needs a platform whose `anim.play` takes `upper`: with build 198 the gesture takes the whole body, and
+walking ends it.
+
+Other gestures of the arms can be walked with too: put their names in `walking`. What moves the legs, such as a dance or a seat, looks
+wrong there.
 
 ## Good to know
 
@@ -72,6 +78,7 @@ game's clip takes the whole body, so nobody walks with their hands up.
 | `menuKey` | string | `""` | A key that opens the menu, such as `"f7"` (F5 and F6 are the core's [menus](../xel_core/jobmenu.md)). Empty: only the command |
 | `stopKey` | string | `"x"` | Ends the gesture |
 | `handsKey` | string | `"g"` | Puts the hands up, and down again. Empty: only `/e handsup`. Without effect when `handsup` is in `hidden` |
+| `walking` | list | `{ "handsup" }` | Names of what one can walk with ([Hands up](#hands-up)). `{}`: walking ends every gesture |
 | `recent` | number | `6` | How many of their last ones are at the top of the menu. `0`: none |
 | `hidden` | list | `{}` | Groups, parts or names left out, such as `{ "hurt", "smoke/smoke", "lie_passedout" }` |
 | `Config.text` | table | | Every text players read, by language |
