@@ -40,6 +40,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],
   ['', 'robbery_cases.luau', 'xel_robbery'], ['MENUS = true', 'robbery_cases.luau', 'xel_robbery'], ['ACTS = true', 'robbery_cases.luau', 'xel_robbery'],
+  ['', 'carry_cases.luau', 'xel_carry'], ['OLD = true', 'carry_cases.luau', 'xel_carry'],
   ['', 'emotes_cases.luau', 'xel_emotes'], ['OLD = true', 'emotes_cases.luau', 'xel_emotes'],
   ['', 'seats_cases.luau', 'xel_jobs'],
   ['', 'cuffs_cases.luau', 'xel_jobs'], ['OLD = true', 'cuffs_cases.luau', 'xel_jobs'],

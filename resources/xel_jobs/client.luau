@@ -256,7 +256,9 @@ local function follow_pose()
 	end
 	local p = XEL.player
 	local pose = cuff_settings.pose
-	local want = not by_game and cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
+	-- Over somebody's shoulder they lie, whatever their hands do: xel_carry has the pose then.
+	local over = type(call) == "function" and call("xel_carry", "carried") == true
+	local want = not by_game and cuffed_now() and not p.metadata.isDead and not in_vehicle() and not over and good_clip(pose)
 	local wanted = want and { dict = sexed(pose.dict), clip = pose.clip } or nil
 	if posed and (not wanted or wanted.dict ~= posed.dict or wanted.clip ~= posed.clip) then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
