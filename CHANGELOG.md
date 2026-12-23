@@ -32,6 +32,7 @@
 - The characters' screen at the place where someone was last: the camera is never behind a wall or a window any more. It turns around the
   character to the nearest free side, or comes closer where there is none
   ([`characters.scene.lastPlace`](docs/xel_core/configuration/main.md#characters)).
+  It is looked at again once the place is loaded: just after joining, the walls come later than the character.
 - `/freeze` holds a driver too: their engine is off until they are let go. They could still drive away.
 - Moved by the staff out of a wrecked vehicle, or one of the street: they get out first, then go. Nothing happened before.
 - From the characters' screen to the town, and back: the move is asked for once the platform is free to do it. Asked too soon it was
