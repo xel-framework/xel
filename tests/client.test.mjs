@@ -89,6 +89,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The prompt at a cash machine, with a small stand-in of the game.
+{
+  const file = join(dir, 'cash_machine.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function CLIENT()\n${text('resources/xel_banking/client.luau')}\nend\n${text('tests/cash_machine_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');
