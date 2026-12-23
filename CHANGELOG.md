@@ -10,6 +10,7 @@
   [`XEL.direction`](docs/xel_core/shared/functions.md#direction), [`XEL.cleanText`](docs/xel_core/shared/functions.md#cleantext)
   and, in the player's game, [`XEL.prompt`](docs/xel_core/client/functions.md#prompt). `node tools/sdk.mjs <folder>` brings the
   copies in your own resources up to date.
+- `xel_repair`: when a driver leaves in the middle of a repair, the money or the kit comes back at once, not after six seconds.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).

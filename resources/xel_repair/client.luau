@@ -4,7 +4,7 @@
 
 local able = type(car) == "table" and type(car.repair) == "function" and type(car.health) == "function"
 
-net.on("xel_repair:do", function(id, action)
+XEL.registerCallback("repair", function(action)
 	local said = "cant"
 	if not able then
 		said = "old"
@@ -26,7 +26,6 @@ net.on("xel_repair:do", function(id, action)
 		end
 	end
 	local state = able and car.health()
-	net.emit("xel_repair:done", id, said, state and state.body, state and state.parts)
 	if said == "ok" and action == "repair" then
 		set_timeout(1500, function()
 			local now_ = car.health()
@@ -35,6 +34,7 @@ net.on("xel_repair:do", function(id, action)
 			end
 		end)
 	end
+	return said, state and state.body, state and state.parts
 end)
 
 -- Some models have no glass where others do, and the game says it is broken from the start. Told once for each vehicle
