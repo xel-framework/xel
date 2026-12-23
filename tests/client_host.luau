@@ -104,6 +104,15 @@ if not NO_PAGE then
 			return true
 		end
 		peds.aimed = function() return HOST.aimed end
+		HOST.passers = {} -- the game's own people: {model, x, y, z, heading, dead}
+		peds.near = function(radius, at)
+			assert(radius > 0 and radius <= 50 and at.x and at.y and at.z)
+			local list = {}
+			for _, p in HOST.passers do
+				if vector.magnitude(vector.create(p.x - at.x, p.y - at.y, p.z - at.z)) <= radius then table.insert(list, p) end
+			end
+			return list
+		end
 	end
 	HOST.street = 40
 	-- HOST.car: the vehicle they sit in, {model, body, lights (the driver's only), locked}.

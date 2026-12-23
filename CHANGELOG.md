@@ -28,6 +28,9 @@
   corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
   whom to carry, a bag on the ground, whom to lend keys to, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
   in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
+- In the game's own shops, the clerk is the game's: XEL no longer stands a second one at the same counter, on a platform that says who is
+  there (after build 198). The game's robberies need theirs. For scripts: `counter = true` in a
+  [place type](docs/xel_core/places.md#registerplacetype).
 - New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
   one row for what your job adds. On someone who lies there it is the game's own second prompt that does it
   ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)).
