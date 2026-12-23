@@ -178,4 +178,50 @@ case("the marks of a zone: corners and sides, the nearest, beside those of place
 	eq(marks("zone"), 0) eq(marks("place"), 16, "places have them all again") eq(timers, before, "a timer left")
 end)
 
+-- A camera ten metres south of the origin, looking north; at 90 degrees a metre is one tenth of the half-height there.
+local CAM = { x = 0, y = -10, z = 10, heading = 0, pitch = 0, fov = 90 }
+
+case("a wall as the camera sees it, cut where it leaves the picture or goes behind", function()
+	local function wall(x1, y1, x2, y2) return { at(x1, y1, 8), at(x2, y2, 8), at(x2, y2, 12), at(x1, y1, 12) } end
+	eq(table.concat(Walls.seen(CAM, wall(-5, 0, 5, 0), true), " "), "-0.5 -0.2 0.5 -0.2 0.5 0.2 -0.5 0.2", "ahead")
+	eq(Walls.seen(CAM, wall(-5, -20, 5, -20), true), nil, "behind")
+	eq(Walls.seen(CAM, wall(200, 0, 300, 0), true), nil, "far to the right")
+	-- From ahead to far behind, a metre to the right.
+	local flat = assert(Walls.seen(CAM, wall(1, 0, 1, -500), true), "beside")
+	assert(#flat >= 6 and #flat % 2 == 0)
+	local right = 0
+	for i, n in flat do
+		assert(math.abs(n) <= (if i % 2 == 1 then 4 else 1.2) + 0.001, `out of the picture: {n}`)
+		right = if i % 2 == 1 then math.max(right, n) else right
+	end
+	assert(right > 0.7, "it stops short of the edge: " .. right)
+	-- Turned to the west, what is west is ahead.
+	eq(table.concat(Walls.seen({ x = 0, y = 0, z = 10, heading = 90, pitch = 0, fov = 90 }, { at(-10, -5), at(-10, 5) }, false), " "), "-0.5 0 0.5 0")
+	-- Looking down, what is level is higher.
+	assert(Walls.seen({ x = 0, y = -10, z = 10, heading = 0, pitch = -20, fov = 90 }, { at(-1, 0), at(1, 0) }, false)[2] > 0.3)
+end)
+
+case("with a camera to read: walls on the page instead of marks, and none once it is over", function()
+	local function last()
+		for i = #HOST.page, 1, -1 do if HOST.page[i].action == "zoneWalls" then return HOST.page[i] end end
+	end
+	local before, looks = timers, 0
+	camera = { get = function() looks += 1 return CAM end }
+	HOST.wait(1) eq(looks, 0, "the camera read for nothing")
+	HOST.server("xel:client:zone", { points = { at(0, 0) } }) HOST.wait(0.2)
+	eq(marks("zone"), 0) eq(#last().faces, 0) eq(#last().lines, 1, "a post at the first corner")
+	HOST.server("xel:client:zone", { points = corners({ -2, 0, 2, 0 }) }) HOST.wait(0.2)
+	eq(#last().faces, 1, "one side") eq(last().faces[1][2], -0.2, "two metres under") eq(last().faces[1][6], 0.4, "four over")
+	HOST.server("xel:client:zone", { kind = "poly", points = corners({ -2, 0, 2, 0, 2, 4, -2, 4 }), bottom = 10, top = 11 }) HOST.wait(0.2)
+	eq(#last().faces, 4) eq(#last().lines, 4) eq(last().faces[1][2], 0) eq(last().faces[1][6], 0.1)
+	HOST.server("xel:client:zone", { kind = "sphere", x = 0, y = 0, z = 10, radius = 3 }) HOST.wait(0.2)
+	eq(#last().faces, 96) eq(marks("zone"), 0) eq(timers, before, "a timer")
+	HOST.server("xel:client:zone", false) HOST.wait(0.2)
+	eq(#last().faces, 0) eq(#last().lines, 0)
+	local count = #HOST.page looks = 0
+	HOST.wait(2) eq(looks, 0, "still looked at")
+	for i = count + 1, #HOST.page do assert(HOST.page[i].action ~= "zoneWalls", "still sent") end
+	camera = nil
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

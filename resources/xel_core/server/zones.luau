@@ -78,7 +78,7 @@ function Zones.load(): boolean
 end
 
 -- Draws a zone on the ground for one member of the staff, instead of what they looked at before. `what`: a zone kept
--- here, or "draft" and its shape so far, {points} or {x, y, z, radius}; nil: nothing.
+-- here, or "draft" and its shape so far, {points, bottom?, top?} or {x, y, z, radius}; nil: nothing.
 function Zones.show(source: number?, what: any, draft: any)
 	if source then
 		shown[source] = if type(what) == "table" then what.id else what

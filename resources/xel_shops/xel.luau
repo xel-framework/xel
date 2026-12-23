@@ -205,6 +205,29 @@ function XEL.distance(a, b): number
 	return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+-- The nearest of a list of points (places, spots, anything with x, y and z), and how far it is; nil for none.
+-- `reach`: that many metres at most. `fits(item, distance)`: only those it answers true for.
+function XEL.nearest(list, at, reach: number?, fits): (any, number?)
+	local best, least = nil, nil
+	for _, item in list or {} do
+		local d = XEL.distance(item, at)
+		if d < (least or math.huge) and d <= (reach or math.huge) and (not fits or fits(item, d)) then
+			best, least = item, d
+		end
+	end
+	return best, least
+end
+
+-- Which way `to` is from `from`: 1 for north, 2 for north-east, and so on clockwise to 8, north-west. Nil if one of
+-- them is missing. The words are yours: `directions[XEL.direction(a, b)]`.
+function XEL.direction(from, to): number?
+	if not from or not to then
+		return nil
+	end
+	-- x grows to the east and y to the north.
+	return math.floor(math.deg(math.atan2(to.x - from.x, to.y - from.y)) / 45 + 0.5) % 8 + 1
+end
+
 function XEL.trim(s: string): string
 	-- Two plain passes: the usual one-liner takes forever on a long run of spaces.
 	return s:match("^%s*$") and "" or (s:match("^%s*(.*%S)"))
@@ -214,6 +237,44 @@ end
 -- config may name another.
 function XEL.language(own: string?): string
 	return own or XEL.shared.config.locale or "en"
+end
+
+-- The texts of a config, in the server's language or in `own`, and in English where the translation lacks one:
+-- local words = XEL.texts(Config.text, Config.locale) -- Config.text = {en = {paid = "Paid {amount}.", reasons = {...}}, fr = {...}}
+-- words.say("paid", {amount = "$5"}), words.why(reason), words.get("directions", 3)
+-- Not the platform's `t`: that one reads its words in other files, and picks the language in another way.
+function XEL.texts(all, own: string?)
+	local english = all.en or {}
+	local words = {}
+
+	-- What the config has under that name, as it is, or line `id` of it when it is a list. Nil if it isn't there.
+	function words.get(key: string, id: any?): any
+		-- Looked up each time: the server's language is known once the core has answered.
+		local here, there = (all[XEL.language(own)] or english)[key], english[key]
+		if id == nil then
+			return here or there
+		end
+		return (type(here) == "table" and here[id]) or (type(there) == "table" and there[id]) or nil
+	end
+
+	-- A line, with each {name} in it replaced by values.name. One that is nowhere is its own name.
+	function words.say(key: string, values): string
+		local text = words.get(key) or key
+		return if values then (text:gsub("{(%w+)}", values)) else text
+	end
+
+	-- The core's short reason in words: those of `reasons`, or its line `other`.
+	function words.why(reason: any): string
+		local code = tostring(reason)
+		local text = words.get("reasons", code)
+		if not text then
+			print("refused: " .. code) -- one the config has no words for: the owner should see it
+			text = words.get("reasons", "other") or code
+		end
+		return text
+	end
+
+	return words
 end
 
 -- What a description says now: a field may be a function, so that it can use the
@@ -239,6 +300,21 @@ function XEL.int(value: any, min: number?, max: number?): number?
 		return nil
 	end
 	return n
+end
+
+-- What a player typed, fit to keep or to show: a space for each control character (a new line, a tab), none at the ends,
+-- and from `min` to `max` letters; else nil. With 0 for `min`, nothing typed is "" and nil is only too much of it.
+function XEL.cleanText(text: any, min: number, max: number): string?
+	-- Its size comes before anything that walks it. A letter is 4 bytes at most.
+	if type(text) ~= "string" or #text > max * 4 then
+		return nil
+	end
+	text = XEL.trim((text:gsub("%c", " ")))
+	local length = utf8.len(text)
+	if not length or length < min or length > max then
+		return nil
+	end
+	return text
 end
 
 ---------------------------------------------------------------------------
@@ -571,6 +647,38 @@ if CLIENT then
 		return await(send)
 	end
 
+	-- XEL.registerCallback("look", function(data) return ... end): answers XEL.ask and player:ask of this resource's
+	-- server side. It may wait.
+	local answers = {}
+	function XEL.registerCallback(name: string, fn)
+		answers[name] = fn
+	end
+
+	net.on("xel:ask:" .. resource, function(id, question)
+		local name = question.name
+		local fn = answers[name]
+		if not fn then
+			return net.emit("xel:ui:result", id, false, "unknown callback")
+		end
+		XEL.thread(function()
+			local result = table.pack(pcall(fn, question.data))
+			if result[1] then
+				net.emit("xel:ui:result", id, true, table.unpack(result, 2, result.n))
+			else
+				report(name .. ": " .. tostring(result[2]))
+				net.emit("xel:ui:result", id, false, "failed")
+			end
+		end)
+	end)
+
+	-- The prompt of places and its key, for a spot of this script's own. Say it again at least once a second while it
+	-- should stay: true once after the key was pressed. False for `text` takes it away at once.
+	-- The core's on every build. The platform's own (`ui.prompt`, after build 198) has the game's key, stays until it is
+	-- taken down, and the last resource to ask has it.
+	function XEL.prompt(text: string | false): boolean
+		return type(call) == "function" and call(CORE, "prompt", resource, text) == true
+	end
+
 	on("resource_started", function()
 		if resource ~= CORE then
 			net.emit("xel:client:hello")
@@ -755,6 +863,21 @@ function XEL.nearbyPlayers(source: number, radius: number)
 	return list
 end
 
+-- The nearest other player within `reach` metres in the same world, and how far they are; nil for nobody.
+-- `fits(player, distance)`: only those it answers true for.
+function XEL.nearestPlayer(source: number, reach: number, fits): (any, number?)
+	local here = player(source)
+	local best, least = nil, nil
+	for _, p in XEL.nearbyPlayers(source, reach) do
+		local other = player(p.source)
+		local d = XEL.distance(here and here.pos, other and other.pos)
+		if d < (least or math.huge) and (not fits or fits(p, d)) then
+			best, least = p, d
+		end
+	end
+	return best, least
+end
+
 -- Where they stand ({x, y, z}), or nil.
 function Player:position()
 	local p = self.source and player(self.source)
@@ -767,6 +890,21 @@ function Player:isNear(target, radius: number): boolean
 		at = target:position()
 	end
 	return XEL.distance(self:position(), at) <= radius
+end
+
+-- Still connected, and still playing this character. Ask it again after every wait.
+function Player:isStillHere(): boolean
+	return self.source ~= nil and online[self.source] == self
+end
+
+-- The same, and still at that place (or point, or player): a menu stays open while they walk away. `reach`: metres, and
+-- more when an admin made the place itself bigger. Without it, as far as a menu of the place stays open.
+function Player:isStillAt(place, reach: number?): boolean
+	if not place or not self:isStillHere() then
+		return false
+	end
+	local own = type(place.data) == "table" and tonumber(place.data.radius) or nil
+	return self:isNear(place, if reach then math.max(reach, (own or 0) + 3) else (tonumber(place.radius) or own or 2) + 3)
 end
 
 -- Money. Accounts: "cash", "bank", "dirty". Amounts are whole numbers above 0.
@@ -941,10 +1079,11 @@ local asked = {} -- request id -> {source, kind, resolve}
 
 -- One question at a time for each player, and one progress bar: a newer one closes
 -- the older, as it does on their screen. Nothing piles up for who never answers.
-local function ask(source: number, event: string, def, resolve, seconds: number?)
-	local kind = event == "xel:ui:progress" and "progress" or "question"
+-- `unseen`: something their game answers by itself (XEL.ask). It is on no screen, so it closes nothing.
+local function ask(source: number, event: string, def, resolve, seconds: number?, unseen: boolean?)
+	local kind = if unseen then "unseen" elseif event == "xel:ui:progress" then "progress" else "question"
 	for id, a in asked do
-		if a.source == source and a.kind == kind then
+		if not unseen and a.source == source and a.kind == kind then
 			asked[id] = nil
 			set_timeout(0, function()
 				a.resolve(nil)
@@ -958,12 +1097,12 @@ local function ask(source: number, event: string, def, resolve, seconds: number?
 	return id
 end
 
--- `value` came from a player's game: each caller checks it before using it.
-net.on("xel:ui:result", function(source, id, value)
+-- What follows `id` came from a player's game: each caller checks it before using it.
+net.on("xel:ui:result", function(source, id, ...)
 	local a = type(id) == "string" and asked[id]
 	if a and a.source == source then
 		asked[id] = nil
-		a.resolve(value)
+		a.resolve(...)
 	end
 end)
 
@@ -978,6 +1117,42 @@ local function drop_questions(source: number)
 		asked[id] = nil
 		a.resolve(nil)
 	end
+end
+
+-- XEL.ask(source, "look", 6, data): asks a player's game, where this resource's client side answers with
+-- XEL.registerCallback("look", function(data) return ... end). Waits, `seconds` at most (15 unless given). Returns what
+-- that function did, or nil and why: "timeout", "offline" (they left), "unknown callback" or "failed".
+-- A player's game can answer anything: check every value.
+-- By our own events: platform build 198 has no questions of its own. Later ones do (`net.ask`), with one time limit for
+-- all those of a resource.
+function XEL.ask(source: number, name: string, seconds: number?, data: any?, cb)
+	local function start(resolve)
+		if not source or not player(source) then
+			return resolve(nil, "offline")
+		end
+		ask(source, "xel:ask:" .. resource, { name = name, data = data }, function(ok, ...)
+			if ok == true then
+				return resolve(...)
+			end
+			local why = (...)
+			if ok == nil and why == nil then
+				why = "offline" -- drop_questions: nobody answered, and nobody will
+			elseif why ~= "timeout" and why ~= "unknown callback" then
+				why = "failed"
+			end
+			resolve(nil, why)
+		end, seconds or 15, true)
+	end
+	if cb then
+		start(function(...)
+			XEL.thread(cb, ...)
+		end)
+		return
+	end
+	return await(start)
+end
+function Player:ask(name: string, seconds: number?, data: any?, cb)
+	return XEL.ask(self.source, name, seconds, data, cb)
 end
 
 -- type: "info", "success", "warning" or "error".
@@ -1468,6 +1643,23 @@ function XEL.cooldown(source: number, key: string, seconds: number): boolean
 		return false
 	end
 	mine[key] = t + seconds
+	return true
+end
+
+-- Runs `fn` unless something with the same key is already under way: a second click doesn't pay twice, two people don't
+-- take the same thing. False when it was. `fn` may wait, and the key is let go of even if it fails. A key is this
+-- resource's own: if not XEL.once("pay:" .. player.citizenid, function() ... end) then ... end
+local under_way = {}
+function XEL.once(key: any, fn): boolean
+	if under_way[key] then
+		return false
+	end
+	under_way[key] = true
+	local ok, reason = pcall(fn)
+	under_way[key] = nil
+	if not ok then
+		error(reason, 0)
+	end
 	return true
 end
 
@@ -1973,7 +2165,7 @@ set_interval(1000, function()
 		end
 	end
 	for id, p in late do
-		if asked[id] then
+		if asked[id] and p.kind ~= "unseen" then
 			net.emit(p.source, "xel:ui:close", id)
 		end
 		pending[id], asked[id] = nil, nil

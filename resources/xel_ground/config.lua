@@ -56,6 +56,8 @@ Config.boxes = { '12e9374fbe172f78', '4c04e5ce026355be', 'a96a198da252988f' }
 
 -- Where someone stands is measured at their waist: the ground is this much lower, in metres.
 Config.down = 0.92
+-- Objects the game measures from above their bottom: how much higher they are put, in metres, by their model.
+Config.lift = { ['cc8b2ec5037e818d'] = 0.07 } -- the duffel bag
 Config.frozen = false -- true: nothing moves it. false: it falls to the ground, and can be kicked
 Config.solid = true -- false: people and cars go through it
 Config.distance = 60 -- metres from which it is seen

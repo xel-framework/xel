@@ -2,8 +2,31 @@
 
 ## Unreleased
 
+- For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
+  [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
+  [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with
+  `XEL.registerCallback`), [`XEL.once`](docs/xel_core/server/functions.md#once),
+  [`XEL.nearest`](docs/xel_core/shared/functions.md#nearest) and `XEL.nearestPlayer`,
+  [`XEL.direction`](docs/xel_core/shared/functions.md#direction), [`XEL.cleanText`](docs/xel_core/shared/functions.md#cleantext)
+  and, in the player's game, [`XEL.prompt`](docs/xel_core/client/functions.md#prompt). `node tools/sdk.mjs <folder>` brings the
+  copies in your own resources up to date.
+- `xel_repair`: when a driver leaves in the middle of a repair, the money or the kit comes back at once, not after six seconds.
+- `xel_character`: clothes of the street people are seen by the other players too, with a platform whose `skin.make` takes `donors`
+  ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
+- `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
+  out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
+  ask the platform who is in handcuffs.
+- `blips.game = false` takes the game's own icons off the map, on a server without `empty_world`, so that no shop is there twice
+  ([Two icons at one shop](docs/xel_core/blips.md#two-icons-at-one-shop)). On (`true`) by default: nothing changes. It needs a platform that has `map.hide_game_icons`.
+- `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground
+  ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
+- `xel_bag`: the bag is worn the game's way ([on the back](docs/addons/xel_bag.md#on-the-back)). It hangs on the back, comes and goes when
+  the hand reaches it, and lies in front of whoever puts it down. With a platform that has `props.carry`, the game carries it: its strap is over
+  the shoulder and the game's own wheel puts it down. If you changed `back` in its `config.luau`, look at the new values.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
+- `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
+  in the game. It now counts from as far as the game begins it (`native.reach`, 15 metres).
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.

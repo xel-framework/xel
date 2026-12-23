@@ -52,7 +52,7 @@ The **Gear** tab has vests, belts with their pouches, badges and diving tanks. T
 - What the police wear (every badge, their vests and holsters) isn't offered: nobody can dress up as an officer.
   [`/uniform`](#uniform) has it, for the uniform of a job. With [`police = true`](#settings) anyone may choose it.
 - Badges, most belts, most grillz and some diving tanks belong to [one of the street people](#clothes-of-the-street-people): they are there with
-  `street = true` only, and the other players don't see them yet.
+  `street = true` only, and the other players see them only with a platform that takes their owners.
 - They have no picture yet: an icon stands in for it.
 - **Random** leaves both tabs as they are.
 - A uniform takes the place of the vest, the belt, the badge and the diving tank too. Teeth stay.
@@ -72,7 +72,7 @@ The usual clothes are those every game can show on anybody. About 16,700 more ex
 
 What to know before turning it on:
 
-- **The other players don't see them yet.** They see the character without that piece, or with something else. It takes a change in the platform.
+- **The other players see them only with a platform whose `skin.make` takes `donors`.** With one that doesn't, build 198 among them, they see the character without that piece, or with something else. Up to 4 people's clothes at once: those of a fifth aren't seen by others.
 - They have no picture yet: an icon stands in for it. More than 1,200 new choices, each with its colours.
 - Somebody who has the piece has to be near, out of sight. Those who have what the page shows are brought while the player looks, up to 15 of them, and stay until the screen closes. A piece chosen before its owner is there still takes a few seconds.
 - The game made them for one person: some show the body through them, or go badly together. The player judges.
@@ -183,7 +183,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.m.pieces` | list | see the file | What a man wears on duty in the job `ambulance`, 24 pieces at most |
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
-| `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players don't see them yet |
+| `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
 | `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
 | `background` | string | `"purple"` | What is behind the people in [the pictures](#the-pictures) of this screen, the clothes shop and the barber: `"purple"` or `"gray"` |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |

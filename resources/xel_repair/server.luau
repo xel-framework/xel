@@ -6,20 +6,12 @@
 -- is taken right before the repair and given back if it didn't happen.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
-
-local function texts()
-	return Config.text[XEL.language(Config.locale)] or english
-end
-
-local function say(key: string, values): string
-	return ((texts()[key] or english[key]):gsub("{(%w+)}", values or {}))
-end
+local words = XEL.texts(Config.text, Config.locale)
+local say = words.say
 
 -- The core's short reason, in words.
 local function why(reason): string
-	local list = texts().reasons or english.reasons
-	return list[tostring(reason)] or english.reasons[tostring(reason)] or list.other
+	return words.get("reasons", tostring(reason)) or words.get("reasons", "other")
 end
 
 -- Given back or paid out: what can't be is a line in the console, for the owner to settle.
@@ -39,8 +31,7 @@ end
 ---------------------------------------------------------------------------
 
 local function able(player): boolean
-	return player.source ~= nil
-		and XEL.getPlayer(player.source) == player
+	return player:isStillHere()
 		and not player.metadata.isDead
 		and not player.metadata.cuffed
 end
@@ -94,41 +85,19 @@ net.on("xel_repair:glass", function(source, parts)
 end)
 
 local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true }
-local asked = {} -- id -> {source, resolve}
-local last_id = 0
 
 -- Waits, 6 seconds at most. "ok", or why not: a key of Config.text.
 local function their_game(player, action: string): string
-	local source = player.source
-	if not source then
-		return "cant"
+	local said, body, parts = player:ask("repair", 6, action)
+	if type(said) ~= "string" or not WORDS[said] then
+		return "cant" -- also when no answer came
 	end
-	return (XEL.await(function(resolve)
-		last_id += 1
-		local id = last_id
-		asked[id] = { source = source, action = action, resolve = resolve }
-		net.emit(source, "xel_repair:do", id, action)
-		set_timeout(6000, function()
-			if asked[id] then
-				asked[id] = nil
-				resolve("cant")
-			end
-		end)
-	end))
+	local p = player.source and record(player.source)
+	if action == "look" and said == "ok" and type(body) == "number" and body >= 0.999 and p and type(p.car) == "table" and broken(p.car.object, parts) == 0 then
+		return "whole"
+	end
+	return said
 end
-
-net.on("xel_repair:done", function(source, id, said, body, parts)
-	local a = type(id) == "number" and asked[id]
-	if a and a.source == source then
-		asked[id] = nil
-		said = type(said) == "string" and WORDS[said] and said or "cant"
-		local p = record(source)
-		if a.action == "look" and said == "ok" and type(body) == "number" and body >= 0.999 and p and type(p.car) == "table" and broken(p.car.object, parts) == 0 then
-			said = "whole"
-		end
-		a.resolve(said)
-	end
-end)
 
 -- For other scripts (xel_mechanic): repairs the vehicle this player drives. Gives a number at once, then the
 -- event "xel_repair:answer" says how it went: the number, and "ok" or a key of Config.text. Nobody pays here.
@@ -152,19 +121,10 @@ if type(provide) == "function" then
 	end)
 end
 
-local busy = {} -- citizen id -> true while something of theirs is being repaired
-
--- One repair at a time for each driver, let go of even if `fn` fails.
+-- One repair at a time for each driver.
 local function once(player, fn)
-	local who = player.citizenid
-	if busy[who] then
-		return player:notify(say("slowDown"), "warning")
-	end
-	busy[who] = true
-	local ok, problem = pcall(fn)
-	busy[who] = nil
-	if not ok then
-		error(problem, 0)
+	if not XEL.once(player.citizenid, fn) then
+		player:notify(say("slowDown"), "warning")
 	end
 end
 
@@ -244,7 +204,7 @@ local shop = Config.shop
 -- Still at the workshop, in the same car, standing still; else they are told.
 local function ready(player, place, car): boolean
 	local no = moved(player, car)
-	if not no and not player:isNear(place, math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)) then
+	if not no and not player:isStillAt(place, Config.reach) then
 		no = "walkedAway"
 	end
 	if no then
