@@ -28,6 +28,10 @@
   corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
   whom to carry, a bag on the ground, whom to lend keys to, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
   in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
+- New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
+  one row for what your job adds. On someone who lies there it is the game's own second prompt that does it
+  ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)).
+- `xel_carry`: the game itself carries the player over the shoulder, on a platform that can (`Config.shoulder`).
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
   [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
   [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with

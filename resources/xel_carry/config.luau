@@ -13,6 +13,9 @@ Config = {
 	pause = 10, -- seconds between two questions by the same player
 	askedPause = 20, -- seconds before someone can be asked again, by anyone
 
+	-- true: as the game itself carries somebody, where the platform can (hold and pose below are then of no use)
+	shoulder = true,
+
 	-- How they hang: over the shoulder. offset and rotation are { x =, y =, z = }, in metres (x right, y forward, z up) and in
 	-- degrees; bone is named as the platform does. nil: the platform's own, which has them at the hip.
 	hold = { bone = nil, offset = { x = 0.2, y = -0.05, z = 1.3 }, rotation = nil },
@@ -23,7 +26,8 @@ Config = {
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
-		action = "Carry, or put down",
+		action = "Carry",
+		putDownAction = "Put down",
 		about = "Over the shoulder. They are asked first, unless their hands are up or tied",
 		help = "Carries someone close to you, or puts them down",
 
@@ -59,7 +63,8 @@ Config.text = {
 		failed = "That didn't work.",
 	},
 	fr = {
-		action = "Porter, ou poser",
+		action = "Porter",
+		putDownAction = "Poser",
 		about = "Sur l'épaule. On demande d'abord à la personne, sauf si elle a les mains en l'air ou attachées",
 		help = "Porte quelqu'un à côté de vous, ou le pose",
 
