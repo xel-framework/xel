@@ -94,7 +94,7 @@ Six backpacks for men and women, some in several colours. What the game has as c
 the server hangs on the back, seen by everyone near: which one goes with which straps is in [`bags`](#settings).
 
 - The straps are worn wider over a jacket, a vest or a loose top.
-- The bag comes off in a vehicle, and while the character carries a bag from the inventory ([`xel_bag`](xel_bag.md)), which has the same place.
+- The bag comes off in a vehicle, and while the character carries a bag from the inventory, which has the same place (with [`xel_bag`](xel_bag.md), which hangs it there).
   It is back right after.
 - When the clothes change, the bag is gone for a moment and hung again: the game makes the person anew, and what hung on them before could fall off for good.
 - On the screen the bag is there while **Backpack** is chosen. Nothing can be hung on the one who stands in for the player, so it is an object

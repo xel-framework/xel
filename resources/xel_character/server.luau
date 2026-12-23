@@ -163,6 +163,17 @@ for i, bag in type(Config.bags) == "table" and Config.bags or {} do
 		print(`Config.bags: number {i} needs straps and a model`)
 	end
 end
+-- Whether xel_bag runs, and so hangs the inventory's bags: a name it doesn't provide is answered "provides no ...", and "is not
+-- running" without it. Asked every few seconds: it may be started or stopped.
+local asked_at, bag_runs = -math.huge, true
+local function bags_hung(): boolean
+	if type(call) == "function" and now() - asked_at >= 5 then
+		asked_at = now()
+		local ok, _, reason = pcall(call, "xel_bag", "xel_running")
+		bag_runs = not (ok and type(reason) == "string" and reason:find("not running", 1, true))
+	end
+	return bag_runs
+end
 -- What should hang on them now, nothing on a body about to go. No bag in a car, whose seat it would go through, nor with one
 -- from the inventory, which has the same place (xel_bag).
 local function bag_for(p)
@@ -173,7 +184,7 @@ local function bag_for(p)
 	end
 	for name in p.items or {} do
 		local def = XEL.shared.items[name]
-		if def and def.holds and p:hasItem(name) then
+		if def and def.holds and p:hasItem(name) and bags_hung() then
 			return nil
 		end
 	end

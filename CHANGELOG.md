@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `xel_character`: without `xel_bag`, a duffel bag in the pockets no longer takes the backpack off the back.
 - `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it.
   `atmLimit` doesn't apply there.
 - `xel_robbery`: any gun of the server holds a place up. Only the ES9 pistol and the Laird 350 did; with another, the clerk was afraid but nothing
