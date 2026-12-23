@@ -10,11 +10,18 @@ local function eq(a, b, what)
 end
 
 local state, repaired, why = nil, true, nil
+local there, asks, refusal = nil, 0, nil -- the vehicle beside them; how often it is asked for before it is theirs
 if OLD then
 	car = nil
 else
 	car = {
 		health = function() return state end,
+		nearest = function(far) return there and there.away <= far and there or nil end,
+		take = function(id)
+			if refusal then return false, refusal end
+			asks -= 1
+			return asks < 0, asks >= 0 and "asked" or nil
+		end,
 		repair = function() if repaired then state = { body = 1, parts = 0b10 } end return repaired, why end,
 	}
 end
@@ -60,6 +67,38 @@ case("a repair, how it went, and the windows told of a moment later", function()
 	eq(ask("dance"), "cant", "an order it doesn't know")
 	HOST.wait(1.6)
 	eq(HOST.count("xel_repair:glass"), 1, "told for nothing")
+end)
+
+case("on foot beside a vehicle: which one, and its repair once this game has it", function()
+	local function beside(id)
+		number += 1
+		HOST.server("xel:ask:xel_repair", "r-" .. number, { name = "beside", data = id })
+		HOST.wait(4)
+		local said = HOST.last("xel:ui:result")
+		eq(said and said[1], "r-" .. number, "answered") eq(said[2], true)
+		return said[3], said[4], said[5], said[6]
+	end
+	eq(beside(), "noCar")
+	there = { id = 7, away = 8, body = 0.5, parts = 1, driven = false }
+	eq(beside(), "noCar", "too far")
+	there.away = 3
+	local said, body, parts, id = beside()
+	eq(said, "ok") eq(body, 0.5) eq(parts, 1) eq(id, 7)
+	there.driven = true
+	eq(beside(), "occupied")
+	there.driven, there.body, there.parts = false, 1, 0
+	eq(beside(), "whole")
+	repaired, why, asks = true, nil, 2
+	eq(beside(7), "ok", "asked for twice, then repaired")
+	refusal = "Someone is in the car."
+	eq(beside(7), "occupied")
+	refusal, asks = nil, 99
+	eq(beside(7), "cant", "never handed over")
+	asks, repaired = 0, false
+	for words, said_ in { ["Stop first."] = "moving", ["Too far from the car."] = "walkedAway", ["The car is not damaged."] = "whole", ["Wait a moment."] = "cant" } do
+		why = words
+		eq(beside(7), said_, words)
+	end
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

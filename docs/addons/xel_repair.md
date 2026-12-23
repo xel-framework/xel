@@ -9,7 +9,11 @@ Needs platform build 193 or later. Someone with an older one is told to update, 
 Use the item `repairkit` at the wheel, standing still. A bar fills, and the vehicle is repaired: body, windows and doors. The kit
 is gone only if it worked.
 
-It works on any vehicle one drives, with papers or without. `xel_shops` sells kits in its list `hardware`.
+On foot, it repairs the nearest vehicle within 5 metres with nobody in it, theirs or somebody else's. They work on it for as long as the
+bar lasts, and walking away stops it. That takes a platform that lets a player's game repair an empty vehicle (`car.take`); an older one
+needs somebody at the wheel. A vehicle parked by the game itself, that nobody has driven yet, isn't one of them.
+
+It works on any vehicle, with papers or without. `xel_shops` sells kits in its list `hardware`.
 
 ## The workshop
 
@@ -56,6 +60,7 @@ of [`xel_society`](xel_society.md). Salaries are paid as before, on top of this.
 | `reach` | number | `10` | Metres. A driver who goes further from the workshop is done |
 | `accounts` | list | `{ "cash", "bank" }` | How a driver may pay, in the order shown |
 | `kit.ms` | number | `15000` | How long it takes with a kit |
+| `kit.anim` | `{dict, clip}` or `false` | a repair gesture | What one does beside the vehicle meanwhile. `false`: nothing |
 | `shop.type` | string | `"mechanic"` | Type of the jobs that do this work |
 | `shop.distance` | number | `20` | Metres from the workshop a mechanic may be |
 | `shop.min`, `shop.max` | number | `50`, `1500` | The limits of a mechanic's price |
