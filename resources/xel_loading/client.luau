@@ -8,7 +8,6 @@
 -- xel_core says whether the game is ready (call "loadingScreen"), and leaves this page the
 -- mouse and keyboard while it is told the screen is up.
 
-local KVP = { volume = "xel_loading_volume", muted = "xel_loading_muted", keep = "xel_loading_keep" }
 local state = "waiting" -- for a clip in parts, where there is no other; "on" while the screen shows; then "off" for good
 local page = false -- the page said it is there
 local ready = false -- the game behind is ready (or `most` seconds went by)
@@ -62,17 +61,19 @@ local function core(up)
 	return if ok and type(answer) == "table" then answer else nil
 end
 
-local function kvp(key: string): string?
-	if type(GetResourceKvpString) ~= "function" then
-		return nil
+-- What the player chose here before, kept on their own disk: { volume, muted, keep }. The platform
+-- has no store where it can't keep one.
+local function chosen(): any
+	if type(store) ~= "table" or type(store.get) ~= "function" then
+		return {}
 	end
-	local ok, value = pcall(GetResourceKvpString, key)
-	return if ok and type(value) == "string" then value else nil
+	local ok, kept = pcall(store.get, "choices")
+	return if ok and type(kept) == "table" then kept else {}
 end
 
-local function remember(key: string, value: string)
-	if type(SetResourceKvp) == "function" then
-		pcall(SetResourceKvp, key, value)
+local function remember(choices: any)
+	if type(store) == "table" and type(store.set) == "function" then
+		pcall(store.set, "choices", choices)
 	end
 end
 
@@ -93,7 +94,7 @@ local function number(v: any, low: number, high: number, default: number): numbe
 end
 
 local function opening()
-	local volume = number(kvp(KVP.volume), 0, 1, number(Config.volume, 0, 1, 0.5))
+	local mine = chosen()
 	return {
 		action = "open",
 		words = words(),
@@ -118,9 +119,9 @@ local function opening()
 		countdown = math.floor(number(Config.countdown, 0, 60, 0)),
 		arrive = number(Config.arrive, 0, 10, 5) * 1000,
 		alone = number(Config.alone, 0, 60, 1.5) * 1000,
-		volume = volume,
-		muted = kvp(KVP.muted) == "1",
-		keep = kvp(KVP.keep) == "1",
+		volume = number(mine.volume, 0, 1, number(Config.volume, 0, 1, 0.5)),
+		muted = mine.muted == true,
+		keep = mine.keep == true,
 		accent = accent,
 	}
 end
@@ -239,22 +240,33 @@ local function give_up(answer): boolean
 	return true
 end
 
+-- The game may stand still for a second while this runs, and the platform then cuts it as too
+-- long: `opened` says it went to its end, and it is done again half a second later until it did.
+local opened = false
 local function begin()
-	state, started, shown = "on", now(), true
+	if state ~= "on" then
+		state, started, shown = "on", now(), true
+	end
 	if type(SetNuiRect) == "function" then
 		SetNuiRect(0, 0, 1, 1, true) -- pinned: above every other page, the core's included
 	end
 	SendNUIMessage(opening())
 	take()
+	opened = true
 end
 
--- Mid-game (this resource started again): nothing to show.
-local first = core(nil)
-if first and first.joined then
-	state = "off"
-elseif named(Config.logo, show_logo) .. named(Config.video, show_clip) .. named(Config.music) ~= "" then
-	begin()
+local decided = false
+local function decide()
+	local first = core(nil)
+	if first and first.joined then
+		state = "off" -- mid-game (this resource started again): nothing to show
+	elseif named(Config.logo, show_logo) .. named(Config.video, show_clip) .. named(Config.music) ~= "" then
+		begin()
+	end
+	decided = true
 end
+-- Not while this file loads: cut there, the whole resource would be left out for this visit.
+set_timeout(0, decide)
 
 RegisterNUICallback("hello", function(_, cb)
 	page, silent = true, 0
@@ -269,16 +281,18 @@ end)
 -- The player's own choices, kept for their next visit to this server.
 RegisterNUICallback("save", function(data, cb)
 	if type(data) == "table" then
+		local mine = table.clone(chosen())
 		local volume = tonumber(data.volume)
 		if volume and volume == volume then
-			remember(KVP.volume, string.format("%.2f", math.clamp(volume, 0, 1)))
+			mine.volume = math.round(math.clamp(volume, 0, 1) * 100) / 100
 		end
 		if type(data.muted) == "boolean" then
-			remember(KVP.muted, if data.muted then "1" else "0")
+			mine.muted = data.muted
 		end
 		if type(data.keep) == "boolean" then
-			remember(KVP.keep, if data.keep then "1" else "0")
+			mine.keep = data.keep
 		end
+		remember(mine)
 	end
 	cb({ ok = true })
 end)
@@ -331,6 +345,9 @@ on("nui_ready", function(reloaded)
 end)
 
 set_interval(500, function()
+	if not decided then
+		decide()
+	end
 	if state == "waiting" then
 		-- No clip or song of its own: only a clip in parts makes a screen of it, and only
 		-- before the game is ready. A server that set nothing up never shows one.
@@ -353,6 +370,8 @@ set_interval(500, function()
 	end
 	if state ~= "on" then
 		return
+	elseif not opened then
+		begin()
 	end
 	-- Until the page is there, the core keeps the mouse; a page that never comes holds nothing.
 	local answer = core(page)
