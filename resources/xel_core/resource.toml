@@ -74,6 +74,7 @@ client_scripts = [
     "client/interaction.luau",
     "client/labels.luau",
     "client/drops.luau",
+    "client/people.luau",
     "client/drive.luau",
     "client/options.luau",
     "client/main.luau",

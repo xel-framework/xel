@@ -39,6 +39,32 @@ In both modes an action shows only to those of its jobs, on duty, from its grade
 character, whatever their job or duty), and only to those who are not down
 or in handcuffs.
 
+## The menu on a person
+
+`Config.people = true` (`false` unless set) puts the game's own button on the player in front of you ("F  Interact"). It
+opens the game's list:
+
+- what anyone can do to them (`everyone = true`), whatever your job;
+- under it, for those on duty whose job has actions on players, one row ("Police actions") that opens the job's own list.
+  Back returns to the first one.
+
+A job adds to the list and takes nothing away. What can't be done now is left out: "Handcuff" isn't there on someone in
+handcuffs (`when`, below). The menus on F5 and F6 stay; the game's targeting then has things only, no longer players.
+
+**Someone who lies there** already has two prompts of the game on them: hold the button to pick them up, tap it to search
+them (a gesture that gives nothing). The first stays the game's. The second says and does what XEL allows:
+
+| What you can do to them | The second prompt |
+|---|---|
+| Nothing | Not there |
+| One thing | Its name; it is done at once |
+| Several | "Interact", which opens the list. With nothing for everyone in it, it is your job's list at once |
+
+The second prompt needs a platform with `interaction.body_search`; elsewhere XEL's own button is on them as on anyone.
+
+The menu needs a build of the platform with the button and the list (after build 198) and `Config.gameMenus`; elsewhere the
+targeting keeps the players. Where the platform has a button of its own on players, turn that one off, or there are two.
+
 ## What the server checks
 
 The player's game only says which action was picked, and on what. Nothing of it is believed. Before the action's
@@ -89,6 +115,7 @@ Declares an action of a job, shown by both front ends.
 | `target` | string | `"player"`, `"npc"`, `"car"`, `"model"`, `"zone"` or `"self"`. `"self"` unless given |
 | `reach` | number | Metres, 1 to 15. 3 unless given. The game's targeting goes to 10 at most |
 | `nearest` | boolean | With `"player"`: `false` leaves the choice to `fn` in the job menu, which gets no `target` and picks someone itself (the nearest one in handcuffs, say). The game's targeting still gives the one looked at. `true` unless given |
+| `when` | string or table | With `"player"`: what they must be for the line to show in the [menu on a person](#the-menu-on-a-person). `"cuffed"` (or tied with a rope), `"free"` (not in handcuffs), `"down"`, `"up"`, `"tied"` (cuffed or down), `"riding"` (in a vehicle), `"afoot"`, `"bag"` (carries a bag), `"carried"` or `"led"` (by the one who asks), `"loose"` (neither), or a list of them that must all be so. Shown always unless given. It only hides the line: `fn` still checks |
 | `zone` | table | With `"zone"`: `{x, y, z, radius}`, the radius up to 50 m |
 | `model` | string | With `"model"`: the object's model, 1 to 16 hex digits |
 | `npc` | number | With `"npc"`: the person's id, from the platform's `npc.create` |

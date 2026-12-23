@@ -5,7 +5,7 @@ Carry someone who is awake over the shoulder: a friend who drank too much, a hos
 Someone who is **down** isn't picked up with this: the game has its own way for that, with its own key and gestures
 ([`death.carry`](../xel_core/configuration/main.md#death)).
 
-They hang over the carrier's shoulder. Where, and the pose they are in, are settings: `hold` and `pose`.
+They hang over the carrier's shoulder, as the game itself carries somebody (`shoulder`). Where the platform can't do that, how they hang and the pose they are in are settings: `hold` and `pose`.
 
 ## Who is asked
 
@@ -35,7 +35,7 @@ get into a vehicle, and plays no gesture.
 Carries someone close by, or puts down whoever is carried. Without a name: the one who is there, or a list when there are several.
 
 The same is on the [interaction layer](../xel_core/interaction.md): the game's own targeting on whoever they look at, and the line
-**Carry, or put down** in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5).
+**Carry** (again to put them down) in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5).
 
 **Who may:** everyone whose own hands are free
 
@@ -55,6 +55,7 @@ The same is on the [interaction layer](../xel_core/interaction.md): the game's o
 | `askSeconds` | number | `15` | How long the question stays |
 | `pause` | number | `10` | Seconds between two questions by the same player |
 | `askedPause` | number | `20` | Seconds before someone can be asked again, by anyone |
+| `shoulder` | boolean | `true` | Carry as the game itself carries somebody, where the platform can: `hold` and `pose` are then of no use |
 | `hold.bone` | string | `nil` | What they hang on, as `attach_player` of the platform names it. `nil`: the platform's own |
 | `hold.offset` | table | | Where from there. `nil`: the platform's own, at the hip |
 | `hold.offset.x` | number | `0.2` | Metres to the right |
