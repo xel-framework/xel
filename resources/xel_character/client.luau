@@ -409,6 +409,39 @@ end
 -- The camera: it stays, and they turn
 ---------------------------------------------------------------------------
 
+-- A shop's shelf or a wall may be right in front of them, with the camera behind it. The way for the camera that is nearest to
+-- the one they face with nothing in between; shut in all round, the longest, and the metres there are (nil: enough).
+local function free_side(at, heading: number, sex: string): (number, number?)
+	if type(world) ~= "table" or type(world.raycast) ~= "function" then
+		return heading, nil
+	end
+	local reach, margin = VIEWS.body.far + 0.4, 0.4 -- the camera isn't to stand in the wall itself
+	local best, most = heading, -1
+	for _, by in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
+		local rad, room = math.rad(heading + by), reach
+		local fx, fy = -math.sin(rad), math.cos(rad)
+		for _, up in { EYES[sex], -0.5 } do -- eyes and knees
+			local from = { x = at.x, y = at.y, z = at.z + up }
+			local to = { x = at.x + fx * reach + fy * 0.33, y = at.y + fy * reach - fx * 0.33, z = at.z + EYES[sex] + VIEWS.body.up }
+			local ok, hit = pcall(world.raycast, from, to)
+			if ok and hit and hit.entity and math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2) < 0.4 then
+				-- Whoever stands in for them, from the time before.
+				from.x, from.y = at.x + fx * 0.45, at.y + fy * 0.45
+				ok, hit = pcall(world.raycast, from, to)
+			end
+			if ok and hit then
+				room = math.min(room, math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2))
+			end
+		end
+		if room >= reach then
+			return (heading + by) % 360, nil
+		elseif room > most then
+			best, most = heading + by, room
+		end
+	end
+	return best % 360, math.max(most - margin, 0.8)
+end
+
 local function look_at_them()
 	local e = editing
 	if not e or not e.at then
@@ -418,11 +451,15 @@ local function look_at_them()
 	local rad = math.rad(e.from)
 	local fx, fy = -math.sin(rad), math.cos(rad) -- the way they faced when it opened
 	local fov = math.clamp(v.fov * e.zoom, 14, 60)
+	local far = math.min(v.far, e.room or v.far)
+	if far < v.far then -- from nearer, as much wider: they are as large in the picture
+		fov = math.min(95, math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * v.far / far)))
+	end
 	-- The free part of the screen is a little right of its middle.
-	local aside = 0.076 * 2 * v.far * math.tan(math.rad(fov / 2)) * 16 / 9
+	local aside = 0.076 * 2 * far * math.tan(math.rad(fov / 2)) * 16 / 9
 	local sx, sy = fy * aside, -fx * aside
 	camera.set(
-		{ x = e.at.x + fx * v.far + sx, y = e.at.y + fy * v.far + sy, z = eyes + v.up },
+		{ x = e.at.x + fx * far + sx, y = e.at.y + fy * far + sy, z = eyes + v.up * far / v.far },
 		{ x = e.at.x + sx, y = e.at.y + sy, z = eyes + v.at }, fov, 250)
 end
 
@@ -493,7 +530,8 @@ net.on("xel_character:open", function(m)
 		end
 		dressed, brings = nil, can_bring()
 		Pieces.street = m.street == true
-		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = heading or 0, from = heading or 0, gone = {}, away = m.words.away }
+		local from, room = free_side(at, heading or 0, m.sex)
+		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, room = room, gone = {}, away = m.words.away }
 		look_at_them()
 		SetNuiPersistent(true)
 		local tabs, names = catalogue(m.sex, m.words, m.prices)
