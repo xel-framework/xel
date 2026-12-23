@@ -48,6 +48,11 @@ local function model_for(pile, chosen)
 	return wanted[1]
 end
 
+-- How high its object is put: on the ground, whichever point of it the game measures from.
+local function height(pile, model)
+	return pile.z - Config.down + (Config.lift and Config.lift[model] or 0)
+end
+
 -- A slot is made anew as a whole, and what is in it blinks. So a new pile goes where its neighbours aren't.
 local function slot_for(pile, all)
 	local best, most = 1, -1
@@ -88,7 +93,7 @@ local function apply()
 		local n = slot_of[pile.id]
 		texts[n] = texts[n] or {}
 		table.insert(texts[n], ('{"model":"0x%s","pos":[%.3f,%.3f,%.3f],"rotation":[0,0,%d],"solid":%s,"frozen":%s,"distance":%d}'):format(
-			model, pile.x, pile.y, pile.z - Config.down, (pile.id * 67) % 360, tostring(Config.solid), tostring(Config.frozen), Config.distance))
+			model, pile.x, pile.y, height(pile, model), (pile.id * 67) % 360, tostring(Config.solid), tostring(Config.frozen), Config.distance))
 	end
 	for n = 1, SLOTS do
 		local text = texts[n] and '{"version":1,"objects":[' .. table.concat(texts[n], ',') .. ']}' or nil
@@ -143,7 +148,7 @@ local function place_all()
 		else
 			unplace(pile.id)
 			local spec = {
-				model = '0x' .. model, x = pile.x, y = pile.y, z = pile.z - Config.down, heading = (pile.id * 67) % 360,
+				model = '0x' .. model, x = pile.x, y = pile.y, z = height(pile, model), heading = (pile.id * 67) % 360,
 				solid = Config.solid, frozen = Config.frozen, distance = Config.distance, zone = pile.zone,
 				interact = words, data = { pile = pile.id },
 			}
