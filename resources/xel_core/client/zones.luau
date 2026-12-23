@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The zone a member of the staff draws or looks at (/zone), in marks on the ground: scripts can't draw lines on
--- the platform. The game draws 16 marks at once, so the nearest of these take 12 and leave the rest to the places
+-- The zone a member of the staff draws or looks at (/zone), in marks on the ground, where the page can't draw its walls
+-- (client/walls.luau). The game draws 16 marks at once, so the nearest of these take 12 and leave the rest to the places
 -- (client/world.luau), which have ids of their own.
 
 Zones = { count = 0 } -- how many marks are taken now
@@ -88,10 +88,11 @@ local function draw()
 end
 
 local function show(shape)
+	local walls = Walls.show(shape)
 	if not has_markers then
 		return
 	end
-	spots = type(shape) == "table" and outline(shape) or {}
+	spots = not walls and type(shape) == "table" and outline(shape) or {}
 	draw()
 	if #spots > 0 and not timer then
 		timer = set_interval(500, draw)
