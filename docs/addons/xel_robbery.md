@@ -82,7 +82,7 @@ is paid twice. On a server without `shop_robbery` nothing changes.
 ## Jewels
 
 Where the server tells of the game's robberies (`shop_robbery`, build 198 and after), what is taken in one of the game's **jewellers** comes into the
-robber's pockets as `robbery_jewels`: one for each tray emptied, up to `native.maxThings` for the whole robbery. A
+robber's pockets as `robbery_jewels`: one for each thing emptied (a tray at a small jeweller, up to seven in one case at a grand one), up to `native.maxThings` for the whole robbery. A
 [fence](#places) buys them. With full pockets, what doesn't fit stays behind, and they are told.
 
 This works whatever `native.money` says. Money in an empty field is only what a player's game says; here the server itself knows where the
