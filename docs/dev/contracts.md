@@ -141,6 +141,15 @@ The SDK wraps these: `player:menu`, `player:input`, `player:confirm`, `player:no
 | `xel:ui:close` | to client | `requestId` |
 | `xel:ui:result` | to server | `requestId, value` (nil or false: closed; `"back"`: one step back from a menu) |
 
+`XEL.ask` and `player:ask` go to the client side of their own resource, not to the core's, and come back the same way:
+
+| Event | Direction | Arguments |
+|---|---|---|
+| `xel:ask:<resource>` | to client | `requestId, {name, data?}` |
+| `xel:ui:result` | to server | `requestId, true, ...` with what the function returned, or `requestId, false, reason` |
+
+They are on no screen: they end no menu, and no `xel:ui:close` is sent when the time is up.
+
 ## 6. The page (`resources/xel_core/ui`)
 
 One transparent page over the game, full window. Plain HTML, CSS and JS: no build step, no CDN, no

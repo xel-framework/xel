@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
+  [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
+  [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with
+  `XEL.registerCallback`), [`XEL.once`](docs/xel_core/server/functions.md#once),
+  [`XEL.nearest`](docs/xel_core/shared/functions.md#nearest) and `XEL.nearestPlayer`,
+  [`XEL.direction`](docs/xel_core/shared/functions.md#direction), [`XEL.cleanText`](docs/xel_core/shared/functions.md#cleantext)
+  and, in the player's game, [`XEL.prompt`](docs/xel_core/client/functions.md#prompt). `node tools/sdk.mjs <folder>` brings the
+  copies in your own resources up to date.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).

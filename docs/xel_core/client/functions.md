@@ -11,8 +11,9 @@ server.
 | | |
 |---|---|
 | The character | [`XEL.player`](#xelplayer), [`isLoaded`](#isloaded) |
-| The server | [`callback`](#callback) |
-| Messages | [`notify`](#notify) |
+| The server | [`callback`](#callback), [`registerCallback`](#registercallback) |
+| Messages | [`notify`](#notify), [`prompt`](#prompt) |
+| On both sides | [`thread`, `wait`, `await`, `texts`, `money`, `comma`, `distance`, `nearest`, `direction`, `int`, `trim`, `cleanText`](../shared/functions.md) |
 | Events | [`on`](#on) |
 | On both sides | [`thread`, `wait`, `await`, `money`, `comma`, `distance`, `int`, `trim`](../shared/functions.md), [`XEL.shared`](../shared/data.md) |
 
@@ -176,8 +177,7 @@ a client script shows XEL's own prompt, and a task under the money on the HUD:
 
 ```lua
 set_interval(100, function()
-	local pressed = call("xel_core", "prompt", "my_job", near_the_door and "Knock" or false)
-	if pressed then
+	if XEL.prompt(near_the_door and "Knock" or false) then
 		net.emit("my_job:knock") -- the server looks where they are before it believes it
 	end
 end)
@@ -187,9 +187,8 @@ set_interval(1000, function()
 end)
 ```
 
-`prompt` shows the text beside the key of places, and answers `true` once after the key was pressed. Say it again at least
-once a second while it should stay; `false` takes it away at once. It goes before the prompt of a place, and only one
-resource has it at a time.
+[`XEL.prompt`](#prompt) shows the text beside the key of places, and answers `true` once after the key was pressed. In a
+script without XEL's SDK it is `call("xel_core", "prompt", "my_job", text)`, with the name of your resource.
 
 `task` shows a few lines in the HUD's own hand. `title` and `text` are what it is and what to do now; `note` is a line
 more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it again at least every three seconds; `false`
@@ -283,6 +282,29 @@ register_command("waterprice", function()
 end)
 ```
 
+### registerCallback
+
+```luau
+XEL.registerCallback(name: string, fn: (data: any) -> ...any)
+```
+
+Answers [`XEL.ask`](../server/functions.md#ask) and [`player:ask`](../server/player.md#ask) of your resource's server side.
+
+**Parameters**
+
+- `name`: `string`. The question's name, in your resource. A second one of the same name takes the place of the first
+- `fn`: `function`. `fn(data)`. What it returns is the answer. It may wait, as long as the server does
+
+**Example**
+
+```lua
+XEL.registerCallback("heading", function()
+	local self = me()
+	local here = self and player(self.id)
+	return here and math.floor(here.heading) % 360
+end)
+```
+
 ### notify
 
 ```luau
@@ -301,6 +323,38 @@ A short message drawn by the platform. It looks different from the messages the 
 
 ```lua
 XEL.notify("Press K to whistle.", 8000)
+```
+
+### prompt
+
+```luau
+XEL.prompt(text: string | false): boolean
+```
+
+XEL's own prompt with the key of places, for a spot that isn't a place. It needs platform build 193 or later.
+
+Say it again at least once a second while it should stay: it goes by itself when your script stops. It goes before the prompt
+of a place, and one resource has it at a time.
+
+**Parameters**
+
+- `text`: `string or false`. What the key does. `false` takes the prompt away at once
+
+**Returns**
+
+- `true` once after the key was pressed. The server still has to look where they are
+
+**Example**
+
+```lua
+local DOOR = { x = 12, y = 40, z = 9 }
+set_interval(100, function()
+	local self = me()
+	local here = self and player(self.id)
+	if XEL.prompt(here and XEL.distance(here.pos, DOOR) < 2 and "Knock") then
+		net.emit("my_job:knock")
+	end
+end)
 ```
 
 ### on
