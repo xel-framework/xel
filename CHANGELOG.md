@@ -31,6 +31,8 @@
 - New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
   one row for what your job adds. On someone who lies there it is the game's own second prompt that does it
   ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)).
+- For scripts: [`XEL.changeGameMenu`](docs/xel_core/client/functions.md#changegamemenu) takes a row out of a menu the game itself opens, gives it
+  other words, or adds one, on a platform that can. A petrol station's, for now: `xel_fuel` takes Repair out of it.
 - `xel_carry`: the game itself carries the player over the shoulder, on a platform that can (`Config.shoulder`).
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
   [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,

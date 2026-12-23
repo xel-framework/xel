@@ -54,6 +54,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'grow_use_cases.luau', 'xel_grow'],
   ['', 'trunk_cases.luau', 'xel_trunk'], ['OLD = true', 'trunk_cases.luau', 'xel_trunk'],
   ['', 'sdk_cases.luau', 'xel_core', ['sdk/xel.luau']],
+  ['', 'gamerows_cases.luau', 'xel_core', ['sdk/xel.luau']], ['OLD = true', 'gamerows_cases.luau', 'xel_core', ['sdk/xel.luau']],
   ['', 'repair_cases.luau', 'xel_repair'], ['OLD = true', 'repair_cases.luau', 'xel_repair'],
 ]) {
   const file = join(dir, cases);

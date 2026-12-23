@@ -125,6 +125,7 @@ await test('the car is read once its gauge stops rising; one that never rises is
   if (!process.env.LUAU) return console.log('      LUAU is not set: the client script was not run.');
   const host = `
 local net, sent, queue, levels = {}, {}, {}, { 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.5, 0.8, 1, 1, 1, 1, 1 }
+XEL = { changeGameMenu = function() end }
 local function run(car, net, on, set_timeout)
 ${readFileSync(root + '/resources/xel_fuel/client.luau', 'utf8')}
 end

@@ -604,6 +604,104 @@ if CLIENT then
 		return { at and { who = XEL.player, at = at } or nil }
 	end
 
+	-- The menus the game itself opens, and their rows, by the game's own texts: they are in the player's language.
+	-- One script of the game opens several of them: `beside` is a row that only this one has.
+	local GAME_MENUS = {
+		station = { script = "5b5eeffe", beside = "repair", rows = { repair = "c0381474" } }, -- a petrol station's pump
+	}
+	local changed = {} -- menu -> the rows asked for
+	local chosen = {} -- the name a row of ours has for the platform -> what it does
+	local listens, later = false, false
+
+	local function listen()
+		listens = true
+		on("tick", function()
+			local action = ui.game_row_chosen()
+			local row = action and chosen[action]
+			if not row then
+				return
+			end
+			if row.event then
+				net.emit(row.event)
+			end
+			if row.onSelect then
+				XEL.thread(row.onSelect)
+			end
+		end)
+	end
+
+	-- The words of one of the game's rows: a name from the table, the id of one of its texts, or words as they are.
+	-- nil: its texts aren't loaded yet.
+	local function words_of(menu, row: string): string?
+		local id = menu.rows[row] or row
+		if not id:match("^%x%x%x%x%x%x%x%x$") then
+			return id
+		end
+		local words = text.get(id)
+		return if type(words) == "string" and words ~= "" then words else nil
+	end
+
+	local function put_rows()
+		local out, wait_ = {}, false
+		table.clear(chosen)
+		for name, rows in changed do
+			local menu = GAME_MENUS[name]
+			local beside = words_of(menu, menu.beside)
+			for i, row in rows do
+				local words = row.row and words_of(menu, row.row)
+				if (row.row and not words) or (not row.row and not beside) then
+					wait_ = true -- the others don't wait for it
+				elseif row.remove then
+					table.insert(out, { script = menu.script, row = words, remove = true })
+				else
+					local action = if row.event or row.onSelect then `{name}:{i}` else nil
+					if action then
+						chosen[action] = row
+					end
+					table.insert(out, { script = menu.script, row = words, words = row.label, action = action, beside = if row.row then nil else beside })
+				end
+			end
+		end
+		ui.game_rows(out)
+		if not listens and next(chosen) then
+			listen()
+		end
+		if wait_ and not later then
+			later = true
+			set_timeout(5000, function()
+				later = false
+				put_rows()
+			end)
+		end
+	end
+
+	-- Changes a menu the game itself opens, from the next time it opens:
+	-- XEL.changeGameMenu("station", {
+	--     { row = "repair", remove = true },
+	--     { label = "Wash the car ($10)", event = "my_wash:pay" },
+	-- })
+	-- Said again, it takes the place of what this resource said before; nil: the game's own again.
+	-- false: the platform can't.
+	function XEL.changeGameMenu(name: string, rows): boolean
+		if not GAME_MENUS[name] then
+			error(`XEL.changeGameMenu: no menu "{name}" of the game's is known`, 2)
+		end
+		for i, row in rows or {} do
+			local does = row.event or row.onSelect
+			if row.remove and (not row.row or row.label or does) then
+				error(`XEL.changeGameMenu: row {i}: remove goes with row alone`, 2)
+			elseif not row.remove and not (if row.row then row.label or does else row.label and does) then
+				error(`XEL.changeGameMenu: row {i}: a row of yours needs a label, and event or onSelect`, 2)
+			end
+		end
+		if type(ui.game_rows) ~= "function" or type(text) ~= "table" or type(text.get) ~= "function" then
+			return false
+		end
+		changed[name] = rows
+		put_rows()
+		return true
+	end
+
 	-- XEL.callback("name", ...): asks this resource's server side, or another's
 	-- with "resource/name". Waits for the answer, or calls back with it.
 	local waiting = {}
