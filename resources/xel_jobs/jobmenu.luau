@@ -81,7 +81,7 @@ XEL.registerAction("licence", {
 	table.sort(items, function(a, b)
 		return a.value < b.value
 	end)
-	local kind = officer:menu({ title = say("menuLicence"), subtitle = target.fullname, items = items })
+	local kind = officer:menu({ title = say("menuLicence"), subtitle = target.fullname, items = items, game = true })
 	if kind then
 		-- Read again: another officer may have changed it meanwhile.
 		local now_held = target:getMeta("licences")

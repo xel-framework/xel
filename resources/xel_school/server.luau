@@ -54,9 +54,9 @@ local function charge(player, place, title: string, price: number, reason: strin
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
-		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account, short = `{say(account)} ({XEL.money(price)})` })
 	end
-	local account = player:menu({ title = title, subtitle = XEL.money(price), items = ways })
+	local account = player:menu({ title = title, subtitle = XEL.money(price), items = ways, game = true })
 	if not account then
 		return nil, true
 	elseif not well(player) or not player:isNear(place, 6) then

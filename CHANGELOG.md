@@ -30,7 +30,7 @@
 - XEL asks in the game's own way, on a platform that lets scripts do it (after build 198). A place's prompt is the game's button in the
   world, on the person or the spot it is about, with the game's key (F; the key in `keys.interact` still works). In a vehicle it is in the
   corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
-  whom to carry, a bag on the ground, whom to lend keys to, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
+  whom to carry, a bag on the ground, your keys and whom to lend one to, whom to tie, a fee or a lesson or a car to pay, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
   in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
 - In the game's own shops, the clerk is the game's: XEL no longer stands a second one at the same counter, on a platform that says who is
   there (after build 198). The game's robberies need theirs. For scripts: `counter = true` in a
