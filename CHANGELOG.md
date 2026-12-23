@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground
+  ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).

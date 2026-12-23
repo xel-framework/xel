@@ -603,7 +603,7 @@ within 100 metres, which can have two: bought vehicles appear on the first free 
 /zone remove <name>
 ```
 
-Draws areas on the ground for scripts. **`/zone` alone opens a menu**: walk round the area and put a corner at each turn,
+Draws areas for scripts. **`/zone` alone opens a menu**: walk round the area and put a corner at each turn,
 or take a rectangle or a sphere. [Zones](zones.md) explains it.
 
 `show` marks one on the ground for you alone, until `hide`.

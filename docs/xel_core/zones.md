@@ -17,7 +17,8 @@ Staff draw zones in the game by walking round them, with [`/zone`](#drawing-one)
    | **Rectangle** | Two opposite corners. Its sides go north-south and east-west: for one at an angle, take **Any shape** |
    | **Sphere** | **The centre is here**, then walk to the edge and **The edge is here**, or type the **Radius in metres** |
 
-3. You walk about with the menu open, and see the shape grow: red marks at the corners, yellow ones along the sides.
+3. You walk about with the menu open, and see the shape grow: red walls you can see through, as high as the zone is, with
+   a line where you stood.
    **Undo the last corner** takes one back.
 4. **Height**: how far it goes under its lowest corner and over its highest. 2 and 4 metres unless you change it.
 5. **Save it**, with a name of plain letters, digits, `_` and `-`: `harbour`, `turf-1`. Scripts use that name.
@@ -25,13 +26,13 @@ Staff draw zones in the game by walking round them, with [`/zone`](#drawing-one)
 A corner whose side would cross another is refused. If the menu closes, the drawing waits in `/zone`, **Go on drawing**,
 until you leave.
 
-**The marks are only for you.** The platform can't draw lines, and the game shows 16 marks at once, up to 75 metres away.
-So you see the 12 marks nearest to you: walk along a large zone to see the rest of it. Meanwhile you see fewer of the
-marks of [places](places.md).
+**The walls are only for you.** They are drawn over the picture, so you see them through houses and people too. Only on a
+platform build where scripts can't read the camera are there marks on the ground instead: red at the corners, yellow along
+the sides, the 12 nearest to you.
 
 ### Changing one
 
-Choose it in `/zone`: show it on the ground, go there, rename it, move it (the same shape, its middle where you stand),
+Choose it in `/zone`: show it, go there, rename it, move it (the same shape, its middle where you stand),
 change its height or radius, draw it again, remove it. Drawn again, it keeps its name, and its old shape until you save.
 Scripts follow every change at once. **Renamed or removed, a script that uses the old name has no zone any more.**
 
