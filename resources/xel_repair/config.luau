@@ -6,7 +6,11 @@ Config = {
 	reach = 10, -- metres: a driver who goes further away from the workshop is done
 	accounts = { "cash", "bank" }, -- how a driver may pay, in the order shown
 
-	kit = { ms = 15000 }, -- how long it takes with a repair kit
+	-- With a repair kit: how long it takes, and the gesture of who stands beside the vehicle ({dict, clip}, or false).
+	kit = {
+		ms = 15000,
+		anim = { dict = "ambient@scenarios@prop@generator@repair@male_a@average@base", clip = "base" },
+	},
 
 	-- A place of type "repair_shop" with a mechanic near it.
 	shop = {
@@ -43,7 +47,8 @@ Config.text = {
 		slowDown = "One moment.",
 		ok = "Done.",
 		old = "Your version of the multiplayer client can't repair vehicles. Please update it.",
-		noCar = "Sit at the wheel of the vehicle, if there is still something to repair.",
+		noCar = "Sit at the wheel of the vehicle, or stand right beside it with nobody in it.",
+		occupied = "Someone is in it.",
 		notDriver = "You have to be at the wheel.",
 		whole = "There is nothing to repair.",
 		moving = "Stand still.",
@@ -92,7 +97,8 @@ Config.text = {
 		slowDown = "Un instant.",
 		ok = "C'est fait.",
 		old = "Votre version du client multijoueur ne sait pas réparer les véhicules. Mettez-la à jour.",
-		noCar = "Installez-vous au volant du véhicule, s'il reste quelque chose à réparer.",
+		noCar = "Installez-vous au volant du véhicule, ou restez juste à côté s'il est vide.",
+		occupied = "Il y a quelqu'un dedans.",
 		notDriver = "Il faut être au volant.",
 		whole = "Il n'y a rien à réparer.",
 		moving = "Restez à l'arrêt.",
