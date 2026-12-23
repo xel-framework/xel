@@ -258,10 +258,21 @@ local function armed(p): (boolean, string?)
 		return false, "notArmed"
 	end
 	local gun = false
-	for item, hash in Config.weapons do
-		if tonumber(hash, 16) == hand then
+	local function this(item: string, hash: string?): boolean
+		if hash and tonumber(hash, 16) == hand then
 			gun = true
-			if p:hasItem(item) then
+			return p:hasItem(item) == true
+		end
+		return false
+	end
+	for item, hash in Config.weapons do
+		if this(item, hash) then
+			return true
+		end
+	end
+	if Config.guns ~= false then
+		for name, item in XEL.shared.items do
+			if this(name, item.gun) then
 				return true
 			end
 		end
@@ -269,8 +280,11 @@ local function armed(p): (boolean, string?)
 	return false, gun and "notOwnGun" or "wrongWeapon"
 end
 
--- The guns that do it, in words: "ES9 pistol or Laird 350 sniper rifle".
+-- What does it, in words: "a gun", or "ES9 pistol or Laird 350 sniper rifle".
 local function guns(): string
+	if Config.guns ~= false then
+		return say("anyGun")
+	end
 	local names = {}
 	for item in Config.weapons do
 		table.insert(names, label_of(item))
