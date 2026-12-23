@@ -66,18 +66,6 @@ net.on("xel_fuel:read", function(object)
 	look()
 end)
 
--- The game's own menu at its pumps has "Refuel" and "Repair". Repairs are a mechanic's here, so that one is left out, by
--- its words in the player's language. Not by its place: the same script of the game opens the lists of a store's shelves.
--- The game has it back when this resource stops.
-local STATION = "5b5eeffe" -- the game's script of that menu
-local REPAIR = "c0381474" -- the game's text of that row
-if type(ui) == "table" and type(ui.game_rows) == "function" and type(text) == "table" and type(text.get) == "function" then
-	local function leave_out()
-		local word = text.get(REPAIR)
-		if type(word) ~= "string" or word == "" then
-			return set_timeout(5000, leave_out) -- the game's texts aren't loaded yet
-		end
-		ui.game_rows({ { script = STATION, row = word, remove = true } })
-	end
-	leave_out()
-end
+-- The game's own menu at its pumps has "Refuel" and "Repair". Repairs are a mechanic's here: that one is left out, and
+-- comes back when this resource stops.
+XEL.changeGameMenu("station", { { row = "repair", remove = true } })
