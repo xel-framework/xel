@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it.
+  `atmLimit` doesn't apply there.
+- `xel_robbery`: any gun of the server holds a place up. Only the ES9 pistol and the Laird 350 did; with another, the clerk was afraid but nothing
+  taken was paid. `guns = false` keeps to the list of `weapons`.
 - In French, the duffel bag, the ammunition and three jobs had kept their English names.
 - **Renamed**: `/kill` of `xel_core` is [`/suicide`](docs/xel_core/commands.md#suicide) and `/announce` of `xel_ads` is
   [`/advert`](docs/addons/xel_ads.md#advert). The platform has commands of the old names, and its own win.

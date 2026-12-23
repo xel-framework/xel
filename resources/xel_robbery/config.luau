@@ -22,8 +22,10 @@ Config = {
 	dispatch = true,
 	alertRadius = nil, -- metres of the zone drawn on their map; nil: xel_jobs' Config.dispatch.alerts.radius
 
-	-- What one holds up a place with: the item, and the weapon the game says is in their hand (as in xel_core's
-	-- config/weapons.luau). They must have the item in their pockets, and that weapon in hand.
+	-- What one holds up a place with: a gun in hand, and its item in the pockets. true: any gun that takes rounds, of
+	-- xel_core's config/guns.luau. false: only those of `weapons`.
+	guns = true,
+	-- And these: the item, and the weapon the game says is in their hand (as in xel_core's config/weapons.luau).
 	weapons = {
 		pistol = "362c337e",
 		rifle = "13a8dc79",
@@ -159,6 +161,7 @@ Config.text = {
 		working = { register = "Emptying the register", case = "Smashing the case", safe = "Cracking the safe", vault = "Drilling the vault", cash = "Taking the cash" },
 		holdUp = "Hold up",
 		orWord = "or",
+		anyGun = "a gun",
 		started = "Hold-up: {place}. Get what you came for and get out.",
 		joined = "You are in on the hold-up of {place}.",
 		taskText = "{left} left. Leaving ends it",
@@ -170,7 +173,7 @@ Config.text = {
 		billsEnough = "You've taken all you can use for now. The rest is worth nothing.",
 		thingsNoRoom = "Your pockets are full: {what} left behind.",
 		worthless = "Nothing you take here will be worth anything.",
-		notArmed = "You need a gun in your hand: {guns}.",
+		notArmed = "You need {guns} in your hand.",
 		wrongWeapon = "That won't scare anyone: you need {guns} in your hand.",
 		notOwnGun = "That gun isn't yours: hold up a place with {guns} from your pockets.",
 		notReady = "Hold-ups aren't ready yet. Try again in a moment.",
@@ -224,6 +227,7 @@ Config.text = {
 		working = { register = "Vous videz la caisse", case = "Vous brisez la vitrine", safe = "Vous forcez le coffre", vault = "Vous percez la salle forte", cash = "Vous prenez l'argent" },
 		holdUp = "Braquer",
 		orWord = "ou",
+		anyGun = "une arme à feu",
 		started = "Braquage : {place}. Prenez ce que vous êtes venus chercher et partez.",
 		joined = "Vous êtes du braquage : {place}.",
 		taskText = "Il reste {left}. Partir y met fin",
@@ -235,7 +239,7 @@ Config.text = {
 		billsEnough = "Vous avez pris tout ce que vous pouvez écouler pour l'instant. Le reste ne vaut rien.",
 		thingsNoRoom = "Vos poches sont pleines : {what} laissés sur place.",
 		worthless = "Rien de ce que vous prendrez ici ne vaudra quoi que ce soit.",
-		notArmed = "Il vous faut une arme à feu en main : {guns}.",
+		notArmed = "Il vous faut {guns} en main.",
 		wrongWeapon = "Ça ne fera peur à personne : il vous faut {guns} en main.",
 		notOwnGun = "Cette arme n'est pas à vous : on braque avec {guns} de ses poches.",
 		notReady = "Les braquages ne sont pas encore prêts. Réessayez dans un instant.",

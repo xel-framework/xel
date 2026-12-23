@@ -390,7 +390,7 @@ is not concerned.
 
 Seen in the game on build 198: the cash works both ways. **The bank doesn't**: the body of a XEL character has no bank account in
 the game, which stays at 0 there, and the game's shops then refuse what costs more than about $1,000. Later builds of the platform open one.
-Without it, keep the game's own ATMs off (`block_atms = true`) and let them open XEL's menu instead
+Without it, ask for the game's own ATMs to be off (`block_atms = true`): they open XEL's menu instead
 ([`gameAtms`](../../addons/xel_banking.md)). A thing taken from a shelf of the game's stores is paid
 with the character's cash, at the price the game shows. **A gun bought at a counter of the city's gun shops** becomes the item in the pockets
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
