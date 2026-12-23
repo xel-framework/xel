@@ -310,7 +310,7 @@ local function order_of(player, place, list, home: string)
 			label = spot.label or say("spot", { n = i }),
 			right = `{math.floor(far(spot))} m`,
 			description = not free[spot] and say("spotTaken") or nil,
-			short = not free[spot] and `{spot.label or say("spot", { n = i })} ({say("spotTaken")})` or nil,
+			short = not free[spot] and `{spot.label or say("spot", { n = i })} ({say("spotTakenShort")})` or nil,
 			value = i,
 		}
 	end
