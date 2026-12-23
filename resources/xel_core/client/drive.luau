@@ -89,8 +89,12 @@ local SPAN = 0.25 -- seconds it is measured over
 local FASTEST = 200 -- metres a second: someone who went faster than that was moved
 local trail = {} -- places of the last moments, the oldest first
 
--- In km/h; nil until there is enough to go by.
+-- In km/h; nil until there is enough to go by. The game's own number where the platform reads it, else from the way made.
 local function measure(pos): number?
+	if type(car.speed) == "function" then
+		local own = car.speed()
+		return own and math.abs(own) * 3.6
+	end
 	local last, t = trail[#trail], now()
 	if last and (t - last.at > 1 or XEL.distance(last, pos) > FASTEST * math.max(t - last.at, 0.02) + 1) then
 		table.clear(trail)

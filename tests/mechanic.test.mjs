@@ -12,6 +12,8 @@ const KIT = 'cedc489e', PAINT = 'fdb508cb', RIMS = '5fbd8e4d', STITCH = '25a8752
 const FIRST = { [PAINT]: 'bf536a49', [RIMS]: '97f5bb7', [NO_NAME]: 'cca9263b' };
 const s = await boot({
   ours: ['xel_core', 'xel_repair', 'xel_mechanic'],
+  // The test players never read a vehicle: no point in waiting for it.
+  files: { 'xel_core/server/vehicles.luau': t => t.replace('WAIT_READ = 15', 'WAIT_READ = 1') },
   settings: { xel_mechanic: t => t + '\nConfig.ms, Config.wait = 700, 6\n' },
   config: 'Config.paycheck.minutes = 0',
   probe: `XEL.on("ready", function() XEL.addPlace({ type = "repair_shop", name = "east", label = "East workshop", x = 0, y = 0, z = 10 }) end)

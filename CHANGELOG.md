@@ -4,6 +4,16 @@
 
 - When the server's database can't be opened or read, a player who joins is told so at the door. They came into an empty town before, with
   no character.
+- The [plate](docs/xel_core/configuration/main.md#vehicles) XEL gives a vehicle is the one on the vehicle itself, in every player's game,
+  with a platform that draws it.
+- The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
+- `xel_repair`: a repair kit also works on foot, beside a vehicle with nobody in it ([the repair kit](docs/addons/xel_repair.md#the-repair-kit)),
+  where the platform allows it.
+- `xel_grow`: a plant or a station stands on the ground on a slope too, where the platform reads its height.
+- Health for the HUD, and hunger that hurts, no longer need `xel_vitals` where the platform reads the health itself (`health.get`). Keep it
+  for an older platform.
+- `xel_character`: the camera of the editor and of the clothes shops is never behind a shelf or a wall any more. It takes the nearest free
+  side of the character, or comes closer where there is none.
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
   [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
   [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with
@@ -22,6 +32,15 @@
 - The characters' screen at the place where someone was last: the camera is never behind a wall or a window any more. It turns around the
   character to the nearest free side, or comes closer where there is none
   ([`characters.scene.lastPlace`](docs/xel_core/configuration/main.md#characters)).
+- `/freeze` holds a driver too: their engine is off until they are let go. They could still drive away.
+- Moved by the staff out of a wrecked vehicle, or one of the street: they get out first, then go. Nothing happened before.
+- From the characters' screen to the town, and back: the move is asked for once the platform is free to do it. Asked too soon it was
+  refused, and tried again a second and a half later.
+- In a wrecked vehicle, a player no longer counts as on foot (drops, gestures, handcuffs), with a platform that has `seat.current`.
+- A vehicle that has just come out keeps its paint and parts: what the game had not read yet could be saved in their place.
+- `xel_jobs`: a [service vehicle](docs/addons/xel_jobs.md#service-vehicles) no longer comes out inside another. It takes the next free
+  `vehiclespawn` (`-2`, `-3`...), or says there is no room. Garages see the vehicles of other resources too.
+- [`stockOff`](docs/xel_core/configuration/main.md#stockoff) stops the platform's `bug` beside `xel_bug`: its `/bug` and `/bugs` came first.
 - `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
   out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
   ask the platform who is in handcuffs.

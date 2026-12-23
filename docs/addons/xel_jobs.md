@@ -360,7 +360,8 @@ The police and the ambulance take their cars from the job, not from their own ga
 vehicles appear.
 
 There, someone on duty picks one of their job's list, up to their grade. It comes out at the place's `vehiclespawn`
-(with `xel_garage`), else in front of them. It belongs to nobody: never in a garage list, it can't be sold, there is
+(with `xel_garage`), else in front of them. For several at once, add more of these places with `-2`, `-3`... after the name:
+the first with no vehicle on it is taken, and when none is free they are told there is no room. It belongs to nobody: never in a garage list, it can't be sold, there is
 nothing to pay to get it back. With [`xel_keys`](xel_keys.md), it starts for them and their colleagues on duty, and
 for nobody else.
 

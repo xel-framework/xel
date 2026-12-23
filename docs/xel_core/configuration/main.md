@@ -69,8 +69,9 @@ Type: boolean. Default: `true`.
 
 The platform's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
 making a character; `car` and `peds` give anyone cars and looks. `chat` does too beside
-[`xel_chat`](../../addons/xel_chat.md), which takes its place. With `true`, XEL stops those that run when it starts,
-and every ten seconds after (`chat` only while `xel_chat` runs), and the console says which:
+[`xel_chat`](../../addons/xel_chat.md), which takes its place, and `bug` beside [`xel_bug`](../../addons/xel_bug.md), as its
+`/bug` and `/bugs` would come first. With `true`, XEL stops those that run when it starts, and every ten seconds after
+(`chat` only while `xel_chat` runs, `bug` only while `xel_bug` does), and the console says which:
 
 ```text
 xel_core stopped the platform's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
@@ -320,7 +321,7 @@ Hunger and thirst.
 | `needs.enabled` | boolean | `true` | `false`: no hunger, no thirst |
 | `needs.hungerMinutes` | number | `100` | Minutes of play from full to empty |
 | `needs.thirstMinutes` | number | `70` | The same for thirst |
-| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute; `false`: it only warns them. Needs the resource `xel_vitals` |
+| `needs.deadly` | boolean | `true` | At zero, hunger or thirst hurts each minute; `false`: it only warns them. On a platform without `health.get`, needs the resource `xel_vitals` |
 | `needs.hurt` | number | `5` | Percent of their most health lost each minute at zero (1 to 100) |
 | `needs.least` | number | `0` | It never takes them below this percent of their health. `0`: until they collapse (they go down like any other death). `30` keeps them alive |
 | `needs.remind` | number | `10` | Minutes between two reminders at zero. `0`: they are told once |
@@ -434,7 +435,7 @@ Things in slots that no longer exist are kept too: players can take them out, an
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 characters |
+| `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 letters, digits and spaces: the platform can then draw it on the vehicle |
 | `vehicles.onLeave` | string | `"garage"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it: `"garage"` or `"impound"`. A restart of the server counts too |
 | `vehicles.impoundFee` | number | `500` | What the impound asks, unless a script says otherwise |
 

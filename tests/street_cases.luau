@@ -275,4 +275,41 @@ case("the shop has a button to pay; for a uniform the same clothes are kept too,
 	assert(pay == nil and ready == "ready", tostring(pay))
 end)
 
+case("the camera has nothing between it and them: another side when a shelf is in front, nearer when shut in", function()
+	local seen, was = nil, camera.set
+	camera.set = function(at, look, fov) seen = { at = at, fov = fov } end
+	local at = player(me().id).pos
+	-- Walls: {dx, dy, metres}, whatever is further that way is behind one.
+	local walls = {}
+	world = world or {}
+	world.raycast = function(from, to)
+		local first
+		-- Somebody stands where they do: those who stood in the last time.
+		if math.abs(from.x - at.x) + math.abs(from.y - at.y) < 0.2 then return { x = from.x, y = from.y, z = from.z, entity = "1" } end
+		for _, w in walls do
+			local a, b = (from.x - at.x) * w[1] + (from.y - at.y) * w[2], (to.x - at.x) * w[1] + (to.y - at.y) * w[2]
+			if a < w[3] and b > w[3] then first = math.min(first or 1, (w[3] - a) / (b - a)) end
+		end
+		return first and { x = from.x + (to.x - from.x) * first, y = from.y + (to.y - from.y) * first, z = from.z } or nil
+	end
+	local function look(list)
+		walls = list
+		HOST.server("xel_character:open", { sex = "m", look = table.clone(HOST.look), words = { away = "away", page = {} } })
+		HOST.wait(1)
+		local dx, dy, fov = seen.at.x - at.x, seen.at.y - at.y, seen.fov
+		HOST.server("xel_character:close") HOST.wait(2)
+		return dx, dy, fov
+	end
+	local x0, y0, fov0 = look({})
+	local far = math.sqrt(x0 * x0 + y0 * y0)
+	-- A shelf half a metre in front: the camera isn't on its other side, and as far away as before.
+	local ux, uy = x0 / far, y0 / far
+	local x, y, fov = look({ { ux, uy, 0.5 } })
+	assert(x * ux + y * uy < 0.5, "behind the shelf") assert(math.abs(math.sqrt(x * x + y * y) - far) < 0.1 and fov == fov0, "nearer for nothing")
+	-- A cabin of a metre and a half each way: inside it, and wider.
+	x, y, fov = look({ { 1, 0, 1.5 }, { -1, 0, 1.5 }, { 0, 1, 1.5 }, { 0, -1, 1.5 } })
+	assert(math.abs(x) < 1.5 and math.abs(y) < 1.5, `{x} {y}: in the wall`) assert(fov >= fov0, "not wider")
+	world.raycast, camera.set = nil, was
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

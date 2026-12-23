@@ -300,12 +300,12 @@ end
 -- The game paints each car it makes as it likes. What it looks like is read off the first
 -- time (platform build 193), and put back on every time it comes out.
 local function remember_looks(v): boolean
-	if not v.object or v.held or type(car_looks) ~= "function" then
+	if not v.object or v.held or v.dressing or type(car_looks) ~= "function" then
 		return false
 	end
 	local looks = car_looks(v.object)
 	local ok, text = pcall(json.encode, looks)
-	if type(looks) ~= "table" or not looks.kit or not ok or #text > 12000 then
+	if type(looks) ~= "table" or not looks.kit or looks.kit == "0" or not ok or #text > 12000 then
 		return false -- not read by the owner's game yet
 	end
 	v.looks = text
@@ -323,6 +323,9 @@ function Vehicles.holdLooks(object: any, on: boolean): boolean
 	if not on then
 		v.held = nil
 	end
+	if v.dressing then
+		v.dressing(true) -- now: later, its own looks would go over what the script tries
+	end
 	if remember_looks(v) then
 		save(v)
 	end
@@ -332,6 +335,16 @@ function Vehicles.holdLooks(object: any, on: boolean): boolean
 	return true
 end
 
+-- Its plate, on the vehicle itself in every game, with a platform that draws it. Letters, digits and spaces only: with
+-- anything else in `vehicles.plate`, the game's own plate stays.
+local function put_plate(v)
+	if type(entity_data) == "table" and type(entity_data.set) == "function" and type(v.plate) == "string" and v.plate:match("^[%w ]+$") then
+		entity_data.set(v.object, "plate", v.plate:upper())
+	end
+end
+
+local WAIT_READ = 15 -- seconds their game has to read a vehicle that comes out, before it is given its looks all the same
+
 local function put_looks(v)
 	if type(set_car_looks) ~= "function" then
 		return
@@ -339,12 +352,32 @@ local function put_looks(v)
 	local object = v.object
 	if v.looks then
 		local ok, looks = pcall(json.decode, v.looks)
-		if ok and type(looks) == "table" then
+		if not ok or type(looks) ~= "table" then
+			return
+		end
+		-- Once their game has read the car: before, that first reading may come after ours and take its place, and would then
+		-- be kept as what the vehicle looks like.
+		local tries = 0
+		local function dress(at_once: boolean?)
+			tries += 1
+			if v.object ~= object or not v.dressing then
+				return
+			end
+			local read = type(car_looks) == "function" and car_looks(object)
+			if not at_once and (not read or read.kit == "0") and tries < WAIT_READ * 4 then
+				set_timeout(250, function()
+					dress()
+				end)
+				return
+			end
+			v.dressing = nil
 			local done, why = set_car_looks(object, looks)
 			if not done then
 				Core.debug(`looks of vehicle {v.id}: {why}`)
 			end
 		end
+		v.dressing = dress
+		dress()
 		return
 	end
 	-- New: their game needs a moment to read it.
@@ -411,6 +444,14 @@ local function free(at, gone): boolean
 	for _, l in loose do
 		if l.position and XEL.distance(l.position, at) < 4 then
 			return false
+		end
+	end
+	-- And the others': service vehicles, those of a job, one from the street that somebody drove there.
+	if type(objects) == "function" then
+		for _, o in objects() do
+			if o.kind == "vehicle" and o.id ~= gone and o.pos and XEL.distance(o.pos, at) < 4 then
+				return false
+			end
 		end
 	end
 	for _, p in players() do
@@ -485,6 +526,7 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	local p = player(source)
 	v.position = at or (p and Core.point(p.pos)) or nil
 	out[object], known[v.id] = v, v
+	put_plate(v)
 	put_looks(v)
 	save(v)
 	return public(v)

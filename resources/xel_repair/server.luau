@@ -30,6 +30,8 @@ end
 -- The driver and their game
 ---------------------------------------------------------------------------
 
+local BESIDE = 7 -- metres from the middle of a vehicle, as the server measures it: a little more than their game asks for
+
 local function able(player): boolean
 	return player:isStillHere()
 		and not player.metadata.isDead
@@ -84,7 +86,7 @@ net.on("xel_repair:glass", function(source, parts)
 	end
 end)
 
-local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true }
+local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true, occupied = true, walkedAway = true }
 
 -- Waits, 6 seconds at most. "ok", or why not: a key of Config.text.
 local function their_game(player, action: string): string
@@ -97,6 +99,20 @@ local function their_game(player, action: string): string
 		return "whole"
 	end
 	return said
+end
+
+-- An empty vehicle near where they stand on foot, as the server sees it: their game only names it.
+local function stands_beside(player, object: any): boolean
+	local p = player.source and record(player.source)
+	if not p or type(p.car) == "table" or type(object) ~= "number" or type(objects) ~= "function" then
+		return false
+	end
+	for _, o in objects() do
+		if o.id == object then
+			return o.kind == "vehicle" and o.zone == p.zone and next(o.occupants or {}) == nil and XEL.distance(o.pos, p.pos) <= BESIDE
+		end
+	end
+	return false
 end
 
 -- For other scripts (xel_mechanic): repairs the vehicle this player drives. Gives a number at once, then the
@@ -128,8 +144,9 @@ local function once(player, fn)
 	end
 end
 
--- Waits. What they sit in and where, if there is something to repair; else they are told.
-local function broken_car(player)
+-- Waits. What they sit in and where, if there is something to repair; else they are told. `outside`: or the empty vehicle
+-- they stand beside.
+local function broken_car(player, outside: boolean?)
 	if not able(player) then
 		player:notify(say("unable"), "error")
 		return nil
@@ -140,6 +157,21 @@ local function broken_car(player)
 		return nil
 	end
 	local said = their_game(player, "look")
+	if said == "noCar" and object == 0 and outside then
+		local body, parts, beside
+		said, body, parts, beside = player:ask("beside", 6)
+		if type(said) ~= "string" or not WORDS[said] then
+			said = "cant"
+		elseif said == "ok" then
+			if not stands_beside(player, beside) then
+				said = "noCar"
+			elseif type(body) == "number" and body >= 0.999 and broken(beside, parts) == 0 then
+				said = "whole"
+			else
+				return { object = beside, at = at, beside = true }
+			end
+		end
+	end
 	if said ~= "ok" then
 		player:notify(say(said), "warning")
 		return nil
@@ -152,6 +184,11 @@ local function moved(player, car): string?
 	local object, at = seat(player)
 	if not able(player) then
 		return "unable"
+	elseif car.beside then
+		if XEL.distance(at, car.at) > 2 then
+			return "walkedAway"
+		end
+		return if stands_beside(player, car.object) then nil else "changed"
 	elseif object ~= car.object then
 		return "changed"
 	elseif XEL.distance(at, car.at) > 2 then
@@ -166,11 +203,25 @@ end
 
 XEL.registerUsableItem("repairkit", function(player)
 	once(player, function()
-		local car = broken_car(player)
+		local car = broken_car(player, true)
 		if not car then
 			return
 		end
-		if not player:progress({ label = say("repairing"), ms = Config.kit.ms }) then
+		local gesture = car.beside and Config.kit.anim
+		if gesture then
+			net.emit(player.source, "xel_repair:work", gesture.dict, gesture.clip)
+		end
+		local done = player:progress({
+			label = say("repairing"),
+			ms = Config.kit.ms,
+			stop = car.beside and function()
+				return moved(player, car) ~= nil
+			end or nil,
+		})
+		if gesture and player.source then
+			net.emit(player.source, "xel_repair:work")
+		end
+		if not done then
 			return player:notify(say("stopped"), "warning")
 		end
 		local no = moved(player, car)
@@ -182,7 +233,13 @@ XEL.registerUsableItem("repairkit", function(player)
 		if not ok then
 			return player:notify(why(reason), "error")
 		end
-		local said = their_game(player, "repair")
+		local said
+		if car.beside then
+			said = player:ask("beside", 8, car.object)
+			said = if type(said) == "string" and WORDS[said] then said else "cant"
+		else
+			said = their_game(player, "repair")
+		end
 		if said == "ok" then
 			return player:notify(say("repaired"), "success")
 		end

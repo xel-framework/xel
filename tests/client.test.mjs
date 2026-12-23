@@ -29,6 +29,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'dev_panel_cases.luau', 'xel_dev'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'sheets.luau', 'pieces.luau']],
   ['', 'scene_cases.luau', 'xel_core'], ['NEWER = true', 'scene_cases.luau', 'xel_core'],
+  ['', 'wreck_cases.luau', 'xel_core'],
   ['', 'street_cases.luau', 'xel_character'], ['NEWER = true', 'street_cases.luau', 'xel_character'],
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
@@ -160,6 +161,24 @@ for (const name of readdirSync(join(root, 'resources'))) {
   if (cover(5, 5) !== 0 || cover(128, 150) !== 255 || cover(Math.round(edge(140)) - 4, 150) > 5 || cover(Math.round(edge(140)) + 4, 150) < 250) wrong.push('the wall is not where it should be on the tile');
   if (wrong.length) bad++;
   console.log(wrong.length ? `FAIL the pictures' people: ${wrong.slice(0, 5).join('; ')}` : `ok   the pictures' people: ${lines.length}, and somebody made up is cut out`);
+}
+// A script that uses XEL has the library loaded before it, on its side: without it the whole script stops at once.
+{
+  const without = [];
+  for (const name of readdirSync(join(root, 'resources'))) {
+    const toml = join(root, 'resources', name, 'resource.toml');
+    if (name === 'xel_core' || !existsSync(toml)) continue; // the core has its own copy, in sdk/
+    const list = key => [...(readFileSync(toml, 'utf8').match(new RegExp(`^${key}\\s*=\\s*\\[([^\\]]*)\\]`, 'm'))?.[1] ?? '').matchAll(/"([^"]+)"/g)].map(m => m[1]);
+    for (const side of ['client_scripts', 'server_scripts']) {
+      const files = [...list('shared_scripts'), ...list(side)], lib = files.indexOf('xel.luau');
+      files.forEach((f, i) => {
+        if (f === 'xel.luau' || !f.endsWith('.luau') || (lib >= 0 && lib < i)) return;
+        if (/\bXEL[.:]/.test(readFileSync(join(root, 'resources', name, f), 'utf8').replace(/--.*/g, ''))) without.push(`${name}: ${f} (${side})`);
+      });
+    }
+  }
+  if (without.length) bad++;
+  console.log(without.length ? `FAIL  XEL used without xel.luau: ${without.join(', ')}` : 'ok    every script that uses XEL loads xel.luau first');
 }
 // Every text the core's scripts name is in each language: one that isn't shows its key to players.
 const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));
