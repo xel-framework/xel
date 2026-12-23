@@ -40,7 +40,7 @@ const s = await new Server({
   ours: ['xel_core', 'xel_jobs'],
   config: 'Config.debug = true\nConfig.death.seconds = 60',
   files: {
-    'xel_jobs/config.luau': t => PLATFORM + t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms = 300, 6, 0\n',
+    'xel_jobs/config.luau': t => PLATFORM + t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms = 300, 6, 0\nConfig.seatOrder = { 1, 2 }\n',
     'xel_core/server/stock.luau': t => t + '\nif type(cuff) == "function" then register_command("t_other", function(_, w) cuff(tonumber(w[1]), w[2] == "1") end) end\n',
     'xel_jobs/seats.luau': t => t + '\nregister_command("testcar", function(src) spawn_car(src, "3d45e1e69ec09232", { handoff = true, at = { player(src).pos.x, player(src).pos.y, player(src).pos.z } }) end)\n',
   },
@@ -53,9 +53,8 @@ const play = async (name, at) => {
   const p = await s.join(name, at);
   await p.hello();
   await p.create(name[0].toUpperCase() + name.slice(1), 'Dale');
-  // `has`: the seats its vehicle has, where the game puts it when the platform is asked. `sees`: what it says of the vehicle's seats
-  // when the server asks: null for no answer.
-  p.has = [0, 1, 2]; p.sees = [[1, 2, 0], 3]; p.seats = []; p.asked = [];
+  // `has`: the seats its vehicle has, where the game puts it when the platform is asked.
+  p.has = [0, 1, 2]; p.seats = []; p.asked = [];
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
@@ -67,8 +66,7 @@ const play = async (name, at) => {
         const seat = n ?? p.has[0];
         if (p.has.includes(seat)) p.order({ do: 'seat', object, seat, model: MODEL });
       }
-    } else if (e.name === 'xel_jobs:seats' && p.sees) p.emit('xel_jobs:seats', e.args[0], ...p.sees);
-    else if (/^xel_jobs:(putIn|takeOut)$/.test(e.name)) p.asked.push(e.name);
+    } else if (/^xel_jobs:(putIn|takeOut)$/.test(e.name)) p.asked.push(e.name);
   };
   return p;
 };
@@ -123,7 +121,7 @@ await test('they follow the mark, whoever sets it, and another resource\'s handc
   await s.run(`t_mark ${bob.id} 0`); await inCuffs();
 });
 
-await test('put into a vehicle by the server: the seats the officer\'s game says it has, and nothing asked of their script', async () => {
+await test('put into a vehicle by the server: the back first, and nothing asked of their script', async () => {
   cop.say('/testcar');
   const car = await until('the car', () => [...cop.objects.values()].find(o => o.owner === cop.id));
   cop.order({ do: 'seat', object: car.id, seat: -1, model: car.model }); await sleep(1500);
@@ -132,7 +130,7 @@ await test('put into a vehicle by the server: the seats the officer\'s game says
   const mark = s.lines.length;
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
   await seats(bob, [1, 'forget'], 'seats asked for');
-  await s.line(new RegExp(`putin: #${bob.id} in seat 1 of 3 passenger seats`), 2000, mark);
+  await s.line(new RegExp(`putin: #${bob.id} in seat 1$`), 2000, mark);
   await inCuffs(bob.id);
   // Out: asked again when their game wouldn't, then set down beside the officer.
   bob.seats = []; bob.stuck = 1;
@@ -146,33 +144,38 @@ await test('put into a vehicle by the server: the seats the officer\'s game says
   same(bob.asked, [], 'asked of their script as well');
 });
 
-await test('a two-seater: next to the driver, never on its back seat; a seat it lacks after all: the next, then any', async () => {
-  bob.seats = []; bob.has = [0]; cop.sees = [[0], 1];
+await test('a seat where a player sits is passed over; one the game doesn\'t take: the next, then any', async () => {
+  const car = [...cop.objects.values()].find(o => o.owner === cop.id);
+  cop.order({ do: 'seat', object: car.id, seat: 1, model: car.model }); await sleep(1500);
+  bob.seats = [];
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
-  await seats(bob, [0, 'forget'], 'seats asked for');
+  await seats(bob, [2, 'forget'], 'seats asked for with the officer in the back');
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
-  // No answer from the officer's game, a lie, rubbish: only seats of Config.seatOrder, each once.
-  bob.seats = []; cop.sees = [[2, 2, 7, 'x', {}, -1], 'x'];
+  cop.order({ do: 'seat', object: 0 }); await sleep(1200);
+  bob.seats = []; bob.has = [2];
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
-  await seats(bob, [2, 'any', 'forget'], 'seats asked for after rubbish');
+  await seats(bob, [1, 2, 'forget'], 'seats asked for in a vehicle without the first');
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
-  bob.seats = []; bob.has = [2]; cop.sees = null;
+  bob.seats = []; bob.has = [0];
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
-  await seats(bob, [1, 2, 'forget'], 'seats asked for without an answer');
+  await seats(bob, [1, 2, 'any', 'forget'], 'seats asked for in a vehicle without a back');
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
 });
 
 await test('no free seat, and a game that never gets them in: said, and the platform is told to forget it', async () => {
-  bob.seats = []; cop.sees = [[], 3];
+  const car = [...cop.objects.values()].find(o => o.owner === cop.id);
+  bob.seats = []; bob.has = [];
+  await act(cop, `/putin ${bob.id}`, /couldn't get in/);
+  await seats(bob, [1, 2, 'any', 'forget'], 'seats asked for');
+  const eve = await play('eve', [1, 1, 10]);
+  cop.order({ do: 'seat', object: car.id, seat: 1, model: car.model }); eve.order({ do: 'seat', object: car.id, seat: 2, model: car.model });
+  await sleep(1500);
+  bob.seats = [];
   await act(cop, `/putin ${bob.id}`, /No free seat/);
   same(bob.seats, [], 'asked though it is full');
-  bob.has = []; cop.sees = [[1], 3];
-  await act(cop, `/putin ${bob.id}`, /couldn't get in/);
-  await seats(bob, [1, 'any', 'forget'], 'seats asked for');
-  // Somebody else can't answer for the officer.
-  const junk = [null, -1, 1.5, 'x', {}, [], true];
-  for (const j of junk) for (const k of junk) bob.emit('xel_jobs:seats', j, k, k);
-  await sleep(300);
+  await eve.leave();
+  cop.order({ do: 'seat', object: 0 }); await sleep(1200);
+  bob.has = [0, 1, 2];
   same(bob.asked, [], 'asked of their script as well');
 });
 

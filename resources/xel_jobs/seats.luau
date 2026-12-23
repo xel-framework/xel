@@ -142,12 +142,11 @@ net.on("xel_jobs:seat", function(source, ticket, why)
 	end
 end)
 
--- Where their game seated them, of how many passenger seats, in the console: a seat that puts them in a wrong place
--- can then be told by its number.
-net.on("xel_jobs:seated", function(source, ticket, at, most)
+-- Where their game seated them, in the console: a seat that puts them in a wrong place can then be told by its number.
+net.on("xel_jobs:seated", function(source, ticket, at)
 	local a = type(ticket) == "number" and answers[ticket]
 	if a and a.source == source then
-		print(`putin: #{source} in seat {tonumber(at) or "?"} of {tonumber(most) or "?"} passenger seats`)
+		print(`putin: #{source} in seat {tonumber(at) or "?"}`)
 	end
 end)
 
@@ -173,13 +172,6 @@ end
 
 local by_server = type(seat_put) == "function" and type(seat_leave) == "function"
 
-net.on("xel_jobs:seats", function(source, ticket, seats, most)
-	local a = type(ticket) == "number" and answers[ticket]
-	if a and a.source == source and type(seats) == "table" then
-		a.seats, a.most = seats, tonumber(most)
-	end
-end)
-
 -- Player number -> the seat they say they have in that vehicle.
 local function seated_in(object: number): { [number]: number }
 	local list = {}
@@ -190,30 +182,10 @@ local function seated_in(object: number): { [number]: number }
 	return list
 end
 
--- The seats to try, in order, and how many passenger seats the vehicle has. A server can't tell how many: the back seat of a
--- two-seater is on its roof. So the officer's game is asked, which has the vehicle beside it, not the one of
--- whoever is put in. Without an answer: those of Config.seatOrder where no player is known to sit.
-local function seats_of(officer, object): ({ number }, number?)
-	tickets += 1
-	local ticket, a = tickets, { source = officer.source, seats = nil, most = nil }
-	answers[ticket] = a
-	net.emit(officer.source, "xel_jobs:seats", ticket, object, Config.seatOrder)
-	local till = now() + 2
-	while not a.seats and now() < till and Jobs.here(officer) do
-		XEL.wait(50)
-	end
-	answers[ticket] = nil
-	local order = {}
-	if a.seats then
-		for i = 1, math.min(#a.seats, #Config.seatOrder) do
-			local n = a.seats[i]
-			if table.find(Config.seatOrder, n) and not table.find(order, n) then
-				table.insert(order, n)
-			end
-		end
-		return order, a.most
-	end
-	local taken = {}
+-- The seats of Config.seatOrder where no player is known to sit. Which seats a vehicle really has, nobody can say: the
+-- platform also counts the places where somebody only holds on to its outside, on the boot or the roof.
+local function free_order(object: number): { number }
+	local taken, order = {}, {}
 	for _, seat in seated_in(object) do
 		taken[seat] = true
 	end
@@ -222,16 +194,12 @@ local function seats_of(officer, object): ({ number }, number?)
 			table.insert(order, n)
 		end
 	end
-	return order, nil
+	return order
 end
 
 -- True, or false and why. The platform says nothing of a seat it couldn't use, only that it asked: a little time each,
 -- then the first free passenger seat, whichever it is, with what is left.
-local function put_by_server(officer, target, object, there): (boolean, string?)
-	local order, most = seats_of(officer, object)
-	if #order == 0 then
-		return false, "full"
-	end
+local function put_by_server(target, object: number, order, there): (boolean, string?)
 	local till = now() + rule.seconds
 	local each = math.clamp(rule.seconds / (#order + 1), 2, 3)
 	local good, why = there(), nil
@@ -253,7 +221,7 @@ local function put_by_server(officer, target, object, there): (boolean, string?)
 	end
 	good = good or there()
 	if good then
-		print(`putin: #{target.source} in seat {seated_in(object)[target.source] or "?"} of {most or "?"} passenger seats`)
+		print(`putin: #{target.source} in seat {seated_in(object)[target.source] or "?"}`)
 	end
 	return good, why
 end
@@ -381,11 +349,15 @@ function Jobs.putIn(officer, target)
 		local function there(): boolean
 			return car_of(target) == object
 		end
+		local order = free_order(object)
+		if #order == 0 then
+			return false, "full"
+		end
 		local ok, why
 		if by_server then
-			ok, why = put_by_server(officer, target, object, there)
+			ok, why = put_by_server(target, object, order, there)
 		else
-			ok, why = ask_game(target, "xel_jobs:putIn", there, object, Config.seatOrder)
+			ok, why = ask_game(target, "xel_jobs:putIn", there, object, order)
 		end
 		if ok and target.metadata.cuffed then
 			held[target.citizenid] = { object = object, officer = officer }

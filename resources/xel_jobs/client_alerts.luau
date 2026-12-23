@@ -209,8 +209,6 @@ net.on("xel_jobs:route", function(r)
 	if type(map) == "table" and type(map.waypoint) == "function" then
 		local ok, took = pcall(map.waypoint, x, y, z)
 		set = ok and took == true
-	elseif type(SetNewWaypoint) == "function" then
-		set = pcall(SetNewWaypoint, x, y)
 	end
 	if not set and type(r.fail) == "string" then
 		XEL.notify(r.fail, 6000)
