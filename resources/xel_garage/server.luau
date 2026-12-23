@@ -249,7 +249,7 @@ local function open_garage(player, place)
 		if #others > 0 then
 			table.insert(items, { label = say("elsewhere"), right = tostring(#others), value = "others" })
 		end
-		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items })
+		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items, game = true })
 		if not choice then
 			return
 		elseif type(choice) == "table" then
@@ -426,6 +426,7 @@ local function open_impound(player, place)
 				label = `{v.label} ({v.plate})`,
 				description = v.state == "out" and say("tow") or v.note,
 				right = fee > 0 and XEL.money(fee) or say("free"),
+				short = `{v.label} {v.plate} ({fee > 0 and XEL.money(fee) or say("free")})`,
 				value = v.id,
 				fee = fee,
 				name = v.label,
@@ -436,7 +437,7 @@ local function open_impound(player, place)
 		items[1] = { label = say("nothingImpounded"), disabled = true }
 	end
 	while true do
-		local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items })
+		local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items, game = true })
 		if not id or not here(player, place) then
 			return
 		end
