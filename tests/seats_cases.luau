@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- xel_jobs in the game: which seat /putin asks for, in vehicles of every size.
+-- xel_jobs in the game, where the platform doesn't seat people from the server: the seats /putin asks for, as the server says.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -21,74 +21,34 @@ seat = {
 		return true
 	end,
 	leave = function() HOST.car = nil return true end,
+	current = function() return HOST.car and { seat = HOST.seat } or nil end,
 }
-function NetToVeh(object) return object == 102 and 55 or 0 end
-function PlayerPedId() return 1 end
-function GetSeatPedIsUsing() return HOST.car and HOST.seat or -2 end
-function GetVehicleMaxNumberOfPassengers(v) return v == 55 and HOST.passengers or 0 end
-function IsVehicleSeatFree(v, n) return v == 55 and n >= -1 and n < HOST.passengers end
-
 LOAD()
 emit("resource_started", "xel_jobs")
 
 local ticket = 0
-local function put_in(passengers: number?, object: number?)
+local function put_in(passengers: number, order)
 	HOST.passengers, HOST.car, asked = passengers, nil, {}
 	ticket += 1
-	HOST.server("xel_jobs:putIn", ticket, 10, object or 102, { 1, 2, 3, 0 })
-	HOST.wait(4)
+	HOST.server("xel_jobs:putIn", ticket, 10, 102, order)
+	HOST.wait(9.5)
 	return asked, HOST.last("xel_jobs:seated")
 end
 
-case("a two-seat car: the seat next to the driver, never a back seat it lacks", function()
-	local a, said = put_in(1)
-	eq(a[1], 0, "first seat asked")
-	eq(said[1], ticket) eq(said[2], 0, "seat said") eq(said[3], 1, "passenger seats said")
+case("the first seat the server says, and which one it was is told", function()
+	local a, said = put_in(3, { 1, 2, 3, 0 })
+	eq(#a, 1, "seats asked") eq(a[1], 1, "first seat asked")
+	eq(said[1], ticket) eq(said[2], 1, "seat said")
 end)
 
-case("two passenger seats: no back bench, the seat next to the driver first", function()
-	local a = put_in(2)
-	eq(a[1], 0, "first seat asked")
+case("the game doesn't take one: the next, for a while each", function()
+	local a, said = put_in(1, { 2, 0 })
+	eq(table.concat(a, " "), "2 0", "seats asked") eq(said[2], 0, "seat said")
 end)
 
-case("a car with a back bench: the back first, as Config.seatOrder says", function()
-	local a, said = put_in(3)
-	eq(a[1], 1, "first seat asked")
-	eq(said[2], 1, "seat said") eq(said[3], 3, "passenger seats said")
-end)
-
-case("a seat the car lacks is never asked for, even when the game can't say who sits where", function()
-	local was = IsVehicleSeatFree
-	IsVehicleSeatFree = nil
-	local a = put_in(1)
-	IsVehicleSeatFree = was
-	eq(#a, 1, "seats asked") eq(a[1], 0, "first seat asked")
-end)
-
-case("a vehicle this game doesn't know: Config.seatOrder as it is", function()
-	local a = put_in(1, 103)
-	eq(a[1], 1, "first seat asked")
-end)
-
-case("the platform seats someone from the server: this game says which seats the vehicle beside us has, and asks for none", function()
-	HOST.wait(12) -- the seats of the case before are asked for to the end
-	local function seats(passengers: number?, object: number?)
-		HOST.passengers, HOST.car, asked = passengers, nil, {}
-		ticket += 1
-		HOST.server("xel_jobs:seats", ticket, object or 102, { 1, 2, 3, 0 })
-		HOST.wait(1)
-		eq(#asked, 0, "seats asked for")
-		local said = HOST.last("xel_jobs:seats")
-		eq(said[1], ticket, "ticket")
-		return table.concat(said[2], " "), said[3]
-	end
-	local order, most = seats(3)
-	eq(order, "1 2 0", "a back bench") eq(most, 3, "passenger seats")
-	eq((seats(1)), "0", "a two-seater")
-	eq((seats(2)), "0 1", "no back bench")
-	order, most = seats(1, 103)
-	eq(order, "1 2 3 0", "a vehicle this game doesn't know") eq(most, nil)
-	for _, junk in { "x", {}, false } do HOST.server("xel_jobs:seats", 1, junk, junk) end
+case("none of them: any free seat, with what is left of the time", function()
+	local a = put_in(1, { 2, 3 })
+	eq(table.concat(a, " "), "2 3 any", "seats asked")
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

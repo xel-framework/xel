@@ -164,12 +164,8 @@ case("yes, and the server says where: the GPS route goes there", function()
 	eq(HOST.waypoint and HOST.waypoint.x, 100, "x") eq(HOST.waypoint.y, 200, "y")
 end)
 
-case("a build without map.waypoint: SetNewWaypoint, else they are told to follow the zone", function()
+case("a build without map.waypoint: they are told to follow the zone", function()
 	map.waypoint = nil
-	SetNewWaypoint = function(x, y) HOST.other_waypoint = { x = x, y = y } end
-	HOST.server("xel_jobs:route", { x = 1, y = 2, z = 3, fail = "No GPS" })
-	eq(HOST.other_waypoint and HOST.other_waypoint.x, 1, "other x")
-	SetNewWaypoint = nil
 	local before = #HOST.notices
 	HOST.server("xel_jobs:route", { x = 1, y = 2, z = 3, fail = "No GPS" })
 	eq(HOST.notices[before + 1], "No GPS", "told")

@@ -24,39 +24,6 @@ local function wait_for(check, seconds: number): boolean
 	return check()
 end
 
--- The seats of `order` this vehicle has and nobody sits in, and how many passenger seats it has (nil when the game
--- can't say). All of them when the game can't say: the platform never takes one that is taken. A car with fewer than
--- three passenger seats has no back bench: the seat next to the driver comes first, or a two-seater's "back seat"
--- puts them on the roof (seen on build 196).
-local function free_seats(object: number, order)
-	local vehicle = type(NetToVeh) == "function" and NetToVeh(object) or 0
-	if vehicle == 0 then
-		return order, nil
-	end
-	local most = type(GetVehicleMaxNumberOfPassengers) == "function" and tonumber(GetVehicleMaxNumberOfPassengers(vehicle)) or nil
-	local free = {}
-	for _, n in order do
-		local exists = most == nil or n < most
-		local empty = type(IsVehicleSeatFree) ~= "function" or IsVehicleSeatFree(vehicle, n)
-		if exists and empty then
-			table.insert(free, n)
-		end
-	end
-	local front = table.find(free, 0)
-	if most and most < 3 and front and front > 1 then
-		table.remove(free, front)
-		table.insert(free, 1, 0)
-	end
-	return free, most
-end
-
--- Where the platform seats people from the server: which seats are left in the vehicle beside us, for someone we put in.
-net.on("xel_jobs:seats", function(ticket, object, order)
-	if type(object) == "number" and type(order) == "table" then
-		net.emit("xel_jobs:seats", ticket, free_seats(object, order))
-	end
-end)
-
 local latest = 0 -- the ticket at work: a newer one ends it
 
 net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
@@ -66,20 +33,16 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 	latest = ticket
 	XEL.thread(function()
 		local till, why = now() + seconds, nil
-		local order_now, most = free_seats(object, order)
-		if #order_now == 0 then
-			return net.emit("xel_jobs:seat", ticket, "full")
-		end
 		-- A seat the car lacks ends at once, a taken one waits: a little time each, then the
 		-- first free passenger seat, whichever it is, with what is left.
-		local each = math.clamp(seconds / (#order_now + 1), 2, 3)
+		local each = math.clamp(seconds / (#order + 1), 2, 3)
 		local function try(n: number?, most: number): boolean
 			local called, ok, reason = pcall(seat.put, object, n, math.max(1, math.ceil(most)))
 			why = not called and tostring(ok) or not ok and reason or why
 			return called and ok and wait_for(in_vehicle, math.min(most, till - now()))
 		end
 		local seated = false
-		for _, n in order_now do
+		for _, n in order do
 			if latest ~= ticket or now() >= till then
 				break
 			end
@@ -98,9 +61,8 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 		if not in_vehicle() then
 			net.emit("xel_jobs:seat", ticket, why or "not seated in time")
 		else
-			-- Which seat, of how many: said in the server's console.
-			local at = type(GetSeatPedIsUsing) == "function" and type(PlayerPedId) == "function" and GetSeatPedIsUsing(PlayerPedId()) or nil
-			net.emit("xel_jobs:seated", ticket, tonumber(at), most)
+			local at = can_sit and seat.current() or nil -- which seat: said in the server's console
+			net.emit("xel_jobs:seated", ticket, at and at.seat)
 		end
 	end)
 end)

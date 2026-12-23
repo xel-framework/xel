@@ -123,10 +123,13 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 ```
 
 Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
-then any free passenger seat. Only seats the vehicle has are tried, as their game counts them: in a vehicle of fewer than
-three passenger seats, which has no back bench, the seat next to the driver comes first. The server's console says which
-seat their game used, of how many (`putin: #2 in seat 0 of 1 passenger seats`). All three of you have to be close together, and the vehicle has to stand still. Standing next
-to several, it is the one you last sat in, else the nearest.
+then any free passenger seat. A seat where a player sits is passed over. The server's console says which seat was used
+(`putin: #2 in seat 1`). All three of you have to be close together, and the vehicle has to stand still. Standing next to
+several, it is the one you last sat in, else the nearest.
+
+Use a vehicle with a back bench. The platform doesn't say which seats a vehicle really has: in a two-seater the person can
+end up on the boot. And next to an empty driver's seat, the game has them slide over to the wheel; in handcuffs they then
+get out.
 
 | | Who can be put in |
 |---|---|
@@ -240,7 +243,7 @@ What needs which build of the platform:
 | Part | Platform |
 |---|---|
 | The icon, the ring, the flashing, the notice, the keys | p11.202 and later. The flashing is XEL's: its marks are put on and off the map twice a second |
-| The GPS route | `map.waypoint` (p11.202). On a build without it, `SetNewWaypoint` where it is; otherwise they are told to follow the zone |
+| The GPS route | `map.waypoint` (p11.202). On a build without it they are told to follow the zone |
 | A filled circle for the zone | None yet: the platform's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
 | The game blinking the marks itself | A platform build whose `map.marks` take `flash` (no released build yet). Set `alerts.buildFlash = true` there |
 
@@ -303,7 +306,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
 | `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
 | `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
-| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one that the vehicle has. `0` is next to the driver, `1` and `2` are in the back. With fewer than three passenger seats, `0` comes first |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first one where no player sits. `0` is next to the driver, `1` and `2` are in the back |
 | `escort.grade` | number | `0` | Who may lead someone in handcuffs ([`/escort`](#escort)) |
 | `escort.far` | number | `10` | Metres apart at which it ends by itself |
 | `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |

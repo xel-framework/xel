@@ -188,6 +188,24 @@ for (const name of readdirSync(join(root, 'resources'))) {
   if (without.length) bad++;
   console.log(without.length ? `FAIL  XEL used without xel.luau: ${without.join(', ')}` : 'ok    every script that uses XEL loads xel.luau first');
 }
+// The platform has two kinds of resources, and most functions named LikeThis are only in the ones with an fxmanifest.lua. In ours they are nil:
+// behind a check, what hangs on them never happens, and a stand-in that has them hides it. These are the ones ours have.
+{
+  const ours = new Set(['IsNuiFocused', 'IsNuiReady', 'IsTitleOverlayOpen', 'RegisterNUICallback', 'SendNUIMessage', 'SetNuiFocus', 'SetNuiFocusKeepInput',
+    'SetNuiPersistent', 'SetNuiRect', 'SetNuiVisible', 'SetStaminaDrainMultiplier', 'SixM']);
+  const missing = [];
+  for (const name of readdirSync(join(root, 'resources'))) {
+    const folder = join(root, 'resources', name);
+    if (!existsSync(join(folder, 'resource.toml')) || existsSync(join(folder, 'fxmanifest.lua'))) continue;
+    const texts = readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => [f,
+      readFileSync(join(folder, f), 'utf8').replace(/--\[\[[^]*?\]\]|--.*/g, '').replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, '""')]);
+    const all = texts.map(([, t]) => t).join('\n');
+    for (const [f, t] of texts) for (const n of new Set([...t.matchAll(/(?<![.:\w])([A-Z][a-z]+[A-Z]\w*)(?=\s*[(,)])/g)].map(m => m[1])))
+      if (!ours.has(n) && !new RegExp(`(?:local|function)\\s+(?:function\\s+)?${n}\\b|^\\s*${n}\\s*=`, 'm').test(all)) missing.push(`${name}/${f.replace(/\\/g, '/')}: ${n}`);
+  }
+  if (missing.length) bad++;
+  console.log(missing.length ? `FAIL  functions our kind of resource doesn't have: ${missing.join(', ')}` : 'ok    no script counts on a function our kind of resource doesn\'t have');
+}
 // Every text the core's scripts name is in each language: one that isn't shows its key to players.
 const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));
 const locales = join(root, 'resources/xel_core/locales'), keys = {};
