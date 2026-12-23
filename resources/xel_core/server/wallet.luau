@@ -7,6 +7,9 @@
 local MOST = 1000000000 -- in one report
 local reports = {} -- player number -> {since, count}
 local waiting = {} -- player number -> true: balances about to go
+-- A later platform knows whose money the game shows (`wallet.owner`, in the players' games) and tells no new body as a
+-- spend. That can't be seen from here: `net.ask` came to the server before it, and build 198 has neither.
+local OWNERS = type(net.ask) == "function"
 
 local function playing(source: number)
 	local s = Core.sessions[source]
@@ -36,9 +39,10 @@ local KINDS = { Fuel = "the game: petrol", ATM = "the game: ATM" }
 
 local function book(source: number, c, cash: number, bank: number, what: any)
 	local reason = type(what) == "string" and KINDS[what] or "the game: shop"
-	-- All they had, to the dollar: a new body (another model) comes with an empty wallet, and the platform tells that as
-	-- spent (seen on build 198, at every arrival). Put back, not booked.
-	if cash < 0 and -cash == c.money.cash and bank <= 0 then
+	-- All they had, to the dollar: a new body (another model) comes with an empty wallet, and build 198 tells that as
+	-- spent, at every arrival. Put back, not booked. Never on a later one: whoever spends their last dollar at a shop
+	-- would have it back, and what they bought.
+	if not OWNERS and cash < 0 and -cash == c.money.cash and bank <= 0 then
 		return
 	end
 	-- From one account to the other: an ATM, or a deposit in the same half second as a purchase.

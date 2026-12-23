@@ -92,10 +92,11 @@ await test('more than they have: down to nothing, never below, and no money made
   await s.run(`addmoney ${ann.id} cash 300`, /\+\$300 cash/);
 });
 
-await test('a new body comes with an empty wallet: the money is put back, not spent', async () => {
-  const back = await game(-300, 0);
-  if (back.cash !== 300) throw new Error(JSON.stringify(back));
-  await has(300, 0, 'the same money');
+await test('all they have, to the dollar, is a payment like another: nothing comes back', async () => {
+  const left = await game(-300, 0);
+  if (left.cash !== 0) throw new Error(JSON.stringify(left));
+  await has(0, 0, 'the last dollar spent');
+  await s.run(`addmoney ${ann.id} cash 300`, /\+\$300 cash/);
 });
 
 await test('a gun of a counter: taken off, and its price back, once, whichever is told first', async () => {

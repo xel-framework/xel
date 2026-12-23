@@ -34,6 +34,8 @@
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
   in the game. It now counts from as far as the game begins it (`native.reach`, 15 metres).
+- `money.game`: something bought in one of the game's own shops with exactly all of one's cash was free: the money came back. Fixed with
+  a platform later than build 198. On build 198 it stays, because a new body is told there as the same payment.
 - `/licence`: staff may give and take any licence, their own too, without being police ([/licence](docs/addons/xel_jobs.md#licence)).
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)). With a platform that can play a
   gesture on the upper body alone, the player walks with the hands up ([`walking`](docs/addons/xel_emotes.md#hands-up)); build 198 can't.
