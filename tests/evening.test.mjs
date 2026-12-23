@@ -132,8 +132,12 @@ await test('bank: walking away with the form open', async () => {
 await test('shop: pays once, gets the goods', async () => {
   await go(bob, 'shop');
   await use(bob, 'shop');
-  await bob.choose('^Burger'); await bob.fill({ count: 3, account: 'cash' });
+  await bob.choose('^Food and drink$'); await bob.choose('^Burger'); await bob.choose('^Take several$'); await bob.fill({ count: 3, account: 'cash' });
   await until('three burgers', () => bob.data.items.burger === 3 && bob.data.money.cash === 700 - 36);
+  await sleep(1100); // the shop's pause; its list is open again
+  await bob.choose('^Burger'); await bob.choose('^Pay in cash$');
+  await until('one more, without a form', () => bob.data.items.burger === 4 && bob.data.money.cash === 700 - 48);
+  await bob.shut();
 });
 
 await test('dealership to garage: buy, take out, drive, store', async () => {

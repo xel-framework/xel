@@ -21,6 +21,10 @@ and the vehicles of police and rescue are not for sale; add a line to `vehicles.
 /place set 12 stock hardware
 ```
 
+Pressing the key at the counter opens what the shop sells in [the game's own list](../xel_core/interface.md#in-the-games-own-list). With more
+than 12 things and a `group` on some lines of `Config.stock`, it asks which sort first; a group's name is in `Config.text`, under `groups`. One of
+a thing is paid in cash or by the bank with a key, and "Take several" asks how many.
+
 A bought vehicle is stored in the garage the place names. Without that setting, or if that garage is gone: in
 the nearest `garage` without a `job`. The buyer is told which. With no garage on the map, nothing is sold.
 With `dealership.handOver` it stands outside at once, for them to drive away: at a `vehiclespawn` place with the dealership's
