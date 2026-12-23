@@ -60,6 +60,10 @@ Config = {
 		{ straps = "645fa35e 3574d95e", model = "4584c807d535e753", bone = "chest", offset = { x = 0.13, y = -0.14, z = 0 }, rotation = { x = 0, y = -89.5, z = 179 } }, -- parachute
 	},
 
+	-- Our own badge, pinned over a jacket, a vest or a thick top, which cover the game's: the number the server says "xel_badge" is
+	-- on when this resource starts (models/). false: the game's own, under the clothes.
+	badge = "5a5aea37833b3d5e",
+
 	drop = {}, -- pieces nobody may choose, by their hash: { ["c83bab95"] = true }
 }
 

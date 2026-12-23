@@ -9,7 +9,8 @@ local nothing = function() end
 local clock = 100
 now = function() return clock end
 local heard, ticks, on_player, hangs, said, next_prop, refuse = {}, {}, {}, {}, {}, 0, false
-on, emit, provide = function(name, fn) on_player[name] = fn end, nothing, nothing
+local provided = {}
+on, emit, provide = function(name, fn) on_player[name] = fn end, nothing, function(name, fn) provided[name] = fn end
 set_interval = function(_, fn) table.insert(ticks, fn) end
 store = { get = nothing, set = nothing }
 net = { on = function(name, fn) heard[name] = fn end, emit = nothing }
@@ -18,7 +19,8 @@ player = function(id) return bodies[id] end
 props = {
 	attach = function(id, model, bone, offset, rotation)
 		if refuse then return nil, "too many" end
-		assert(type(model) == "string" and #model == 16 and bone == "chest" and offset.y < 0 and rotation.y, "not a bag")
+		assert(type(model) == "string" and #model == 16 and bone == "chest" and rotation.y, "not a thing to hang")
+		assert(model == Config.badge and offset.y > 0 or model ~= Config.badge and offset.y < 0, "a bag before them, or the badge behind")
 		next_prop += 1
 		hangs[next_prop] = model
 		return next_prop
@@ -29,7 +31,7 @@ props = {
 local objects, next_object = {}, 0
 prop = {
 	place = function(spec)
-		assert(#spec.model == 18 and spec.solid == false and spec.distance <= 10 and spec.zone == 3, "not as it should be")
+		assert((#spec.model == 18 or spec.model == "xel_badge") and spec.solid == false and spec.distance <= 10 and spec.zone == 3, "not as it should be")
 		next_object += 1
 		objects[next_object] = spec
 		return next_object
@@ -200,12 +202,89 @@ case("on the screen it is behind whoever stands in, turns with them, and goes wi
 	assert(object() == 0, "after the screen")
 end)
 
+case("our own badge over a jacket, a vest and a thick top, the game's own over a thin one", function()
+	online, bodies[7] = { anna }, { pos = {}, car = false }
+	local list = {}
+	net.emit = function(_, name, _, look) if name == "xel_character:wear" then list = look end end
+	local badge = Kit.m.parts.badge[1]
+	local function pinned(with)
+		meta.look = Pieces.first("m")
+		meta.look.badge, meta.look.top = badge, "30916980"
+		for part, hash in with do meta.look[part] = hash end
+		heard["xel_character:hello"](7, true) heard["xel_character:made"](7)
+		local n, model = hanging()
+		return n == 1 and model == Config.badge, list.badge == nil, `{n} {model} {meta.look.top} {tostring(Pieces.pinned("m", meta.look))}`
+	end
+	local jacket = Pieces.hash(Looks.m.parts.jacket[1])
+	for name, with in { jacket = { jacket = jacket }, vest = { vest = "63eebfa8" }, hoodie = { top = "dab21d5b" } } do
+		local ours, without, how = pinned(with)
+		assert(ours and without, `{name}: ours {ours}, without the game's {without}: {how}`)
+	end
+	local ours, without = pinned({})
+	assert(not ours and not without, "over a shirt")
+	assert(meta.look.badge == badge, "it is gone from what they have")
+	-- With a bag there are two, and in a vehicle only the bag comes off.
+	pinned({ jacket = jacket, bag = straps })
+	assert(hanging() == 2, "not both")
+	bodies[7].car = { id = 1 }
+	local n, model = hanging()
+	assert(n == 1 and model == Config.badge, "the badge, in a car")
+	bodies[7].car = false
+	-- What the core makes them of, too.
+	assert(not table.find(provided.pieces("m", anna.model, meta.look), badge), "the core puts the game's under the jacket")
+	meta.look = nil
+	on_player.playerUnloaded(nil, nil, 7)
+	assert(hanging() == 0, "on the next character")
+	net.emit = nothing
+end)
+
+case("our badge on the screen: before whoever stands in, on what it is pinned on", function()
+	online, bodies[7] = { anna }, { pos = { x = 10, y = 20, z = 5 }, zone = 3, car = false }
+	meta.look, meta.lookAgain = nil, true
+	heard["xel_character:hello"](7, true)
+	for _, on in { "jacket", "vest", "top", "32e13df1" } do
+		heard["xel_character:bag"](7, on, 0)
+		local n, o = object()
+		assert(n == 1 and o.model == "xel_badge", `{on}: {n}`)
+		assert(o.y > 20.1 and o.y < 20.2 and o.x < 9.95 and o.x > 9.88 and o.z > 5.3 and o.z < 5.45, `{on}: {o.x} {o.y} {o.z}`)
+	end
+	heard["xel_character:bag"](7, "top", 0)
+	local _, at = object()
+	heard["xel_character:bag"](7, "top", 0, 0.05)
+	local _, out = object()
+	near(out.y - at.y, 0.05, "on a big body")
+	for _, wrong in { 0 / 0, 1e9, "x" } do
+		heard["xel_character:bag"](7, "top", 0, wrong)
+		local n, o = object()
+		assert(n == 1 and o.y - at.y < 0.11, `{wrong}: {o.y}`)
+	end
+	heard["xel_character:bag"](7, "dress", 0)
+	assert(object() == 0, "on something else")
+	heard["xel_character:leave"](7)
+	meta.lookAgain = nil
+	object()
+end)
+
 case("every bag of the settings goes with a man's and a woman's straps, and every pair of straps has one", function()
 	for _, sex in { "m", "f" } do
 		for hash in Kit[sex].straps:gmatch("%x+") do
 			local found = 0
 			for _, bag in Config.bags do found += bag.straps:find(hash, 1, true) and 1 or 0 end
 			assert(found == 1, `{sex} {hash}: {found}`)
+		end
+	end
+end)
+case("what hangs on somebody is turned the same way in degrees and in radians", function()
+	local all = {}
+	for _, sex in { "m", "f" } do
+		for _, on in { "jacket", "vest", "top" } do all[sex .. " " .. on] = Kit[sex].pin[on].rotation end
+		for on, at in Kit[sex].pin.vests do all[sex .. " " .. on] = at.rotation end
+	end
+	for i, bag in Config.bags do all["bag " .. i] = bag.rotation end
+	for name, r in all do
+		for axis, v in r do
+			local by = math.abs((math.deg(v) - v + 180) % 360 - 180)
+			assert(by < 4.5, `{name}, {axis} = {v}: {by} degrees apart`)
 		end
 	end
 end)

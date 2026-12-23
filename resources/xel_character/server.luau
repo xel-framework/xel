@@ -75,16 +75,46 @@ end
 
 local wearing = {} -- player number -> the uniform they were last given
 local backs = {} -- player number -> the bag they wear
+local fronts = {} -- player number -> our own badge, over what covers the game's
+local badges = { m = {}, f = {} } -- what covers it (see Pieces.spot) -> the same, and where it is on that
+local pins = type(Config.badge) == "string" and type(props) == "table" and type(props.attach) == "function"
+for sex, by in badges do
+	local places = table.clone(pins and Pieces.spots[sex] or {})
+	for _, on in pins and { "jacket", "top", "vest" } or {} do
+		places[on] = Kit[sex].pin[on]
+	end
+	for on, at in places do
+		by[on] = { model = Config.badge, name = "xel_badge", bone = "chest", offset = at.offset, rotation = at.rotation, calm = Kit[sex].calm }
+	end
+end
+-- The same on a body that pushes the clothes out by so many metres.
+local function pushed(badge, by: number)
+	local out = table.clone(badge)
+	out.offset = { x = badge.offset.x, y = badge.offset.y + by, z = badge.offset.z }
+	return out
+end
+-- The look as their game makes it, without the badge that would be covered, and ours for it.
+local function pinned(sex: string, look): (any, any)
+	local on = pins and Pieces.spot(sex, look)
+	if not on then
+		return look, nil
+	end
+	local out = table.clone(look)
+	out.badge = nil
+	return out, pushed(badges[sex][on], Pieces.push(sex, look))
+end
 -- What hangs on a body while their game makes them another can fall off, and the platform doesn't try that one again: a
 -- back without its bag, but with the straps. So it comes off first, and a new one is hung when they are made.
-local hung = {} -- player number -> {bag, prop}
+local hung = {} -- player number -> what ("bag", "badge") -> {bag, prop}
 local making = {} -- player number -> until when their game may still be making them, should it never say
 local again = {} -- player number -> when it is hung once more: the others' games make their copy of them a little later
-local function take_off(source: number)
-	local one = hung[source]
-	hung[source] = nil
-	if one then
-		pcall(props.detach, one.prop)
+-- `what`: only that; else all.
+local function take_off(source: number, what: string?)
+	for name, one in table.clone(hung[source] or {}) do
+		if not what or what == name then
+			hung[source][name] = nil
+			pcall(props.detach, one.prop)
+		end
 	end
 end
 -- `look`: as it is kept. In uniform when there is one to wear, and who has to be near for it.
@@ -96,8 +126,9 @@ local function dressed(player, look): (any, string?)
 	end
 	backs[player.source] = not (uniform and uniform.pieces) and look.bag or nil
 	take_off(player.source)
-	making[player.source], again[player.source] = now() + 30, nil
+	making[player.source], again[player.source], fronts[player.source] = now() + 30, nil, nil
 	if not uniform or uniform.parts then
+		look, fronts[player.source] = pinned(sex_of(player), look)
 		return look
 	end
 	return Pieces.uniform(look, uniform.pieces), uniform.donor
@@ -132,12 +163,12 @@ for i, bag in type(Config.bags) == "table" and Config.bags or {} do
 		print(`Config.bags: number {i} needs straps and a model`)
 	end
 end
--- What should hang there now, or nil. Nothing on a body about to go, nor in a car, whose seat it would go through, nor with a bag from the inventory,
--- which has the same place (xel_bag).
+-- What should hang on them now, nothing on a body about to go. No bag in a car, whose seat it would go through, nor with one
+-- from the inventory, which has the same place (xel_bag).
 local function bag_for(p)
 	local bag = bags[backs[p.source] or ""]
-	local at = bag and ours(p) and player(p.source)
-	if not at or type(at.car) == "table" or now() < (making[p.source] or 0) then
+	local at = bag and player(p.source)
+	if not at or type(at.car) == "table" then
 		return nil
 	end
 	for name in p.items or {} do
@@ -147,6 +178,12 @@ local function bag_for(p)
 		end
 	end
 	return bag
+end
+local function all_for(p)
+	if now() < (making[p.source] or 0) or not ours(p) or not player(p.source) then
+		return {}
+	end
+	return { bag = bag_for(p), badge = fronts[p.source] }
 end
 -- Whether somebody else is near enough to see what they wear.
 local function seen(source: number): boolean
@@ -159,27 +196,32 @@ local function seen(source: number): boolean
 	end
 	return false
 end
-if next(bags) and type(props) == "table" and type(props.attach) == "function" then
+if (next(bags) or pins) and type(props) == "table" and type(props.attach) == "function" then
 	local function hang()
 		local now_ = {}
 		for _, p in XEL.getPlayers() do
 			if p.source then
-				now_[p.source] = bag_for(p)
+				now_[p.source] = all_for(p)
 			end
 		end
-		for source, one in table.clone(hung) do
+		for source, all in table.clone(hung) do
 			local once_more = again[source] and now() >= again[source]
 			if once_more then
 				again[source] = nil
 			end
-			if now_[source] ~= one.bag or once_more and seen(source) then
-				take_off(source)
+			for name, one in table.clone(all) do
+				if (now_[source] or {})[name] ~= one.bag or once_more and seen(source) then
+					take_off(source, name)
+				end
 			end
 		end
-		for source, bag in now_ do
-			if not hung[source] then
-				local called, prop = pcall(props.attach, source, bag.model, bag.bone or "chest", bag.offset, bag.rotation)
-				hung[source] = called and prop and { bag = bag, prop = prop } or nil
+		for source, all in now_ do
+			hung[source] = hung[source] or {}
+			for name, bag in all do
+				if not hung[source][name] then
+					local called, prop = pcall(props.attach, source, bag.model, bag.bone or "chest", bag.offset, bag.rotation)
+					hung[source][name] = called and prop and { bag = bag, prop = prop } or nil
+				end
 			end
 		end
 	end
@@ -194,14 +236,18 @@ if next(bags) and type(props) == "table" and type(props.attach) == "function" th
 	end)
 end
 
--- On the screen nothing can be hung on the one who stands in for them: the same bag is an object of the world there, put
--- where the bone would hold it.
-if next(bags) and type(prop) == "table" and type(prop.place) == "function" then
+-- On the screen nothing can be hung on the one who stands in for them: the same bag, or badge, is an object of the world there,
+-- put where the bone would hold it.
+if (next(bags) or pins) and type(prop) == "table" and type(prop.place) == "function" then
 	local stands = {} -- player number -> {back, prop}: what is behind their stand-in, and what they last asked for
-	net.on("xel_character:bag", function(source, straps, yaw)
-		local c = choosing[source]
-		if c then
-			local bag = type(straps) == "string" and type(yaw) == "number" and math.abs(yaw) <= 360 and bags[straps]
+	-- `what`: straps, or what the badge is pinned on, and then how far their body pushes that out.
+	net.on("xel_character:bag", function(source, what, yaw, push)
+		local c, p = choosing[source], XEL.getPlayer(source)
+		if c and p then
+			local bag = type(what) == "string" and type(yaw) == "number" and math.abs(yaw) <= 360 and (bags[what] or badges[sex_of(p)][what])
+			if bag and not bags[what] and type(push) == "number" and push == push then
+				bag = pushed(bag, math.clamp(push, -0.03, 0.1))
+			end
 			c.back = bag and (bag.bone or "chest") == "chest" and { bag = bag, yaw = yaw } or nil
 		end
 	end)
@@ -218,9 +264,9 @@ if next(bags) and type(prop) == "table" and type(prop.place) == "function" then
 		for source, c in choosing do
 			local p, at = XEL.getPlayer(source), player(source)
 			if c.back and not stands[source] and p and at and at.pos then
-				local spec = Pieces.behind(c.back.bag, sex_of(p), at.pos, c.back.yaw)
+				local spec = Pieces.behind(c.back.bag, sex_of(p), at.pos, c.back.yaw, true)
 				-- Close by only: the others see them as they are, facing another way.
-				spec.model, spec.solid, spec.distance, spec.zone = "0x" .. c.back.bag.model, false, 8, at.zone
+				spec.model, spec.solid, spec.distance, spec.zone = c.back.bag.name or "0x" .. c.back.bag.model, false, 8, at.zone
 				local ok, id = pcall(prop.place, spec)
 				stands[source] = { back = c.back, prop = ok and id or nil }
 			end
@@ -320,6 +366,7 @@ local function open(player, fresh: boolean, prices, reason: string?, work): (boo
 		work = work ~= nil, -- a uniform: nothing to pay, and unchanged clothes are kept too
 		drop = work and Config.drop or FREE,
 		street = Pieces.street,
+		pins = pins,
 		background = (Config.background == "gray" or Config.background == "grey") and "gray" or nil,
 	})
 	return true
@@ -414,7 +461,7 @@ end)
 -- on right after.
 provide("pieces", function(sex, model, look)
 	sex = sex == "f" and "f" or "m"
-	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.without(sex, Pieces.checked(sex, look, FREE))) or nil
+	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.without(sex, (pinned(sex, Pieces.checked(sex, look, FREE))))) or nil
 end)
 -- The same with the clothes of the street people on, and `donors`: who has them, for a platform that brings them itself.
 -- Nil for a look without any, and for one that needs more of them than the platform takes.
@@ -423,7 +470,7 @@ provide("whole", function(sex, model, look)
 	if not same_model(model, Pieces.model(sex)) then
 		return nil
 	end
-	local is = Pieces.checked(sex, look, FREE)
+	local is = pinned(sex, Pieces.checked(sex, look, FREE))
 	local donors = Pieces.donors(sex, is)
 	return #donors > 0 and #donors <= 4 and { pieces = Pieces.list(sex, is), donors = donors } or nil
 end)
@@ -512,11 +559,11 @@ net.on("xel_character:hello", function(source, can)
 	end
 end)
 XEL.on("playerUnloaded", function(_, _, source)
-	choosing[source], wearing[source], backs[source] = nil, nil, nil
+	choosing[source], wearing[source], backs[source], fronts[source] = nil, nil, nil, nil
 	shut(source)
 end)
 on("player_left", function(p)
-	able[p.id], choosing[p.id], wearing[p.id], backs[p.id], hung[p.id], making[p.id], again[p.id] = nil, nil, nil, nil, nil, nil, nil
+	able[p.id], choosing[p.id], wearing[p.id], backs[p.id], hung[p.id], making[p.id], again[p.id], fronts[p.id] = nil, nil, nil, nil, nil, nil, nil, nil
 end)
 
 XEL.registerCommand("face", {

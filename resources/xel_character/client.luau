@@ -255,6 +255,10 @@ local function wanted(e)
 	if e.part ~= "bag" and Pieces.straps(e.sex, out.bag) then
 		out.bag = nil
 	end
+	-- The game's own badge is under what they wear: ours is over it, see hanging.
+	if e.pins and Pieces.pinned(e.sex, out) then
+		out.badge = nil
+	end
 	return out
 end
 
@@ -438,8 +442,8 @@ local function become(sex: string, look, donor: string?)
 end
 
 ---------------------------------------------------------------------------
--- The camera: it stays, and they turn. With a bag on their back it goes round them instead: the bag is an object of the
--- world, which can't turn with them.
+-- The camera: it stays, and they turn. With a bag on their back, or our badge on their chest, it goes round them instead: those
+-- are objects of the world, which can't turn with them.
 ---------------------------------------------------------------------------
 
 -- How far the camera can go from them that way: up to the first thing in between, seen from their eyes and their knees.
@@ -525,7 +529,14 @@ set_interval(300, function()
 	end
 end)
 
--- Nothing can be hung on the one who stands in: the server puts the bag of their straps behind them, and has to know
+-- What hangs on the one who stands in: these straps' bag, or our own badge, on what it says. Each only while it is chosen.
+local function hanging(e): string?
+	if e.straps then
+		return e.straps
+	end
+	return e.part == "badge" and e.pins and e.standing and not e.light and Pieces.spot(e.sex, e.before and e.first or e.look) or nil
+end
+-- Nothing can be hung on the one who stands in: the server puts the bag behind them, or the badge before, and has to know
 -- which it is and which way they face. They only breathe meanwhile: left to themselves they look around and shift their
 -- weight, and their back leaves the bag.
 local CALM = { m = "ambient@scenarios@stand@generic@male_a@average@base", f = "ambient@scenarios@stand@generic@female_a@average@base" }
@@ -534,13 +545,15 @@ set_interval(150, function()
 	if not e then
 		return
 	end
-	if e.straps ~= e.told or e.straps and e.yaw ~= e.told_yaw then
-		e.told, e.told_yaw = e.straps, e.yaw
-		net.emit("xel_character:bag", e.straps or false, e.yaw)
+	local hangs = hanging(e)
+	local push = hangs and not e.straps and Pieces.push(e.sex, e.before and e.first or e.look) or nil
+	if hangs ~= e.told or hangs and (e.yaw ~= e.told_yaw or push ~= e.told_push) then
+		e.told, e.told_yaw, e.told_push = hangs, e.yaw, push
+		net.emit("xel_character:bag", hangs or false, e.yaw, push)
 	end
 	if type(peds.play) == "function" then
 		-- Asked again and again: somebody made again is somebody else.
-		if e.straps then
+		if hangs then
 			e.calm = true
 			peds.play(1, CALM[e.sex], "base", { mode = "loop" })
 		elseif e.calm then
@@ -603,7 +616,7 @@ net.on("xel_character:open", function(m)
 		dressed, brings = nil, can_bring()
 		Pieces.street = m.street == true
 		local from, room = free_side(at, heading or 0, m.sex)
-		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, round = 0, room = room, gone = {}, away = m.words.away, loose = m.words.beltTop, over = m.words.beltOver }
+		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, round = 0, room = room, gone = {}, pins = m.pins == true, away = m.words.away, loose = m.words.beltTop, over = m.words.beltOver }
 		look_at_them()
 		SetNuiPersistent(true)
 		local tabs, names = catalogue(m.sex, m.words, m.prices)
@@ -677,7 +690,7 @@ if can then
 		if asked.belt and not e.look.belt then
 			SendNUIMessage({ action = "note", text = Pieces.tucked(e.sex, e.look) and e.over or e.loose })
 		end
-		e.part = part == "bag" and part or e.part
+		e.part = (part == "bag" or part == "badge") and part or e.part
 		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])
 		if side then
 			turn_to(e, side)
@@ -702,7 +715,7 @@ if can then
 	end)
 	hear("turn", function(e, data)
 		local by = tonumber(data.by) or 0
-		if e.straps then
+		if hanging(e) then
 			return go_round(e, e.round - by, 60)
 		end
 		e.yaw = (e.yaw + by) % 360
@@ -715,9 +728,15 @@ if can then
 		look_at_them()
 	end)
 	hear("focus", function(e, data)
-		e.view, e.zoom = VIEWS[data.on] and data.on or "face", 1
+		local view, side = VIEWS[data.on] and data.on or "face", tonumber(data.side) or 0
+		if view ~= e.view or side ~= (e.side or 0) then
+			e.view, e.zoom = view, 1 -- from one part to the next one beside it the zoom stays
+		end
 		e.light, e.bare, e.part = data.light == true, data.bare == true, data.part
-		turn_to(e, tonumber(data.side) or 0)
+		if e.round ~= 0 then
+			go_round(e, 0)
+		end
+		turn_to(e, side)
 		look_at_them()
 		follow()
 	end)
