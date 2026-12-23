@@ -47,14 +47,14 @@ function everybody() {
   for (const [part, hash] of extra) if (!/^\w+$/.test(part) || hash !== null && !/^[0-9a-f]{8}$/.test(hash)) stop('--with takes part=hash, --without a part');
   const place = mkdtempSync(join(tmpdir(), 'xel-photos-')), script = join(place, 'people.luau');
   // Each file in a function of its own: together they have more locals than one may.
-  const whole = ['looks', 'gear', 'pieces'].map(n => `do local run = function()\n${read(n)}\nend run() end`);
+  const whole = ['config', 'looks', 'gear', 'kit', 'pieces'].map(n => `do local run = function()\n${read(n)}\nend run() end`);
   writeFileSync(script, `${whole.join('\n')}\nExtra = { ${extra.map(([p, h]) => `${p} = ${h ? `"${h}"` : 'false'}`).join(', ')} }\n${readFileSync(join(mine, 'people.luau'), 'utf8')}`);
   const r = spawnSync(LUAU, [script], { encoding: 'utf8', maxBuffer: 1 << 26 });
   rmSync(place, { recursive: true, force: true });
   if (r.status !== 0) stop(`${LUAU}: ${r.stderr || r.stdout || r.error?.message}`);
   return r.stdout.trim().split(/\r?\n/).map(l => {
-    const [sex, part, n, hash, model, view, floor, pieces] = l.split('\t');
-    return { id: `${sex}_${part}_${n}`, sex, part, n: +n, hash, model, view: view === '-' ? viewOf(sex, part) : view, floor: floor === '-' ? undefined : floor, pieces: pieces.split(' ') };
+    const [sex, part, n, hash, model, view, floor, object, near, pieces] = l.split('\t');
+    return { id: `${sex}_${part}_${n}`, sex, part, n: +n, hash, model, view: view === '-' ? viewOf(sex, part) : view, floor: floor === '-' ? undefined : floor, object: object === '-' ? undefined : object.split(' '), near: near === '-' ? undefined : near.split(' '), pieces: pieces.split(' ') };
   });
 }
 // `what` as a test of { sex, part, n }.
@@ -111,6 +111,12 @@ async function arrival(eye) {
   return most < .015 ? [] : [1, 2, 3, 5, 8, 12, 16].map(k => raw[at + k]).filter(Boolean).map(r => eye.frame(r));
 }
 const WHY = { nobody: 'nobody is in the game, or they aren\'t in the city yet', company: 'somebody else is on the server: the weather and the time would change for them too', silent: 'the server doesn\'t answer: are xel_photos and xel_photos_files started?', left: 'the player left' };
+// A bag on the back of somebody who faces another way.
+function turned(object, by) {
+  if (!object) return;
+  const [model, x, y, z, rx, ry, rz] = object.map((v, i) => i ? Number(v) : v), a = by * Math.PI / 180;
+  return { model, x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a), z, rx, ry, rz: rz + by };
+}
 const SEVERAL = new Set(['face', 'brows', 'beard', 'blush', 'lips', 'liner', 'shadow']); // people blink
 
 async function take() {
@@ -125,7 +131,7 @@ async function take() {
   const eye = await Window.open(FFMPEG, saved.game, list.some(p => p.part === 'hair') ? 44 : 24), began = Date.now(), missing = [];
   let view = null, empty = null, bad = 0, taken = 0, off = false;
   process.once('SIGINT', () => { off = true; console.log('stopping…'); });
-  const ask = (p, name) => orders.give({ weather: 'clear', time: '16:30', heading: VIEWS[name][p.sex].turn, camera: camera(VIEWS[name][p.sex]), model: p.model, pieces: p.pieces });
+  const ask = (p, name) => orders.give({ weather: 'clear', time: '16:30', heading: VIEWS[name][p.sex].turn, camera: camera(VIEWS[name][p.sex]), model: p.model, pieces: p.pieces, near: p.near, object: turned(p.object, VIEWS[name][p.sex].turn) });
   try {
     for (const p of list) {
       if (off) break;
@@ -165,7 +171,7 @@ async function take() {
         }
         await sleep(1000);
         if (difference(before, eye.frame(eye.last)) < .05) await sleep(1300); // perhaps not there yet, perhaps much like the other
-        await sleep(330);
+        await sleep(p.object ? 1800 : 330); // an object comes in later than a person
         const step = SEVERAL.has(p.part) ? 5 : 3, raw = eye.frames.slice(-(step * 4 + 1)).filter((_, i) => i % step === 0).slice(SEVERAL.has(p.part) ? 0 : -3), frames = raw.map(r => eye.frame(r));
         if (frames.filter(clear).length < 2) { why = 'something is before the wall: a menu, a message?'; await sleep(800 * go); continue; }
         const about = { sex: p.sex, part: p.part, n: p.n, hash: p.hash, view: name, floor: p.floor };

@@ -26,7 +26,7 @@ function line(text, sex, part) {
   const m = text.match(new RegExp(`^\\t\\t${part} = \\{ src = "sheets/${sex}_${part}\\.webp".*?\\},$`, 'm'));
   if (!m) throw new Error(`sheets.luau has no line for ${sex} ${part}`);
   const rows = m[0].match(/rows = (\d+)/), count = m[0].match(/count = (\d+)/);
-  return { was: m[0], rows: +rows[1], count: count ? +count[1] : null };
+  return { was: m[0], rows: +rows[1], count: count ? +count[1] : null, gaps: m[0].match(/, gaps = \{[^}]*\}/)?.[0] ?? '' };
 }
 
 // Every tile of a sheet, red, green and blue; null without a sheet.
@@ -44,7 +44,7 @@ export function tilesOf(ffmpeg, folder, sex, part) {
 
 // Puts tiles ({ number: its file }) on their sheet. The others stay as they are on it.
 export function putOn(ffmpeg, folder, sex, part, tiles, quality) {
-  const list = join(folder, 'sheets.luau'), text = readFileSync(list, 'utf8'), { was, rows: had, count } = line(text, sex, part);
+  const list = join(folder, 'sheets.luau'), text = readFileSync(list, 'utf8'), { was, rows: had, count, gaps } = line(text, sex, part);
   const last = Math.max(...Object.keys(tiles)), sheet = join(folder, 'ui/sheets', `${sex}_${part}.webp`), walls = join(folder, 'ui/sheets/walls', `${sex}_${part}.webp`);
   for (let k = (count ?? had * ACROSS) + 1; k < last; k++) if (!tiles[k]) throw new Error(`${sex} ${part}: ${last} can't go on the sheet before ${k} has a picture`);
   const all = Object.keys(tiles).length >= Math.max(last, count ?? last), rows = Math.max(had, Math.ceil(last / ACROSS)), w = TILE.w * ACROSS, h = TILE.h * rows, hw = w / 2, hh = h / 2;
@@ -66,7 +66,7 @@ export function putOn(ffmpeg, folder, sex, part, tiles, quality) {
   }
   avif(ffmpeg, sheet, w, h, colour, 'rgb24', 'scale=out_color_matrix=bt709:out_range=pc:flags=accurate_rnd+full_chroma_int,format=yuv420p', quality, 3);
   avif(ffmpeg, walls, hw, hh, wall, 'gray', 'setparams=colorspace=bt709:color_primaries=bt709:color_trc=iec61966-2-1:range=pc', 60, 4);
-  const now = `\t\t${part} = { src = "sheets/${sex}_${part}.webp", wall = "sheets/walls/${sex}_${part}.webp", cols = ${ACROSS}, rows = ${rows}${count === null ? '' : `, count = ${Math.max(count, last)}`} },`;
+  const now = `\t\t${part} = { src = "sheets/${sex}_${part}.webp", wall = "sheets/walls/${sex}_${part}.webp", cols = ${ACROSS}, rows = ${rows}${count === null ? '' : `, count = ${Math.max(count, last)}`}${gaps} },`;
   if (now !== was) writeFileSync(list, text.replace(was, () => now));
   return { changed: now !== was, all };
 }

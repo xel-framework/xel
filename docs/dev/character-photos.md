@@ -2,9 +2,10 @@
 
 `tools/character-photos.mjs` takes the pictures of [`xel_character`](../addons/xel_character.md#the-pictures) in the game: somebody
 wearing each piece in turn before a purple wall, cut out, and put on the sheet. For new clothes or hairstyles in `looks.luau`, or to
-take a part again. The 2,283 pictures of hair, faces, eyebrows, beards, make-up, clothes and accessories were taken this way.
+take a part again. The pictures of hair, faces, eyebrows, beards, make-up, clothes, vests, belts, badges, backpacks and accessories were taken this way.
 
-It doesn't do tattoos, toenails and the shapes of the body: those keep the pictures they have.
+It doesn't do tattoos, toenails, the shapes of the body, teeth and grillz: those keep the pictures they have. Teeth only show when somebody
+crouches in fear, and the moment with the mouth open was picked by hand.
 
 ## What it needs
 
@@ -68,6 +69,9 @@ weather and the time are as they were.
 | Something else covers it | `--with legs=66c4f754` has them wear another piece with it, `--without hair` none |
 | A dark patch beside the shoes | `cut` it with `--floor`: the colours of shadow it takes for the floor's, of `dark`, `blue` and `deep`. `gaps` also empties large gaps, `lit` takes none |
 
+Some pieces are only in the game while somebody who wears them is there: the tool brings that person first, out of sight. A backpack is
+the object from `bags` in the settings of `xel_character`, put behind whoever wears its straps.
+
 When it has to stay so for the next time, put the piece in the tables at the top of `tools/character-photos/people.luau`.
 
 ## Putting them on the sheets
@@ -90,7 +94,7 @@ A resource may send 6 MiB, and `xel_character` is close to it. When the test say
 
 | File in `tools/character-photos/` | |
 |---|---|
-| `people.luau` | Who stands there for each picture and what they wear, from `looks.luau`, `gear.luau` and `pieces.luau` |
+| `people.luau` | Who stands there for each picture and what they wear, from `looks.luau`, `gear.luau`, `kit.luau` and `pieces.luau` |
 | `views.mjs` | Where the camera is for each part |
 | `game.mjs` | The orders to the server, and the picture of the window |
 | `find.mjs` | Where the hand or the face is, and the moment with the eyes open |

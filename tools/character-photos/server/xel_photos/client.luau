@@ -41,12 +41,34 @@ net.on("xel_photos:do", function(o)
 			return busy == o.id and tell(o.id, "ready")
 		end
 		local list = { { x = at.x, y = at.y, z = at.z, heading = o.heading, model = o.model, pieces = o.pieces } }
+		-- Some pieces the game only has while somebody who wears them is there: under the floor, and a moment before.
+		local beside, whole = {}, nil
+		for i, model in type(o.near) == "table" and o.near or {} do
+			beside[i] = { x = at.x + i, y = at.y, z = at.z - 15, model = model }
+			table.insert(list, beside[i])
+		end
+		local began = now()
+		while #beside > 0 and busy == o.id and now() - began < 20 and not (whole and now() - whole > 4) do
+			peds.place(beside)
+			XEL.wait(100)
+			local all = true
+			for _, state in peds.states() do
+				all = all and state == "here"
+			end
+			whole = all and (whole or now()) or nil
+		end
 		local since = now()
 		while busy == o.id and not peds.place(list) do
 			if now() - since > 10 then
 				return tell(o.id, "failed", "not placed")
 			end
 			XEL.wait(50)
+		end
+		-- What they do meanwhile, as soon as the platform lets them: {dictionary, clip}, or the name of an act.
+		if type(o.does) == "table" then
+			peds.play(1, o.does[1], o.does[2], { mode = "loop" })
+		elseif o.does then
+			peds.act(1, o.does)
 		end
 		while busy == o.id do
 			XEL.wait(50)

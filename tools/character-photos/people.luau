@@ -1,7 +1,9 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who stands before the camera for each picture, and what they wear. tools/character-photos.mjs runs it after
--- looks.luau, gear.luau and pieces.luau of xel_character, with `Extra` (what --with and --without said), and reads a line for each:
---   m|f  part  number  hash  model  view  floor  pieces       tabs between; "-" for a view or floor of the part's own
+-- config.luau, looks.luau, gear.luau, kit.luau and pieces.luau of xel_character, with `Extra` (what --with and --without said), and reads a line for each:
+--   m|f  part  number  hash  model  view  floor  object  near  pieces       tabs between; "-" for a view or floor of the part's own
+-- object: the bag that hangs from these straps, "model x y z rx ry rz", from the middle of somebody who faces north; else "-"
+-- near: the models of those the game has their pieces from, or "-"
 -- A choice goes by its hash here, so that this holds when looks.luau grows.
 
 -- The same person on every picture of a part, so that only what is chosen changes. Heads have a face of their own:
@@ -18,7 +20,7 @@ local ARMS = { m = { top = "7ff48646", legs = "08e4b12c" }, f = { top = "18cd978
 local WITH = {
 	m = { jacket = { top = "f86f9240" }, shoes = { legs = "66c4f754" }, neck = { top = "7ff48646" }, socks = { legs = "light" } },
 	f = { jacket = { top = "011d5983" }, neck = { top = "18cd978d" }, nails = { top = "18cd978d" }, legs = { top = "056aadfa", shoes = "light" },
-		dress = { shoes = "light" }, socks = { top = "light", legs = "light" } },
+		dress = { shoes = "light" }, socks = { top = "light", legs = "light" }, belt = { top = "011d5983" }, bag = { hair = "979f39ea" } }, -- a bun: nothing over the bag
 }
 for _, part in { "watch", "bracelet", "ring", "gloves" } do
 	for sex, wear in ARMS do
@@ -47,7 +49,7 @@ local VIEW = {
 local FLOOR = { shoes = { a20db330 = "blue", ["5116dede"] = "dark,blue,deep", ["9ef317d8"] = "blue,gaps" }, legs = { ["1c8d27ee"] = "blue" } }
 
 local PARTS = { "face", "hair", "brows", "beard", "blush", "lips", "liner", "shadow", "nails", "top", "jacket", "dress", "legs", "socks", "shoes",
-	"gloves", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
+	"gloves", "vest", "belt", "badge", "bag", "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
 local FACE = { face = true, hair = true, brows = true, beard = true, blush = true, lips = true, liner = true, shadow = true, nails = true }
 
 for _, sex in { "m", "f" } do
@@ -85,10 +87,11 @@ for _, sex in { "m", "f" } do
 			end
 			look.skin = skin[look.face]
 			local list = Pieces.list(sex, look)
-			-- The clothes beside it are worn in their plain way: tucked in or open, they would cover it.
+			-- The clothes beside it are worn in their plain way: tucked in or open, they would cover it. A belt lies on a top
+			-- that is tucked in.
 			for k, piece in list do
 				local plain = piece:sub(1, 8)
-				if plain ~= hash and part ~= "jacket" and (plain == look.top or plain == look.legs) then
+				if plain ~= hash and part ~= "jacket" and part ~= "belt" and (plain == look.top or plain == look.legs) then
 					list[k] = plain
 				end
 			end
@@ -98,7 +101,14 @@ for _, sex in { "m", "f" } do
 					view = name
 				end
 			end
-			print(table.concat({ sex, part, i, hash, Pieces.model(sex), view, FLOOR[part] and FLOOR[part][hash] or "-", table.concat(list, " ") }, "\t"))
+			local object, near = "-", Pieces.donors(sex, look)
+			for _, bag in part == "bag" and Config.bags or {} do
+				if bag.straps:find(hash, 1, true) then
+					local o = Pieces.behind(bag, sex, { x = 0, y = 0, z = 0 }, 0)
+					object = table.concat({ bag.model, o.x, o.y, o.z, o.rx, o.ry, o.rz }, " ")
+				end
+			end
+			print(table.concat({ sex, part, i, hash, Pieces.model(sex), view, FLOOR[part] and FLOOR[part][hash] or "-", object, #near > 0 and table.concat(near, " ") or "-", table.concat(list, " ") }, "\t"))
 		end
 	end
 end
