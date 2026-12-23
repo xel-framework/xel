@@ -55,8 +55,9 @@
   // The player's own body shows it, in the free middle of the screen.
   // preset: a character's own look (clothes and face); a new one has none yet.
   // roll: a new character's outfit at random, a new pick for each number.
-  // pieces: what a character made in the creator is made of, instead of a preset.
-  const preview = (model, preset, roll, pieces) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll, pieces: Array.isArray(pieces) ? pieces : undefined }); };
+  // pieces: what a character made in the creator is made of, instead of a preset. whole: the same with clothes that only somebody else
+  // in the game has, and who that is.
+  const preview = (model, preset, roll, pieces, whole) => { if (text(model)) UI.post('characterLook', { model: text(model), preset: text(preset) || undefined, roll, pieces: Array.isArray(pieces) ? pieces : undefined, whole: whole ?? undefined }); };
   let rolls = 0;
   // Whether the game can pick outfits at random and say which (people shown, peds.presets),
   // and the last one it read: {model, roll, preset}.
@@ -227,7 +228,7 @@
     if (index === current || view !== 'pick' || busy || locked()) return;
     current = index;
     pointed = index;
-    preview(person()?.model, person()?.preset, undefined, person()?.pieces);
+    preview(person()?.model, person()?.preset, undefined, person()?.pieces, person()?.whole);
     error = '';
     for (const row of panel.querySelectorAll('.row')) row.setAttribute('aria-pressed', String(Number(row.dataset.index) === current));
     drawBelow();
@@ -518,7 +519,7 @@
     view = people.length ? 'pick' : 'create';
     current = Math.max(0, Math.min(current, people.length - 1));
     pointed = -1;
-    if (view === 'pick') preview(person()?.model, person()?.preset, undefined, person()?.pieces);
+    if (view === 'pick') preview(person()?.model, person()?.preset, undefined, person()?.pieces, person()?.whole);
     draw();
     if (layer.open) land();
     else layer.show();

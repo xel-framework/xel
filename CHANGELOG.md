@@ -15,6 +15,11 @@
   ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
 - `xel_character`: the character stays in sight while the screen opens, where the spot was empty for up to four seconds. With a platform whose
   `peds.place` takes `donors`, a piece of the street people is on about a second after it is chosen, even the first one.
+- With the same platform, a character in [clothes of the street people](docs/addons/xel_character.md#clothes-of-the-street-people) has them on
+  at once on the characters' screen and as they appear in the world. They had other clothes on until then, for up to 15 seconds.
+- The characters' screen at the place where someone was last: the camera is never behind a wall or a window any more. It turns around the
+  character to the nearest free side, or comes closer where there is none
+  ([`characters.scene.lastPlace`](docs/xel_core/configuration/main.md#characters)).
 - `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
   out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
   ask the platform who is in handcuffs.
