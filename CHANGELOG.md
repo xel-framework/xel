@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In French, the duffel bag, the ammunition and three jobs had kept their English names.
 - **Renamed**: `/kill` of `xel_core` is [`/suicide`](docs/xel_core/commands.md#suicide) and `/announce` of `xel_ads` is
   [`/advert`](docs/addons/xel_ads.md#advert). The platform has commands of the old names, and its own win.
 - When the server's database can't be opened or read, a player who joins is told so at the door. They came into an empty town before, with
