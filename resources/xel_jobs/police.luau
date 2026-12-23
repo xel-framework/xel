@@ -351,12 +351,14 @@ function Jobs.licence(officer, target, action_: string, kind_: string)
 	if not rule then
 		return officer:notify(say("licenceUnknown", { list = licence_list() }), "error")
 	end
-	if target == officer then
-		return officer:notify(say("notYourself"), "error")
-	end
-	-- Paperwork: they needn't stand next to each other.
-	if not Jobs.can(officer, LAW, rule.grade) then
-		return
+	-- Staff who may, to anybody and to themselves, whatever their job. The police to others: it is paperwork, so they
+	-- needn't stand next to each other.
+	if not officer:can("command.licence") then
+		if target == officer then
+			return officer:notify(say("notYourself"), "error")
+		elseif not Jobs.can(officer, LAW, rule.grade) then
+			return
+		end
 	end
 
 	local old = target:getMeta("licences")
