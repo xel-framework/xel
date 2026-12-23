@@ -73,8 +73,8 @@ says which ones it has with [`blipKinds`](client/functions.md#blips-of-your-own-
 ### Health
 
 XEL can draw health too, like hunger and thirst. It is off until a player switches it on in `/ui`, because the
-game goes on showing its own when they are hurt. The resource `xel_vitals` reads it from the game; without it the choice
-isn't there.
+game goes on showing its own when they are hurt. It is read from the game; on a
+platform without `health.get`, by the resource `xel_vitals`, and without that one the choice isn't there.
 
 ## The keys of a menu
 

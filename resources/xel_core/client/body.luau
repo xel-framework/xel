@@ -1351,11 +1351,23 @@ net.on("xel:body:heal", function()
 	end
 end)
 
--- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. Only a resource of
--- another kind can read how much they have: xel_vitals does it. Without that resource nothing hurts.
+-- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. On an older platform only
+-- a resource of another kind can read how much they have: xel_vitals does it there, and without it nothing hurts.
 net.on("xel:body:hurt", function(percent, least)
-	if not Body.down and type(call) == "function" then
-		call("xel_vitals", "hurt", tonumber(percent) or 5, tonumber(least) or 0)
+	percent, least = tonumber(percent) or 5, tonumber(least) or 0
+	if Body.down then
+		return
+	elseif has_health and type(health.get) == "function" then
+		local has, most = health.get()
+		if not has or not most or has <= 0 then
+			return
+		end
+		local left = math.max(math.floor(has - most * percent / 100), math.ceil(most * least / 100), 0)
+		if left < has then
+			health.set(left)
+		end
+	elseif type(call) == "function" then
+		call("xel_vitals", "hurt", percent, least)
 	end
 end)
 

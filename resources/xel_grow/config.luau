@@ -9,7 +9,7 @@ Config = {
 	pause = 1, -- seconds between two actions of the same player
 	tick = 15, -- seconds between two looks at every plant: their stage, their prompt
 	ahead = 0.7, -- metres in front of the player where a plant or a station is put
-	down = 0.92, -- metres from where the server measures a player (the waist) to the ground
+	down = 0.92, -- metres from where the server measures a player (the waist) to the ground, when their game can't say how high it is
 
 	-- Limits. A character may own this many plants and this many stations; no more than `area.most` plants within
 	-- `area.radius` metres of a new one, whoever owns them; nothing closer than `spacing` to another (the platform mixes up

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The [plate](docs/xel_core/configuration/main.md#vehicles) XEL gives a vehicle is the one on the vehicle itself, in every player's game,
+  with a platform that draws it.
+- The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
+- `xel_grow`: a plant or a station stands on the ground on a slope too, where the platform reads its height.
+- Health for the HUD, and hunger that hurts, no longer need `xel_vitals` where the platform reads the health itself (`health.get`). Keep it
+  for an older platform.
 - `xel_character`: the camera of the editor and of the clothes shops is never behind a shelf or a wall any more. It takes the nearest free
   side of the character, or comes closer where there is none.
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),

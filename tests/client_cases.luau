@@ -942,6 +942,18 @@ case("at the wheel: the speed as the player goes, and nothing on foot", function
 	eq(dash("speed"), 0)
 end)
 
+case("at the wheel, where the platform reads the speed: the game's own number", function()
+	local was, own = HOST.car, 0
+	HOST.car = { model = "3d45e1e69ec09232" }
+	car.speed = function() return own, true end
+	HOST.wait(1)
+	own = 20 HOST.wait(0.5) eq(dash("speed"), 72)
+	own = -5 HOST.wait(0.5) eq(dash("speed"), 18, "backwards")
+	own = 0 HOST.wait(0.5) eq(dash("speed"), 0)
+	car.speed, HOST.car = nil, was
+	HOST.wait(1)
+end)
+
 case("at the wheel: being moved is no speed", function()
 	HOST.pos = { x = HOST.pos.x + 3000, y = 0, z = 10 }
 	local before = #HOST.page
@@ -1582,6 +1594,20 @@ case("starving: xel_vitals takes the health, and not from who is down", function
 	HOST.server("xel:body:hurt", 5, 30) eq(asked[1], "xel_vitals hurt 5 30")
 	Body.down = true HOST.server("xel:body:hurt", 5, 30) eq(#asked, 1) Body.down = false
 	call = nil HOST.server("xel:body:hurt", 5, 30)
+end)
+
+case("starving, where the platform reads the health: taken here, down to what is allowed, and the dead stay dead", function()
+	local has, asked = 200, 0
+	call = function() asked += 1 end
+	health.get = function() return has, 200 end
+	local set = health.set
+	health.set = function(n) has = n return n end
+	for _ = 1, 14 do HOST.server("xel:body:hurt", 5, 30) end eq(has, 60)
+	has = 41 HOST.server("xel:body:hurt", 5, 30) eq(has, 41, "healed by hunger")
+	has = 5 HOST.server("xel:body:hurt", 5, 0) eq(has, 0, "not to the end")
+	health.set = function() error("the dead") end HOST.server("xel:body:hurt", 5, 0)
+	eq(asked, 0, "xel_vitals asked too")
+	health.get, health.set, call = nil, set, nil
 end)
 
 
