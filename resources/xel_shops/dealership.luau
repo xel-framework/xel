@@ -13,20 +13,18 @@ local Sale = Config.dealership.sale
 -- one anybody may use. Nil when the map has none.
 local function delivery(place)
 	local wanted = place.data.garage and tostring(place.data.garage)
-	local best, least = nil, math.huge
-	for _, p in XEL.getPlaces("garage") or {} do
-		if wanted and p.name == wanted then
+	local garages = XEL.getPlaces("garage") or {}
+	for _, p in garages do
+		if p.name == wanted then
 			return p
-		end
-		local d = XEL.distance(p, place)
-		if d < least and not p.data.job then
-			best, least = p, d
 		end
 	end
 	if wanted then
 		print(`dealership "{place.name}": no garage called "{wanted}", the nearest one instead`)
 	end
-	return best
+	return (XEL.nearest(garages, place, nil, function(p)
+		return not p.data.job
+	end))
 end
 
 -- A garage anybody may use has this name, or this name before "-2", "-3"...
@@ -148,8 +146,7 @@ end
 -- A car dealer on duty who may sell to others, still connected as the same character.
 local function seller(player): boolean
 	local job = player.job
-	return player.source ~= nil
-		and XEL.getPlayer(player.source) == player
+	return player:isStillHere()
 		and job.name == Config.dealership.society
 		and job.onDuty == true
 		and job.grade.level >= (Sale.grade or 0)
@@ -159,21 +156,14 @@ end
 
 -- The other player nearest them within reach, as the server sees everyone; nil: nobody.
 local function nearest(player)
-	local here = player:position()
-	local best, least = nil, math.huge
-	for _, p in XEL.nearbyPlayers(player.source, Sale.reach) do
-		local d = XEL.distance(here, p:position())
-		if d < least and not p.metadata.isDead then
-			best, least = p, d
-		end
-	end
-	return best
+	return (XEL.nearestPlayer(player.source, Sale.reach, function(p)
+		return not p.metadata.isDead
+	end))
 end
 
 -- Still there for the sale: connected as the same character, near the seller and the dealership.
 local function buyer_here(buyer, player, place): boolean
-	return buyer.source ~= nil
-		and XEL.getPlayer(buyer.source) == buyer
+	return buyer:isStillHere()
 		and table.find(XEL.nearbyPlayers(player.source, Sale.reach), buyer) ~= nil
 		and Shop.near(buyer, place)
 end

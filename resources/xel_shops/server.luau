@@ -3,53 +3,21 @@
 -- and whether they may have it are looked up here, and the core takes the money and
 -- gives the items in one step.
 
-local english = Config.text.en
--- The server's language, unless this config names another. Known once the core has
--- answered, so it is looked up each time.
-local mine = setmetatable({}, {
-	__index = function(_, key)
-		return (Config.text[XEL.language(Config.locale)] or english)[key]
-	end,
-})
+-- The lines of Config.text, in the server's language unless this config names another.
+local words = XEL.texts(Config.text, Config.locale)
+local say = words.say
 
 -- What dealership.luau needs too.
-Shop = {}
-
--- A line of Config.text, English where the translation lacks it.
-local function say(key: string, values): string
-	local text = mine[key] or english[key] or key
-	if values then
-		text = text:gsub("{(%w+)}", values)
-	end
-	return text
-end
-Shop.say = say
-
--- The core's short reason, in words.
-function Shop.why(reason): string
-	local code = tostring(reason)
-	local list = mine.reasons or english.reasons
-	local text = list[code] or english.reasons[code]
-	if not text then
-		print("refused: " .. code) -- one config.luau has no words for: the owner should see it
-		text = list.other or english.reasons.other
-	end
-	return text
-end
+Shop = { say = say, why = words.why }
 
 -- What something of the config is called: Shop.name("stock", "general").
 function Shop.name(kind: string, id: string): string
-	return (mine[kind] and mine[kind][id]) or english[kind][id] or id
-end
-
--- How far one may be: further when the place itself was made bigger.
-local function reach(place): number
-	return math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)
+	return words.get(kind, id) or id
 end
 
 -- Still connected, still this character, still in the shop.
 function Shop.near(player, place): boolean
-	return player.source ~= nil and XEL.getPlayer(player.source) == player and player:isNear(place, reach(place))
+	return player:isStillAt(place, Config.reach)
 end
 
 -- The same, and tells them. Asked again after every wait.

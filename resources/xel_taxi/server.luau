@@ -4,7 +4,8 @@
 -- went is what the server sees. All of it is in memory: a restart ends every ride for free.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
+local words = XEL.texts(Config.text, Config.locale)
+local say = words.say
 local rule = Config.fares
 
 -- id -> {id, state, customer, name, at = {x, y, z}, since, driver?, driverName?, meter?, out?, told?}
@@ -14,18 +15,9 @@ local fares = {} -- driver's citizen id -> a fare of the game's own: {from, to, 
 local blind = {} -- player number -> true: their game shows no marks
 local taken = {} -- citizen id -> {count, till}: fares this hour
 
-local function texts()
-	return Config.text[XEL.language(Config.locale)] or english
-end
-
-local function say(key: string, values): string
-	return ((texts()[key] or english[key]):gsub("{(%w+)}", values or {}))
-end
-
 -- The core's short reason, in words.
 local function why(reason): string
-	local list = texts().reasons or english.reasons
-	return list[tostring(reason)] or english.reasons[tostring(reason)] or list.other
+	return words.get("reasons", tostring(reason)) or words.get("reasons", "other")
 end
 
 local function tell(citizenid: string?, key: string, values, kind: string?)
@@ -40,8 +32,7 @@ end
 ---------------------------------------------------------------------------
 
 local function well(player): boolean
-	return player.source ~= nil
-		and XEL.getPlayer(player.source) == player
+	return player:isStillHere()
 		and not player.metadata.isDead
 		and not player.metadata.cuffed
 end
@@ -64,11 +55,9 @@ local function where(player, spot): string
 	if not at then
 		return say("unknown")
 	end
-	-- x grows to the east and y to the north. Clockwise from north, in eighths.
-	local eighth = math.floor(math.deg(math.atan2(spot.x - at.x, spot.y - at.y)) / 45 + 0.5) % 8 + 1
 	return say("where", {
 		distance = math.floor(XEL.distance(at, spot)),
-		direction = (texts().directions or english.directions)[eighth],
+		direction = words.get("directions", XEL.direction(at, spot)),
 	})
 end
 
@@ -196,7 +185,7 @@ local function ask(player, ride)
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
 		table.insert(items, {
-			label = (texts().payWith or english.payWith)[account] or account,
+			label = words.get("payWith", account) or account,
 			right = XEL.money(have),
 			icon = account,
 			disabled = have < price,

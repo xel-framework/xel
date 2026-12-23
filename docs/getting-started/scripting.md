@@ -171,15 +171,16 @@ XEL.registerPlaceType("lemonade", { label = "Lemonade", prompt = "Buy a lemonade
 	if not player:confirm("Lemonade", "Two dollars. Want one?") then
 		return
 	end
-	if not player:isNear(place, 5) then
+	if not player:isStillAt(place) then
 		return player:notify("You walked away.", "warning")
 	end
 	player:buy({ { name = "water", count = 1, price = 2 } }, "cash", "Lemonade")
 end)
 ```
 
-If the player left, `player.source` is `nil`, `isNear` is `false` and every call about them is refused. Nothing
-breaks; you only have to stop.
+[`isStillAt`](../xel_core/server/player.md#isstillat) asks it all at once: still connected, still this character, still at the
+place. If the player left, `player.source` is `nil`, `isStillAt` and `isNear` are `false`, and every call about them is refused.
+Nothing breaks; you only have to stop.
 
 ## Take, don't check
 
@@ -407,7 +408,7 @@ heavier fish with `metadata = {weight = 4200}`, a price in the settings of the p
 | Looking at the money, then giving | Goods for free | [Take, don't check](#take-dont-check) |
 | Calling something that waits at the top of the file or in a timer | An error in the console | `XEL.thread` |
 | Calling it at the top of the file, even in a thread | `not_ready` or `timeout`: the core may start after you | Do it in the [`ready`](../xel_core/server/events.md#ready) event |
-| Not looking again after a menu | People act from the other side of town | `player:isNear(place, ...)` |
+| Not looking again after a menu | People act from the other side of town | `player:isStillAt(place, ...)` |
 | Giving back on a `timeout` | Twice the money | `timeout` means "no answer", not "no" |
 | Naming a variable `player` and then calling the platform's `player(id)` | An error: your variable hides it | Keep it at the top: `local record = player` |
 | Keeping a player object in a table for ever | It stops changing when they leave | Keep the `citizenid`, and ask again with `XEL.getPlayerByCitizenId` |

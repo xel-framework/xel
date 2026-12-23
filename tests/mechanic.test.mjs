@@ -57,9 +57,9 @@ const game = p => {
       if (!a) { p.sheet = null; return; }
       if (a.sheet) { p.sheet = a.sheet; p.sheet.lines = list(a.sheet.lines); }
       if (a.state) p.state = a.state;
-    } else if (e.name === 'xel_repair:do') {
+    } else if (e.name === 'xel:ask:xel_repair') {
       if (p.repairSays === 'ok') p.repairs++;
-      p.emit('xel_repair:done', a, p.repairSays);
+      p.emit('xel:ui:result', a, true, p.repairSays);
     }
   };
   p.emit('xel_mechanic:ready');

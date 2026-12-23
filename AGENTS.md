@@ -133,6 +133,7 @@ Players
   XEL.getPlayerByCitizenId(id)                 XEL.getCharacter(id)            -- even someone who is away
   XEL.getPlayersByJob(job, onDuty?)            XEL.nearbyPlayers(source, radius)
   XEL.findPlayer(text)                         player:position()   player:isNear(playerOrPoint, radius)
+  XEL.nearestPlayer(source, reach, fits?)      player:isStillHere()   player:isStillAt(place, reach?)   -- ask after each wait
   player.source .name .citizenid .fullname .firstname .lastname .group .metadata .items
   player.job  {name, label, type, onDuty, grade = {level, name, label, salary, isBoss}}
   player.gang {name, label, grade = {level, name, label, isBoss}}
@@ -182,14 +183,19 @@ Registering
       args: {name, type, optional?, min?, max?}   type: player, int, number, string, text
   XEL.registerJob(name, {label, type?, society?, grades = {{label, salary?, isBoss?}}})   XEL.registerGang(...)
   XEL.registerCallback(name, fn(player, ...))  -- answers XEL.callback of the client half
+  XEL.ask(source, name, seconds?, data?)   player:ask(name, seconds?, data?)   -- the other way: asks a player's game. Waits.
+      Its client half answers with XEL.registerCallback(name, fn(data)). Check every value: a game can answer anything
   XEL.registerAction(name, {label, jobs?, types?, grade?, target?, reach?, icon?, order?, zone?, model?, npc?, car?}, fn(player, target?))
       an action of a job, on the game's targeting and in the job menu (F6); everyone = true: anyone's, in the actions
       menu (F5). target: "player" (the one looked at, or
       the nearest within reach), "self", "zone", "car", "npc", "model". Check everything again in fn
   XEL.removeAction(name)   XEL.registerJobAction(name, def, fn)   -- the older form: target = true for "player"
 Tools
-  XEL.cooldown(source, key, seconds)   XEL.money(n)   XEL.int(value, min?, max?)   XEL.distance(a, b)
+  XEL.cooldown(source, key, seconds)   XEL.once(key, fn)   -- once: false when the same key is already under way
+  XEL.money(n)   XEL.int(value, min?, max?)   XEL.cleanText(text, min, max)   -- nil when it doesn't fit
+  XEL.distance(a, b)   XEL.nearest(list, at, reach?, fits?) -> item, distance   XEL.direction(from, to)   -- 1 north ... 8 north-west
   XEL.thread(fn)   XEL.wait(ms)   XEL.language()
+  XEL.texts(Config.text, Config.locale?)   -> {say(key, values?), why(reason), get(key, id?)}, in the server's language
 ```
 
 Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnloaded(player, reason)`,
@@ -201,7 +207,8 @@ Events, all with `XEL.on(name, fn)`: `ready`, `playerLoaded(player)`, `playerUnl
 ### Client API
 
 Small on purpose: `XEL.player` (the same fields, read only), `XEL.callback(name, ...)` (waits), `XEL.notify(text, ms?)`,
-`XEL.isLoaded()`, `XEL.on`. For anything else, the platform's own functions.
+`XEL.isLoaded()`, `XEL.on`, `XEL.registerCallback(name, fn(data))` (answers `player:ask`), `XEL.prompt(text or false)` (XEL's
+prompt and key at a spot that isn't a place; say it again while it should stay). For anything else, the platform's own functions.
 
 ### What can't be done yet
 

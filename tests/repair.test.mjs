@@ -15,10 +15,10 @@ const game = p => {
   const take = p.take.bind(p);
   p.take = e => {
     take(e);
-    if (e.name !== 'xel_repair:do') return;
-    const said = p.says[e.args[1]];
-    if (e.args[1] === 'repair' && said === 'ok') p.repairs++;
-    if (said !== undefined) p.emit('xel_repair:done', e.args[0], said, p.body, p.parts);
+    if (e.name !== 'xel:ask:xel_repair') return;
+    const [id, { data }] = e.args, said = p.says[data];
+    if (data === 'repair' && said === 'ok') p.repairs++;
+    if (said !== undefined) p.emit('xel:ui:result', id, true, said, p.body, p.parts);
   };
   return p;
 };
@@ -151,6 +151,41 @@ await test('the mechanic disconnects during the work, then the driver during the
   await visit(); await until('the offer', () => max.ui.kind === 'dialog');
   await bob.leave();
   await max.fill({ price: 400 }); await max.told(/they are gone/, x);
+});
+
+await test('a game that never answers, and a driver who leaves in the middle of a repair: nothing is lost', async () => {
+  await s.run(`setjob ${max.id} unemployed`, /unemployed/);
+  const kim = game(await play(s, 'kim', [0, 0, 10]));
+  const hers = await own(s, kim);
+  await out(s, kim, hers); sit(kim, hers); await sleep(300);
+  const before = total(kim), order = from => kim.next('xel:ask:xel_repair', a => a[1].data === 'repair', 5000, from);
+  kim.says.repair = undefined;
+  let from = kim.events.length;
+  await usePlace(kim, 'repair_shop'); await kim.choose('bank'); await bar(kim, from); await order(from);
+  await until('the price', () => total(kim) === before - 2000);
+  await kim.told(/money back/, from, 12000);
+  await until('the money back', () => total(kim) === before);
+  await sleep(1050); from = kim.events.length;
+  await usePlace(kim, 'repair_shop'); await kim.choose('bank'); await bar(kim, from); await order(from);
+  await until('the price', () => total(kim) === before - 2000);
+  await kim.leave();
+  await sleep(1500);
+  const again = await s.join('kim');
+  await again.hello(); if (!again.data) await again.select();
+  await until('the money back', () => total(again) === before, 30000);
+  // The same with a kit.
+  const lee = game(await play(s, 'lee', [0, 0, 10])), his = await own(s, lee);
+  await out(s, lee, his); sit(lee, his); await sleep(300);
+  await s.run(`giveitem ${lee.id} repairkit 1`, /repairkit/); await until('a kit', () => lee.data.items.repairkit === 1);
+  lee.says.repair = undefined; from = lee.events.length;
+  await useItem(lee, 'repairkit'); await bar(lee, from);
+  await lee.next('xel:ask:xel_repair', a => a[1].data === 'repair', 5000, from);
+  await until('the kit used', () => !lee.data.items.repairkit);
+  await lee.leave();
+  await sleep(1500);
+  const back = await s.join('lee');
+  await back.hello(); if (!back.data) await back.select();
+  await until('the kit back', () => back.data.items?.repairkit === 1, 15000);
 });
 
 await test('not a word of complaint', async () => { const bad = [...s.errors(), ...s.lines.filter(l => /owed:/.test(l))]; if (bad.length) throw new Error(bad.join('\n')); });

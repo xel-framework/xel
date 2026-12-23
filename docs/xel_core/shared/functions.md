@@ -110,6 +110,51 @@ XEL.registerPlaceType("greeter", {
 end)
 ```
 
+### texts
+
+```luau
+XEL.texts(all: { [string]: { [string]: any } }, own: string?): { say: any, why: any, get: any }
+```
+
+The texts of your config, in the server's language. A line that a translation lacks comes from `en`.
+
+**Parameters**
+
+- `all`: `table`. The texts of each language, by its code: `{ en = {...}, fr = {...} }`
+- `own`: `string?`. The language your own config asks for, if it names one: it wins
+
+**Returns**
+
+- A table with three functions. Each looks up the language again, so you can call `XEL.texts` at the top of your file:
+  - `say(key, values?)`: a line, with each `{name}` in it replaced by `values.name`. A line that is nowhere is its own key
+  - `why(reason)`: the core's short [reason](../reasons.md) in words, from the list `reasons` of your texts. One that isn't
+    there gives the line `other` of that list, and the console says which it was
+  - `get(key, id?)`: what is under that key as you wrote it, such as a list, or the line `id` of that list. `nil` if there is none
+
+This is one language for the whole server. The platform's own `t_for` speaks to each player in theirs, from files of its own.
+
+**Example**
+
+```lua
+-- Most often this table is in config.luau.
+local TEXT = {
+	en = {
+		sold = "Sold for {price}.",
+		reasons = { no_room = "Your pockets are full.", other = "That didn't work." },
+	},
+	fr = {
+		sold = "Vendu pour {price}.",
+		reasons = { no_room = "Vos poches sont pleines.", other = "Ça n'a pas marché." },
+	},
+}
+local words = XEL.texts(TEXT)
+
+XEL.registerUsableItem("voucher", function(player, item)
+	local ok, reason = player:exchange({ take = { { name = "voucher", count = 1, slot = item.slot } }, money = 20 }, "Voucher")
+	player:notify(if ok then words.say("sold", { price = XEL.money(20) }) else words.why(reason))
+end)
+```
+
 ## Numbers and text
 
 ### int
@@ -202,6 +247,37 @@ A text without the spaces at both ends.
 print("[" .. XEL.trim("  hello ") .. "]") -- [hello]
 ```
 
+### cleanText
+
+```luau
+XEL.cleanText(text: any, min: number, max: number): string?
+```
+
+What a player typed, fit to keep or to show to others: on one line, without spaces at its ends, and neither too short nor
+too long. A new line, a tab or any other control character becomes a space.
+
+**Parameters**
+
+- `text`: `any`. What came from the player
+- `min`: `number`. The fewest letters. With `0`, nothing typed gives `""`, and `nil` only means that it is too long
+- `max`: `number`. The most letters. They are counted as letters, not as bytes
+
+**Returns**
+
+- The text, or `nil` if it isn't text or doesn't fit
+
+**Example**
+
+```lua
+XEL.registerCommand("motto", { playersOnly = true, args = { { name = "text", type = "text" } } }, function(ctx, args)
+	local motto = XEL.cleanText(args.text, 3, 60)
+	if not motto then
+		return ctx.reply("From 3 to 60 letters.")
+	end
+	ctx.player:setMeta("motto", motto)
+end)
+```
+
 ## Places and distance
 
 ### distance
@@ -225,6 +301,58 @@ Metres between two points.
 
 ```lua
 print(XEL.distance({ x = 0, y = 0, z = 0 }, { x = 3, y = 4, z = 0 })) -- 5
+```
+
+### nearest
+
+```luau
+XEL.nearest(list: { any }?, at: Point?, reach: number?, fits: ((item: any, distance: number) -> boolean)?): (any, number?)
+```
+
+The nearest of a list of points. For players, see [`nearestPlayer`](../server/functions.md#nearestplayer).
+
+**Parameters**
+
+- `list`: `table`. Places, or anything else with `x`, `y` and `z`. A table by name works too
+- `at`: `point`. From where
+- `reach`: `number?`. That many metres at most
+- `fits`: `function?`. `fits(item, distance)`: only those it answers `true` for
+
+**Returns**
+
+- The one of the list, and its distance. `nil` if there is none
+
+**Example**
+
+```lua
+XEL.registerCommand("bank", { playersOnly = true }, function(ctx)
+	local bank, far = XEL.nearest(XEL.getPlaces("bank"), ctx.player:position())
+	ctx.reply(bank and `{bank.label}, {math.floor(far)} m from here.` or "There is no bank.")
+end)
+```
+
+### direction
+
+```luau
+XEL.direction(from: Point?, to: Point?): number?
+```
+
+Which way something is, as a number for your own words.
+
+**Parameters**
+
+- `from`: `point`. Where one stands
+- `to`: `point`. Where it is
+
+**Returns**
+
+- `1` for north, `2` for north-east, and so on clockwise to `8`, north-west. `nil` if one of them is missing
+
+**Example**
+
+```lua
+local WAYS = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
+print(WAYS[XEL.direction({ x = 0, y = 0, z = 0 }, { x = 50, y = 50, z = 0 })]) -- north-east
 ```
 
 ## Zones
