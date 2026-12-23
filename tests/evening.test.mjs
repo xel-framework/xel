@@ -442,6 +442,12 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   mark = bob.events.length; await sleep(600);
   bob.say('/e tied'); e = await bob.next('xel_emotes:play', () => true, 3000, mark);
   if (!/@cower@male@normal@direct@zip_tied@1@idle$/.test(e.args[0]) || e.args[1] !== 'idle' || e.args[2] != null) throw new Error(JSON.stringify(e.args));
+  // The key of the hands: up, then down again.
+  mark = bob.events.length; await sleep(600);
+  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:play', l => l[0] === 'gameplay@interaction_ped@surrender@idle' && l[1] === 'idle', 3000, mark);
+  await sleep(600); if (bob.events.slice(mark).some(e => e.name === 'xel_emotes:stop')) throw new Error('down by itself');
+  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:stop', () => true, 3000, mark);
+  bob.emit('xel_emotes:ended'); await sleep(600);
   await s.run(`giveitem ${bob.id} burger 1`, /burger/);
   bob.emit('xel:inv:open'); const slot = (await until('the burger', () => bob.inventory?.player.items.find(i => i.name === 'burger'))).slot;
   mark = bob.events.length;

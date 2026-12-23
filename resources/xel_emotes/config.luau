@@ -5,6 +5,7 @@ Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	menuKey = "", -- a key that opens the menu, such as "f7"; "": only the command (f5 and f6 are the core's menus)
 	stopKey = "x", -- ends the gesture. Walking ends it too
+	handsKey = "g", -- puts the hands up, and down again. "": only /e handsup
 	recent = 6, -- how many of their last ones are at the top of the menu; 0: none
 	hidden = {}, -- groups, parts or names left out, such as { "hurt", "smoke/smoke", "lie_passedout" }
 }
