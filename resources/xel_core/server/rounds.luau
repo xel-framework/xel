@@ -86,7 +86,8 @@ function Rounds.inHand(source: number, s, weapon: string)
 	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, first and known(s.character, kind) or false)
 end
 
--- Fewer than before, as they shoot. Only we make it more: a game that says otherwise changes nothing.
+-- Fewer than before, as they shoot. Only we make it more, or a payment at a gun shop of the game's (counter.luau): a game that
+-- says otherwise changes nothing.
 net.on("xel:rounds:left", function(source, hash, n)
 	local s = Core.sessions[source]
 	local c = s and s.character
@@ -117,7 +118,7 @@ net.on("xel:rounds:left", function(source, hash, n)
 		return
 	end
 	local old = known(c, kind)
-	if old == nil or n < old then
+	if old == nil or n < old or n <= 500 and Core.counter.rounds(source, c) then
 		note(c, kind, n)
 	end
 end)

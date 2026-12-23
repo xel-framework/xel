@@ -573,7 +573,7 @@ local loose_said, loose_count = {}, 0
 
 -- A weapon in the hand that XEL has no item for at all (a police officer's gun taken in a fight, one off the ground):
 -- taken off, out of the wheel too where the game lets it, again each time it is picked.
-local function foreign(source: number, s, held: number)
+local function foreign(source: number, s, held: number, name: string?)
 	s.foreign = s.foreign or {}
 	local last = s.foreign[held]
 	if last and now() - last < 1.5 then
@@ -581,7 +581,9 @@ local function foreign(source: number, s, held: number)
 	end
 	s.foreign[held] = now()
 	net.emit(source, "xel:body:disarm", { string.format("%08x", held) })
-	Core.counterGun(source, held) -- paid at a counter of the game's: the money comes back
+	if not last or now() - last > 4 then -- just come to the hand, not one that stays there
+		Core.counter.hand(source, held, name) -- paid at a counter of the game's: it comes back as the item, or the money does
+	end
 	if not s.leftTold or now() - s.leftTold > 5 then
 		s.leftTold = now()
 		Core.tell(source, "weapon.foreign", nil, "warning")
@@ -918,7 +920,7 @@ local function strays()
 		if since == 0 and not spare and held and not owns(c, name) then
 			-- Never given to this character (a sweep marks those 0): out of the wheel too, and told it isn't theirs. The
 			-- mark stays 0, so picked again it is the same; `foreign` waits for it to be on its way out.
-			foreign(source, s, held)
+			foreign(source, s, held, name)
 		elseif since and (since ~= 0 or spare) and now() - since > 1.5 and not owns(c, name) then
 			-- One that left their pockets (thrown, dropped, given, taken): put away, it may stay in the wheel.
 			left[name] = now()

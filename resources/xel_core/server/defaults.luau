@@ -107,6 +107,7 @@ local Defaults = {
 		gameActions = { "pickup", "hand_over_weapon" },
 		thrownMinutes = 10,
 		worldPickup = "xel",
+		counter = 0.2,
 		worldPickupMax = 5,
 	},
 	interaction = "native",

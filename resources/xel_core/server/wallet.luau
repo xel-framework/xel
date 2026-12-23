@@ -27,35 +27,6 @@ local function send(source: number)
 	end)
 end
 
--- A gun bought at a counter of the game's is taken off, as no item backs it (weapons.luau): its price comes back. Only
--- the last purchase, within a minute, up to MOST_BACK, and once in AGAIN seconds for the same gun: one that stays in the
--- hand would make every purchase free.
-local BACK, MOST_BACK, AGAIN = 60, 5000, 600
-local bought = {} -- player number -> {citizenid, amount, at}
-local given_back = {} -- citizenid -> {gun = when}
-
-local function give_back(source: number, gun: number)
-	local b, c = bought[source], playing(source)
-	if not b or not c or b.citizenid ~= c.citizenid or now() - b.at > BACK then
-		return
-	end
-	local mine = given_back[c.citizenid] or {}
-	if mine[gun] and now() - mine[gun] < AGAIN then
-		return
-	end
-	given_back[c.citizenid], mine[gun] = mine, now()
-	bought[source] = nil
-	if Core.money.add(c, "cash", b.amount, "the game: gun given back", "game") then
-		Core.tell(source, "weapon.refunded", { amount = XEL.money(b.amount) }, "warning")
-	end
-end
-
-function Core.counterGun(source: number, gun: number)
-	set_timeout(1200, function() -- their game may tell the price a moment after the gun is in the hand
-		give_back(source, gun)
-	end)
-end
-
 local function whole(n: any): number?
 	return type(n) == "number" and n % 1 == 0 and math.abs(n) <= MOST and n or nil
 end
@@ -84,11 +55,15 @@ local function book(source: number, c, cash: number, bank: number, what: any)
 		cash, bank = from == "cash" and math.min(cash + up, 0) or 0, from == "bank" and math.min(bank + up, 0) or 0
 	end
 	-- What is left was spent. They have the thing already: with less here than it cost, all there is.
+	local paid = { cash = 0, bank = 0 }
 	for account, delta in { cash = cash, bank = bank } do
 		local amount = math.min(-delta, c.money[account])
-		if amount > 0 and Core.money.remove(c, account, amount, reason, "game") and account == "cash" and amount <= MOST_BACK and what ~= "Fuel" then
-			bought[source] = { citizenid = c.citizenid, amount = amount, at = now() }
+		if amount > 0 and Core.money.remove(c, account, amount, reason, "game") then
+			paid[account] = amount
 		end
+	end
+	if what ~= "Fuel" and what ~= "ATM" and paid.cash + paid.bank > 0 then
+		Core.counter.paid(source, c, paid.cash, paid.bank)
 	end
 end
 
@@ -133,6 +108,6 @@ if Config.money.game then
 	end)
 	on("player_left", function(p)
 		local source = type(p) == "table" and p.id or p
-		reports[source], waiting[source], bought[source] = nil, nil, nil
+		reports[source], waiting[source] = nil, nil
 	end)
 end

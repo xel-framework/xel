@@ -181,6 +181,10 @@ Config = {
 		-- only weapons that are items count (but a weapon a player threw comes back with its item). "melee": a bat, a crowbar
 		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
 		worldPickup = "xel",
+		-- With `money.game`: a gun paid at a counter of the game's gun shops becomes the item, for whoever has the licence
+		-- xel_shops asks for it. The number: the least of xel_shops' price the game must have taken (0.2: a fifth). Below it, or
+		-- where it can't be had, the money comes back. false: the money always comes back.
+		counter = 0.2,
 		worldPickupMax = 5,
 	},
 
