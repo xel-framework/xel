@@ -663,8 +663,10 @@ await test('clothes only one of the street people has: taken when the owner says
   await until('it is kept', () => fay.data.metadata.look?.top === piece);
   // What the core makes them from, in the list of characters: a whole person, without what it can't show.
   fay.say('/logout'); await until('the list', () => fay.characters && !fay.data);
-  const { pieces } = fay.characters.list[0];
+  const { pieces, whole } = fay.characters.list[0];
   if (pieces.some(p => p.startsWith(piece)) || !pieces.some(p => p.startsWith(usual))) throw new Error('what the core makes: ' + pieces);
+  // And the same with the piece on, and who has it, for a game that can bring them.
+  if (!whole?.pieces.some(p => p.startsWith(piece)) || whole.donors.length !== 1 || !/^[0-9a-f]{16}$/.test(whole.donors[0])) throw new Error('with the piece on: ' + JSON.stringify(whole));
   await sleep(1100); from = fay.events.length;
   await fay.select(); fay.emit('xel_character:hello', true);
   if ((await fay.next('xel_character:wear', () => true, 5000, from)).args[1].top !== piece) throw new Error('not worn after coming back');

@@ -174,6 +174,19 @@ case("coming in: the core made them without it, their own game brings who has it
 	assert(table.concat(made.list, " "):find(top2) and made.ok and #people == 0, "not worn") clean()
 end)
 
+case("coming in: made with it by the core already, no second body; a uniform is still put on", function()
+	HOST.wait(10)
+	local before = made
+	HOST.server("xel:client:placed", "whole") HOST.wait(0.1)
+	HOST.server("xel_character:wear", "m", table.clone(HOST.look)) HOST.wait(12)
+	assert(made == before, "made again")
+	HOST.server("xel:client:placed", "whole") HOST.wait(0.1)
+	local look = table.clone(HOST.look)
+	look.uniform1 = legs
+	HOST.server("xel_character:wear", "m", look) HOST.wait(12)
+	assert(made ~= before, "their uniform left off")
+end)
+
 case("somebody who never comes: the rest is worn, dressed, and their piece isn't asked for", function()
 	HOST.wait(10)
 	never[top_of] = true

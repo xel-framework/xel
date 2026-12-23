@@ -227,14 +227,30 @@ local function become(model: string, preset: string?)
 	Look.want(nil)
 end
 
+-- Whether the platform brings who has a piece by itself (`donors`). No build takes this list: one that knows them says so.
+local function can_bring(): boolean
+	if type(peds) ~= "table" or type(peds.place) ~= "function" then
+		return false
+	end
+	local ok, why = pcall(peds.place, { { x = 0, y = 0, z = 0, model = "0", preset = "00000000", pieces = { "00000001" }, donors = "?" } })
+	return not ok and string.find(tostring(why), "donors", 1, true) ~= nil
+end
+local brings = can_bring()
+
 -- Becomes `model` made of `pieces` (a character from the creator). False where that can't be done.
-local function become_made(model: string, pieces, still: () -> boolean): boolean
+-- `donors`: who in the game has some of the pieces, when the model itself hasn't.
+local function become_made(model: string, pieces, still: () -> boolean, donors: { string }?): boolean
 	if type(skin.make) ~= "function" or type(skin.made) ~= "function" then
 		return false
 	end
 	local started = false
 	wait_for(function()
-		local called, ok, why = pcall(skin.make, model, pieces)
+		local called, ok, why
+		if donors then
+			called, ok, why = pcall(skin.make, model, pieces, donors)
+		else
+			called, ok, why = pcall(skin.make, model, pieces)
+		end
 		started = called and ok == true
 		-- Asked again only when it was too soon after the last change.
 		return started or not still() or not called or (why ~= "too soon" and why ~= "changing already")
@@ -244,7 +260,7 @@ local function become_made(model: string, pieces, still: () -> boolean): boolean
 	end
 	wait_for(function()
 		return skin.made() ~= "making"
-	end, 20)
+	end, 20 + 5 * (donors and #donors or 0))
 	local state, why = skin.made()
 	if state ~= "made" then
 		trace("their own look: " .. tostring(why))
@@ -276,6 +292,51 @@ local function scene_camera(sc)
 	local look = { x = sc.at.x + sx, y = sc.at.y + sy, z = sc.at.z + 0.3 }
 	return at, look, c.fov
 end
+
+-- Someone's last place may be by a wall, with the camera behind it. The same scene with nothing between them and the
+-- camera, turned as little as that takes; where they are shut in all round, the longest way, with the camera nearer and
+-- its view as much wider. `ray`: the platform's world.raycast.
+local function clear_scene(sc, ray)
+	local function room(heading: number): number
+		local turned = table.clone(sc)
+		turned.heading = heading
+		local to, least = scene_camera(turned), 1
+		for _, up in { 0.6, -0.5 } do -- head and knees
+			local from = { x = sc.at.x, y = sc.at.y, z = sc.at.z + up }
+			local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
+			local far = math.sqrt(dx * dx + dy * dy + dz * dz)
+			local k = (far + 0.4) / far -- a little further: the camera isn't to stand in the wall itself
+			local ok, hit = pcall(ray, from, { x = from.x + dx * k, y = from.y + dy * k, z = from.z + dz * k })
+			if ok and hit then
+				local hx, hy, hz = hit.x - from.x, hit.y - from.y, hit.z - from.z
+				least = math.min(least, math.sqrt(hx * hx + hy * hy + hz * hz) / (far + 0.4))
+			end
+		end
+		return least
+	end
+	local first = tonumber(sc.heading) or 0
+	local best, most = first, -1
+	for _, by in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
+		local r = room(first + by)
+		if r > most then
+			best, most = first + by, r
+		end
+		if r >= 1 then
+			break
+		end
+	end
+	local out = table.clone(sc)
+	out.heading = best
+	if most < 1 then
+		local c = table.clone(sc.camera)
+		local k = math.clamp((c.distance * most - 0.3) / c.distance, math.min(1, 1.2 / c.distance), 1)
+		c.distance, c.side, c.height = c.distance * k, c.side * k, c.height * k
+		c.fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(c.fov / 2)) / k)))
+		out.camera = c
+	end
+	return out
+end
+Body.clearScene = clear_scene -- for the tests
 
 -- Until when the scene's camera may still be on its way (an ease): not checked till then.
 local steady_at = 0
@@ -429,7 +490,7 @@ local placed_before, placed_made = nil, false
 Preview.read = nil
 
 local function key_of(w): string
-	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.pieces and table.concat(w.pieces, " ") or "")) or ""
+	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.whole and table.concat(w.whole.pieces, " ") or w.pieces and table.concat(w.pieces, " ") or "")) or ""
 end
 
 -- Whether the person pointed at stands there now: asked for, and made by the game
@@ -440,7 +501,10 @@ function Preview.ready(): boolean
 	end
 	if preview_wanted.pieces then
 		local states = peds.states()
-		if states[1] == "failed" then
+		if states[1] == "failed" and preview_wanted.whole then
+			trace("preview: who has their clothes didn't come")
+			preview_wanted.whole = nil
+		elseif states[1] == "failed" then
 			-- A piece the game doesn't have: the body they have without them.
 			trace("preview: not all their pieces are there")
 			preview_wanted.pieces = nil
@@ -484,10 +548,13 @@ function Preview.on(): boolean
 end
 
 -- `roll`: a person in a look at random, a new one for each roll (with no preset).
--- `pieces`: a character from the creator, made of these instead.
+-- `pieces`: a character from the creator, made of these instead. `whole`: {pieces, donors}, with what only others have.
 local can_make = can_preview and type(peds.states) == "function"
-function Preview.want(model: string?, preset: string?, roll: number?, pieces: { string }?)
+function Preview.want(model: string?, preset: string?, roll: number?, pieces: { string }?, whole: any)
 	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll, pieces = can_make and pieces or nil } or nil
+	if preview_wanted and preview_wanted.pieces and brings and whole and type(whole.pieces) == "table" and type(whole.donors) == "table" then
+		preview_wanted.whole = whole
+	end
 end
 
 -- Whether a new character's outfit can be picked at random and kept.
@@ -498,10 +565,10 @@ end
 -- The character pointed at in the list: shown as a person while the scene shows people,
 -- put on their own player otherwise. Kept until the scene is ready, which decides.
 local pointed = nil
-function Body.point(model: string, preset: string?, roll: number?, pieces: { string }?)
-	pointed = { model = model, preset = preset, roll = roll, pieces = pieces }
+function Body.point(model: string, preset: string?, roll: number?, pieces: { string }?, whole: any)
+	pointed = { model = model, preset = preset, roll = roll, pieces = pieces, whole = whole }
 	if Preview.on() then
-		Preview.want(model, preset, roll, pieces)
+		Preview.want(model, preset, roll, pieces, whole)
 	elseif not Look.paused then
 		Look.want(model, preset)
 	end
@@ -534,7 +601,9 @@ set_interval(250, function()
 		-- thousandth of a degree), which nobody sees, so the game picks a look again.
 		local heading = (tonumber(sc.heading) or 0) + (w.preset and 0 or (w.roll or 0) % 100 * 0.001)
 		local person = { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = heading, model = w.model }
-		if w.pieces then
+		if w.whole then
+			person.pieces, person.donors = w.whole.pieces, w.whole.donors
+		elseif w.pieces then
 			person.pieces = w.pieces
 		elseif w.preset then
 			person.preset = w.preset
@@ -604,6 +673,13 @@ function Body.scene(sc)
 		if gen ~= scene_gen then
 			return
 		end
+		if there and sc.turn and type(world) == "table" and type(world.raycast) == "function" then
+			local was = sc
+			sc = clear_scene(was, world.raycast)
+			if sc.heading ~= was.heading or sc.camera ~= was.camera then
+				trace(string.format("scene: something in the way, turned by %d, the camera at %.1f m", sc.heading - was.heading, sc.camera.distance))
+			end
+		end
 		if not previewing and type(ped) == "table" and type(ped.face) == "function" then
 			local ok, why = ped.face(tonumber(sc.heading) or 0)
 			if not ok then
@@ -619,7 +695,7 @@ function Body.scene(sc)
 		scene_on, scene_now = there, there and sc or nil
 		hide_self(previewing and there)
 		if pointed and Preview.on() then
-			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces)
+			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces, pointed.whole)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
@@ -732,9 +808,13 @@ net.on("xel:client:spawn", function(where)
 	XEL.thread(function()
 		Body.placed = false
 		local dark = not sky and (scene_on or where.position ~= nil)
-		local made = false
+		local made: any = false -- "whole": in the clothes of the street people too
 		local function dress()
-			made = type(where.pieces) == "table" and become_made(where.model, where.pieces, current)
+			local w = where.whole
+			made = brings and type(w) == "table" and become_made(where.model, w.pieces, current, w.donors) and "whole"
+			if not made and current() then
+				made = type(where.pieces) == "table" and become_made(where.model, where.pieces, current)
+			end
 			if not made and current() then
 				become(where.model, preset_of(where.preset))
 			end

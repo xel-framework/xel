@@ -585,7 +585,7 @@ if has_page then
 		-- `roll`: a new character's outfit at random, a new one for each number.
 		local roll = type(d.roll) == "number" and d.roll >= 1 and d.roll < 2 ^ 31 and math.floor(d.roll) or nil
 		if look then
-			Body.point(look, preset, roll, type(d.pieces) == "table" and d.pieces or nil)
+			Body.point(look, preset, roll, type(d.pieces) == "table" and d.pieces or nil, type(d.whole) == "table" and d.whole or nil)
 		end
 	end)
 	route("characterDelete", function(d)

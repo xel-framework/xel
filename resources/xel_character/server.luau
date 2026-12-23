@@ -293,6 +293,17 @@ provide("pieces", function(sex, model, look)
 	sex = sex == "f" and "f" or "m"
 	return same_model(model, Pieces.model(sex)) and Pieces.list(sex, Pieces.without(sex, Pieces.checked(sex, look, FREE))) or nil
 end)
+-- The same with the clothes of the street people on, and `donors`: who has them, for a platform that brings them itself.
+-- Nil for a look without any, and for one that needs more of them than the platform takes.
+provide("whole", function(sex, model, look)
+	sex = sex == "f" and "f" or "m"
+	if not same_model(model, Pieces.model(sex)) then
+		return nil
+	end
+	local is = Pieces.checked(sex, look, FREE)
+	local donors = Pieces.donors(sex, is)
+	return #donors > 0 and #donors <= 4 and { pieces = Pieces.list(sex, is), donors = donors } or nil
+end)
 
 -- For a clothes shop: `call("xel_character", "shop", source, {top = 35, ...})`. Nil for someone this
 -- resource doesn't dress; else whether the screen opened.
