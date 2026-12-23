@@ -2,7 +2,7 @@
 // The job menu (Config.keys.jobmenu) and the actions menu (Config.keys.actions): who gets them, which lines, who an action
 // is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`
-import { test, finish, until, sleep } from './harness.mjs';
+import { test, finish, until, sleep, OWN_SEATS } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -10,7 +10,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
     // Handcuffs keep their default, 0: at once, without a bar.
-    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
+    xel_jobs: t => OWN_SEATS + t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
