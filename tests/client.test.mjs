@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -131,6 +131,34 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const lost = [...readFileSync(join(folder, 'sheets.luau'), 'utf8').matchAll(/(?:src|wall) = "([^"]+)"/g)].map(m => m[1]).filter(f => !sent.includes(`"ui/${f}"`) || !existsSync(join(folder, 'ui', f)));
   if (lost.length) bad++;
   console.log(lost.length ? `FAIL the character screen's pictures: not sent: ${lost.join(', ')}` : "ok   the character screen's pictures are all sent");
+}
+// Who tools/character-photos.mjs photographs: each choice once, in its order, made of what looks.luau has. The tool only runs
+// on a PC with the game, so nobody would see here that a garment it dresses people in is gone.
+{
+  const tool = join(root, 'tools/character-photos'), people = readFileSync(join(tool, 'people.luau'), 'utf8'), looks = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8');
+  const { VIEWS, SIZE, TILE, WINDOW, viewOf } = await import(pathToFileURL(join(tool, 'views.mjs'))), { cutClothes, tile } = await import(pathToFileURL(join(tool, 'cut.mjs')));
+  const file = join(dir, 'people.luau'), wrong = [], last = {};
+  writeFileSync(file, `${load('xel_character', ['looks.luau', 'gear.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8', maxBuffer: 1 << 26 }), lines = r.status === 0 ? r.stdout.trim().split(/\r?\n/).map(l => l.split('\t')) : [];
+  if (!lines.length) wrong.push(r.stderr || r.stdout);
+  for (const [sex, part, n, , , view, , pieces] of lines) {
+    const key = `${sex} ${part}`;
+    if (+n !== (last[key] ?? 0) + 1) wrong.push(`${key} ${n} comes after ${last[key]}`);
+    last[key] = +n;
+    if (!VIEWS[view === '-' ? viewOf(sex, part) : view]?.[sex]) wrong.push(`${key} ${n} has no view`);
+    if (pieces.split(' ').length < 12) wrong.push(`${key} ${n} is made of too little`);
+  }
+  for (const [hash] of people.matchAll(/\b[0-9a-f]{8}\b/g)) if (!looks.includes(hash)) wrong.push(`looks.luau has no ${hash}`);
+  // Somebody made up, a red square, before the wall in a little more light than when it was empty.
+  const empty = new Float32Array(SIZE * SIZE * 3), frame = new Float32Array(SIZE * SIZE * 3), inside = v => v >= 140 && v < 280;
+  for (let i = 0; i < empty.length; i += 3) {
+    empty.set([.36, .25, .8], i);
+    frame.set(inside(i / 3 % SIZE) && inside(Math.floor(i / 3 / SIZE)) ? [.5, .1, .08] : [.4, .275, .88], i);
+  }
+  const t = tile(cutClothes(frame, empty), WINDOW), cover = (x, y) => t[(y * TILE.w + x) * 4 + 3], edge = x => (x - WINDOW.x) * TILE.w / WINDOW.w;
+  if (cover(5, 5) !== 0 || cover(128, 150) !== 255 || cover(Math.round(edge(140)) - 4, 150) > 5 || cover(Math.round(edge(140)) + 4, 150) < 250) wrong.push('the wall is not where it should be on the tile');
+  if (wrong.length) bad++;
+  console.log(wrong.length ? `FAIL the pictures' people: ${wrong.slice(0, 5).join('; ')}` : `ok   the pictures' people: ${lines.length}, and somebody made up is cut out`);
 }
 // Every text the core's scripts name is in each language: one that isn't shows its key to players.
 const scripts = folder => readdirSync(folder, { recursive: true }).filter(f => f.endsWith('.luau')).map(f => join(folder, f));

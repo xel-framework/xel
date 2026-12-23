@@ -181,6 +181,8 @@
 - Someone who is down can be picked up and carried, with the game's own key and gestures (platform build 198 and later;
   [`death.carry`](docs/xel_core/configuration/main.md#death)). The platform keeps them down now, so they lie there as a body for everyone.
 - Fixed: someone who left while down and came back was down only once their own game said so. The server decides.
+- `tools/character-photos.mjs`: takes the pictures of the character screen in the game, for new clothes and hairstyles
+  ([how](docs/dev/character-photos.md)).
 
 ## 1.1.2 - 2026-12-22
 

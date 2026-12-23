@@ -142,6 +142,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Architecture', link: '/dev/architecture' },
       { text: 'Testing', link: '/dev/testing' },
+      { text: 'Pictures of the character screen', link: '/dev/character-photos' },
       { text: 'Making a release', link: '/dev/release' },
       { text: 'Internal contracts', link: '/dev/contracts' },
       { text: 'Native bridge (plan)', link: '/dev/native-bridge' },
