@@ -99,6 +99,9 @@ erases in a form; Escape cancels it.
 
 Needs platform build 193. On build 192 every menu holds the player.
 
+A menu [in the game's own list](#in-the-games-own-list) has the game's keys instead: the arrows, or W and S; Enter or the key shown beside
+the row; and the key shown for going back. The player stands still meanwhile, as with the game's own.
+
 ## Asking something
 
 One menu, form or question is open at a time, and one progress bar. A newer one replaces it, and the script that asked
@@ -141,6 +144,7 @@ Waits. A list to choose from.
 | `near` | position or `false` | It closes when they are further than `reach` from there. In the function of a place: that place, unless you say otherwise |
 | `reach` | number | In metres. The radius of the place and 3 more, or 5 |
 | `timeout` | number | Seconds before it closes by itself (900) |
+| `game` | boolean | `true`: [in the game's own list](#in-the-games-own-list), where the platform has it |
 
 | In an item | Type | Meaning |
 |---|---|---|
@@ -152,6 +156,7 @@ Waits. A list to choose from.
 | `blip` | string | An icon of the game's map, by its [name](blips.md#all-of-them): its picture, at the start of the row |
 | `disabled` | boolean | Shown, can't be chosen |
 | `onSelect` | function | `function(player, item)`, called first when it is chosen |
+| `short` | string | What its row says in the game's own list, instead of `label` and `right` in brackets |
 
 Keep a menu under about 200 rows: the platform refuses a message to the page over 32 KB.
 
@@ -171,6 +176,28 @@ XEL.registerCommand("drinks", { playersOnly = true }, function(ctx)
 	end
 end)
 ```
+
+#### In the game's own list
+
+With `game = true` a menu is the list the game itself uses to choose between things, in the world, instead of XEL's page. Use it for a
+short choice about what the player stands at or looks at: what to do with it, whom to give it to, how to pay.
+
+```lua
+player:menu({
+	title = "Petrol station",
+	game = true,
+	items = {
+		{ label = "Fill up", right = XEL.money(45), value = "full" }, -- the row says: Fill up ($45)
+		{ label = "Cash", right = XEL.money(player:getMoney("cash")), short = "Pay in cash ($45)", value = "cash" },
+	},
+})
+```
+
+It shows the rows and nothing else: say in the row what the player has to know. The title, the subtitle, descriptions and icons aren't
+shown, and a `disabled` row is left out. The value that comes back is the same.
+
+XEL's page draws the menu, with all of it, when the platform has no such list (build 198 and older), when
+[`gameMenus`](configuration/main.md#gamemenus) is `false`, with more than 12 rows to choose from, with none, and with `hold`.
 
 #### Menus in menus
 

@@ -248,7 +248,7 @@ local function lend(player, id: number)
 	if #items == 0 then
 		items[1] = { label = say("nobodyNear"), disabled = true }
 	end
-	local target = player:menu({ title = say("lendTo"), items = items })
+	local target = player:menu({ title = say("lendTo"), items = items, game = true })
 	if not target then
 		return
 	end

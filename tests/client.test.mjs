@@ -49,6 +49,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'alerts_cases.luau', 'xel_jobs'],
   ['TARGET = true', 'interaction_cases.luau', 'xel_core'], ['TARGET = true MENUS = true', 'interaction_cases.luau', 'xel_core'],
   ['', 'interaction_cases.luau', 'xel_core'],
+  ['GAME = true', 'gamemenu_cases.luau', 'xel_core'], ['GAME = true OFF = true', 'gamemenu_cases.luau', 'xel_core'], ['', 'gamemenu_cases.luau', 'xel_core'],
   ['', 'zones_cases.luau', 'xel_core'],
   ['', 'grow_use_cases.luau', 'xel_grow'],
   ['', 'trunk_cases.luau', 'xel_trunk'], ['OLD = true', 'trunk_cases.luau', 'xel_trunk'],

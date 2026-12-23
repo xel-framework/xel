@@ -200,7 +200,7 @@ function Page.inventory(): boolean
 end
 
 function Page.isOpen(): boolean
-	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or painted
+	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
 end
 
 -- For other resources' own pages: whether a menu, a form or a page of XEL is on the player's screen now, so as not to
@@ -370,6 +370,14 @@ end
 local asking = {} -- "menu" / "dialog" / "progress" -> request id
 local closing = nil
 
+-- Off the screen, whichever way it was drawn.
+local function take_down(kind: string)
+	if kind == "menu" then
+		GameMenu.close()
+	end
+	Page.hide(kind)
+end
+
 local function answer(kind: string, id: any, value)
 	if asking[kind] == nil or asking[kind] ~= id then
 		return
@@ -384,7 +392,7 @@ local function answer(kind: string, id: any, value)
 	closing = kind
 	set_timeout(250, function()
 		if closing == kind and not asking[kind] then
-			Page.hide(kind)
+			take_down(kind)
 			closing = nil
 		end
 	end)
@@ -394,7 +402,8 @@ local function ask(kind: string, id: any, def, as_text)
 	if type(id) ~= "string" or type(def) ~= "table" then
 		return
 	end
-	if not Page.works then
+	local game = kind == "menu" and GameMenu.fits(def) -- the game's own list needs no page
+	if not Page.works and not game then
 		if Page.given_up then
 			return as_text(id, def)
 		end
@@ -414,20 +423,38 @@ local function ask(kind: string, id: any, def, as_text)
 			asking[other] = nil
 		end
 		if other ~= kind then
-			Page.hide(other)
+			take_down(other)
 		end
 	end
 	if kind ~= "progress" then
 		closing = nil -- it takes the place of the one that was about to go. A bar takes nobody's
 	end
 	asking[kind] = id
-	local message = table.clone(def)
-	message.open, message.id = true, id
-	local holds = kind == "dialog" or (kind == "menu" and (def.hold == true or not MenuKeys.able()))
-	if kind == "menu" then
-		message.free, message.pad = not holds, Page.onPad
+	local function draw()
+		if not Page.works then
+			asking[kind] = nil
+			return if Page.given_up then as_text(id, def) else net.emit("xel:ui:result", id, false)
+		end
+		local message = table.clone(def)
+		message.open, message.id = true, id
+		local holds = kind == "dialog" or (kind == "menu" and (def.hold == true or not MenuKeys.able()))
+		if kind == "menu" then
+			message.free, message.pad = not holds, Page.onPad
+		end
+		Page.show(kind, message, holds)
 	end
-	Page.show(kind, message, holds)
+	if game then
+		TextUI.dismiss()
+		if GameMenu.open(def, function(value)
+			answer("menu", id, value)
+		end, draw) then
+			return Page.hide("menu") -- the page's own, which this one takes the place of
+		end
+	end
+	if kind == "menu" then
+		GameMenu.close()
+	end
+	draw()
 end
 
 net.on("xel:ui:menu", function(id, def)
@@ -450,7 +477,7 @@ net.on("xel:ui:close", function(id)
 	for kind, open in asking do
 		if open == id then
 			asking[kind] = nil
-			Page.hide(kind)
+			take_down(kind)
 			break
 		end
 	end
@@ -470,7 +497,7 @@ function Page.dismiss()
 	for kind, id in table.clone(asking) do
 		asking[kind] = nil
 		net.emit("xel:ui:result", id, false)
-		Page.hide(kind)
+		take_down(kind)
 	end
 	TextUI.dismiss()
 	if modal.edit then
@@ -485,7 +512,7 @@ local function shut_menu()
 	if id then
 		asking.menu = nil
 		net.emit("xel:ui:result", id, false)
-		Page.hide("menu")
+		take_down("menu")
 	end
 end
 
@@ -512,7 +539,7 @@ end)
 -- A menu of a place closes when they walk away from it, and any menu they walk about with
 -- when the game's own map or menu opens, whose keys are its own.
 set_interval(250, function()
-	local def = state.menu or TextUI.menuOpen()
+	local def = state.menu or TextUI.menuOpen() or GameMenu.menuOpen()
 	if not def then
 		return
 	end

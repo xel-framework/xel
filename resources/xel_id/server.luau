@@ -149,7 +149,7 @@ local function show(player): boolean?
 	if #items == 0 then
 		return player:notify(say("nobody"), "warning")
 	end
-	local other = player:menu({ title = say("showTo"), items = items })
+	local other = player:menu({ title = say("showTo"), items = items, game = true })
 	-- The list may have stayed open for minutes: the card, and who is close, again.
 	if not other then
 		return false
@@ -185,6 +185,7 @@ local function open(player)
 				{ label = say("look"), icon = "id", value = "look" },
 				{ label = say("show"), description = say("showHelp"), icon = "people", value = "show" },
 			},
+			game = true,
 		})
 		if not choice or not able(player) then
 			return

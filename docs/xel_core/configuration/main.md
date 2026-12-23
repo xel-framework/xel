@@ -188,6 +188,21 @@ How players reach the [actions of their job](../interaction.md).
 With `"native"`, `keys.jobmenu = ""` and `keys.actions = ""` leave the game's targeting alone; actions done to nobody are then reached by
 their commands.
 
+### gameMenus
+
+Type: boolean. Default: `true`.
+
+The game's own button and its own list of choices for what this server puts in the world, on builds of the platform that have them
+(after build 198):
+
+- **The button of a place** ("F  Garage") stands on the person or the spot it is about once the player is within a step or two and turned
+  to it. In a vehicle it is in the corner of the screen, with the key the game gives it there, so that the key to get out stays free; it
+  counts once the vehicle stands still. [`keys.interact`](#keys) works as well.
+- **The menus whose script asks for it** ([`game = true`](../interface.md#in-the-games-own-list)) are the game's list: petrol, whom to carry, a bag on
+  the ground, whom to lend keys to, the ID card.
+
+`false`, or an older build: XEL's page draws them all, as before. The other menus are XEL's page in any case.
+
 ### keys
 
 | Setting | Type | Default | What it does |

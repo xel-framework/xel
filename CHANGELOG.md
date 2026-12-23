@@ -23,6 +23,11 @@
   for an older platform.
 - `xel_character`: the camera of the editor and of the clothes shops is never behind a shelf or a wall any more. It takes the nearest free
   side of the character, or comes closer where there is none.
+- XEL asks in the game's own way, on a platform that lets scripts do it (after build 198). A place's prompt is the game's button in the
+  world, on the person or the spot it is about, with the game's key (F; the key in `keys.interact` still works). In a vehicle it is in the
+  corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
+  whom to carry, a bag on the ground, whom to lend keys to, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
+  in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
   [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
   [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with

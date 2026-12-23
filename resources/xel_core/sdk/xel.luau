@@ -1251,6 +1251,8 @@ end
 -- value is true when they went one step back rather than closed it all.
 -- An item with onSelect has it called first. `at`: the row it opens on, from 1.
 -- The player goes on walking meanwhile; `hold = true` keeps them there, with the mouse.
+-- `game`: true and the game's own list draws it where it can (Config.gameMenus): the rows alone, 12 at most, those that are
+-- disabled left out. An item's `short` is what its row says there, instead of its label and what is at its right.
 -- `near`: a position, or false; further than `reach` metres from it the menu closes. In
 -- what a place runs, that is the place, unless said otherwise.
 -- `back`: true if there is something before this menu that the trail can't know of. False
@@ -1311,6 +1313,7 @@ function Player:menu(def, cb)
 			icon = item.icon,
 			blip = type(item.blip) == "string" and item.blip or nil, -- a map icon's picture, by its name
 			disabled = item.disabled,
+			short = def.game == true and item.short or nil,
 		}
 	end
 	if def.back == false then
@@ -1356,6 +1359,7 @@ function Player:menu(def, cb)
 		at = XEL.int(at, 1, #def.items),
 		back = before == true,
 		hold = def.hold == true,
+		game = def.game == true or nil,
 		near = near and { x = near.x, y = near.y, z = near.z } or nil,
 		reach = near and (tonumber(def.reach) or (tonumber(near.radius) or 2) + 3) or nil,
 	}
