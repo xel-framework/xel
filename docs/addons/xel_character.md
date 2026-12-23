@@ -1,6 +1,6 @@
 # xel_character
 
-The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches and jewellery, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
+The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches, jewellery, vests, belts, diving tanks and teeth, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
 ::: warning Needs a version of the platform that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of the platform has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
@@ -44,6 +44,25 @@ The files are AVIF pictures under the name `.webp`, which keeps them within what
 
 Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calves, each in steps from least to most. Women also have the lift of the chest and the width of the hips: on the man's body these two change nothing one can see, so they are left out.
 
+## Vests, belts, badges, diving tanks and teeth
+
+The **Gear** tab has vests, belts with their pouches, badges and diving tanks. The **Teeth** tab has teeth and grillz.
+
+- **They are only for looks.** A vest stops no bullet, a badge gives no rights, a diving tank gives no air.
+- What the police wear (every badge, their vests and holsters) isn't offered: nobody can dress up as an officer.
+  [`/uniform`](#uniform) has it, for the uniform of a job. With [`police = true`](#settings) anyone may choose it.
+- Badges, most belts, most grillz and some diving tanks belong to [one of the street people](#clothes-of-the-street-people): they are there with
+  `street = true` only, and the other players see them only with a platform that takes their owners.
+- They have no picture yet: an icon stands in for it.
+- **Random** leaves both tabs as they are.
+- A uniform takes the place of the vest, the belt, the badge and the diving tank too. Teeth stay.
+- Under a vest, the game doesn't draw the diving tank.
+- A diving tank and a duffel bag ([`xel_bag`](xel_bag.md)) both hang on the back: with the two, one may go through the other.
+- Teeth only show when the mouth is open.
+
+Each piece was put on someone in the game, build 198, one by one. The teeth were never seen: no gesture we tried opens the mouth. Whether
+they suit the face is for the player to judge.
+
 ## The clothes shop
 
 Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) gets this screen, with the clothes and extras only. The prices are the shop's, and what is new is paid at the end. Who leaves without paying has their own clothes back.
@@ -65,7 +84,7 @@ What to know before turning it on:
 - Turned off again, or when nobody could be brought, an ordinary piece takes its place. Nobody is ever undressed. What was bought comes back when it is turned on again, unless the character was changed in the meantime.
 
 Swimwear and underwear are among them, as a top, as trousers or as a dress: the plain underwear every character has stays beneath, so
-nobody is ever bare. The clothes of the story's characters are never among them. Belts, badges, holsters and bags aren't either: the screen has no part for them.
+nobody is ever bare. The clothes of the story's characters are never among them.
 
 ::: warning Not seen in the game yet
 The pieces were tried in the game, the screen with them wasn't.
@@ -166,6 +185,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
+| `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
 | `background` | string | `"purple"` | What is behind the people in [the pictures](#the-pictures) of this screen, the clothes shop and the barber: `"purple"` or `"gray"` |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |
 | `Config.text` | table | | Every text players read, by language |
@@ -181,7 +201,8 @@ XEL.registerCommand("bearded", { playersOnly = true }, function(ctx)
 end)
 ```
 
-The pieces are in `resources/xel_character/looks.luau`, those of the street people in `street_m.luau` and `street_f.luau`.
+The pieces are in `resources/xel_character/looks.luau`, those of the street people in `street_m.luau` and `street_f.luau`. Teeth, vests, belts,
+badges and diving tanks are in `gear.luau`, which `tools/gear.mjs` writes.
 
 The metadata `plainClothes` is `true` for someone who took their uniform off.
 

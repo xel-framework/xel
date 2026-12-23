@@ -8,7 +8,7 @@ Config = {
 
 	-- What one piece costs, by where it is worn. 0: free.
 	prices = { top = 35, jacket = 120, whole = 90, legs = 60, socks = 8, shoes = 80, gloves = 30, hat = 25, eyes = 40, face = 20,
-		wrist = 150, neck = 110 },
+		wrist = 150, neck = 110, vest = 140, belt = 45, badge = 30, bag = 70, teeth = 400 },
 
 	-- The bodies that can wear them: the game lets scripts dress no others. The looks "Your own
 	-- clothes" of xel_core/config/models.luau.

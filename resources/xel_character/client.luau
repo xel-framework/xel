@@ -427,7 +427,7 @@ local function catalogue(sex: string, words, prices)
 			end
 		end
 		if #parts > 0 then
-			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, light = tab.light, bare = tab.bare, short = tab.short, parts = parts })
+			table.insert(tabs, { id = tab.id, label = words[tab.id], icon = tab.icon, focus = tab.focus, light = tab.light, bare = tab.bare, short = tab.short, random = tab.random, parts = parts })
 		end
 	end
 	return tabs, names
@@ -527,7 +527,7 @@ if can then
 		local part = data.part
 		e.look = Pieces.checked(e.sex, data.look, nil, part)
 		-- One of two that can't be worn together came off: the page has to know.
-		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket) then
+		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket or e.look.vest ~= data.look.vest) then
 			SendNUIMessage({ action = "look", look = e.look })
 		end
 		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])

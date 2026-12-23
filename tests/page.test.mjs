@@ -319,6 +319,37 @@ try {
     console.log(`FAIL the character screen: ${e.message}`);
   }
   cases.push([]);
+  // Badges: all of them belong to street people (common 0), and a server that keeps the police's for itself sends blanks.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href });
+    await sleep(700);
+    const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    const gear = [{ id: 'vest', label: 'Vest', kind: 'tiles', none: true, side: 0, common: 2 }, { id: 'badge', label: 'Badge', kind: 'tiles', none: true, common: 0 }];
+    const open = async (stock) => {
+      await says({ action: 'stock', parts: stock });
+      await says({ action: 'open', look: {}, catalogue: [{ id: 'gear', label: 'Gear', icon: 'gear', focus: 'body', random: false, parts: gear }] });
+      await sleep(300);
+      return page(`[...document.querySelectorAll('#tabs .chip')].map((b) => b.textContent)`);
+    };
+    const both = await open({ vest: 'aaaaaaa1|aaaaaaa2', badge: 'bbbbbbb1 bbbbbbb2|bbbbbbb3' });
+    if (both.length !== 2) throw new Error(`the parts: ${both}`);
+    await page(`document.querySelectorAll('#tabs .chip')[1].click(), 0`);
+    await sleep(400);
+    const seen = await page(`window.told.filter((t) => t.name === 'seen').at(-1)?.body`);
+    if (JSON.stringify(seen) !== '{"part":"badge","ids":["bbbbbbb1","bbbbbbb3"]}') throw new Error(`nobody is brought: ${JSON.stringify(seen)}`);
+    for (let i = 0; i < 20; i++) await page(`document.getElementById('random').click(), 0`);
+    if (await page(`window.told.some((t) => t.name === 'change' && (t.body.look.vest || t.body.look.badge))`)) throw new Error('Random gives a vest or a badge');
+    const drawn = await page(`['gear', 'mouth'].map((n) => typeof ICONS[n])`);
+    if (drawn.some((x) => x !== 'string')) throw new Error(`icons: ${drawn}`);
+    const left = await open({ vest: 'aaaaaaa1|', badge: '|' });
+    if (left.length > 1 || await page(`document.querySelectorAll('#scroll .tile').length`) !== 2) throw new Error(`blanks are offered: ${left}`);
+    console.log('ok   the character screen: a tab of street people\'s pieces only, left alone by Random, and what is not offered');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen's gear: ${e.message}`);
+  }
+  cases.push([]);
   // Its pictures are purple. Gray ones are the same with the colour taken out of the wall: where the sheet says it is, or what is purple.
   try {
     const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);

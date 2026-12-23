@@ -44,6 +44,7 @@ test("every choice gets there, in its place", function()
 			end
 		end
 		for part, list in Looks[sex].parts do
+			got[part] = got[part] or {} -- a part that only street people have sends nothing without the setting `street`
 			assert(#got[part] == #list, part)
 			for i, option in list do
 				assert(got[part][i]:sub(1, 8) == Pieces.hash(option), part .. i)
