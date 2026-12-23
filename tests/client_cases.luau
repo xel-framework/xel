@@ -876,6 +876,19 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	HOST.server("xel:body:revive")
 	eq(HOST.captured, false, "held after getting up") eq(HOST.anim, nil)
 end)
+case("a gesture leaves somebody the game has seated where they are", function()
+	local was_world, was_anim, plays, height = world, anim, 0, 0.53
+	local z = player(me().id).pos.z
+	world = setmetatable({ ground = function() return z - height end }, { __index = was_world })
+	anim = setmetatable({ play = function() plays += 1 return true end }, { __index = was_anim })
+	HOST.server("xel:client:anims", { eat = { dict = "d", clip = "c", ms = 100 } })
+	HOST.server("xel:body:anim", "eat") eq(plays, 0, "seated")
+	height = 1
+	HOST.server("xel:body:anim", "eat") eq(plays, 1, "standing, or crouched")
+	world.ground = function() return nil end
+	HOST.server("xel:body:anim", "eat") eq(plays, 2, "no ground known")
+	world, anim = was_world, was_anim
+end)
 
 case("frozen by the staff: no walking or fighting, the chat and voice untouched; then free again", function()
 	HOST.server("xel:body:freeze", true)
