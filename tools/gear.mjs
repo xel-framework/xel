@@ -75,7 +75,7 @@ const words = (rows) => [...new Set(rows.map((r) => r.hash))].sort().join(' ');
 const jackets = all.filter((r) => r.part === 'vest' && r.in_xel === '1');
 writeFileSync(join(root, 'resources/xel_character/gear.luau'), `-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Teeth, vests, belts, badges and bags. Written by tools/gear.mjs: change that, not this.
--- ${tried ? 'Each was seen on somebody in the game.' : 'PROVISIONAL: nobody has tried them in the game yet.'}
+-- ${tried ? 'Each was put on somebody in the game. The teeth were not seen, behind closed lips.' : 'PROVISIONAL: nobody has tried them in the game yet.'}
 
 Gear = {
 ${text}	-- Jackets of the street people that the game counts as vests: one or the other.

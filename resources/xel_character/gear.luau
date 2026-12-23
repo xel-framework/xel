@@ -1,13 +1,13 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Teeth, vests, belts, badges and bags. Written by tools/gear.mjs: change that, not this.
--- PROVISIONAL: nobody has tried them in the game yet.
+-- Each was put on somebody in the game. The teeth were not seen, behind closed lips.
 
 Gear = {
 	m = {
 		parts = {
 			teeth = { "00d6f2f3", "103f110a", "1206e4ae", "16991e77", "2295b5b7", "2d741b98", "3cc7ea1b", "43779dc5", "4fde31a8", "5da04d2c", "6879209b", "6c9b9707", "7a543278", "7cacc789", "80f6c29c", "8a2c059b", "8c6680be", "94dcfbe3", "97f1a126", "9af3fb2e", "9c0aaf47", "9e1a2425", "a50c87dc", "b135f940", "c2f0d410", "c9286479", "d4b57916", "eb9ba6e2", "ebf3bfdf", "eddea102", "ef7d363a", "fe5b73e7", "ffca4035" },
 			grillz = { "052bb0d0 11e6c54d 27daf62e 3fc7a60f 9cb0eab2 ad01c06a b29f0bb8", "0fa41322 ead5f724" },
-			vest = { "32e13df1", "6a2f99fe", "55361623 cd651598", "5432de98 81b5e051 a49208a6", "03fc7fc1 2a434c52 3cb0712c 45be4a85 63eebfa8 82c4094b 858eaa22 92501c6a a51741f8 cf6b169f e11d3a03 fc1a65c3", "078920dd 39a91d80 42ff1758 67f39f31 8c81e84d c07229a3", "3754f40b 5eeafd66 e3b5bbc2", "0ee1c578 376eb31c 5599fb5b 7e14276e 89c2df2b 95abba1e c4132fdc" },
+			vest = { "32e13df1", "6a2f99fe", "55361623 cd651598", "5432de98 81b5e051 a49208a6", "03fc7fc1 2a434c52 3cb0712c 45be4a85 63eebfa8 82c4094b 858eaa22 92501c6a a51741f8 cf6b169f e11d3a03 fc1a65c3", "39a91d80 42ff1758 67f39f31 8c81e84d", "3754f40b 5eeafd66 e3b5bbc2", "0ee1c578 376eb31c 5599fb5b 7e14276e 89c2df2b 95abba1e c4132fdc" },
 			belt = { "82e277db bb95c020", "0240779a 24844eac 90db9e48", "d7c598c2", "918a3c27", "03b49e0f e15b1709", "54c397b0", "997b6a37" },
 			badge = {},
 			bag = { "23a7d962 d28a15ab" },
@@ -122,7 +122,7 @@ ac3482c95bd9c551
 		parts = {
 			teeth = { "00d6f2f3", "103f110a", "1206e4ae", "16991e77", "2295b5b7", "2d741b98", "3cc7ea1b", "43779dc5", "4fde31a8", "5da04d2c", "6879209b", "6c9b9707", "7a543278", "7cacc789", "80f6c29c", "8a2c059b", "8c6680be", "94dcfbe3", "97f1a126", "9af3fb2e", "9c0aaf47", "9e1a2425", "a50c87dc", "b135f940", "c2f0d410", "c9286479", "d4b57916", "eb9ba6e2", "ebf3bfdf", "eddea102", "ef7d363a", "fe5b73e7", "ffca4035" },
 			grillz = { "2d949f89" },
-			vest = { "05a365a9 24fa27f3 a722a573 cba8f54a ed65b1f8 f6b59a13", "156cf7e4 39fc8baa 47ac5d37 4f08b5c2 5c535057 aa9decef df546b39", "1b3f8f56 3d0cd781 60399901 6ef3077f", "4336720c fcf85606" },
+			vest = { "05a365a9 24fa27f3 a722a573 cba8f54a ed65b1f8 f6b59a13", "156cf7e4 39fc8baa 47ac5d37 4f08b5c2 5c535057 aa9decef df546b39", "1b3f8f56 3d0cd781", "4336720c fcf85606" },
 			belt = { "b4b62931", "bad36614 ccffceef" },
 			badge = {},
 			bag = { "1f0413a1 a31df94a" },
