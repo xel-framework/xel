@@ -315,8 +315,10 @@ end
 
 -- Someone's last place may be by a wall, with the camera behind it. The same scene with nothing between them and the
 -- camera, turned as little as that takes; where they are shut in all round, the longest way, with the camera nearer and
--- its view as much wider. `ray`: the platform's world.raycast.
-local function clear_scene(sc, ray)
+-- its view as much wider. `ray`: the platform's world.raycast. `standing`: somebody is shown there already, whom each
+-- line meets first.
+local OUT_OF_THEM = 0.45 -- metres from their middle
+local function clear_scene(sc, ray, standing: boolean?)
 	local function room(heading: number): number
 		local turned = table.clone(sc)
 		turned.heading = heading
@@ -326,10 +328,22 @@ local function clear_scene(sc, ray)
 			local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
 			local far = math.sqrt(dx * dx + dy * dy + dz * dz)
 			local k = (far + 0.4) / far -- a little further: the camera isn't to stand in the wall itself
-			local ok, hit = pcall(ray, from, { x = from.x + dx * k, y = from.y + dy * k, z = from.z + dz * k })
-			if ok and hit then
+			local till = { x = from.x + dx * k, y = from.y + dy * k, z = from.z + dz * k }
+			local function free(start): number?
+				local ok, hit = pcall(ray, start, till)
+				if not ok or not hit then
+					return nil
+				end
 				local hx, hy, hz = hit.x - from.x, hit.y - from.y, hit.z - from.z
-				least = math.min(least, math.sqrt(hx * hx + hy * hy + hz * hz) / (far + 0.4))
+				return math.sqrt(hx * hx + hy * hy + hz * hz)
+			end
+			local met = free(from)
+			if met and standing and met < OUT_OF_THEM then
+				local out = OUT_OF_THEM / far
+				met = free({ x = from.x + dx * out, y = from.y + dy * out, z = from.z + dz * out })
+			end
+			if met then
+				least = math.min(least, met / (far + 0.4))
 			end
 		end
 		return least
@@ -693,12 +707,21 @@ function Body.scene(sc)
 		if gen ~= scene_gen then
 			return
 		end
-		if there and sc.turn and type(world) == "table" and type(world.raycast) == "function" then
-			local was = sc
-			sc = clear_scene(was, world.raycast)
-			if sc.heading ~= was.heading or sc.camera ~= was.camera then
-				trace(string.format("scene: something in the way, turned by %d, the camera at %.1f m", sc.heading - was.heading, sc.camera.distance))
-			end
+		local given = sc
+		local can_look = there and given.turn and type(world) == "table" and type(world.raycast) == "function"
+		-- The scene as it has to be with what stands there now, or nil: it is right as it is.
+		local function better(standing: boolean?)
+			local new = can_look and clear_scene(given, world.raycast, standing) or sc
+			local same = new.heading == sc.heading and math.abs(new.camera.distance - sc.camera.distance) < 0.2
+			return if same then nil else new
+		end
+		local function turn_to(new)
+			sc = new
+			trace(string.format("scene: something in the way, turned by %d, the camera at %.1f m", sc.heading - given.heading, sc.camera.distance))
+		end
+		local first = better()
+		if first then
+			turn_to(first)
 		end
 		if not previewing and type(ped) == "table" and type(ped.face) == "function" then
 			local ok, why = ped.face(tonumber(sc.heading) or 0)
@@ -744,14 +767,55 @@ function Body.scene(sc)
 		else
 			trace(`scene: {who}, but the camera isn't on them yet`)
 		end
-		if Preview.on() and pointed then
-			wait_for(Preview.ready, 4)
+		local function settled()
+			if Preview.on() and pointed then
+				wait_for(Preview.ready, 4)
+			end
+			XEL.wait(400) -- a person just made settles on their feet
 		end
-		XEL.wait(400) -- a person just made settles on their feet
-		if gen == scene_gen then
-			Look.paused = false
-			Page.loading(false)
-			fade(0, 700)
+		settled()
+		-- Right after joining, the walls may be there only some time after the move: before that every side looks free. So it
+		-- is looked at again before the screen opens, and for a while after.
+		local function again(): boolean
+			local new = gen == scene_gen and scene_on and better(previewing) or nil
+			if not new then
+				return false
+			end
+			turn_to(new)
+			scene_now = sc
+			place_camera(sc)
+			if previewing then
+				preview_shown = "" -- turned to the camera: placed again
+			elseif type(ped) == "table" and type(ped.face) == "function" then
+				ped.face(tonumber(sc.heading) or 0)
+			end
+			XEL.wait(300)
+			settled()
+			return true
+		end
+		again()
+		if gen ~= scene_gen then
+			return
+		end
+		Look.paused = false
+		Page.loading(false)
+		fade(0, 700)
+		for _ = 1, can_look and 10 or 0 do
+			XEL.wait(1000)
+			if gen ~= scene_gen or not scene_on then
+				return
+			end
+			-- Not under a camera of somebody else's (the editor's), nor while ours is on its way.
+			local ours = now() >= steady_at and (type(camera.held) ~= "function" or camera.held())
+			if ours and better(previewing) then
+				fade(1, 250)
+				XEL.wait(300)
+				again()
+				if gen == scene_gen then
+					fade(0, 400)
+				end
+				return
+			end
 		end
 	end)
 end
