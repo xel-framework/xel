@@ -138,7 +138,7 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const tool = join(root, 'tools/character-photos'), people = readFileSync(join(tool, 'people.luau'), 'utf8'), looks = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8');
   const { VIEWS, SIZE, TILE, WINDOW, viewOf } = await import(pathToFileURL(join(tool, 'views.mjs'))), { cutClothes, tile } = await import(pathToFileURL(join(tool, 'cut.mjs')));
   const file = join(dir, 'people.luau'), wrong = [], last = {};
-  writeFileSync(file, `${load('xel_character', ['looks.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
+  writeFileSync(file, `${load('xel_character', ['looks.luau', 'gear.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8', maxBuffer: 1 << 26 }), lines = r.status === 0 ? r.stdout.trim().split(/\r?\n/).map(l => l.split('\t')) : [];
   if (!lines.length) wrong.push(r.stderr || r.stdout);
   for (const [sex, part, n, , , view, , pieces] of lines) {

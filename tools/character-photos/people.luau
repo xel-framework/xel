@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Who stands before the camera for each picture, and what they wear. tools/character-photos.mjs runs it after
--- looks.luau and pieces.luau of xel_character, with `Extra` (what --with and --without said), and reads a line for each:
+-- looks.luau, gear.luau and pieces.luau of xel_character, with `Extra` (what --with and --without said), and reads a line for each:
 --   m|f  part  number  hash  model  view  floor  pieces       tabs between; "-" for a view or floor of the part's own
 -- A choice goes by its hash here, so that this holds when looks.luau grows.
 

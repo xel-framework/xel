@@ -90,7 +90,7 @@ A resource may send 6 MiB, and `xel_character` is close to it. When the test say
 
 | File in `tools/character-photos/` | |
 |---|---|
-| `people.luau` | Who stands there for each picture and what they wear, from `looks.luau` and `pieces.luau` |
+| `people.luau` | Who stands there for each picture and what they wear, from `looks.luau`, `gear.luau` and `pieces.luau` |
 | `views.mjs` | Where the camera is for each part |
 | `game.mjs` | The orders to the server, and the picture of the window |
 | `find.mjs` | Where the hand or the face is, and the moment with the eyes open |
