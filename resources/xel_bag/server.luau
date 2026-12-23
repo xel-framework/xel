@@ -288,7 +288,12 @@ local function dress(p)
 		take_off(p.source)
 	end
 	if name and not worn[p.source] then
-		local called, prop = pcall(props.attach, p.source, back.model, back.bone, back.offset, back.rotation)
+		local called, prop
+		if type(props.carry) == "function" then
+			called, prop = pcall(props.carry, p.source, back.model) -- as the game carries its own
+		else
+			called, prop = pcall(props.attach, p.source, back.model, back.bone, back.offset, back.rotation)
+		end
 		worn[p.source] = called and prop and { prop = prop, name = name } or nil
 	end
 end

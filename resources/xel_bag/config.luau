@@ -18,10 +18,9 @@ Config = {
 	searches = { "gameplay@interaction_prop@pickup@med_duffle@default@stand@back@ground", "enter_rf", 2500 }, -- from who lies there
 	gives = { "gameplay@interaction_ped@handover@robbery@victim@toss@default_01@rh@stand@bag_hip", "front_0", 2500 },
 
-	-- The bag of who carries one, for everyone to see: the game's own, on the bone the game hangs it from (a number). With
-	-- offset and rotation left at 0, a platform build that can has the game carry it, its strap over the shoulder, and the
-	-- game's wheel puts it down; others hang it there. With another bone: metres from it, and degrees.
-	back = { model = "cc8b2ec5037e818d", bone = 61625, offset = { x = 0, y = 0, z = 0 }, rotation = { x = 0, y = 0, z = 0 } },
+	-- The bag of who carries one, for everyone to see: the game's own. A platform that can has the game carry it, its strap
+	-- over the shoulder, and the game's wheel puts it down. Others hang it on this bone: metres from it, and degrees.
+	back = { model = "cc8b2ec5037e818d", bone = 61625, offset = { x = 0, y = 0.17, z = -0.06 }, rotation = { x = -90, y = 0, z = 0 } },
 	handMs = 650, -- how long after it changed hands it is seen to: when the hand reaches it, in the game's gesture
 }
 

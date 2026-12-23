@@ -13,14 +13,14 @@ Who already carries a bag can't take another. The server works out who stands wh
 
 ## On the back
 
-Who has a bag is seen with it: the game's own bag, from the bone the game hangs it from. It comes and goes when the hand of the
+Who has a bag is seen with it: the game's own bag, on their back. It comes and goes when the hand of the
 gesture reaches it, on the ground as on the back.
 
 | Platform build | How it is worn |
 |---|---|
 | Without `props.attach` | Not seen. Everything else works |
-| With `props.attach` (build 198) | Hung on the game's bone, at hip height, without its strap |
-| One that has the game carry it (`"carried"` in its reference of `props.attach`) | As in the game: on the back, its strap over the shoulder, on every screen. The game's own wheel (**Tab**, items) puts it down, with the game's gesture: it then lies there with what is in it, for anyone to open or take |
+| With `props.attach` (build 198) | Hung on the back, without its strap: where `back` says |
+| With `props.carry` | As in the game: on the back, its strap over the shoulder, on every screen. The game's own wheel (**Tab**, items) puts it down, with the game's gesture: it then lies there with what is in it, for anyone to open or take |
 
 Put down with the wheel, a bag follows the same rules as one dropped from the pockets
 ([on the ground](../xel_core/inventory.md#bags)): the server checks that it is theirs and lies near them. Where nothing may be dropped,
@@ -53,5 +53,5 @@ The game's targeting has not been tried in the game yet.
 | `pause` | number | `15` | Seconds between two tries by the same player |
 | `spared` | number | `60` | Seconds nobody can pull at somebody again after it failed |
 | `takes`, `searches`, `gives` | table | | The game's gestures for it: standing, from who lies there, and for who loses it |
-| `back` | table | the game's bag, bone `61625` | The bag on the back, seen by everyone: `model`, `bone` (a name or a number), `offset`, `rotation`. The game carries it only on bone `61625` with offset and rotation at 0 |
+| `back` | table | the game's bag, bone `61625` | The bag on the back, seen by everyone: `model`, and for a platform without `props.carry`, `bone` (a name or a number), `offset` and `rotation` |
 | `handMs` | number | `650` | Thousandths of a second from the bag changing hands to its being seen there: when the hand reaches it |

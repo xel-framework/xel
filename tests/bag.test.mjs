@@ -5,7 +5,7 @@
 import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-// The platform's props.attach, written down: who has what on them.
+// The platform's props.attach, written down: who has what on them. And its props.carry, once `t_carry` is said: a later platform.
 const PROPS = `
 local hung, last = {}, 0
 props = {
@@ -24,6 +24,13 @@ on("player_left", function(p)
 		if what:match("^(%d+):") == tostring(p.id) then
 			hung[prop] = nil
 		end
+	end
+end)
+register_command("t_carry", function()
+	props.carry = function(id, model)
+		last += 1
+		hung[last] = \`{id}:{model}:carried\`
+		return last
 	end
 end)
 register_command("t_hung", function()
@@ -131,7 +138,7 @@ await test('on the ground: anyone can look into it or take it, and who has it op
 });
 
 // Whose bags are seen on them: {player: prop}.
-const hung = async () => Object.fromEntries([...(await s.run('t_hung', /t_hung: (.*)/))[1].matchAll(/(\d+)=(\d+):cc8b2ec5037e818d:61625:0,0,0/g)].map(m => [m[2], +m[1]]));
+const hung = async () => Object.fromEntries([...(await s.run('t_hung', /t_hung: (.*)/))[1].matchAll(/(\d+)=(\d+):cc8b2ec5037e818d:(61625:0,0\.17,-0\.06|carried)/g)].map(m => [m[2], +m[1]]));
 const lies = (p, from) => p.events.slice(from).findLast(e => e.name === 'xel:client:drops' && e.args[0][0])?.args[0][0];
 
 await test('the bag is seen on who has it, and changes places when the hand of the gesture reaches it', async () => {
@@ -149,6 +156,17 @@ await test('the bag is seen on who has it, and changes places when the hand of t
   await until('the gesture again', () => ann.events.slice(up).some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_up'));
   if ((await hung())[ann.id]) throw new Error('on her before the hand is there');
   await until('on her again', async () => (await hung())[ann.id]);
+});
+
+await test('where the platform has the game carry it, the game does', async () => {
+  const has = async () => (await s.run('t_hung', /t_hung: (.*)/))[1];
+  if (/carried/.test(await has())) throw new Error('before it can');
+  const prop = (await hung())[ann.id]; await s.run('t_carry'); await sleep(300);
+  if ((await hung())[ann.id] !== prop) throw new Error('hung again for nothing');
+  const inv = await open(ann, 'Duffel bag'), from = ann.events.length; ann.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  const pile = await until('on the ground', () => lies(ann, from)); await until('off her', async () => !(await hung())[ann.id]);
+  ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  await until('carried', async () => /:carried/.test(await has()) && (await hung())[ann.id]);
 });
 
 await test('put down with the game\'s own wheel: it lies where the game says, without a gesture; not on another\'s word', async () => {
