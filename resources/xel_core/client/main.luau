@@ -28,8 +28,10 @@ end)
 net.on("xel:client:unload", function()
 	settled = false
 end)
--- The server side started again, and knows nobody yet.
+-- The server side started again, and knows nobody yet. This side didn't when its files are the same: what was asked before
+-- would stay on screen, with nobody to hear the answer.
 net.on("xel:client:again", function()
+	Page.dismiss()
 	settled = false
 	hello()
 end)
