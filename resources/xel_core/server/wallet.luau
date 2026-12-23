@@ -27,32 +27,83 @@ local function send(source: number)
 	end)
 end
 
--- A gun bought at a counter of the game's is taken off, as no item backs it (weapons.luau): its price comes back. Only
--- the last purchase, within a minute, up to MOST_BACK, and once in AGAIN seconds for the same gun: one that stays in the
--- hand would make every purchase free.
-local BACK, MOST_BACK, AGAIN = 60, 5000, 600
-local bought = {} -- player number -> {citizenid, amount, at}
+-- A gun bought at a counter of the game's: no item backs it, so weapons.luau takes it off the hand. What was paid is known
+-- here, by what left the accounts. At one of the city's gun shops (config/cityshops.luau), and for a price that is one
+-- (`weapons.counter`), the gun comes back as the item. Else the money does, where it came from. Only the last purchase,
+-- within BACK seconds, for a gun that has just come to the hand (one that stays there would make every purchase free);
+-- money back up to MOST_BACK, and away from those shops once in AGAIN seconds for the same gun.
+local BACK, MOST_BACK, AGAIN, THERE = 180, 25000, 600, 40
+local bought = {} -- player number -> {citizenid, cash, bank, at}
 local given_back = {} -- citizenid -> {gun = when}
 
-local function give_back(source: number, gun: number)
+local function at_counter(source: number): boolean
+	local p = player(source)
+	for _, kind in p and p.pos and Config.cityShops or {} do
+		if kind.id == "guns" then
+			for _, at in kind.at do
+				if XEL.distance(p.pos, { x = at[1], y = at[2], z = at[3] }) <= THERE then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- Whether what was paid buys this gun here (`there`: at a gun shop), and what they lack for it.
+local function sells(c, name: string?, paid: number, there: boolean): (boolean, string?)
+	local least = Config.weapons.counter
+	if type(least) ~= "number" or not name or not there then
+		return false
+	end
+	-- What the server's own gun shops ask for it, and the licence they want.
+	local line = call("xel_shops", "sells", name)
+	if type(line) == "table" then
+		if paid < (tonumber(line.price) or 0) * least then
+			return false
+		elseif line.licence and not (type(c.metadata.licences) == "table" and c.metadata.licences[line.licence]) then
+			return false, "licence"
+		end
+		return true
+	end
+	return paid >= 100 -- no price to compare with: at least not that of a drink
+end
+
+local function settle(source: number, gun: number, name: string?)
 	local b, c = bought[source], playing(source)
 	if not b or not c or b.citizenid ~= c.citizenid or now() - b.at > BACK then
 		return
 	end
+	local paid, there = b.cash + b.bank, at_counter(source)
+	local yes, lacks = sells(c, name, paid, there)
+	if yes then
+		local ok, why = Core.inventory.add(c.inventory, name, 1)
+		if ok then
+			bought[source] = nil
+			local def = Core.shared.items[name]
+			print(`#{source} bought {name} at a counter of the game's for {XEL.money(paid)}`)
+			return Core.tell(source, "weapon.bought", { what = def and def.label or name, amount = XEL.money(paid) }, "success")
+		end
+		lacks = why
+	end
 	local mine = given_back[c.citizenid] or {}
-	if mine[gun] and now() - mine[gun] < AGAIN then
+	if paid > MOST_BACK or not there and mine[gun] and now() - mine[gun] < AGAIN then
 		return
 	end
 	given_back[c.citizenid], mine[gun] = mine, now()
 	bought[source] = nil
-	if Core.money.add(c, "cash", b.amount, "the game: gun given back", "game") then
-		Core.tell(source, "weapon.refunded", { amount = XEL.money(b.amount) }, "warning")
+	for _, account in { "cash", "bank" } do
+		if b[account] > 0 then
+			Core.money.add(c, account, b[account], "the game: gun given back", "game")
+		end
 	end
+	Core.tell(source, if lacks == "licence" then "weapon.unlicensed" elseif lacks then "weapon.noRoom" else "weapon.refunded",
+		{ amount = XEL.money(paid) }, "warning")
 end
 
-function Core.counterGun(source: number, gun: number)
+function Core.counterGun(source: number, gun: number, name: string?)
 	set_timeout(1200, function() -- their game may tell the price a moment after the gun is in the hand
-		give_back(source, gun)
+		settle(source, gun, name)
 	end)
 end
 
@@ -84,11 +135,15 @@ local function book(source: number, c, cash: number, bank: number, what: any)
 		cash, bank = from == "cash" and math.min(cash + up, 0) or 0, from == "bank" and math.min(bank + up, 0) or 0
 	end
 	-- What is left was spent. They have the thing already: with less here than it cost, all there is.
+	local paid = { cash = 0, bank = 0 }
 	for account, delta in { cash = cash, bank = bank } do
 		local amount = math.min(-delta, c.money[account])
-		if amount > 0 and Core.money.remove(c, account, amount, reason, "game") and account == "cash" and amount <= MOST_BACK and what ~= "Fuel" then
-			bought[source] = { citizenid = c.citizenid, amount = amount, at = now() }
+		if amount > 0 and Core.money.remove(c, account, amount, reason, "game") then
+			paid[account] = amount
 		end
+	end
+	if what ~= "Fuel" and what ~= "ATM" and paid.cash + paid.bank > 0 then
+		bought[source] = { citizenid = c.citizenid, cash = paid.cash, bank = paid.bank, at = now() }
 	end
 end
 

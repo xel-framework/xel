@@ -83,6 +83,19 @@ local function missing_licence(player, stock, line): string?
 	return nil
 end
 
+-- What the shops of this server ask for an item, the cheapest, and the licence it takes: {price, licence?}, or nil.
+provide("sells", function(name)
+	local best = nil
+	for _, stock in Config.stock do
+		for _, line in type(stock.items) == "table" and stock.items or {} do
+			if line.name == name and type(line.price) == "number" and (not best or line.price < best.price) then
+				best = { price = line.price, licence = line.licence or stock.licence }
+			end
+		end
+	end
+	return best
+end)
+
 local function buy(player, place, stock, title: string, line, label: string)
 	local ways = {}
 	for _, account in Config.accounts do

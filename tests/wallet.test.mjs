@@ -3,13 +3,27 @@
 // what the platform's `wallet` resource would. `node tests/wallet.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const s = await new Server({ ours: ['xel_core'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
+const s = await new Server({ ours: ['xel_core', 'xel_shops'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
 if register_command then
 	register_command("t_needs", function(_, w)
 		local c = Core.sessions[tonumber(w[1])].character
 		Core.characters.setMeta(c, "hunger", tonumber(w[2]))
 		Core.characters.setMeta(c, "thirst", tonumber(w[3]))
 		print("needs set")
+	end)
+	register_command("t_licence", function(_, w)
+		Core.characters.setMeta(Core.sessions[tonumber(w[1])].character, "licences", { weapon = true })
+		print("licence set")
+	end)
+	register_command("t_has", function(_, w)
+		local n = 0
+		for _, item in Core.sessions[tonumber(w[1])].character.inventory.items do
+			n += item.name == w[2] and item.count or 0
+		end
+		print("has " .. n)
+	end)
+	register_command("t_clear", function(_, w)
+		print("cleared", Core.inventory.remove(Core.sessions[tonumber(w[1])].character.inventory, w[2], 1))
 	end)
 end
 ` }).start();
@@ -127,6 +141,37 @@ await test('the game\'s food and drink fill the needs, ten portions in ten minut
   ann.emit('xel:body:consumed', 'drink');
   await sleep(300); await need(0, 0, 'no more than ten in ten minutes');
   await s.run(`t_needs ${ann.id} 100 100`, /needs set/);
+});
+
+await test('at a gun shop of the city: the gun paid is the item, with a licence; else the money is back where it came from', async () => {
+  const gun = weapon => ann.order({ do: 'hold', weapon });
+  const COUNTER = [-755.8, 654.9, 3.6], before = [ann.data.money.cash, ann.data.money.bank];
+  const was = ann.at;
+  await s.run(`addmoney ${ann.id} cash 2000`, /cash/); await s.run(`addmoney ${ann.id} bank 3000`, /bank/);
+  await has(before[0] + 2000, before[1] + 3000, 'the money');
+  ann.move(COUNTER); await sleep(400);
+  await game(-900, 0); gun('362c337e');
+  await ann.told(/You need a weapon licence.*\$900 is back/); await has(before[0] + 2000, before[1] + 3000, 'no licence');
+  gun('5595784f'); await sleep(4500);
+  await game(-950, 0); gun('362c337e'); // the same one again
+  await ann.told(/You need a weapon licence.*\$950 is back/); await has(before[0] + 2000, before[1] + 3000, 'back each time');
+  gun('5595784f'); await sleep(4500);
+  await s.run(`t_licence ${ann.id}`, /licence set/);
+  await game(-20, 0); gun('362c337e'); await ann.told(/your \$20 is back|Only weapons in your pockets/); await sleep(1500);
+  if (await s.run(`t_has ${ann.id} pistol`, /has (\d+)/).then(m => m[1] !== '0')) throw new Error('a pistol for twenty dollars');
+  gun('5595784f'); await sleep(4500);
+  const [cash, bank] = [ann.data.money.cash, ann.data.money.bank];
+  await game(-400, -500); gun('362c337e');
+  await ann.told(/ES9 pistol: in your pockets, for \$900/); await has(cash - 400, bank - 500, 'paid, half from the bank');
+  await s.run(`t_has ${ann.id} pistol`, /has 1/);
+  await sleep(2500); await s.run(`t_has ${ann.id} pistol`, /has 1/); // still in the hand: not a second one
+  await s.run(`t_clear ${ann.id} pistol`, /cleared/); gun('5595784f'); await sleep(2500);
+  ann.move(was ?? [0, 0, 10]); await sleep(400);
+  await game(-700, -200); gun('63701876');
+  await ann.told(/your \$900 is back/); await has(cash - 400, bank - 500, 'away from a counter: back to both accounts');
+  gun('5595784f'); await sleep(1500);
+  await s.run(`removemoney ${ann.id} cash ${cash - 400 - before[0]}`, /cash/); await s.run(`removemoney ${ann.id} bank ${bank - 500 - before[1]}`, /bank/);
+  await has(before[0], before[1], 'as before');
 });
 
 await test('nonsense changes nothing', async () => {
