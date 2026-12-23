@@ -13,7 +13,7 @@ Core.jobmenu = Jobmenu
 local REACH = 3 -- metres, when an action names none
 local MOST = 15 -- metres: further than that is no longer "next to you"
 -- What `when` may say of the player an action is done to. Its line is left out of the menu on a person where it isn't so.
--- How they hang on the one who asks: "carry", "escort" or nil.
+-- How they hang on the one who asks: "carry", "shoulder", "escort"... or nil.
 local function hold(p, by: number): string?
 	if type(attached_to) ~= "function" then
 		return nil
@@ -22,7 +22,7 @@ local function hold(p, by: number): string?
 	return to == by and mode or nil
 end
 local STATES = {
-	carried = function(_, p, by) return hold(p, by) == "carry" end, -- by the one who asks
+	carried = function(_, p, by) local how = hold(p, by) return how == "carry" or how == "shoulder" end, -- by the one who asks
 	led = function(_, p, by) return hold(p, by) == "escort" end,
 	loose = function(_, p, by) return hold(p, by) == nil end,
 	cuffed = function(c) return c.metadata.cuffed ~= nil and c.metadata.cuffed ~= false end, -- or tied with a rope
@@ -452,7 +452,7 @@ end
 -- Who hangs on whom changes what their games offer (client/people.luau).
 on("player_attached", function(id, to, mode)
 	net.emit(id, "xel:hangs", true)
-	if mode == "native" then
+	if mode == "native" or mode == "shoulder" then -- the game shows its own keys then
 		net.emit(to, "xel:hangs", true)
 	end
 end)

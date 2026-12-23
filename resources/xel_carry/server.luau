@@ -40,7 +40,7 @@ end)
 local function tell(e, on_: boolean)
 	local key = type(Config.key) == "string" and Config.key or ""
 	if here(e.target) then
-		net.emit(e.id, "xel_carry:held", on_ and "carried" or false, key, on_ and Config.pose or false)
+		net.emit(e.id, "xel_carry:held", on_ and "carried" or false, key, on_ and e.pose)
 	end
 	if here(e.carrier) then
 		net.emit(e.from, "xel_carry:held", on_ and "carrier" or false, key, false)
@@ -120,13 +120,21 @@ end
 local WHY = { ["already attached"] = "held", ["attached to someone"] = "unable", ["already holding someone"] = "holding", ["holding someone"] = "held", ["in a vehicle"] = "inVehicle" }
 
 local function hang(player, target)
-	local h = type(Config.hold) == "table" and Config.hold or {}
-	local called, ok, why = pcall(attach_player, target.source, player.source, { mode = "carry", bone = h.bone, offset = h.offset, rotation = h.rotation })
+	local called, ok, why = false, nil, nil
+	if Config.shoulder then
+		-- The game's own carry. A platform that hasn't it raises: ours, then.
+		called, ok, why = pcall(attach_player, target.source, player.source, { mode = "shoulder" })
+	end
+	local games = called
+	if not called then
+		local h = type(Config.hold) == "table" and Config.hold or {}
+		called, ok, why = pcall(attach_player, target.source, player.source, { mode = "carry", bone = h.bone, offset = h.offset, rotation = h.rotation })
+	end
 	if not called or not ok then
 		print(`carry: {if called then why else ok}`) -- a number of `hold` the platform doesn't take raises
 		return player:notify(say(called and WHY[why] or "failed", { name = target.fullname }), "error")
 	end
-	local e = { carrier = player, target = target, from = player.source, id = target.source }
+	local e = { carrier = player, target = target, from = player.source, id = target.source, pose = not games and Config.pose or false }
 	carrying[e.from], carried[e.id] = e, e
 	tell(e, true)
 	local key = type(Config.key) == "string" and Config.key ~= "" and Config.key:upper() or nil
