@@ -513,6 +513,7 @@ Locales.en = {
 	["error.not_allowed"] = "That isn't for you.",
 	["error.not_found"] = "Not found.",
 	["error.offline"] = "They aren't here.",
+	["error.no_database"] = "The server can't read its save. Nobody can play until its team has fixed it: try again later.",
 	["error.is_down"] = "Not while down.",
 	["error.impounded"] = "That vehicle is impounded.",
 	["error.already_out"] = "That vehicle is already out.",

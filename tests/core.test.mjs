@@ -1235,6 +1235,15 @@ await test('a broken page or loading screen in a game: one line each in the cons
   } finally { await t.remove(); }
 });
 
+await test('A database that can\'t be opened: who joins is told at the door, in the server\'s language', async () => {
+  const t = await new Server({ ours: ['xel_core'], files: { 'xel_core/server/schema.luau': f => f + '\nCore.migrate = function() return false end\n' }, config: 'Config.locale = "fr"' }).start();
+  try {
+    await t.line(/nobody can play until this is fixed/);
+    const why = await t.join('zoe').then(() => 'let in', e => e.message);
+    if (!/ne peut pas lire sa sauvegarde/.test(why)) throw new Error(why);
+  } finally { await t.remove(); }
+});
+
 await test('The platform\'s save, car, peds, chat beside xel_chat and bug beside xel_bug: stopped at start, said in the console; kept with stockOff = false', async () => {
   const state = async (t) => {
     const from = t.lines.length;

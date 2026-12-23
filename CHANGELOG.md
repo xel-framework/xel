@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When the server's database can't be opened or read, a player who joins is told so at the door. They came into an empty town before, with
+  no character.
 - The [plate](docs/xel_core/configuration/main.md#vehicles) XEL gives a vehicle is the one on the vehicle itself, in every player's game,
   with a platform that draws it.
 - The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
