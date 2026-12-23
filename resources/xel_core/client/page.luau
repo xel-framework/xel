@@ -145,6 +145,15 @@ local function unpaint()
 	end
 end
 
+-- The inventory goes, whoever draws it.
+local function put_away()
+	unpaint()
+	if modal.inventory then
+		Page.hide("inventory")
+		net.emit("xel:inv:close")
+	end
+end
+
 local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
 if type(provide) == "function" then
 	provide("inventoryScreen", function(name)
@@ -455,6 +464,7 @@ net.on("xel:ui:dialog", function(id, def)
 	ask("dialog", id, def, TextUI.dialog)
 end)
 net.on("xel:ui:progress", function(id, def)
+	put_away() -- an item used from the inventory: its bar would be over the page
 	ask("progress", id, def, TextUI.progress)
 	if Page.works then
 		set_timeout(def.ms, function()
@@ -493,11 +503,7 @@ function Page.dismiss()
 	if modal.edit then
 		Page.hide("edit")
 	end
-	unpaint()
-	if modal.inventory then
-		Page.hide("inventory")
-		net.emit("xel:inv:close")
-	end
+	put_away()
 end
 
 -- At once, and all of it: the script hears that the player closed it.
