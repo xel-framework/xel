@@ -24,10 +24,12 @@ are used as they are, with the game's own menu. It has no `atmLimit`.
 
 Where the game's menu can't do it, every cash machine the world has opens the `atm` menu instead, with no place to put down
 (`gameAtms = true`, as it comes). XEL sees it by itself, in each player's game: the bank the game shows isn't the character's (build 198, where
-that account doesn't exist in the game), `money.game` is off, or the game's machines are. The prompt shows when a player stands at
+that account doesn't exist in the game), or `money.game` is off. An account that has been empty since they came in says nothing yet: both
+prompts show until there is money on it. The prompt shows when a player stands at
 one. It needs a game with `atm.near` (build 197 and later): on older games nothing shows.
 
-For XEL's menu everywhere, with its limit, and always without `money.game`, switch the game's machines off in server.toml:
+Without `money.game`, ask for the game's machines to be off in server.toml, so its money can't come out of them. Try it on your
+server: in our last trial the game's machines still opened with it.
 
 ```toml
 block_atms = true

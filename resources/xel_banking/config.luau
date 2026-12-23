@@ -10,9 +10,8 @@ Config = {
 	dateFormat = "%d/%m %H:%M", -- "%m/%d %I:%M %p" for month first, 12 hours
 	pause = 1, -- seconds between two operations of the same player
 	-- The cash machines of the world open this cash machine menu where the game's own menu doesn't move the character's money
-	-- (false: never, only `atm` places). Where it does (xel_core's `money.game`), the game's own is the one, without `atmLimit`:
-	-- for XEL's everywhere, switch the game's off with `block_atms = true` in server.toml. Needs a game with `atm.near`
-	-- (build 197 and later); older games show nothing.
+	-- (false: never, only `atm` places). Where it does (xel_core's `money.game`), the game's own is the one, without `atmLimit`.
+	-- Needs a game with `atm.near` (build 197 and later); older games show nothing.
 	gameAtms = true,
 	gameAtmReach = 2.5, -- metres: how far from where their game says the machine is a player may stand
 	-- An app in the game's own phone: the balance, their identifier for a transfer, and the last movements. To read only.

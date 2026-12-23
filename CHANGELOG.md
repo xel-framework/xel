@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it; for XEL's everywhere,
-  with `atmLimit`, set `block_atms = true` in server.toml.
+- `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it.
+  `atmLimit` doesn't apply there.
 - In French, the duffel bag, the ammunition and three jobs had kept their English names.
 - **Renamed**: `/kill` of `xel_core` is [`/suicide`](docs/xel_core/commands.md#suicide) and `/announce` of `xel_ads` is
   [`/advert`](docs/addons/xel_ads.md#advert). The platform has commands of the old names, and its own win.
