@@ -19,9 +19,17 @@ More on putting places down: [Places](../xel_core/places.md).
 
 ### The game's own cash machines
 
-With `gameAtms = true`, as it comes, every cash machine the world has opens the `atm` menu, with no place to put down. The prompt
-shows when a player stands at one. It needs a game with `atm.near` (build 197 and later): on older games
-nothing shows. Switch the game's own machines off in server.toml, so its money can't come out of them:
+With [`money.game`](../xel_core/configuration/main.md#money), as it comes, the game's own cash machines move the character's money, and they
+are used as they are, with the game's own menu. It has no `atmLimit`.
+
+Where the game's menu can't do it, every cash machine the world has opens the `atm` menu instead, with no place to put down
+(`gameAtms = true`, as it comes). XEL sees it by itself, in each player's game: the bank the game shows isn't the character's (build 198, where
+that account doesn't exist in the game), or `money.game` is off. An account that has been empty since they came in says nothing yet: both
+prompts show until there is money on it. The prompt shows when a player stands at
+one. It needs a game with `atm.near` (build 197 and later): on older games nothing shows.
+
+Without `money.game`, ask for the game's machines to be off in server.toml, so its money can't come out of them. Try it on your
+server: in our last trial the game's machines still opened with it.
 
 ```toml
 block_atms = true
@@ -61,7 +69,7 @@ block_phone = false     # the game's own phone (arrow up)
 | `history` | number | `20` | Movements shown, 200 at most |
 | `dateFormat` | string | `"%d/%m %H:%M"` | How dates are written. `"%m/%d %I:%M %p"` for month first |
 | `pause` | number | `1` | Seconds between two operations |
-| `gameAtms` | boolean | `true` | The game's own cash machines open the `atm` menu. Needs platform build 197 or later |
+| `gameAtms` | boolean | `true` | The world's cash machines open the `atm` menu where the game's own doesn't move the character's money. Needs platform build 197 or later |
 | `gameAtmReach` | number | `2.5` | Metres a player may stand from the machine their game found |
 | `phoneApp` | boolean | `true` | An app in the game's phone |
 | `phoneHide` | table | `{ "daaf4950" }` | Apps of the phone to take off, by id. Contacts is off because opening it on a server crashes the player's game. Add `"0c727881"` for the game's own bank. Only with `phoneApp` |
