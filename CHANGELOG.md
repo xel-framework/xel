@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Renamed**: `/kill` of `xel_core` is [`/suicide`](docs/xel_core/commands.md#suicide) and `/announce` of `xel_ads` is
+  [`/advert`](docs/addons/xel_ads.md#advert). The platform has commands of the old names, and its own win.
 - When the server's database can't be opened or read, a player who joins is told so at the door. They came into an empty town before, with
   no character.
 - The [plate](docs/xel_core/configuration/main.md#vehicles) XEL gives a vehicle is the one on the vehicle itself, in every player's game,

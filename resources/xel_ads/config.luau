@@ -14,7 +14,7 @@ Config = {
 
 	color = { 214, 158, 46 }, -- behind the word "Ad", in the chat: {red, green, blue}, 0 to 255
 
-	-- Who may speak for their company with /announce: the name of the job, then the lowest
+	-- Who may speak for their company with /advert: the name of the job, then the lowest
 	-- grade, what the company pays each time, and the colour of its name.
 	companies = {
 		mechanic = { grade = 1, price = 20, color = { 240, 140, 60 } },

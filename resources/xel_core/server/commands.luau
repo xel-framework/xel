@@ -381,7 +381,7 @@ staff("revive", "Bring someone back", { { name = "player", type = "player", opti
 	end
 end)
 
-staff("kill", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+staff("suicide", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
 	local p = a.player or ctx.player
 	if p then
 		net.emit(p.source, "xel:body:kill")

@@ -408,7 +408,7 @@ local function person(p, them)
 				act("givevehicle", { model = model })()
 			end
 		end })
-		add("kill", { label = L("admin.kill"), icon = "alert", run = act("kill") })
+		add("suicide", { label = L("admin.kill"), icon = "alert", run = act("suicide") })
 		add("playerinfo", { label = L("admin.playerinfo"), icon = "info", run = act("playerinfo") })
 		if allowed(p, "kick") and them.source ~= p.source then
 			table.insert(lines, { label = L("admin.kick"), icon = "cross", run = kick_them })
@@ -2547,7 +2547,7 @@ local function any(p, names): boolean
 	return false
 end
 
-local PEOPLE = { "playerinfo", "tpto", "tphere", "revive", "heal", "kill", "freeze", "dm", "openinv", "giveitem", "removeitem",
+local PEOPLE = { "playerinfo", "tpto", "tphere", "revive", "heal", "suicide", "freeze", "dm", "openinv", "giveitem", "removeitem",
 	"clearinventory", "addmoney", "removemoney", "setmoney", "setjob", "setgang", "setgroup", "givevehicle" }
 local VEHICLES = { "car", "repair", "dv", "vehicleinfo", "impound", "deletevehicle" }
 
