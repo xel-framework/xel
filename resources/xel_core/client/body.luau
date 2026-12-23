@@ -51,9 +51,24 @@ end
 -- `tries`: right after joining, the game refuses moves for a while (the character is
 -- still held, the ground under it not loaded yet), so the first scene tries longer.
 -- `still`: false once the move is no longer wanted (they pressed Play meanwhile).
--- Whether they sit in a car (`car.health` is nil on foot, and for a wrecked car).
-local function in_car(): boolean
+local function sound(): boolean
 	return type(car) == "table" and type(car.health) == "function" and car.health() ~= nil
+end
+
+-- Whether they sit in a car. `car.health` is nil on foot and in a wrecked one: a later platform says where they sit.
+local can_sit = type(seat) == "table" and type(seat.current) == "function"
+local function in_car(): boolean
+	if can_sit then
+		return seat.current() ~= nil
+	end
+	return sound()
+end
+
+-- Whether a move takes the car they sit in along. The platform cancels it without a word with a wreck, or with a car it
+-- doesn't share (one of the street).
+local function car_comes(): boolean
+	local at = can_sit and seat.current()
+	return not at or at.object ~= nil and sound()
 end
 
 -- Out of the car they sit in, first: the platform cancels a move with a car it doesn't
@@ -129,6 +144,11 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 	local from = here()
 	local room = from and math.clamp(math.max(math.abs(from.x - at.x), math.abs(from.y - at.y)) * 0.4, 1, 6) or 6
 	for try = 1, most do
+		-- The platform refuses a move while it still holds the one before, as from the characters' screen to the town: asked
+		-- too soon, the next asking was a second and a half later.
+		wait_for(function()
+			return not teleport.busy() or (still ~= nil and not still())
+		end, 10)
 		if still and not still() then
 			return false
 		end
@@ -1073,11 +1093,26 @@ local function stand()
 	Anim.stop()
 end
 
--- Frozen by the staff (/freeze): no walking, no fighting; the chat, voice and phone work.
+-- Frozen by the staff (/freeze): no walking, no fighting; the chat, voice and phone work. At the wheel the engine is off:
+-- blocked controls, and the platform's own `ped.freeze`, leave them driving (both seen in the game). Asked for on every
+-- frame, as xel_keys does: the platform has one hold for all resources, and whoever lets go frees it.
+local can_stop = type(car) == "table" and type(car.engine) == "function"
+local frozen, stopped = false, false
 net.on("xel:body:freeze", function(on_)
 	on_ = on_ == true
+	frozen = on_
 	Body.block("frozen", WALK, on_)
 	Body.block("frozen", FIGHT, on_)
+end)
+on("tick", function()
+	if not can_stop then
+		return
+	elseif frozen then
+		stopped = car.engine(false) == true -- false: not at the wheel
+	elseif stopped then
+		stopped = false
+		car.engine() -- our own hold only: it stays off, but they may start it
+	end
 end)
 
 -- In handcuffs, or tied up (`cuffed` is then "rope"): held as /freeze holds, by the mark the
@@ -1331,9 +1366,16 @@ net.on("xel:body:kill", function()
 end)
 
 net.on("xel:body:teleport", function(at)
-	if teleport and type(at) == "table" then
-		jump(at.x, at.y, at.z)
+	if not teleport or type(at) ~= "table" then
+		return
+	elseif car_comes() then
+		return jump(at.x, at.y, at.z)
 	end
+	XEL.thread(function()
+		if out_of_car() then
+			jump(at.x, at.y, at.z)
+		end
+	end)
 end)
 
 -- The car they sit in is being taken away. Out of it at once where the platform can;

@@ -22,6 +22,15 @@
 - The characters' screen at the place where someone was last: the camera is never behind a wall or a window any more. It turns around the
   character to the nearest free side, or comes closer where there is none
   ([`characters.scene.lastPlace`](docs/xel_core/configuration/main.md#characters)).
+- `/freeze` holds a driver too: their engine is off until they are let go. They could still drive away.
+- Moved by the staff out of a wrecked vehicle, or one of the street: they get out first, then go. Nothing happened before.
+- From the characters' screen to the town, and back: the move is asked for once the platform is free to do it. Asked too soon it was
+  refused, and tried again a second and a half later.
+- In a wrecked vehicle, a player no longer counts as on foot (drops, gestures, handcuffs), with a platform that has `seat.current`.
+- A vehicle that has just come out keeps its paint and parts: what the game had not read yet could be saved in their place.
+- `xel_jobs`: a [service vehicle](docs/addons/xel_jobs.md#service-vehicles) no longer comes out inside another. It takes the next free
+  `vehiclespawn` (`-2`, `-3`...), or says there is no room. Garages see the vehicles of other resources too.
+- [`stockOff`](docs/xel_core/configuration/main.md#stockoff) stops the platform's `bug` beside `xel_bug`: its `/bug` and `/bugs` came first.
 - `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
   out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
   ask the platform who is in handcuffs.

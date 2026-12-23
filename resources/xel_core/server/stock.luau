@@ -10,6 +10,7 @@ local STOCK = {
 	{ name = "peds", why = "F3 gives anyone cars and other looks" },
 	-- Only beside xel_chat, which takes its place: without it, commands need this chat.
 	{ name = "chat", why = "xel_chat takes its place, and both would read what players type", beside = "xel_chat" },
+	{ name = "bug", why = "its /bug and /bugs come before those of xel_bug", beside = "xel_bug" },
 }
 
 -- No script can list the resources: a running one answers a call to a name it doesn't provide

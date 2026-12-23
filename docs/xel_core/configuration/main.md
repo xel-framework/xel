@@ -69,8 +69,9 @@ Type: boolean. Default: `true`.
 
 The platform's own `save`, `car` and `peds` fight with XEL: `save` puts a new player straight into the world, without
 making a character; `car` and `peds` give anyone cars and looks. `chat` does too beside
-[`xel_chat`](../../addons/xel_chat.md), which takes its place. With `true`, XEL stops those that run when it starts,
-and every ten seconds after (`chat` only while `xel_chat` runs), and the console says which:
+[`xel_chat`](../../addons/xel_chat.md), which takes its place, and `bug` beside [`xel_bug`](../../addons/xel_bug.md), as its
+`/bug` and `/bugs` would come first. With `true`, XEL stops those that run when it starts, and every ten seconds after
+(`chat` only while `xel_chat` runs, `bug` only while `xel_bug` does), and the console says which:
 
 ```text
 xel_core stopped the platform's save, car, peds, chat (...). It does so at every start, as their resource.toml still starts them: ...
