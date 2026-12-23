@@ -1,0 +1,5 @@
+description = "Stands people before a wall for tools/character-photos.mjs. For a test server only: take it out afterwards."
+version = "1.0.0"
+server_scripts = ["xel.luau", "server.luau"]
+client_scripts = ["xel.luau", "client.luau"]
+models = ["models/xel_photos_wall.model.json"]
