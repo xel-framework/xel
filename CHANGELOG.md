@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought there is

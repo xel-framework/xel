@@ -15,7 +15,7 @@ input.has_key = function() return true end
 LOAD()
 XEL.player = { name = "Ann" }
 emit("resource_started", "xel_emotes")
-HOST.server("xel_emotes:keys", { menu = "g", stop = "x" })
+HOST.server("xel_emotes:keys", { menu = "f7", stop = "x", hands = "g" })
 
 case("a gesture plays", function()
 	HOST.server("xel_emotes:play", "dance@club", "base")
@@ -41,5 +41,16 @@ else
 		eq(HOST.count("xel_emotes:ended"), 1)
 	end)
 end
+
+case("the key of the hands asks the server, and not while something is written", function()
+	HOST.press("g")
+	eq(HOST.count("xel_emotes:hands"), 1)
+	eq(HOST.count("xel_emotes:menu"), 0)
+	local busy = input.overlay_busy
+	input.overlay_busy = function() return true end
+	HOST.press("g")
+	input.overlay_busy = busy
+	eq(HOST.count("xel_emotes:hands"), 1, "with the chat open")
+end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Plays the gesture the server names, on the player's own character. Walking ends it.
 
-local keys = { menu = "", stop = "" }
+local keys = { menu = "", stop = "", hands = "" }
 local able = type(anim) == "table" and type(anim.play) == "function"
 -- An older platform build has no anim.playing: the end of a clip can't be seen, so it is told over at once (nobody is taken
 -- to be doing a gesture that may be over), and the stop key stops whatever plays.
@@ -52,6 +52,9 @@ on("tick", function()
 		anim.stop()
 	elseif struck(keys.menu) then
 		net.emit("xel_emotes:menu")
+	elseif able and struck(keys.hands) then
+		-- The server plays it or ends it: others ask it who has their hands up.
+		net.emit("xel_emotes:hands")
 	end
 end)
 

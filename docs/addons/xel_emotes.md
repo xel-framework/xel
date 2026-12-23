@@ -45,6 +45,11 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 
 **Example:** `/e dance_rock_high`
 
+## Hands up
+
+**G** puts the hands up, and down again (`handsKey`). It is `/e handsup`: walking ends it too, and [`xel_bag`](xel_bag.md) sees it. The
+game's clip takes the whole body, so nobody walks with their hands up.
+
 ## Good to know
 
 - Nothing plays in a vehicle, in handcuffs or on the ground.
@@ -66,6 +71,7 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
 | `menuKey` | string | `""` | A key that opens the menu, such as `"f7"` (F5 and F6 are the core's [menus](../xel_core/jobmenu.md)). Empty: only the command |
 | `stopKey` | string | `"x"` | Ends the gesture |
+| `handsKey` | string | `"g"` | Puts the hands up, and down again. Empty: only `/e handsup`. Without effect when `handsup` is in `hidden` |
 | `recent` | number | `6` | How many of their last ones are at the top of the menu. `0`: none |
 | `hidden` | list | `{}` | Groups, parts or names left out, such as `{ "hurt", "smoke/smoke", "lie_passedout" }` |
 | `Config.text` | table | | Every text players read, by language |
