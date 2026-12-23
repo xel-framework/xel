@@ -397,10 +397,12 @@ XEL.changeGameMenu("station", {
 ```lua
 -- server.luau
 net.on("my_wash:pay", function(source)
-	local player = XEL.getPlayer(source)
-	if player and player:removeMoney("cash", 10, "car wash") then
-		player:notify("Washed.", "success")
-	end
+	XEL.thread(function() -- removeMoney waits for its answer
+		local player = XEL.getPlayer(source)
+		if player and player:removeMoney("cash", 10, "car wash") then
+			player:notify("Washed.", "success")
+		end
+	end)
 end)
 ```
 
