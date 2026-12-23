@@ -400,7 +400,11 @@ local function dispatched(r, text: string): boolean
 		seconds = Config.alertSeconds,
 		radius = Config.alertRadius,
 	})
-	return ok and type(id) == "number"
+	if ok and type(id) == "number" then
+		r.alert = id
+		return true
+	end
+	return false
 end
 
 local function alarm(r)
@@ -435,6 +439,16 @@ local function finish(r)
 	r.ended = now()
 	active[r.id] = nil
 	recent[r.id] = r
+	-- The robbers are gone: it isn't left on the police's map for the rest of its five minutes.
+	if r.alert then
+		pcall(call, "xel_jobs", "alertEnd", r.alert, Config.alertAfter)
+	end
+	for _, a in alerts do
+		if a.id == r.id then
+			a.till = math.min(a.till, now() + Config.alertAfter)
+			send_alerts()
+		end
+	end
 	if r.id > 0 then
 		XEL.thread(XEL.placePose, r.id, "stand") -- without waiting: the caller may be walking through `active`
 	end
@@ -504,7 +518,9 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 	if is_police(p) and not Config.lawCanRob then
 		return no("isPolice", nil)
 	end
-	local near = p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
+	-- One of the game's own was measured already, against where the game's is (`native`): it begins from further than ours,
+	-- a gun drawn at the door is enough, and refusing it stops nothing.
+	local near = site or p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
 	if not near then
 		return no("tooFar", nil)
 	end

@@ -21,6 +21,7 @@ Config.native.perHour = 0
 Config.native.bundle = { 300, 300 }
 Config.native.register = { 50, 50 }
 Config.pause = 0.2
+Config.alertAfter = 2
 Config.kinds.store.alarm = 0
 Config.kinds.store.steps.register.ms = 600
 Config.kinds.store.steps.register.dirty = { 100, 200 }
@@ -195,12 +196,14 @@ await test('the register: a bar, then dirty money; the same register twice gives
   same(dirty(rob), now, 'dirty money');
 });
 
-await test('leaving the zone ends it: the clerk stands again', async () => {
-  const from = rob.events.length;
+await test('leaving the zone ends it: the clerk stands again, and it leaves the police\'s map soon after', async () => {
+  const from = rob.events.length, copFrom = cop.events.length;
   await go(rob, AWAY);
   await rob.told(/hold-up is over for you/, from, 4000);
   await rob.next('xel_robbery:state', a => a[0] === false, 3000, from);
   await until('the clerk standing', () => rob.places?.find(x => x.id === shop) && !rob.places.find(x => x.id === shop).pose);
+  await cop.next('xel_jobs:alerts', a => { const l = Object.values(a[0] ?? {}); return l.length === 1 && l[0].seconds <= 2; }, 3000, copFrom);
+  await cop.next('xel_jobs:alerts', a => Object.values(a[0] ?? {}).length === 0, 5000, copFrom);
 });
 
 await test('the same shop again: nothing to take yet, also after a restart of the resource', async () => {
@@ -367,6 +370,30 @@ await test('a robbery place put down while they play: their game has it within s
   await sleep(1300);
   rob.emit('xel_robbery:site', SHOP4[0] + 1, SHOP4[1], SHOP4[2]);
   await rob.told(/Hold-up: Corner store/, from);
+  await go(rob, AWAY);
+  await rob.told(/over for you/, from, 4000);
+});
+
+await test('the game\'s own robbery begins with a gun drawn at the door, further from the clerk than our prompt', async () => {
+  const SHOP7 = [300, 900, 10];
+  await go(ann, SHOP7);
+  let from = ann.events.length;
+  ann.say('/place add robbery doorway Door shop');
+  await ann.told(/^place \d+:/, from);
+  await go(ann, [0, -900, 10]);
+  await hold(rob, PISTOL);
+  await go(rob, [SHOP7[0] + 20, SHOP7[1], SHOP7[2]]);
+  await sleep(2100);
+  // Too far even for the game's: nothing.
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', ...SHOP7);
+  await sleep(800);
+  if (rob.notices(from).length) throw new Error('told something: ' + rob.notices(from).join(', '));
+  await go(rob, [SHOP7[0] + 12, SHOP7[1], SHOP7[2]]);
+  await sleep(1300);
+  from = rob.events.length;
+  rob.emit('xel_robbery:site', ...SHOP7);
+  await rob.told(/Hold-up: Door shop/, from);
   await go(rob, AWAY);
   await rob.told(/over for you/, from, 4000);
 });

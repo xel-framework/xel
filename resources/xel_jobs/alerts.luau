@@ -8,7 +8,8 @@
 --     seconds = 300, radius = 40, key = "robbery:12" })
 --
 -- Gives the alert's number, or nil and why. The same `key` while it lasts is the same alert, moved and made longer,
--- never asked again. call("xel_jobs", "alertEnd", id or key) ends one early.
+-- never asked again. call("xel_jobs", "alertEnd", id or key, seconds?) ends one early, at once or in that many seconds.
+-- Whoever is there on duty ends it too, with a command (`clear`).
 
 local say = Jobs.say
 local rule = Config.dispatch.alerts
@@ -225,15 +226,48 @@ provide("alert", function(def)
 	return raise(def)
 end)
 
-provide("alertEnd", function(which)
+provide("alertEnd", function(which, seconds)
+	local left = tonumber(seconds) or 0
 	for id, a in alerts do
-		if id == which or (a.key ~= nil and a.key == which) then
-			finish(id)
+		if a.till > now() and (id == which or (a.key ~= nil and a.key == which)) then
+			if left > 0 then
+				a.till = math.min(a.till, now() + left) -- never longer than it had
+				send_maps()
+			else
+				finish(id)
+			end
 			return true
 		end
 	end
 	return false
 end)
+
+-- "Nothing left to do here": the one on duty who is at an alert's place ends it for everybody it reached.
+if rule.clear ~= "" then
+	XEL.registerCommand(rule.clear, {
+		help = function() return say("helpClear") end,
+		playersOnly = true,
+	}, function(ctx)
+		local p = ctx.player
+		local best = nil -- the newest of those they are at
+		for _, a in alerts do
+			if a.till > now() and hears(p, a) and p:isNear(a, math.max(a.radius, rule.clearReach)) and (not best or a.id > best.id) then
+				best = a
+			end
+		end
+		if not best then
+			return p:notify(say("clearNone"), "warning")
+		end
+		local line = say("cleared", { name = p.fullname, place = best.place })
+		for _, other in XEL.getPlayers() do
+			if hears(other, best) then
+				other:notify(line, "success")
+				net.emit(other.source, "chat:add", { kind = "system", text = line })
+			end
+		end
+		finish(best.id)
+	end)
+end
 
 -- Their answer. Only to what they are asked now, and checked again: the alert may be over, they may be off duty.
 net.on("xel_jobs:answer", function(source, id, yes)

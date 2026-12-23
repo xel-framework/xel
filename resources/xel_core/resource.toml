@@ -64,6 +64,7 @@ client_scripts = [
     "client/body.luau",
     "client/rounds.luau",
     "client/view.luau",
+    "client/walls.luau",
     "client/zones.luau",
     "client/world.luau",
     "client/places.luau",

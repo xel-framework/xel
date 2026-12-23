@@ -19,9 +19,10 @@ local function raise(w)
 end
 go("t_alert", function(w) local id, n = raise(w) return tostring(id) .. " " .. tostring(n) end)
 go("t_badalert", function() local id, why = call("xel_jobs", "alert", { x = "here", y = 1, z = 1 }) return tostring(id) .. " " .. tostring(why) end)
-go("t_end", function(w) return call("xel_jobs", "alertEnd", tonumber(w[1]) or w[1]) end)
+go("t_end", function(w) return call("xel_jobs", "alertEnd", tonumber(w[1]) or w[1], tonumber(w[2])) end)
 `,
 });
+const go = async (p, at) => { p.move(at); await sleep(300); };
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
 const duty = async (p, job) => { await s.run(`setjob ${p.id} ${job} 0`, new RegExp(job, 'i')); await s.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
 const offers = (p, from) => p.events.slice(from).filter(e => e.name === 'xel_jobs:offer');
@@ -145,6 +146,35 @@ await test('the same key again: moved, not asked twice; ended early, off the map
   await s.run('t_end shop1', /t_end: true/);
   await until('off the map', () => !lastMap(cop).some(x => x.id === a));
   await cop.next('xel_jobs:offer', x => x[0] === false, 3000, from);
+});
+
+await test('ended in a few seconds: still on the map, then off it by itself', async () => {
+  await sleep(300);
+  const a = await alert('600 0 Shop law shop2');
+  await until('on the map', () => lastMap(cop).some(x => x.id === a && x.seconds > 30));
+  await s.run('t_end shop2 2', /t_end: true/);
+  await until('two seconds left', () => lastMap(cop).some(x => x.id === a && x.seconds <= 2));
+  await until('off the map', () => !lastMap(cop).some(x => x.id === a), 4000);
+  await s.run('t_end shop2 300', /t_end: false/);
+});
+
+await test('/code4: whoever is there on duty ends it for everybody; not from afar, nor by someone it did not reach', async () => {
+  await sleep(300);
+  const a = await alert('700 0 Quay law');
+  await until('on the map', () => lastMap(cop).some(x => x.id === a));
+  let from = cop.events.length;
+  cop.say('/code4');
+  await cop.told(/There is no alert here/, from);
+  await go(bob, [700, 0, 10]);
+  from = bob.events.length;
+  bob.say('/code4');
+  await bob.told(/There is no alert here/, from);
+  if (!lastMap(cop).some(x => x.id === a)) throw new Error('ended');
+  await go(cop, [710, 0, 10]);
+  from = cop.events.length;
+  cop.say('/code4');
+  await cop.told(/Cop Dale: all clear at Quay/, from);
+  await until('off the map', () => !lastMap(cop).some(x => x.id === a));
 });
 
 await test('a bad alert: nil and why, nobody told', async () => {

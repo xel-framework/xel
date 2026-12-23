@@ -268,29 +268,67 @@ end)
 ---------------------------------------------------------------------------
 
 local worn = {} -- source -> {prop, name}
-local function wear()
-	if type(props) ~= "table" or type(props.attach) ~= "function" or type(Config.back) ~= "table" then
-		return
-	end
-	local seen = {}
-	for _, p in XEL.getPlayers() do
-		local name = bag_of(p)
-		if name then
-			seen[p.source] = true
-			if not worn[p.source] then
-				local called, prop = pcall(props.attach, p.source, Config.back.model, Config.back.bone, Config.back.offset, Config.back.rotation)
-				worn[p.source] = called and prop and { prop = prop } or nil
-			end
-		end
-	end
-	for source, w in table.clone(worn) do
-		if not seen[source] then
-			worn[source] = nil
-			pcall(props.detach, w.prop)
-		end
+
+local function take_off(source: number)
+	local w = worn[source]
+	worn[source] = nil
+	if w then
+		pcall(props.detach, w.prop)
 	end
 end
-set_interval(1000, wear)
+
+-- What they are seen with becomes what they have.
+local function dress(p)
+	local back = Config.back
+	if type(back) ~= "table" or type(props) ~= "table" or type(props.attach) ~= "function" or not p.source then
+		return
+	end
+	local name, w = bag_of(p), worn[p.source]
+	if w and w.name ~= name then
+		take_off(p.source)
+	end
+	if name and not worn[p.source] then
+		local called, prop
+		if type(props.carry) == "function" then
+			called, prop = pcall(props.carry, p.source, back.model) -- as the game carries its own
+		else
+			called, prop = pcall(props.attach, p.source, back.model, back.bone, back.offset, back.rotation)
+		end
+		worn[p.source] = called and prop and { prop = prop, name = name } or nil
+	end
+end
+
+-- At once when a bag comes or goes, as the hand of the gesture gets there; and all of them now and then, for one the
+-- platform didn't hang (too many things on somebody).
+XEL.on("playerUpdated", function(p, key)
+	local w = worn[p.source]
+	if key == "items" and bag_of(p) ~= (w and w.name) then
+		set_timeout(Config.handMs or 650, function()
+			dress(p)
+		end)
+	end
+end)
+set_interval(5000, function()
+	local here = {}
+	for _, p in XEL.getPlayers() do
+		here[p.source] = true
+		dress(p)
+	end
+	for source in table.clone(worn) do
+		if not here[source] then
+			take_off(source) -- back at their characters
+		end
+	end
+end)
+
+-- They put it down with the game's own wheel: it lies where their game says, and is theirs no more. When it can't lie there,
+-- the platform puts it back on them after a moment.
+net.on("xel_bag:down", function(source, prop, x, y, z)
+	local w = worn[source]
+	if w and w.prop == prop and XEL.cooldown(source, "xel_bag_down", 0.5) and call("xel_core", "dropBag", source, { x = x, y = y, z = z }) then
+		take_off(source)
+	end
+end)
 
 on("player_left", function(p)
 	offers[p.id], busy[p.id], spared[p.id], worn[p.id] = nil, nil, nil, nil

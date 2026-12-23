@@ -202,6 +202,17 @@ down too.
 
 **Example:** `/call911 Car crash, two people hurt`
 
+### /code4
+
+```text
+/code4
+```
+
+Ends the [alert](#alerts-the-dispatch) of the place you are at, for everybody it reached: it leaves their maps, and they
+read who said so.
+
+**Who may:** whoever the alert reached, on duty, within `dispatch.alerts.clearReach` metres of the place or inside its zone
+
 ## Alerts: the dispatch
 
 Other resources raise alerts for the jobs on duty, as a police dispatch does: the alarm of a robbery
@@ -212,6 +223,9 @@ Other resources raise alerts for the jobs on duty, as a police dispatch does: th
 - reads it in a notice and in the chat: *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no*;
 - answers with a key, within `alerts.ask` seconds. **Y**: their GPS route goes there, and the others on duty read
   *Ann Dale responds to Grove St. shop.* **N**: put away. No answer: put away too.
+
+An alert ends by itself after the time its resource gave it. A robbery's ends a minute after the robbers have gone
+(`alertAfter` in `xel_robbery`), and an officer who is there ends any of them with [`/code4`](#code4).
 
 One question at a time for each officer: an alert raised while they are asked waits its turn (up to `alerts.queue`).
 The keys do nothing while the chat, the console or one of XEL's menus is open. Someone who comes on duty while an alert
@@ -301,6 +315,8 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `dispatch.alerts.queue` | number | `5` | Alerts waiting for one officer's answer. One more pushes out the oldest |
 | `dispatch.alerts.keys.yes`, `dispatch.alerts.keys.no` | string | `"y"`, `"n"` | The keyboard keys, as the platform names them |
 | `dispatch.alerts.others` | boolean | `true` | The others on duty told who responds |
+| `dispatch.alerts.clear` | string | `"code4"` | What one on duty types at the place to [end the alert](#alerts-the-dispatch) for everybody. `""`: no such command |
+| `dispatch.alerts.clearReach` | number | `60` | Metres from the place at which it works, at least. A wider zone is its own reach |
 | `dispatch.alerts.radius` | number | `60` | Metres of the zone drawn around the place, unless the alert says. `0`: only the place |
 | `dispatch.alerts.ring` | number | `8` | Points that draw the zone's edge (at most 16) |
 | `dispatch.alerts.flash` | number | `60` | Seconds an alert flashes from when it is raised. `0`: never |
@@ -472,6 +488,7 @@ local id, told = call("xel_jobs", "alert", {
 })
 -- id: its number, or nil and why. told: how many were asked.
 call("xel_jobs", "alertEnd", id) -- or the key: off the maps at once
+call("xel_jobs", "alertEnd", id, 60) -- or in a minute, never later than it would have
 ```
 
 `call` gives `nil` and why when `xel_jobs` isn't running: keep a way of your own then, as `xel_robbery` does. Or tell

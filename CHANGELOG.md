@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+- `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground
+  ([Zones](docs/xel_core/zones.md#drawing-one)). Only who draws or looks at it sees them.
+- `xel_bag`: the bag is worn the game's way ([on the back](docs/addons/xel_bag.md#on-the-back)). It hangs on the back, comes and goes when
+  the hand reaches it, and lies in front of whoever puts it down. With a platform that has `props.carry`, the game carries it: its strap is over
+  the shoulder and the game's own wheel puts it down. If you changed `back` in its `config.luau`, look at the new values.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
+- `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
+  in the game. It now counts from as far as the game begins it (`native.reach`, 15 metres).
 - `xel_emotes`: **G** puts the hands up, and down again ([`handsKey`](docs/addons/xel_emotes.md#hands-up)).
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
@@ -31,6 +38,9 @@
   after build 198). Until then, and with `cuffs.game = false`, the pose of `Config.gestures` as before.
 - `xel_jobs`: with `cuffs.freeze`, someone handcuffed at the wheel no longer drives: the game takes them out of the
   car, and the engine is off until then.
+- Fixed, `xel_robbery`: the alert stayed on the police's map for five minutes, robbers gone or not. It now ends a minute after they
+  leave ([`alertAfter`](docs/addons/xel_robbery.md#configuration)), and an officer who is there ends it for everybody with
+  [`/code4`](docs/addons/xel_jobs.md#code4).
 - Fixed, `xel_robbery`: the text of a robbery could stay on the screen after it, far from the shop, when the word that ended it was lost.
 - `xel_landmarks`: a shop put down with `/place` is no longer on the map twice: the blip of the city's own one is left out while its shows.
 - `blips.max` may go past 100, for a server with the city's shops all over the map: up to `map_marks_per_resource` in `server.toml`

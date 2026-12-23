@@ -130,6 +130,8 @@ Config = {
 			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
 			keys = { yes = "y", no = "n" }, -- keyboard keys, as the platform names them
 			others = true, -- the others told who goes
+			clear = "code4", -- what one on duty types there to end the alert for everybody; "": no such command
+			clearReach = 60, -- metres from the place, at least; a wider zone is its own reach
 			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
 			ring = 8, -- points that draw the zone's edge on the map (the platform has no filled circle yet)
 			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
@@ -349,6 +351,9 @@ Config.text = {
 		alertNo = "Declined.",
 		alertGone = "That alert is over.",
 		alertOther = "{name} responds to {place}.",
+		helpClear = "End the alert where you are: nothing left to do there",
+		clearNone = "There is no alert here.",
+		cleared = "{name}: all clear at {place}. The alert is over.",
 
 		-- Why the core said no
 		reasons = {
@@ -542,6 +547,9 @@ Config.text = {
 		alertNo = "Refusé.",
 		alertGone = "Cette alerte est terminée.",
 		alertOther = "{name} intervient : {place}.",
+		helpClear = "Clore l'alerte là où vous êtes : plus rien à faire sur place",
+		clearNone = "Aucune alerte ici.",
+		cleared = "{name} : rien à signaler, {place}. L'alerte est terminée.",
 
 		reasons = {
 			not_enough_money = "Cette personne n'a pas de quoi payer.",
