@@ -1,6 +1,6 @@
 # xel_character
 
-The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches, jewellery, vests, belts, diving tanks and teeth, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
+The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches, jewellery, vests, belts, backpacks, diving tanks and teeth, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
 ::: warning Needs a version of the platform that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of the platform has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
@@ -29,6 +29,7 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 - A garment has one picture, for its style. When it has other colours, a bar at the bottom offers them.
 - Nails, and tattoos on the hands, can be chosen too. Toenails only show in open shoes.
 - Some tops can only be worn one way or another: outside the trousers, tucked in, open. They are worn outside and closed where they can be.
+  [Under a belt](#belts-and-what-is-worn-with-them) they are tucked in.
 
 ## The pictures
 
@@ -41,6 +42,7 @@ wall is. Tattoos and toenails have none: there, what is purple is the wall.
 The files are AVIF pictures under the name `.webp`, which keeps them within what a resource may send.
 
 For new clothes or hairstyles, [`tools/character-photos.mjs`](../dev/character-photos.md) takes the pictures in the game and puts them on the sheets.
+A piece without a picture has an icon: the tail among the men's belts, which only shows from behind.
 
 ## The body
 
@@ -48,22 +50,42 @@ Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calv
 
 ## Vests, belts, badges, diving tanks and teeth
 
-The **Gear** tab has vests, belts with their pouches, badges and diving tanks. The **Teeth** tab has teeth and grillz.
+The **Gear** tab has vests, belts with their pouches, badges, [backpacks](#backpacks) and diving tanks. The **Teeth** tab has teeth and grillz.
 
 - **They are only for looks.** A vest stops no bullet, a badge gives no rights, a diving tank gives no air.
 - What the police wear (every badge, their vests and holsters) isn't offered: nobody can dress up as an officer.
   [`/uniform`](#uniform) has it, for the uniform of a job. With [`police = true`](#settings) anyone may choose it.
 - Badges, most belts, most grillz and some diving tanks belong to [one of the street people](#clothes-of-the-street-people): they are there with
   `street = true` only, and the other players see them only with a platform that takes their owners.
-- They have no picture yet: an icon stands in for it.
 - **Random** leaves both tabs as they are.
-- A uniform takes the place of the vest, the belt, the badge and the diving tank too. Teeth stay.
+- A uniform takes the place of the vest, the belt, the badge, the backpack and the diving tank too. Teeth stay.
+- A vest and a jacket aren't worn together: most jackets hide the vest, and through the others it comes out. The last of the two that is chosen stays.
 - Under a vest, the game doesn't draw the diving tank.
 - A diving tank and a duffel bag ([`xel_bag`](xel_bag.md)) both hang on the back: with the two, one may go through the other.
 - Teeth only show when the mouth is open.
 
-Each piece was put on someone in the game, build 198, one by one. The teeth were never seen: no gesture we tried opens the mouth. Whether
-they suit the face is for the player to judge.
+Each piece was put on someone in the game, build 198, one by one.
+
+### Belts and what is worn with them
+
+A belt lies on a top that is tucked in, and sinks into any other. The tops that go under one have **Tucks in** on their picture: 48 for men
+and 23 for women, some only in some of their colours. With another top the belt comes off, and a line on the screen says why.
+
+Belts with things on the hips (holsters, pouches, a climber's harness) come through a jacket and a long vest, so they come off under those
+too. A bag worn in front stays.
+
+### Backpacks
+
+Six backpacks for men and women, some in several colours. What the game has as clothes is only their straps. The bag itself is an object
+the server hangs on the back, seen by everyone near: which one goes with which straps is in [`bags`](#settings).
+
+- The straps are worn wider over a jacket, a vest or a loose top.
+- The bag comes off in a vehicle, and while the character carries a bag from the inventory ([`xel_bag`](xel_bag.md)), which has the same place.
+  It is back right after.
+- When the clothes change, the bag is gone for a moment and hung again: the game makes the person anew, and what hung on them before could fall off for good.
+- On the screen the bag is there while **Backpack** is chosen. Nothing can be hung on the one who stands in for the player, so it is an object
+  behind them: they stand still for it, and dragging moves the camera round them. In the other parts they stand as usual, without it.
+- It needs a platform with `props.attach` and `prop.place`. Without them only the straps are worn.
 
 ## The clothes shop
 
@@ -188,6 +210,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
 | `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
+| `bags` | list | see the file | The bag that hangs from each pair of [straps](#backpacks): `straps` (their pieces, for men and women), `model` (the object), `bone`, `offset` (metres: `x` up, `y` forward, `z` to the left) and `rotation` (degrees). `{}`: only the straps |
 | `background` | string | `"purple"` | What is behind the people in [the pictures](#the-pictures) of this screen, the clothes shop and the barber: `"purple"` or `"gray"` |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |
 | `Config.text` | table | | Every text players read, by language |
@@ -204,7 +227,8 @@ end)
 ```
 
 The pieces are in `resources/xel_character/looks.luau`, those of the street people in `street_m.luau` and `street_f.luau`. Teeth, vests, belts,
-badges and diving tanks are in `gear.luau`, which `tools/gear.mjs` writes.
+badges and diving tanks are in `gear.luau`, which `tools/gear.mjs` writes. What it doesn't know of is in `kit.luau`, by hand: the backpacks, which
+tops go under a belt, and what comes through what.
 
 The metadata `plainClothes` is `true` for someone who took their uniform off.
 

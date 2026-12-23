@@ -12,6 +12,12 @@ local owner = {} -- hash -> the model that has it
 local ruined, never, slow = {}, {}, {} -- pieces refused for good; models that never come; models that take this many seconds
 local people, placed_at, most, turned = {}, -9, 0, 0
 local function place_of(p) return `{p.model} {p.x} {p.y} {p.z} {p.pieces and table.concat(p.pieces, " ") or ""} {p.donors and table.concat(p.donors, " ") or ""}` end
+local lacks = {} -- pieces this game doesn't have at all
+local function lacking(list)
+	local out = {}
+	for _, piece in list do if lacks[piece:sub(1, 8)] then table.insert(out, piece:sub(1, 8)) end end
+	return #out > 0 and out or false
+end
 local function is_here(p) return p.here == true end
 local brought = 0 -- how many times the platform was told who has a piece
 local function fits(list, by, donors)
@@ -36,7 +42,11 @@ peds.place = function(list)
 	most = math.max(most, #list)
 	local same = #list == #people
 	for i, p in list do same = same and people[i] and place_of(p) == people[i].key end
-	if same then turned += 1 return true end
+	if same then
+		turned += 1
+		for i, p in list do people[i].heading = p.heading end
+		return true
+	end
 	if now() - placed_at < 1 then return false, "changed less than a second ago" end
 	placed_at = now()
 	local old = {}
@@ -48,6 +58,7 @@ peds.place = function(list)
 		for _, model in p.donors or {} do late = math.max(late, never[model] and 999 or slow[model] or 0.4) end
 		if p.donors and not old[key] then brought += 1 end
 		new[i] = old[key] or { key = key, model = p.model, pieces = p.pieces, donors = p.donors, at = now() + late + (slow[p.model] or 0.4) }
+		new[i].heading = p.heading
 	end
 	-- Who is in sight stays there until the next one is, for 8 seconds at most.
 	if new[1] and people[1] and new[1] ~= people[1] then
@@ -62,7 +73,7 @@ end
 peds.states = function()
 	local states, missing = {}, {}
 	for i, p in people do
-		if p.pieces and not p.ok then
+		if p.pieces and (not p.ok or lacking(p.pieces)) then
 			states[i] = "failed"
 		elseif never[p.model] then
 			states[i] = "waiting"
@@ -70,7 +81,7 @@ peds.states = function()
 			if now() >= p.at then p.here = true end
 			states[i] = p.here and "here" or "waiting"
 		end
-		missing[i] = false
+		missing[i] = p.pieces and lacking(p.pieces) or false
 	end
 	return states, missing
 end
@@ -80,13 +91,18 @@ skin.make = function(_, list, donors)
 	if now() - made_at < 8 then return false, "too soon" end
 	assert(donors == nil or #donors >= 1 and #donors <= 4, "the platform takes 1 to 4 of them")
 	local ok = fits(list, people, NEWER and donors)
+	ok = ok and not lacking(list)
 	for _, model in NEWER and donors or {} do ok = ok and not never[model] end
 	made_at, made = now(), { ok = ok, list = list, donors = donors or {} }
 	return true
 end
-skin.made = function() if now() - made_at < 1 then return "making" end return made.ok and "made" or "failed", "pieces" end
+skin.made = function() if now() - made_at < 1 then return "making" end return made.ok and "made" or "failed", "pieces", lacking(made.list) or nil end
 ped = { hide = function(v) HOST.hidden_self = v end }
-camera = { set = function() end, clear = function() end }
+local does = nil -- what the one who stands in was told to do
+peds.play = function(i, dict, clip, opts) assert(i == 1 and people[1] and clip == "base" and opts.mode == "loop", "not a calm one") does = dict return true end
+peds.act = function(i, act) assert(i == 1 and act == "stand") does = nil return true end
+local view = nil -- where the camera is
+camera = { set = function(at) view = at end, clear = function() end }
 
 LOAD()
 
@@ -256,6 +272,115 @@ case("who has what the page shows comes ahead: chosen after that, it is on at on
 	HOST.route("seen", { part = {}, ids = "x" }) HOST.route("seen", {})
 	HOST.server("xel_character:close") HOST.wait(2)
 	assert(#people == 0, "somebody still there")
+end)
+
+case("a piece this game doesn't have: told, back to what was worn, and who wears one already is made without it", function()
+	never, slow = {}, {}
+	local vest, belt, other = Pieces.hash(Looks.m.parts.vest[1]), Pieces.hash(Looks.m.parts.belt[1]), Pieces.hash(Looks.m.parts.vest[2])
+	HOST.look = Pieces.first("m")
+	HOST.look.vest = other
+	open(table.clone(HOST.look)) HOST.wait(4)
+	assert(wears(other), "not as they came")
+	lacks = { [vest] = true, [belt] = true }
+	choose({ vest = vest }, "vest") HOST.wait(5)
+	assert(HOST.shown("note").text == "away" and wears(other), "not back to the one before")
+	local back
+	for i = #HOST.page, 1, -1 do back = back or HOST.page[i].action == "look" and HOST.page[i].look or nil end
+	assert(back.vest == other, "still chosen on the page: they would pay for it")
+	-- Theirs from another day: everything else is worn, and it stays theirs.
+	local kept = table.clone(HOST.look)
+	kept.vest, kept.belt = vest, belt
+	HOST.server("xel_character:close") HOST.wait(9)
+	HOST.server("xel_character:wear", "m", kept) HOST.wait(30)
+	local list = table.concat(made.list, " ")
+	assert(made.ok and #people == 0 and list:find(kept.top) and not list:find(vest) and not list:find(belt), "not made")
+	assert(kept.vest == vest, "taken from them")
+	-- Something nobody can do without: given up, without asking for ever.
+	lacks = { [kept.top] = true }
+	HOST.server("xel_character:wear", "m", kept) HOST.wait(60)
+	assert(not made.ok and #people == 0, "still trying")
+	lacks = {}
+end)
+
+case("a belt no top holds comes off the page and says why; the server hears which bag is worn, and which way they face", function()
+	never, slow, lacks = {}, {}, {}
+	local belt, bag = Pieces.hash(Looks.m.parts.belt[1]), Kit.m.straps:sub(1, 8)
+	local tight, loose = Kit.m.tucked["cf0f312f"]:sub(1, 8), Kit.m.loose:sub(1, 8)
+	local function shows()
+		HOST.server("xel_character:close") HOST.wait(2)
+		HOST.server("xel_character:open", { sex = "m", look = table.clone(HOST.look), words = { away = "away", beltTop = "top", page = {} }, ready = "ready" })
+		HOST.wait(4)
+	end
+	local function said(look, part)
+		local n = #HOST.page
+		choose(look, part) HOST.wait(3)
+		local note, back
+		for i = n + 1, #HOST.page do
+			local m = HOST.page[i]
+			note = m.action == "note" and m.text or note
+			back = m.action == "look" and m.look or back
+		end
+		return note, back
+	end
+	HOST.look = Pieces.first("m")
+	shows()
+	local note, back = said({ top = tight, belt = belt }, "belt")
+	assert(note == nil and back == nil and wears(belt), "the belt isn't worn")
+	note, back = said({ top = loose, belt = belt }, "top")
+	assert(note == "top" and back and back.belt == nil and back.top == loose and not wears(belt), "still worn, or not said")
+	HOST.look = table.clone(back) -- as the page has it now
+	local function told()
+		for i = #HOST.sent, 1, -1 do
+			if HOST.sent[i].name == "xel_character:bag" then return HOST.sent[i].args[1], HOST.sent[i].args[2], i end
+		end
+	end
+	assert(told() == nil, "a bag nobody wears")
+	note = said({ bag = bag }, "bag")
+	local which, yaw, first = told()
+	assert(note == nil and wears(bag) and which == bag and yaw == 150, `{which} {yaw}`)
+	assert(does and does:find("@male_a@", 1, true), "their back moves away from the bag")
+	HOST.wait(2)
+	assert(select(3, told()) == first, "told again and again")
+	-- The camera goes round them, and the bag stays where it is.
+	local function from() return math.deg(math.atan2(-view.x, view.y)) % 360 end
+	local facing, before = people[1].heading, from()
+	HOST.route("turn", { by = 30 }) HOST.route("turn", { by = 30 }) HOST.wait(1)
+	assert(people[1].heading == facing and select(3, told()) == first, "they turned, or the bag was put down again")
+	assert(math.abs((before - from()) % 360 - 60) < 0.5, `the camera: {before} to {from()}`)
+	HOST.route("focus", { on = "face" }) HOST.wait(1)
+	assert(math.abs(from() - before) < 0.5 and people[1].heading ~= facing, `not back in front of them: the camera {before} and {from()}, facing {facing} and {people[1].heading}`)
+	HOST.route("focus", { on = "body", part = "vest" }) HOST.wait(3)
+	assert(told() == false and not wears(bag) and does == nil, "still there while a vest is chosen")
+	HOST.route("focus", { on = "body", part = "bag" }) HOST.wait(3)
+	assert(told() == bag and does, "not back")
+	HOST.route("focus", { on = "body", light = true }) HOST.wait(3)
+	assert(told() == false, "still there in light clothes")
+	HOST.route("focus", { on = "body", part = "bag" }) HOST.wait(3)
+	assert(told() == bag, "not back with their clothes")
+	-- A wall beside them: going round, the camera stays on this side of it, and is as far away as before past it.
+	local function away() return math.sqrt(view.x ^ 2 + view.y ^ 2) end
+	local far, stands, side = away(), player(me().id).pos, math.rad(from() - 90)
+	local wx, wy = -math.sin(side), math.cos(side)
+	world = world or {}
+	world.raycast = function(a, b)
+		local p, q = (a.x - stands.x) * wx + (a.y - stands.y) * wy, (b.x - stands.x) * wx + (b.y - stands.y) * wy
+		local k = p < 1.5 and q > 1.5 and (1.5 - p) / (q - p)
+		return k and { x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z } or nil
+	end
+	HOST.route("turn", { by = 90 }) HOST.wait(1)
+	assert(away() < 1.5 and away() >= 0.8, `{away()} m: in the wall`)
+	HOST.route("turn", { by = 90 }) HOST.wait(1)
+	assert(math.abs(away() - far) < 0.01, `{away()} m instead of {far}`)
+	world.raycast = nil
+	HOST.route("turn", { by = 180 }) HOST.wait(1)
+	before, facing = from(), people[1].heading
+	HOST.look.bag = nil
+	said({}, "bag")
+	assert(told() == false, "still there without its straps")
+	assert(does == nil, "as stiff without a bag")
+	HOST.route("turn", { by = 30 }) HOST.wait(1)
+	assert(math.abs((people[1].heading - facing) % 360 - 30) < 0.5 and math.abs(from() - before) < 0.5, "without a bag they turn themselves")
+	HOST.server("xel_character:close") HOST.wait(2)
 end)
 
 case("the shop has a button to pay; for a uniform the same clothes are kept too, there is nothing to pay", function()

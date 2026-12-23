@@ -27,7 +27,7 @@ const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, Reg
 for (const [head, cases, resource, only, settings, extra = ''] of [
   ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'dev_panel_cases.luau', 'xel_dev'],
-  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'sheets.luau', 'pieces.luau']],
+  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'sheets.luau', 'pieces.luau']],
   ['', 'scene_cases.luau', 'xel_core'], ['NEWER = true', 'scene_cases.luau', 'xel_core'],
   ['', 'wreck_cases.luau', 'xel_core'],
   ['', 'street_cases.luau', 'xel_character'], ['NEWER = true', 'street_cases.luau', 'xel_character'],
@@ -74,7 +74,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
   const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
-  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'pieces', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -83,6 +83,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'catch.luau'), text = f => readFileSync(join(root, f), 'utf8');
   writeFileSync(file, `function CATCH()\n${text('resources/xel_catch/client.lua')}\nend\n${text('tests/catch_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// The bag on the back: the server half of xel_character, with a small stand-in of its own.
+{
+  const file = join(dir, 'back.luau');
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau', 'looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -140,10 +148,10 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const tool = join(root, 'tools/character-photos'), people = readFileSync(join(tool, 'people.luau'), 'utf8'), looks = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8');
   const { VIEWS, SIZE, TILE, WINDOW, viewOf } = await import(pathToFileURL(join(tool, 'views.mjs'))), { cutClothes, tile } = await import(pathToFileURL(join(tool, 'cut.mjs')));
   const file = join(dir, 'people.luau'), wrong = [], last = {};
-  writeFileSync(file, `${load('xel_character', ['looks.luau', 'gear.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
+  writeFileSync(file, `${load('xel_character', ['config.luau', 'looks.luau', 'gear.luau', 'kit.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8', maxBuffer: 1 << 26 }), lines = r.status === 0 ? r.stdout.trim().split(/\r?\n/).map(l => l.split('\t')) : [];
   if (!lines.length) wrong.push(r.stderr || r.stdout);
-  for (const [sex, part, n, , , view, , pieces] of lines) {
+  for (const [sex, part, n, , , view, , , , pieces] of lines) {
     const key = `${sex} ${part}`;
     if (+n !== (last[key] ?? 0) + 1) wrong.push(`${key} ${n} comes after ${last[key]}`);
     last[key] = +n;

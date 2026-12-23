@@ -12,7 +12,7 @@ local VIEWS = { -- how far, how high the camera and what it looks at are from th
 	body = { far = 2.6, up = -0.3, at = -0.72, fov = 50 },
 }
 
-local editing = nil -- {sex, look, shown, first, view, zoom, yaw, from}
+local editing = nil -- {sex, look, shown, first, view, zoom, yaw, from, round}
 local dressed = nil -- {sex, look}: who they are when no screen is open
 local making = false
 local whole = false -- the core has made them, and nothing is left to do. "whole": with the clothes of the street people too
@@ -35,10 +35,10 @@ local function same(a, b): boolean
 	return true
 end
 
--- Whole, from nothing. Waits for its turn; true when they are there.
+-- Whole, from nothing. Waits for its turn; true when they are there, or false and the pieces their game lacks.
 -- `need`: the models of who has some of their clothes. A platform that takes them has every other player's game bring
 -- them too, so that all see these clothes; the others leave them unread.
-local function make(sex: string, look, still_wanted, need): boolean
+local function make(sex: string, look, still_wanted, need): (boolean, { string }?)
 	local model, list = Pieces.model(sex), Pieces.list(sex, look)
 	for _ = 1, 80 do
 		local ok, why = skin.make(model, list, need)
@@ -60,7 +60,7 @@ local function make(sex: string, look, still_wanted, need): boolean
 	if state ~= "made" then
 		print(`person not made: {why} {unknown and table.concat(unknown, " ") or ""}`)
 	end
-	return state == "made"
+	return state == "made", type(unknown) == "table" and unknown or nil
 end
 
 ---------------------------------------------------------------------------
@@ -250,7 +250,12 @@ end
 -- Who should be standing there.
 local function wanted(e)
 	local look = e.before and e.first or e.look
-	return e.light and Pieces.light(e.sex, look) or e.bare and Pieces.bare(look) or table.clone(look)
+	local out = e.light and Pieces.light(e.sex, look) or e.bare and Pieces.bare(look) or table.clone(look)
+	-- The bag of these straps can't move with them, and they stand still for it: only while it is chosen.
+	if e.part ~= "bag" and Pieces.straps(e.sex, out.bag) then
+		out.bag = nil
+	end
+	return out
 end
 
 -- They follow the choices, one at a time and always towards the last one.
@@ -317,7 +322,7 @@ local function follow()
 			if other then
 				continue
 			end
-			local since = now()
+			local since, lacking = now(), nil
 			while editing == e do
 				XEL.wait(50)
 				local states, missing = peds.states()
@@ -331,6 +336,7 @@ local function follow()
 					break
 				elseif states[1] == "failed" or now() - since > 12 then
 					print(`nobody to show: {missing[1] and table.concat(missing[1], " ") or states[1]}`)
+					lacking = missing[1] or nil
 					break
 				elseif (with or #need == 0) and now() - since > (with and 1.5 or 3) and not same(wanted(e), want) then
 					break -- something else was chosen meanwhile: that one may be quicker
@@ -346,6 +352,19 @@ local function follow()
 			-- Here or not, they aren't asked for again for ever.
 			if not (with and e.slow) then
 				e.shown = want
+				e.straps = Pieces.straps(e.sex, e.standing.bag) and e.standing.bag or nil
+			end
+			-- A piece this game doesn't have: back to what was there, and nobody pays for it.
+			local spared = lacking and editing == e and Pieces.spared(e.look, lacking)
+			if spared then
+				for part, hash in e.look do
+					if not spared[part] and e.first[part] ~= hash then
+						spared[part] = e.first[part]
+					end
+				end
+				e.look = spared
+				SendNUIMessage({ action = "look", look = e.look })
+				SendNUIMessage({ action = "note", text = e.away })
 			end
 		end
 		if told and editing then
@@ -386,14 +405,26 @@ local function become(sex: string, look, donor: string?)
 		table.insert(need, donor)
 	end
 	XEL.thread(function()
+		local worn = look
 		for try = 1, 3 do
 			local gone = #need > 0 and not (try == 1 and brings and #need <= NAMED) and bring(need, still) or {}
 			if not still() then
 				break
 			end
 			-- Somebody didn't come: once more, and in the end without what they have.
-			if (try == 3 or not next(gone)) and make(sex, Pieces.without(sex, look, gone), still, here_of(need, gone)) then
-				break
+			if try == 3 or not next(gone) then
+				local done, lacking = make(sex, Pieces.without(sex, worn, gone), still, here_of(need, gone))
+				while not done and still() do
+					local less = Pieces.spared(worn, lacking)
+					if not less then
+						break
+					end
+					worn = less
+					done, lacking = make(sex, Pieces.without(sex, worn, gone), still, here_of(need, gone))
+				end
+				if done then
+					break
+				end
 			end
 			XEL.wait(3000)
 		end
@@ -401,54 +432,63 @@ local function become(sex: string, look, donor: string?)
 		if still() then
 			stand_down()
 			camera.clear(400)
+			net.emit("xel_character:made")
 		end
 	end)
 end
 
 ---------------------------------------------------------------------------
--- The camera: it stays, and they turn
+-- The camera: it stays, and they turn. With a bag on their back it goes round them instead: the bag is an object of the
+-- world, which can't turn with them.
 ---------------------------------------------------------------------------
 
+-- How far the camera can go from them that way: up to the first thing in between, seen from their eyes and their knees.
+-- Nil: as far as it likes.
+local REACH, MARGIN = VIEWS.body.far + 0.4, 0.4 -- the camera isn't to stand in the wall itself
+local function room_at(at, yaw: number, sex: string): number?
+	if type(world) ~= "table" or type(world.raycast) ~= "function" then
+		return nil
+	end
+	local rad, room = math.rad(yaw), REACH
+	local fx, fy = -math.sin(rad), math.cos(rad)
+	for _, up in { EYES[sex], -0.5 } do -- eyes and knees
+		local from = { x = at.x, y = at.y, z = at.z + up }
+		local to = { x = at.x + fx * REACH + fy * 0.33, y = at.y + fy * REACH - fx * 0.33, z = at.z + EYES[sex] + VIEWS.body.up }
+		local ok, hit = pcall(world.raycast, from, to)
+		if ok and hit and hit.entity and math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2) < 0.4 then
+			-- Whoever stands in for them, from the time before.
+			from.x, from.y = at.x + fx * 0.45, at.y + fy * 0.45
+			ok, hit = pcall(world.raycast, from, to)
+		end
+		if ok and hit then
+			room = math.min(room, math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2))
+		end
+	end
+	return room < REACH and math.max(room - MARGIN, 0.8) or nil
+end
 -- A shop's shelf or a wall may be right in front of them, with the camera behind it. The way for the camera that is nearest to
 -- the one they face with nothing in between; shut in all round, the longest, and the metres there are (nil: enough).
 local function free_side(at, heading: number, sex: string): (number, number?)
-	if type(world) ~= "table" or type(world.raycast) ~= "function" then
-		return heading, nil
-	end
-	local reach, margin = VIEWS.body.far + 0.4, 0.4 -- the camera isn't to stand in the wall itself
 	local best, most = heading, -1
 	for _, by in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
-		local rad, room = math.rad(heading + by), reach
-		local fx, fy = -math.sin(rad), math.cos(rad)
-		for _, up in { EYES[sex], -0.5 } do -- eyes and knees
-			local from = { x = at.x, y = at.y, z = at.z + up }
-			local to = { x = at.x + fx * reach + fy * 0.33, y = at.y + fy * reach - fx * 0.33, z = at.z + EYES[sex] + VIEWS.body.up }
-			local ok, hit = pcall(world.raycast, from, to)
-			if ok and hit and hit.entity and math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2) < 0.4 then
-				-- Whoever stands in for them, from the time before.
-				from.x, from.y = at.x + fx * 0.45, at.y + fy * 0.45
-				ok, hit = pcall(world.raycast, from, to)
-			end
-			if ok and hit then
-				room = math.min(room, math.sqrt((hit.x - at.x) ^ 2 + (hit.y - at.y) ^ 2))
-			end
-		end
-		if room >= reach then
+		local room = room_at(at, heading + by, sex)
+		if not room then
 			return (heading + by) % 360, nil
 		elseif room > most then
 			best, most = heading + by, room
 		end
 	end
-	return best % 360, math.max(most - margin, 0.8)
+	return best % 360, most
 end
 
-local function look_at_them()
+-- `ms`: how long it takes to get there.
+local function look_at_them(ms: number?)
 	local e = editing
 	if not e or not e.at then
 		return
 	end
 	local v, eyes = VIEWS[e.view] or VIEWS.face, e.at.z + EYES[e.sex]
-	local rad = math.rad(e.from)
+	local rad = math.rad(e.from + e.round)
 	local fx, fy = -math.sin(rad), math.cos(rad) -- the way they faced when it opened
 	local fov = math.clamp(v.fov * e.zoom, 14, 60)
 	local far = math.min(v.far, e.room or v.far)
@@ -460,7 +500,14 @@ local function look_at_them()
 	local sx, sy = fy * aside, -fx * aside
 	camera.set(
 		{ x = e.at.x + fx * far + sx, y = e.at.y + fy * far + sy, z = eyes + v.up * far / v.far },
-		{ x = e.at.x + sx, y = e.at.y + sy, z = eyes + v.at }, fov, 250)
+		{ x = e.at.x + sx, y = e.at.y + sy, z = eyes + v.at }, fov, ms or 250)
+end
+
+-- Round them, this far from where it began.
+local function go_round(e, round: number, ms: number?)
+	e.round = round % 360
+	e.room = room_at(e.at, e.from + e.round, e.sex)
+	look_at_them(ms)
 end
 
 -- The camera goes where they are, should something have moved them.
@@ -475,6 +522,31 @@ set_interval(300, function()
 		look_at_them()
 		e.shown = nil
 		follow()
+	end
+end)
+
+-- Nothing can be hung on the one who stands in: the server puts the bag of their straps behind them, and has to know
+-- which it is and which way they face. They only breathe meanwhile: left to themselves they look around and shift their
+-- weight, and their back leaves the bag.
+local CALM = { m = "ambient@scenarios@stand@generic@male_a@average@base", f = "ambient@scenarios@stand@generic@female_a@average@base" }
+set_interval(150, function()
+	local e = editing
+	if not e then
+		return
+	end
+	if e.straps ~= e.told or e.straps and e.yaw ~= e.told_yaw then
+		e.told, e.told_yaw = e.straps, e.yaw
+		net.emit("xel_character:bag", e.straps or false, e.yaw)
+	end
+	if type(peds.play) == "function" then
+		-- Asked again and again: somebody made again is somebody else.
+		if e.straps then
+			e.calm = true
+			peds.play(1, CALM[e.sex], "base", { mode = "loop" })
+		elseif e.calm then
+			e.calm = nil
+			peds.act(1, "stand")
+		end
 	end
 end)
 
@@ -531,7 +603,7 @@ net.on("xel_character:open", function(m)
 		dressed, brings = nil, can_bring()
 		Pieces.street = m.street == true
 		local from, room = free_side(at, heading or 0, m.sex)
-		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, room = room, gone = {}, away = m.words.away }
+		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, round = 0, room = room, gone = {}, away = m.words.away, loose = m.words.beltTop, over = m.words.beltOver }
 		look_at_them()
 		SetNuiPersistent(true)
 		local tabs, names = catalogue(m.sex, m.words, m.prices)
@@ -565,6 +637,7 @@ net.on("xel_character:wear", function(sex, look, donor)
 		-- The core made them in their own clothes: without those of the street people, where the platform doesn't bring them.
 		if whole and not look.uniform1 and (whole == "whole" or #Pieces.donors(sex, look) == 0) then
 			whole, dressed = false, { sex = sex, look = look, donor = donor }
+			net.emit("xel_character:made")
 			return
 		end
 		whole = false
@@ -585,6 +658,9 @@ if can then
 	local function turn_to(e, side: number)
 		if side ~= (e.side or 0) then
 			e.side, e.yaw = side, (e.from + side) % 360
+			if e.round ~= 0 then
+				go_round(e, 0)
+			end
 			if e.standing then
 				stand(e)
 			end
@@ -593,10 +669,15 @@ if can then
 	hear("change", function(e, data)
 		local part = data.part
 		e.look = Pieces.checked(e.sex, data.look, nil, part)
-		-- One of two that can't be worn together came off: the page has to know.
-		if type(data.look) == "table" and (e.look.dress ~= data.look.dress or e.look.jacket ~= data.look.jacket or e.look.vest ~= data.look.vest) then
+		-- What can't be worn with the rest came off: the page has to know.
+		local asked = type(data.look) == "table" and data.look or e.look
+		if e.look.dress ~= asked.dress or e.look.jacket ~= asked.jacket or e.look.vest ~= asked.vest or e.look.belt ~= asked.belt then
 			SendNUIMessage({ action = "look", look = e.look })
 		end
+		if asked.belt and not e.look.belt then
+			SendNUIMessage({ action = "note", text = Pieces.tucked(e.sex, e.look) and e.over or e.loose })
+		end
+		e.part = part == "bag" and part or e.part
 		local side = type(part) == "string" and e.look[part] and Pieces.sideOf(e.sex, part, e.look[part])
 		if side then
 			turn_to(e, side)
@@ -620,7 +701,11 @@ if can then
 		follow()
 	end)
 	hear("turn", function(e, data)
-		e.yaw = (e.yaw + (tonumber(data.by) or 0)) % 360
+		local by = tonumber(data.by) or 0
+		if e.straps then
+			return go_round(e, e.round - by, 60)
+		end
+		e.yaw = (e.yaw + by) % 360
 		if e.standing then
 			stand(e)
 		end
@@ -631,7 +716,7 @@ if can then
 	end)
 	hear("focus", function(e, data)
 		e.view, e.zoom = VIEWS[data.on] and data.on or "face", 1
-		e.light, e.bare = data.light == true, data.bare == true
+		e.light, e.bare, e.part = data.light == true, data.bare == true, data.part
 		turn_to(e, tonumber(data.side) or 0)
 		look_at_them()
 		follow()

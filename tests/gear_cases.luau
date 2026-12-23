@@ -15,6 +15,7 @@ local kept, heard, sent, commands, listeners, provided = {}, {}, {}, {}, {}, {}
 store = { get = function(k) return kept[k] end, set = function(k, v) kept[k] = v end }
 net = { on = function(n, f) heard[n] = f end, emit = function(to, n, ...) sent[n] = { to = to, ... } end }
 on = function() end
+now = os.clock
 provide = function(n, f) provided[n] = f end
 local people = {}
 XEL = {
@@ -120,7 +121,7 @@ test("a street person's piece is not asked for without them, and only offered wi
 	assert(Pieces.stock("m", { "belt" })[1].belt:find(look.belt, 1, true), "not offered")
 end)
 
-test("a jacket that is a vest for the game and a vest are never both worn: the last one stays", function()
+test("a jacket and a vest are never both worn, be it a vest for the game or not: the last one stays", function()
 	for _, sex in { "m", "f" } do
 		local look, jacket = Pieces.first(sex), nil
 		for hash in Gear.vests:gmatch("%x+") do
@@ -130,6 +131,9 @@ test("a jacket that is a vest for the game and a vest are never both worn: the l
 		look.jacket, look.vest = jacket, plain_vest(sex)
 		local one, other = Pieces.checked(sex, look, nil, "vest"), Pieces.checked(sex, look, nil, "jacket")
 		assert(not look.vest or one.vest and not one.jacket and other.jacket and not other.vest, `{sex}: both, or neither`)
+		look.jacket = Pieces.hash(Looks[sex].parts.jacket[1])
+		one, other = Pieces.checked(sex, look, nil, "vest"), Pieces.checked(sex, look)
+		assert(one.vest and not one.jacket and other.jacket and not other.vest, `{sex}: an ordinary jacket`)
 	end
 end)
 

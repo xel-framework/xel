@@ -1,7 +1,7 @@
 description = "XEL character: a face, a body and clothes of one's own"
 version = "1.1.2"
-server_scripts = ["xel.luau", "config.luau", "looks.luau", "street_m.luau", "street_f.luau", "gear.luau", "pieces.luau", "server.luau"]
-client_scripts = ["xel.luau", "looks.luau", "street_m.luau", "street_f.luau", "gear.luau", "sheets.luau", "pieces.luau", "client.luau"]
+server_scripts = ["xel.luau", "config.luau", "looks.luau", "street_m.luau", "street_f.luau", "gear.luau", "kit.luau", "pieces.luau", "server.luau"]
+client_scripts = ["xel.luau", "looks.luau", "street_m.luau", "street_f.luau", "gear.luau", "kit.luau", "sheets.luau", "pieces.luau", "client.luau"]
 ui_page = "ui/index.html"
 files = [
     "ui/index.html",
@@ -31,6 +31,12 @@ files = [
     "ui/sheets/f_nails.webp",
     "ui/sheets/f_neck.webp",
     "ui/sheets/f_piercing.webp",
+    "ui/sheets/f_vest.webp",
+    "ui/sheets/f_belt.webp",
+    "ui/sheets/f_badge.webp",
+    "ui/sheets/f_bag.webp",
+    "ui/sheets/f_grillz.webp",
+    "ui/sheets/f_teeth.webp",
     "ui/sheets/f_ring.webp",
     "ui/sheets/f_shadow.webp",
     "ui/sheets/f_shoes.webp",
@@ -68,6 +74,12 @@ files = [
     "ui/sheets/m_mask.webp",
     "ui/sheets/m_neck.webp",
     "ui/sheets/m_piercing.webp",
+    "ui/sheets/m_vest.webp",
+    "ui/sheets/m_badge.webp",
+    "ui/sheets/m_belt.webp",
+    "ui/sheets/m_bag.webp",
+    "ui/sheets/m_grillz.webp",
+    "ui/sheets/m_teeth.webp",
     "ui/sheets/m_ring.webp",
     "ui/sheets/m_shoes.webp",
     "ui/sheets/m_shoulders.webp",
@@ -100,6 +112,12 @@ files = [
     "ui/sheets/walls/f_nails.webp",
     "ui/sheets/walls/f_neck.webp",
     "ui/sheets/walls/f_piercing.webp",
+    "ui/sheets/walls/f_vest.webp",
+    "ui/sheets/walls/f_belt.webp",
+    "ui/sheets/walls/f_badge.webp",
+    "ui/sheets/walls/f_bag.webp",
+    "ui/sheets/walls/f_grillz.webp",
+    "ui/sheets/walls/f_teeth.webp",
     "ui/sheets/walls/f_ring.webp",
     "ui/sheets/walls/f_shadow.webp",
     "ui/sheets/walls/f_shoes.webp",
@@ -121,6 +139,12 @@ files = [
     "ui/sheets/walls/m_mask.webp",
     "ui/sheets/walls/m_neck.webp",
     "ui/sheets/walls/m_piercing.webp",
+    "ui/sheets/walls/m_vest.webp",
+    "ui/sheets/walls/m_badge.webp",
+    "ui/sheets/walls/m_belt.webp",
+    "ui/sheets/walls/m_bag.webp",
+    "ui/sheets/walls/m_grillz.webp",
+    "ui/sheets/walls/m_teeth.webp",
     "ui/sheets/walls/m_ring.webp",
     "ui/sheets/walls/m_shoes.webp",
     "ui/sheets/walls/m_socks.webp",
