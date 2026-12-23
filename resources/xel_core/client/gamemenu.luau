@@ -196,7 +196,7 @@ function GameMenu.prompt(text: string, at): boolean
 	local inside = riding()
 	local from = at and not inside and position()
 	if up and up.text == text and up.at == at and up.riding == inside then
-		if not from or XEL.distance(up.point, from) <= REACH + 0.2 then
+		if not from or (XEL.distance(up.point, from) <= REACH + 0.2 and XEL.distance(up.was, at) <= 0.4) then
 			return true
 		end
 	end
@@ -210,7 +210,7 @@ function GameMenu.prompt(text: string, at): boolean
 		GameMenu.unprompt()
 		return false
 	end
-	up = { text = text, at = at, point = point, riding = inside }
+	up = { text = text, at = at, was = at and { x = at.x, y = at.y, z = at.z }, point = point, riding = inside }
 	return true
 end
 

@@ -184,7 +184,7 @@ XEL.registerCommand("ad", {
 	player:notify(say(paid and "sentPaid" or "sent", { price = XEL.money(Config.price) }), "success")
 end)
 
-XEL.registerCommand("announce", {
+XEL.registerCommand("advert", {
 	help = function() return say("helpAnnounce") end,
 	playersOnly = true,
 	args = TEXT,

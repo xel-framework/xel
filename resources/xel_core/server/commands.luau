@@ -69,30 +69,63 @@ XEL.registerCommand("whoami", { help = "Who you are, your job and your money", p
 	ctx.reply(`Cash {XEL.money(p.money.cash)}, bank {XEL.money(p.money.bank)}`)
 end)
 
+-- `reply` hears why not.
+local function give_cash(from, to, amount: number, reply: (string) -> ())
+	if to == from then
+		return reply(L("error.same_person"))
+	end
+	if from.metadata.cuffed then
+		return reply(L("error.cuffed"))
+	end
+	if from.metadata.isDead or not XEL.cooldown(from.source, "givecash", 1) then
+		return
+	end
+	if not from:isNear(to, Config.money.giveDistance) then
+		return reply(L("error.too_far"))
+	end
+	local ok, why = from:transferMoney(to, "cash", amount, "handed over")
+	if not ok then
+		return reply(L("error." .. tostring(why)))
+	end
+	from:notify(L("cash.gave", { amount = XEL.money(amount), name = to.fullname }), "success")
+	to:notify(L("cash.got", { amount = XEL.money(amount), name = from.fullname }), "info")
+end
+
 XEL.registerCommand("givecash", {
 	help = "Hand cash to someone next to you",
 	playersOnly = true,
 	args = { PLAYER, AMOUNT },
 }, function(ctx, a)
-	if a.player == ctx.player then
-		return ctx.reply(L("error.same_person"))
-	end
-	if ctx.player.metadata.cuffed then
-		return ctx.reply(L("error.cuffed"))
-	end
-	if ctx.player.metadata.isDead or not XEL.cooldown(ctx.source, "givecash", 1) then
-		return
-	end
-	if not ctx.player:isNear(a.player, Config.money.giveDistance) then
-		return ctx.reply(L("error.too_far"))
-	end
-	local ok, why = ctx.player:transferMoney(a.player, "cash", a.amount, "handed over")
-	if not ok then
-		return ctx.reply(L("error." .. tostring(why)))
-	end
-	ctx.player:notify(L("cash.gave", { amount = XEL.money(a.amount), name = a.player.fullname }), "success")
-	a.player:notify(L("cash.got", { amount = XEL.money(a.amount), name = ctx.player.fullname }), "info")
+	give_cash(ctx.player, a.player, a.amount, ctx.reply)
 end)
+
+-- The same from the menu on a person. An item is given from the inventory.
+if Config.people == true then
+	XEL.registerAction("givecash", {
+		label = function() return L("cash.give") end,
+		icon = "cash",
+		everyone = true,
+		target = "player",
+		when = "up",
+		reach = Config.money.giveDistance,
+		order = 20,
+	}, function(from, to)
+		local function reply(text: string)
+			from:notify(text, "error")
+		end
+		local has = from:getMoney("cash")
+		if has < 1 then
+			return reply(L("error.not_enough_money"))
+		end
+		local form = from:input({
+			title = L("cash.give"),
+			fields = { { name = "amount", label = L("cash.amount", { cash = XEL.money(has) }), type = "number", min = 1, max = has, required = true } },
+		})
+		if form and to.source then
+			give_cash(from, to, form.amount, reply)
+		end
+	end)
+end
 
 -- Back to the list, standing still for a few seconds first: nobody leaves a fight,
 -- a car or an arrest with a word.
@@ -381,7 +414,7 @@ staff("revive", "Bring someone back", { { name = "player", type = "player", opti
 	end
 end)
 
-staff("kill", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+staff("suicide", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
 	local p = a.player or ctx.player
 	if p then
 		net.emit(p.source, "xel:body:kill")

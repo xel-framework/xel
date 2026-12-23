@@ -204,6 +204,49 @@ test("a belt with things on the hips comes off under a jacket and a long vest, o
 	end
 end)
 
+test("what the game's own badge is under", function()
+	for _, sex in { "m", "f" } do
+		local badge, jacket, vest = Kit[sex].parts.badge[1], Pieces.hash(Looks[sex].parts.jacket[1]), Pieces.hash(Looks[sex].parts.vest[1])
+		local thick, first = Kit[sex].thick:sub(1, 8), Pieces.first(sex).top
+		assert(Pieces.pinned(sex, { top = first, badge = badge }) == nil and Pieces.pinned(sex, { top = thick, jacket = jacket }) == nil, "a shirt, and nobody's badge")
+		assert(Pieces.pinned(sex, { top = first, badge = badge, jacket = jacket }) == "jacket" and Pieces.pinned(sex, { top = thick, badge = badge, vest = vest }) == "vest", "over it")
+		assert(Pieces.pinned(sex, { top = thick, badge = badge }) == "top" and Pieces.pinned(sex, { top = thick, badge = badge, dress = "x" }) == nil, "a thick top")
+		for hash in Kit[sex].thick:gmatch("%x+") do
+			local known, last = false, nil
+			for _, option in Looks[sex].parts.top do
+				if option:sub(1, 8) == hash then known, last = true, option:sub(-8) end
+			end
+			assert(known and Pieces.pinned(sex, { top = last, badge = badge }) == "top", `{sex} {hash}: no such top, or not all its colours`)
+		end
+		local places = { jacket = Kit[sex].pin.jacket, vest = Kit[sex].pin.vest, top = Kit[sex].pin.top }
+		for hash, at in Kit[sex].pin.vests do places[hash] = at end
+		for on, at in places do
+			assert(at.offset.y > 0.1 and at.offset.y < 0.26 and at.offset.z > 0, on)
+		end
+		-- A big body pushes it out, less on a jacket; a chest of its own takes most of that away.
+		local parts, push = Looks[sex].parts, Kit[sex].push
+		local function by(with) with.top, with.badge = first, badge return Pieces.push(sex, with) end
+		local heavy, plain = Pieces.hash(parts.weight[#parts.weight]), Pieces.first(sex).weight
+		assert(by({ vest = vest, weight = plain }) == 0 and by({ weight = heavy }) == 0, "somebody of middling build, and the game's own")
+		assert(by({ vest = vest, weight = heavy }) > by({ jacket = jacket, weight = heavy }) and by({ jacket = jacket, weight = heavy }) > 0, "a heavy one")
+		assert(by({ vest = vest, weight = heavy, chest = Pieces.hash(parts.chest[1]) }) < by({ vest = vest, weight = heavy }) / 2, "a chest of its own")
+		for _, option in Looks[sex].parts.vest do
+			for hash in option:gmatch("%x+") do
+				local on = Pieces.spot(sex, { vest = hash, badge = badge, top = first })
+				assert(on == hash and Pieces.spots[sex][hash] == Pieces.spots[sex][option:sub(1, 8)], `{sex} vest {hash}: no place of its own, or not the one of its style`)
+			end
+		end
+		assert(Pieces.spot(sex, { vest = "00000001", badge = badge }) == "vest" and Pieces.spot(sex, { jacket = jacket, badge = badge }) == "jacket" and Pieces.spot(sex, { vest = vest }) == nil, "one we don't know, a jacket, and no badge")
+		for _, part in { "weight", "muscle", "chest" } do
+			for hash, metres in push[part] do
+				local known = false
+				for _, option in parts[part] do known = known or (type(option) == "table" and option[1] or option):find(hash, 1, true) ~= nil end
+				assert(known and math.abs(metres) < 0.06, `{sex} {part} {hash}`)
+			end
+		end
+	end
+end)
+
 test("the page marks the tops that go under a belt, and knows which of their colours don't", function()
 	for _, sex in { "m", "f" } do
 		local marked, colours = 0, 0

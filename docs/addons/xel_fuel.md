@@ -35,6 +35,8 @@ its own price, the money is the character's, and the level is kept. It takes two
 
 With both, no pump of XEL's is needed where the game has one. A gauge that rises without a payment is put back.
 
+The game's menu at a pump also has Repair. It is left out, where the platform allows it: repairs are a mechanic's.
+
 ## Pumps of your own
 
 For a harbour, an airfield, or a server that keeps the game's shops closed: a [place](../xel_core/places.md) of XEL's.

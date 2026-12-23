@@ -65,7 +65,7 @@ local function follow()
 	end
 	local wanted = {}
 	for _, a in actions do
-		if type(a) == "table" and type(a.id) == "string" and a.kind ~= "self" and mine(a) then
+		if type(a) == "table" and type(a.id) == "string" and a.kind ~= "self" and not (a.kind == "player" and People.on()) and mine(a) then
 			wanted[a.id] = a
 		end
 	end

@@ -65,3 +65,7 @@ net.on("xel_fuel:read", function(object)
 	end
 	look()
 end)
+
+-- The game's own menu at its pumps has "Refuel" and "Repair". Repairs are a mechanic's here: that one is left out, and
+-- comes back when this resource stops.
+XEL.changeGameMenu("station", { { row = "repair", remove = true } })

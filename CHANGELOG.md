@@ -2,12 +2,15 @@
 
 ## Unreleased
 
+- **Renamed**: `/kill` of `xel_core` is [`/suicide`](docs/xel_core/commands.md#suicide) and `/announce` of `xel_ads` is
+  [`/advert`](docs/addons/xel_ads.md#advert). The platform has commands of the old names, and its own win.
 - When the server's database can't be opened or read, a player who joins is told so at the door. They came into an empty town before, with
   no character.
 - The [plate](docs/xel_core/configuration/main.md#vehicles) XEL gives a vehicle is the one on the vehicle itself, in every player's game,
   with a platform that draws it.
 - The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
 - Eating or drinking on a chair or a bench of the town no longer makes someone stand up: the gesture is left out there.
+- The inventory closes when a progress bar starts, as when a repair kit or a seed is used from it. The bar was drawn over it.
 - `/putin` passes over a seat where a player already sits. It waited 2 to 3 seconds on each before. With a player in each seat of
   `Config.seatOrder`, it says at once that no seat is free; for a van or a bus, add its other seats to that list.
 - `xel_loading`: the volume, the mute and the "keep watching" a player chose are really kept for their next visit. They never were. When the
@@ -27,6 +30,12 @@
 - In the game's own shops, the clerk is the game's: XEL no longer stands a second one at the same counter, on a platform that says who is
   there (after build 198). The game's robberies need theirs. For scripts: `counter = true` in a
   [place type](docs/xel_core/places.md#registerplacetype).
+- New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
+  one row for what your job adds. On someone who lies there it is the game's own second prompt that does it
+  ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)).
+- For scripts: [`XEL.changeGameMenu`](docs/xel_core/client/functions.md#changegamemenu) takes a row out of a menu the game itself opens, gives it
+  other words, or adds one, on a platform that can. A petrol station's, for now: `xel_fuel` takes Repair out of it.
+- `xel_carry`: the game itself carries the player over the shoulder, on a platform that can (`Config.shoulder`).
 - For scripts, in the SDK: [`XEL.texts`](docs/xel_core/shared/functions.md#texts) (the texts of a config in the server's language),
   [`player:isStillAt`](docs/xel_core/server/player.md#isstillat) and `player:isStillHere` for after a menu,
   [`XEL.ask`](docs/xel_core/server/functions.md#ask) and `player:ask` (a question to a player's game, which answers with
@@ -95,6 +104,8 @@
   of the street people too. A uniform takes the place of vest, belt, badge and diving tank.
 - `xel_character`: six [backpacks](docs/addons/xel_character.md#backpacks), which everyone sees on the back ([`bags`](docs/addons/xel_character.md#settings)), more vests, and
   pictures for vests, belts, badges, backpacks, teeth and grillz in the place of icons.
+- `xel_character`: a [badge](docs/addons/xel_character.md#badges) is in sight over a jacket, a vest and a hoodie, where the game's own is under them: one of XEL's is pinned
+  on top, seen by everyone near ([`badge`](docs/addons/xel_character.md#settings)). On the screen a woman's backpack is behind her, where it was a hand to the side.
 - `xel_character`: a top is tucked in under a [belt](docs/addons/xel_character.md#belts-and-what-is-worn-with-them), and those that can be have **Tucks in** on their picture. A belt comes
   off with any other top, and one with holsters or pouches under a jacket or a long vest. A vest and a jacket aren't worn together any more: the last one chosen stays.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at

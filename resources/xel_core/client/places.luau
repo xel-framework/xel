@@ -78,6 +78,8 @@ function Places.spot(kind: string, spot, run: (any) -> ())
 	-- The same one stays the same: its prompt isn't drawn again.
 	if not spot or not old or old.id ~= spot.id or old.prompt ~= spot.prompt then
 		spots[kind] = spot and { id = spot.id, x = spot.x, y = spot.y, z = spot.z, radius = spot.radius, prompt = spot.prompt, run = run }
+	elseif old then
+		old.x, old.y, old.z = spot.x, spot.y, spot.z -- a person walks
 	end
 end
 

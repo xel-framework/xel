@@ -14,6 +14,7 @@ server.
 | The server | [`callback`](#callback), [`registerCallback`](#registercallback) |
 | Messages | [`notify`](#notify), [`prompt`](#prompt) |
 | On both sides | [`thread`, `wait`, `await`, `texts`, `money`, `comma`, `distance`, `nearest`, `direction`, `int`, `trim`, `cleanText`](../shared/functions.md) |
+| The game's own menus | [`changeGameMenu`](#changegamemenu) |
 | Events | [`on`](#on) |
 | On both sides | [`thread`, `wait`, `await`, `money`, `comma`, `distance`, `int`, `trim`](../shared/functions.md), [`XEL.shared`](../shared/data.md) |
 
@@ -356,6 +357,59 @@ set_interval(100, function()
 	end
 end)
 ```
+
+### changeGameMenu
+
+```luau
+XEL.changeGameMenu(menu: string, rows: { Row }?): boolean
+```
+
+Changes a menu the game itself opens, from the next time it opens: a row of the game's left out, with other words or doing something of
+yours, and rows of yours under the game's. The game has its menu back when your resource stops.
+
+**Parameters**
+
+- `menu`: `string`. `"station"`: what a driver gets beside a pump of a petrol station of the game's. The only one for now
+- `rows`: `table?`. All you want changed there: calling it again takes the place of what your resource said before. `nil`: nothing any more
+
+| In a row | |
+|---|---|
+| `row` | The game's row it is about: `"repair"`, the id of one of the game's texts, or the words it begins with. Without it, the row is one of yours |
+| `remove` | `true`: the row is left out |
+| `label` | What the row says. A row of yours needs it |
+| `event` | Choosing the row sends this event to your server side |
+| `onSelect` | Choosing it runs this function, in the player's game. It may wait |
+
+**Returns**
+
+- `false` when the platform can't change these menus. Nothing happens then, so keep another way for what matters
+
+**Example**
+
+```lua
+-- client.luau
+XEL.changeGameMenu("station", {
+	{ row = "repair", remove = true },
+	{ label = "Wash the car ($10)", event = "my_wash:pay" },
+})
+```
+
+```lua
+-- server.luau
+net.on("my_wash:pay", function(source)
+	XEL.thread(function() -- removeMoney waits for its answer
+		local player = XEL.getPlayer(source)
+		if player and player:removeMoney("cash", 10, "car wash") then
+			player:notify("Washed.", "success")
+		end
+	end)
+end)
+```
+
+- **The server checks everything again**: who asks, where they stand, what it costs. A changed game can send the event from anywhere.
+- Everyone sees the same rows. A row that isn't for everyone says so when it is chosen.
+- A row of the game's under one you left out can't be chosen any more, unless it does something of yours. In `"station"`, `"repair"` is the last.
+- The menu has 12 rows at the most.
 
 ### on
 

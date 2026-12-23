@@ -246,6 +246,7 @@ XEL.registerAction("take", {
 	icon = "bag",
 	everyone = true,
 	target = "player",
+	when = { "bag", "up", "afoot" },
 	nearest = false,
 	reach = Config.reach,
 	order = 50,
