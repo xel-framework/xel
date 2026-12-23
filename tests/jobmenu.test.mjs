@@ -338,8 +338,8 @@ await test('native: their game is given the actions, the self ones left out', as
   const sent = cop.events.filter(e => e.name === 'xel:client:actions').at(-1);
   if (!sent) throw new Error('no list of actions');
   const ids = sent.args[0].map(a => a.id);
-  for (const id of ['xel_jobs/cuff', 'xel_jobs/treat', 'xel_bills/bill', 'zz_probe/t_wave', 'zz_probe/t_atm']) if (!ids.includes(id)) throw new Error(`${id} missing: ${ids}`);
-  for (const id of ['xel_taxi/fares', 'xel_jobs/rescue', 'zz_probe/t_bad']) if (ids.includes(id)) throw new Error(`${id} sent`);
+  for (const id of ['xel_jobs/cuff', 'xel_jobs/treat', 'xel_jobs/rescue', 'xel_bills/bill', 'zz_probe/t_wave', 'zz_probe/t_atm']) if (!ids.includes(id)) throw new Error(`${id} missing: ${ids}`);
+  for (const id of ['xel_taxi/fares', 'xel_core/givecash', 'zz_probe/t_bad']) if (ids.includes(id)) throw new Error(`${id} sent`);
   same(sent.args[0].find(a => a.id === 'xel_jobs/cuff').kind, 'player', 'kind of handcuffs');
 });
 
@@ -699,17 +699,30 @@ const jobs_row = def => def.items.find(i => / actions$/.test(i.label));
 
 await test('the menu on a person: what anyone can do, and no row of a job for who has none', async () => {
   const def = await on(pam, rob);
-  same(labels(def), ['Hug'], 'without a job');
+  same(labels(def), ['Hug', 'Give money'], 'without a job');
   same(def.game, true, 'the game\'s own list');
   await pam.choose('Hug');
   await w.line(/t_hug: Pam Dale to Rob Dale/);
+});
+
+await test('the menu on a person: money handed over, never more than one has', async () => {
+  const [mine, theirs] = [pam.data.money.cash, rob.data.money.cash];
+  const give = async amount => { await on(pam, rob); await pam.choose('Give money'); await pam.fill({ amount }); };
+  await give(120);
+  await until('the money over there', () => rob.data.money.cash === theirs + 120 && pam.data.money.cash === mine - 120);
+  await sleep(1100);
+  await give(mine * 10);
+  await sleep(500);
+  await give(-50);
+  await sleep(500);
+  same([pam.data.money.cash, rob.data.money.cash], [mine - 120, theirs + 120], 'after too much and less than nothing');
 });
 
 await test('the menu on a person: a job adds one row that opens its own, and back returns to everyone\'s', async () => {
   await serve(pam, 'police', 2);
   await w.run(`giveitem ${pam.id} handcuffs 1`);
   const def = await on(pam, rob);
-  same(def.items.length, 2, 'rows');
+  same(def.items.length, 3, 'rows');
   same(def.items[0].label, 'Hug', 'everyone\'s stays');
   if (!jobs_row(def)) throw new Error(`no row of the job: ${labels(def)}`);
   await pam.choose(' actions$');

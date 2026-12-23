@@ -21,6 +21,8 @@ Locales.en = {
 	["drop.in_bag"] = "Into your bag.",
 	["drop.bag_open"] = "Open it",
 	["drop.bag_take"] = "Take the bag",
+	["cash.give"] = "Give money",
+	["cash.amount"] = "Amount (you have {cash})",
 	["cash.gave"] = "You gave {amount} to {name}.",
 	["cash.got"] = "{name} gave you {amount}.",
 

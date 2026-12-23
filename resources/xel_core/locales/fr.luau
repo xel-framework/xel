@@ -16,6 +16,8 @@ Locales.fr = {
 	["drop.in_bag"] = "Dans votre sac.",
 	["drop.bag_open"] = "L'ouvrir",
 	["drop.bag_take"] = "Prendre le sac",
+	["cash.give"] = "Donner de l'argent",
+	["cash.amount"] = "Montant (vous avez {cash})",
 	["cash.gave"] = "Vous avez donné {amount} à {name}.",
 	["cash.got"] = "{name} vous a donné {amount}.",
 

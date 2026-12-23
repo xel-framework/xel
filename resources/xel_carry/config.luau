@@ -23,7 +23,7 @@ Config = {
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
-		action = "Carry, or put down",
+		action = "Carry",
 		about = "Over the shoulder. They are asked first, unless their hands are up or tied",
 		help = "Carries someone close to you, or puts them down",
 
@@ -59,7 +59,7 @@ Config.text = {
 		failed = "That didn't work.",
 	},
 	fr = {
-		action = "Porter, ou poser",
+		action = "Porter",
 		about = "Sur l'épaule. On demande d'abord à la personne, sauf si elle a les mains en l'air ou attachées",
 		help = "Porte quelqu'un à côté de vous, ou le pose",
 

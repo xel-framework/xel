@@ -35,7 +35,7 @@ get into a vehicle, and plays no gesture.
 Carries someone close by, or puts down whoever is carried. Without a name: the one who is there, or a list when there are several.
 
 The same is on the [interaction layer](../xel_core/interaction.md): the game's own targeting on whoever they look at, and the line
-**Carry, or put down** in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5).
+**Carry** (again to put them down) in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5).
 
 **Who may:** everyone whose own hands are free
 
