@@ -459,6 +459,7 @@ Locales.fr = {
 	["weapon.foreign"] = "Seules les armes de vos poches servent ici : celle-ci a disparu.",
 	["weapon.bought"] = "{what} : dans vos poches, pour {amount}.",
 	["weapon.unlicensed"] = "Il faut un permis de port d'arme pour cette arme : vos {amount} sont rendus.",
+	["weapon.counterLicence"] = "Sans permis de port d'arme, cette armurerie ne vous montre que ce qui n'en demande pas.",
 	["weapon.noRoom"] = "Pas de place dans vos poches pour cette arme : vos {amount} sont rendus.",
 	["weapon.refunded"] = "Les armes de ce comptoir ne comptent pas ici : vos {amount} sont rendus. Les armureries du serveur en vendent.",
 	["weapon.thrown"] = "Cette arme a quitté vos mains. Ramassez-la pour la remettre dans vos poches.",

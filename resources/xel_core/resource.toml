@@ -50,6 +50,7 @@ server_scripts = [
     "server/exports.luau",
     "server/stock.luau",
     "server/versions.luau",
+    "server/counter.luau",
     "server/wallet.luau",
     "server/main.luau",
 ]
@@ -63,6 +64,7 @@ client_scripts = [
     "client/anim.luau",
     "client/body.luau",
     "client/rounds.luau",
+    "client/counter.luau",
     "client/view.luau",
     "client/walls.luau",
     "client/zones.luau",

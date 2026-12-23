@@ -373,12 +373,26 @@ and only that game says so, so XEL books what goes down, and puts back what goes
 is not concerned.
 
 Seen in the game on build 198: the cash works both ways. **The bank doesn't**: the body of a XEL character has no bank account in
-the game, which stays at 0 there. Keep the game's own ATMs off (`block_atms = true`) and let them open XEL's menu instead
+the game, which stays at 0 there, and the game's shops then refuse what costs more than about $1,000. Later builds of the platform open one.
+Without it, keep the game's own ATMs off (`block_atms = true`) and let them open XEL's menu instead
 ([`gameAtms`](../../addons/xel_banking.md)). A thing taken from a shelf of the game's stores is paid
 with the character's cash, at the price the game shows. **A gun bought at a counter of the city's gun shops** becomes the item in the pockets
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
 it. Else it is taken off and what was paid comes back, to the cash and the bank it came from (the last purchase, within
 three minutes, up to $25,000; away from the gun shops once in ten minutes for the same gun).
+
+#### The game's gun shops
+
+The game keeps the guns bought there in a locker of its own. With a platform that has `items.list` and `shop.hide`, XEL works with it:
+
+- **The counters show what `xel_shops` sells** on its `guns` shelf, and only that. A gun that asks for a licence is hidden from whoever lacks it.
+- **A gun bought is the item in the pockets** at once, with its serial number, and the game's own menu goes on: the player can fit parts to
+  it there. The guns they own show as owned.
+- **A gun they no longer have** (given, sold, seized) leaves the locker too, and can be bought again.
+- **Rounds** bought there stay in the gun: XEL counts more of them after a payment at a gun shop, within a quarter of an hour. Armour is the
+  game's own.
+
+The game's prices are its own, and are what the player pays. Without `shop.hide` everything shows, and what XEL doesn't sell is paid back.
 
 **On a server with `empty_world = true`, the platform doesn't add its own resources, `wallet` included**: copy the folder
 `wallet` of your release of the platform into

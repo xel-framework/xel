@@ -582,7 +582,7 @@ local function foreign(source: number, s, held: number, name: string?)
 	s.foreign[held] = now()
 	net.emit(source, "xel:body:disarm", { string.format("%08x", held) })
 	if not last or now() - last > 4 then -- just come to the hand, not one that stays there
-		Core.counterGun(source, held, name) -- paid at a counter of the game's: it comes back as the item, or the money does
+		Core.counter.hand(source, held, name) -- paid at a counter of the game's: it comes back as the item, or the money does
 	end
 	if not s.leftTold or now() - s.leftTold > 5 then
 		s.leftTold = now()

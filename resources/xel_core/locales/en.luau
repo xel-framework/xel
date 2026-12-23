@@ -464,6 +464,7 @@ Locales.en = {
 	["weapon.foreign"] = "Only weapons in your pockets can be used here: that one is gone.",
 	["weapon.bought"] = "{what}: in your pockets, for {amount}.",
 	["weapon.unlicensed"] = "You need a weapon licence for that gun: your {amount} is back.",
+	["weapon.counterLicence"] = "Without a weapon licence, this gun shop only shows you what needs none.",
 	["weapon.noRoom"] = "No room in your pockets for that gun: your {amount} is back.",
 	["weapon.refunded"] = "Guns from this counter don't count here: your {amount} is back. The gun shops of the server sell them.",
 	["weapon.thrown"] = "That weapon left your hands. Pick it up again to have it back in your pockets.",

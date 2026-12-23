@@ -33,7 +33,9 @@
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought at
   a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else its price comes back, to the cash and
-  the bank it came from ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)).
+  the bank it came from ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
+  platform that has `shop.hide`, those counters only show what `xel_shops` sells and the player has the licence for
+  ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
   The server keeps the balance; what the game gives by itself is never added
   ([`money`](docs/xel_core/configuration/main.md#money)). It needs the platform's `wallet` resource, which a server with `empty_world` has to add; the console says so when it is missing.
 - `xel_banking`: an app in the game's own phone, with the balance, the identifier others send money to and the last movements

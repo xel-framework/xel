@@ -12,7 +12,7 @@ if register_command then
 		print("needs set")
 	end)
 	register_command("t_licence", function(_, w)
-		Core.characters.setMeta(Core.sessions[tonumber(w[1])].character, "licences", { weapon = true })
+		Core.characters.setMeta(Core.sessions[tonumber(w[1])].character, "licences", { weapon = w[2] ~= "no" })
 		print("licence set")
 	end)
 	register_command("t_has", function(_, w)
@@ -172,6 +172,59 @@ await test('at a gun shop of the city: the gun paid is the item, with a licence;
   gun('5595784f'); await sleep(1500);
   await s.run(`removemoney ${ann.id} cash ${cash - 400 - before[0]}`, /cash/); await s.run(`removemoney ${ann.id} bank ${bank - 500 - before[1]}`, /bank/);
   await has(before[0], before[1], 'as before');
+});
+
+// Their game reads its own locker, and says what is new there: a gun bought there never has to come to the hand.
+await test('at a gun shop: what is hidden, and the guns of the locker as items', async () => {
+  const told = (from = 0) => ann.events.slice(from).filter(e => e.name === 'xel:counter').map(e => e.args);
+  const drops = from => ann.events.slice(from).filter(e => e.name === 'xel:counter:drop').map(e => e.args[0]);
+  const count = async name => +(await s.run(`t_has ${ann.id} ${name}`, /has (\d+)/))[1];
+  const PISTOL = 0x362c337e, WCR1 = 0x40c2bfb8, M1922 = 0x63701876, was = ann.at;
+  await s.run(`addmoney ${ann.id} cash 5000`, /cash/); await s.run(`addmoney ${ann.id} bank 5000`, /bank/);
+  await s.run(`t_licence ${ann.id} no`, /licence set/); await sleep(1500);
+  const from = ann.events.length, [cash, bank] = [ann.data.money.cash, ann.data.money.bank];
+  ann.move([-755.8, 654.9, 3.6]);
+  await until('the shop', () => told(from).length > 0, 4000);
+  const [here, off] = told(from).at(-1);
+  if (here !== true || !off.includes('362c337e')) throw new Error('without a licence the pistol shows');
+  if (!off.includes('c24e18bf')) throw new Error('a grenade shows');
+  await ann.told(/only shows you what needs none/, from);
+  ann.emit('xel:counter:reads');
+  // Paid all the same (a platform that hides nothing): the money goes back, and the gun leaves the locker.
+  await game(-900, 0); ann.emit('xel:counter:new', PISTOL);
+  await ann.told(/You need a weapon licence.*\$900 is back/, from); await has(cash, bank, 'no licence');
+  if (!drops(from).includes(PISTOL)) throw new Error('it stays in the locker');
+  await s.run(`t_licence ${ann.id}`, /licence set/);
+  await until('the pistol to show', () => !told(from).at(-1)[1].includes('362c337e'), 4000);
+  // The gun, whichever is told first.
+  let at = ann.events.length;
+  ann.emit('xel:counter:new', PISTOL); await sleep(700); await game(-450, -450);
+  await ann.told(/ES9 pistol: in your pockets, for \$900/, at); await has(cash - 450, bank - 450, 'paid from both');
+  if (await count('pistol') !== 1 || drops(at).length) throw new Error('not one pistol');
+  await until('the pistol as theirs', () => told(at).at(-1)?.[2].includes('362c337e'), 4000);
+  // In the hand too ("buy and equip"): not a second one, and no money back.
+  ann.order({ do: 'hold', weapon: '362c337e' }); await sleep(1800);
+  // Rounds from the shelf there: more of them in the gun, which nothing else but XEL can do (tests/guns.test.mjs).
+  const rounds = async (n, are) => { ann.emit('xel:rounds:left', '362c337e', n); await sleep(700); if (ann.data.metadata.rounds?.pistol !== are) throw new Error(`${n} rounds: ${ann.data.metadata.rounds?.pistol}`); };
+  await rounds(17, 17); await rounds(100, 100); await rounds(9000, 100);
+  ann.order({ do: 'hold', weapon: '5595784f' });
+  if (await count('pistol') !== 1) throw new Error('two pistols');
+  // Two at once, paid in one report.
+  at = ann.events.length;
+  await game(-1550, 0); ann.emit('xel:counter:new', WCR1); ann.emit('xel:counter:new', M1922);
+  await ann.told(/WCR1 revolver: in your pockets/, at); await ann.told(/1922 pistol: in your pockets/, at); await has(cash - 2000, bank - 450, 'both paid');
+  // Said, and never paid: nothing.
+  at = ann.events.length;
+  ann.emit('xel:counter:new', 0x298d4e30); await until('it leaves the locker', () => drops(at).includes(0x298d4e30), 7000);
+  if (await count('rifle_556')) throw new Error('a rifle for nothing');
+  await has(cash - 2000, bank - 450, 'nothing paid, nothing back');
+  // Something else was paid there, such as a vest: no gun, no money back.
+  await game(-300, 0); await sleep(1500); await has(cash - 2300, bank - 450, 'the vest');
+  at = ann.events.length;
+  ann.move(was ?? [0, 0, 10]); await until('gone', () => told(at).at(-1)?.[0] === false, 4000);
+  ann.emit('xel:counter:new', WCR1); await sleep(300);
+  for (const name of ['pistol', 'revolver_wcr1', 'pistol_1922']) await s.run(`t_clear ${ann.id} ${name}`, /cleared/);
+  await s.run(`removemoney ${ann.id} cash ${ann.data.money.cash - cash + 5000}`, /cash/); await s.run(`removemoney ${ann.id} bank ${ann.data.money.bank - bank + 5000}`, /bank/);
 });
 
 await test('nonsense changes nothing', async () => {
