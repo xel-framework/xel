@@ -105,6 +105,12 @@ the server hangs on the back, seen by everyone near: which one goes with which s
 
 Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) gets this screen, with the clothes and extras only. The prices are the shop's, and what is new is paid at the end. Who leaves without paying has their own clothes back.
 
+### The racks of the game's stores
+
+The game's own stores sell sunglasses and other accessories on a page of their own. What is bought there isn't part of
+the look kept here, and the page shows a character made here without a face at times. So those stores don't show glasses, hats, masks and jewellery while this resource runs, on a platform
+that can hide them. Players buy them at a [clothes shop](xel_clothing.md).
+
 ## Clothes of the street people
 
 The usual clothes are those every game can show on anybody. About 16,700 more exist, but each belongs to one of the people of the street, and the game knows it only while that person is near. With `street = true` they are in the same tabs, after the others, and in the clothes shop at the same prices.
