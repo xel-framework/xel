@@ -123,8 +123,9 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 ```
 
 Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
-then any free passenger seat. A seat where a player sits is passed over. The server's console says which seat was used
-(`putin: #2 in seat 1`). All three of you have to be close together, and the vehicle has to stand still. Standing next to
+then any free passenger seat. A seat where a player sits is passed over; with a player in each seat of the list, the
+vehicle is full and nobody is put in. For a van or a bus with more seats, add their numbers to the list. The server's
+console says which seat was used (`putin: #2 in seat 1`). All three of you have to be close together, and the vehicle has to stand still. Standing next to
 several, it is the one you last sat in, else the nearest.
 
 Use a vehicle with a back bench. The platform doesn't say which seats a vehicle really has: in a two-seater the person can
