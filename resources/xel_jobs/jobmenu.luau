@@ -116,7 +116,7 @@ end)
 
 -- The nearest one in handcuffs, on foot, and letting go: the server checks it twice a second.
 XEL.registerAction("escort", {
-	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player", when = { "cuffed", "up", "afoot" },
+	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player", when = { "cuffed", "up", "afoot", "loose" },
 	nearest = false, reach = Config.reach, order = 45,
 }, function(officer, target)
 	if target then
@@ -127,7 +127,8 @@ XEL.registerAction("escort", {
 end)
 
 XEL.registerAction("unescort", {
-	label = line("menuUnescort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, order = 46,
+	label = line("menuUnescort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player", when = "led",
+	nearest = false, reach = Config.reach, order = 46,
 }, function(officer)
 	Jobs.stopEscort(officer)
 end)

@@ -65,3 +65,10 @@ net.on("xel_fuel:read", function(object)
 	end
 	look()
 end)
+
+-- The game's own menu at its pumps has "Refuel" and "Repair". Repairs are a mechanic's here, so the second one is left
+-- out, by its place: its words are in the player's language. The game has it back when this resource stops.
+local STATION = "5b5eeffe" -- the game's script of that menu
+if type(ui.game_rows) == "function" then
+	ui.game_rows({ { script = STATION, row = 2, remove = true } })
+end

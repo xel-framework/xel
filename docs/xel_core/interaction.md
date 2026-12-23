@@ -104,7 +104,7 @@ Declares an action of a job, shown by both front ends.
 | `target` | string | `"player"`, `"npc"`, `"car"`, `"model"`, `"zone"` or `"self"`. `"self"` unless given |
 | `reach` | number | Metres, 1 to 15. 3 unless given. The game's targeting goes to 10 at most |
 | `nearest` | boolean | With `"player"`: `false` leaves the choice to `fn` in the job menu, which gets no `target` and picks someone itself (the nearest one in handcuffs, say). The game's targeting still gives the one looked at. `true` unless given |
-| `when` | string or table | With `"player"`: what they must be for the line to show in the [menu on a person](#the-menu-on-a-person). `"cuffed"` (or tied with a rope), `"free"` (not in handcuffs), `"down"`, `"up"`, `"tied"` (cuffed or down), `"riding"` (in a vehicle), `"afoot"`, `"bag"` (carries a bag), or a list of them that must all be so. Shown always unless given. It only hides the line: `fn` still checks |
+| `when` | string or table | With `"player"`: what they must be for the line to show in the [menu on a person](#the-menu-on-a-person). `"cuffed"` (or tied with a rope), `"free"` (not in handcuffs), `"down"`, `"up"`, `"tied"` (cuffed or down), `"riding"` (in a vehicle), `"afoot"`, `"bag"` (carries a bag), `"carried"` or `"led"` (by the one who asks), `"loose"` (neither), or a list of them that must all be so. Shown always unless given. It only hides the line: `fn` still checks |
 | `zone` | table | With `"zone"`: `{x, y, z, radius}`, the radius up to 50 m |
 | `model` | string | With `"model"`: the object's model, 1 to 16 hex digits |
 | `npc` | number | With `"npc"`: the person's id, from the platform's `npc.create` |

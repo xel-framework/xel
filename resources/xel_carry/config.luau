@@ -24,6 +24,7 @@ Config = {
 Config.text = {
 	en = {
 		action = "Carry",
+		putDownAction = "Put down",
 		about = "Over the shoulder. They are asked first, unless their hands are up or tied",
 		help = "Carries someone close to you, or puts them down",
 
@@ -60,6 +61,7 @@ Config.text = {
 	},
 	fr = {
 		action = "Porter",
+		putDownAction = "Poser",
 		about = "Sur l'épaule. On demande d'abord à la personne, sauf si elle a les mains en l'air ou attachées",
 		help = "Porte quelqu'un à côté de vous, ou le pose",
 

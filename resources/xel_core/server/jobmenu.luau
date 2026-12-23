@@ -13,7 +13,18 @@ Core.jobmenu = Jobmenu
 local REACH = 3 -- metres, when an action names none
 local MOST = 15 -- metres: further than that is no longer "next to you"
 -- What `when` may say of the player an action is done to. Its line is left out of the menu on a person where it isn't so.
+-- How they hang on the one who asks: "carry", "escort" or nil.
+local function hold(p, by: number): string?
+	if type(attached_to) ~= "function" then
+		return nil
+	end
+	local to, mode = attached_to(p.id)
+	return to == by and mode or nil
+end
 local STATES = {
+	carried = function(_, p, by) return hold(p, by) == "carry" end, -- by the one who asks
+	led = function(_, p, by) return hold(p, by) == "escort" end,
+	loose = function(_, p, by) return hold(p, by) == nil end,
 	cuffed = function(c) return c.metadata.cuffed ~= nil and c.metadata.cuffed ~= false end, -- or tied with a rope
 	free = function(c) return c.metadata.cuffed ~= true end, -- handcuffs go over a rope
 	down = function(c) return c.metadata.isDead == true end,
@@ -111,7 +122,7 @@ function Jobmenu.register(resource: string, name: any, def: any)
 	local when = names(def.when)
 	for _, word in when or {} do
 		if not STATES[word] then
-			return nil, "when is cuffed, free, down, up, tied, riding, afoot or bag, or a list of them"
+			return nil, "when is cuffed, free, down, up, tied, riding, afoot, bag, carried, led or loose, or a list of them"
 		end
 	end
 	local on, why = aim(def)
@@ -332,14 +343,14 @@ local NEAR = 2 -- metres: their game shows the button from 1.5
 local JOB = "job" -- the row that opens those of one's job
 
 -- Whether `a` can be done to `target` now, as far as the core knows. The action's own function checks the rest.
-local function possible(a, target: number): boolean
+local function possible(a, source: number, target: number): boolean
 	local s, p = Core.sessions[target], player(target)
 	local c = s and s.character
 	if not c or not p then
 		return false
 	end
 	for _, word in a.when or {} do
-		if not STATES[word](c, p) then
+		if not STATES[word](c, p, source) then
 			return false
 		end
 	end
@@ -351,7 +362,7 @@ function Jobmenu.onPerson(c, target: number)
 	local general, job = {}, {}
 	for _, line in Jobmenu.allowed(c) do
 		local a = line.action
-		if a.kind == "player" and Jobmenu.ready(c, a) and possible(a, target) then
+		if a.kind == "player" and Jobmenu.ready(c, a) and possible(a, c.source, target) then
 			table.insert(if a.everyone then general else job, line)
 		end
 	end

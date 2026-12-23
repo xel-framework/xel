@@ -221,11 +221,25 @@ XEL.registerAction("carry", {
 	icon = "person",
 	everyone = true,
 	target = "player",
-	when = { "up", "afoot" },
+	when = { "up", "afoot", "loose" },
 	nearest = false,
 	reach = Config.reach,
 	order = 60,
 }, carry)
+
+-- Its own line in the menu on a person. Elsewhere the one above does both.
+if XEL.shared.config and XEL.shared.config.people then
+	XEL.registerAction("putdown", {
+		label = function() return say("putDownAction") end,
+		icon = "person",
+		everyone = true,
+		target = "player",
+		nearest = false,
+		when = "carried",
+		reach = Config.reach,
+		order = 60,
+	}, carry)
+end
 
 -- The key, from either of them.
 net.on("xel_carry:down", function(source)
