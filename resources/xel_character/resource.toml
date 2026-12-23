@@ -156,3 +156,4 @@ files = [
     "ui/fonts/barlow-condensed-700-ext.woff2",
     "ui/fonts/barlow-condensed-OFL.txt",
 ]
+models = ["models/xel_badge.model.json"]

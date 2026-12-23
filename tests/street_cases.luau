@@ -383,6 +383,54 @@ case("a belt no top holds comes off the page and says why; the server hears whic
 	HOST.server("xel_character:close") HOST.wait(2)
 end)
 
+case("our own badge on a jacket: the server hears it while the badge is chosen, and the game's own isn't under it", function()
+	never, slow, lacks = {}, {}, {}
+	local badge, jacket = Kit.m.parts.badge[1], Pieces.hash(Looks.m.parts.jacket[1])
+	local function told()
+		for i = #HOST.sent, 1, -1 do
+			if HOST.sent[i].name == "xel_character:bag" then return HOST.sent[i].args[1] end
+		end
+	end
+	local function wears(hash) return people[1] ~= nil and table.concat(people[1].pieces, " "):find(hash, 1, true) ~= nil end
+	local function shows(pins)
+		HOST.server("xel_character:close") HOST.wait(2)
+		HOST.look = Pieces.first("m")
+		HOST.look.badge, HOST.look.jacket = badge, jacket
+		HOST.server("xel_character:open", { sex = "m", look = table.clone(HOST.look), words = { away = "away", page = {} }, pins = pins })
+		HOST.wait(4)
+	end
+	local seen, was = nil, camera.set
+	camera.set = function(at, look) seen = math.deg(math.atan2(-(at.x - look.x), at.y - look.y)) end
+	shows(true)
+	assert(not wears(badge) and wears(jacket) and not told(), "the game's own under the jacket, or ours before it is chosen")
+	HOST.route("focus", { on = "body", part = "badge" }) HOST.wait(1)
+	local before = seen
+	assert(told() == "jacket" and not wears(badge), tostring(told()))
+	HOST.route("turn", { by = 50 }) HOST.wait(1)
+	assert(math.abs(math.abs(seen - before) - 50) < 0.5, "they turned, and the badge didn't")
+	HOST.route("focus", { on = "body", part = "vest" }) HOST.wait(1)
+	assert(told() == false and math.abs(seen - before) < 0.5, "still there, or the camera is still beside them")
+	-- From one tab to the next the zoom stays; to the face and back it doesn't.
+	local function fov_at() local got; local keep = camera.set camera.set = function(_, _, fov) got = fov end HOST.route("focus", { on = "body", part = "badge" }) HOST.wait(1) camera.set = keep return got end
+	local plain = fov_at()
+	HOST.route("zoom", { by = -1 }) HOST.wait(1)
+	assert(math.abs(fov_at() - plain) > 1, "the zoom is lost between two tabs")
+	HOST.route("focus", { on = "face" }) HOST.wait(1)
+	assert(math.abs(fov_at() - plain) < 0.01, "still zoomed after the face")
+	HOST.route("focus", { on = "body", part = "vest" }) HOST.wait(1)
+	-- Over a shirt it is the game's own, and nothing hangs.
+	HOST.route("focus", { on = "body", part = "badge" }) HOST.wait(1)
+	HOST.look.jacket = nil
+	HOST.route("change", { part = "badge", look = table.clone(HOST.look) }) HOST.wait(4)
+	assert(told() == false and wears(badge), "over a shirt")
+	-- A platform that can't hang it.
+	shows(false)
+	HOST.route("focus", { on = "body", part = "badge" }) HOST.wait(1)
+	assert(wears(badge) and not told(), "no badge at all")
+	camera.set = was
+	HOST.server("xel_character:close") HOST.wait(2)
+end)
+
 case("the shop has a button to pay; for a uniform the same clothes are kept too, there is nothing to pay", function()
 	local function button(work)
 		local n = #HOST.page

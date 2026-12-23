@@ -87,6 +87,8 @@
   of the street people too. A uniform takes the place of vest, belt, badge and diving tank.
 - `xel_character`: six [backpacks](docs/addons/xel_character.md#backpacks), which everyone sees on the back ([`bags`](docs/addons/xel_character.md#settings)), more vests, and
   pictures for vests, belts, badges, backpacks, teeth and grillz in the place of icons.
+- `xel_character`: a [badge](docs/addons/xel_character.md#badges) is in sight over a jacket, a vest and a hoodie, where the game's own is under them: one of XEL's is pinned
+  on top, seen by everyone near ([`badge`](docs/addons/xel_character.md#settings)). On the screen a woman's backpack is behind her, where it was a hand to the side.
 - `xel_character`: a top is tucked in under a [belt](docs/addons/xel_character.md#belts-and-what-is-worn-with-them), and those that can be have **Tucks in** on their picture. A belt comes
   off with any other top, and one with holsters or pouches under a jacket or a long vest. A vest and a jacket aren't worn together any more: the last one chosen stays.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
