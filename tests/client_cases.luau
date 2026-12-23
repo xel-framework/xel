@@ -495,6 +495,45 @@ case("the world: someone may stand beside the point, and the point keeps its mar
 	HOST.wait(3)
 end)
 
+if peds.near then
+	case("the world: the game's own person behind a shop's counter stays, and ours isn't shown there", function()
+		Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
+		HOST.pos = { x = 150, y = 50, z = 10 }
+		HOST.server("xel:client:places", {
+			{ id = 21, type = "shop", label = "Shop", prompt = "x", x = 104, y = 50, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40", counter = true },
+			{ id = 22, type = "garage", label = "Garage", prompt = "x", x = 104, y = 60, z = 10, radius = 2, heading = 0, ped = "0c612b03bf8bde40" },
+		})
+		HOST.wait(3)
+		eq(#HOST.people, 2, "none of the game's yet")
+		local clerk = { model = "f3bfd1424bb6885d", x = 104.2, y = 50, z = 10, heading = 0, dead = false }
+		local walker = { model = "0000000000000001", x = 104, y = 61, z = 10, heading = 0, dead = false }
+		HOST.passers = { walker }
+		HOST.pos = { x = 120, y = 50, z = 10 }
+		HOST.wait(4)
+		eq(#HOST.people, 2, "a garage isn't a counter")
+		-- Somebody who walks past the counter isn't its clerk.
+		for i = 1, 8 do
+			HOST.passers = { { model = "0000000000000001", x = 103 + i * 0.35, y = 50, z = 10, heading = 0, dead = false } }
+			HOST.wait(0.6)
+		end
+		eq(#HOST.people, 2, "someone walked past")
+		HOST.passers = { clerk }
+		HOST.wait(4)
+		eq(#HOST.people, 1) eq(HOST.people[1].y, 60, "the garage's stays")
+		eq(World.theirs(21).x, 104.2) eq(World.theirs(22), nil)
+		-- Robbed, they run: nobody of ours takes their place in front of the player.
+		HOST.passers = {}
+		HOST.wait(4)
+		eq(#HOST.people, 1, "ours came while the player was there")
+		HOST.pos = { x = 180, y = 50, z = 10 }
+		HOST.wait(4)
+		eq(#HOST.people, 2, "far away: ours again, until the game has one")
+		HOST.server("xel:client:places", {})
+		HOST.pos = { x = 0, y = 0, z = 0 }
+		HOST.wait(3)
+	end)
+end
+
 case("the world: the person of a place raises their hands as asked, and the server hears who is aimed at", function()
 	Page.settings.markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 1 }
 	HOST.pos = { x = 100, y = 50, z = 10 }

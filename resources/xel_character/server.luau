@@ -461,6 +461,7 @@ for kind, icon in { barber = "blip_store_barber", tattoo = "blip_store_tattoo" }
 			prompt = function() return say(kind .. "Prompt") end,
 			icon = icon,
 			ped = "a_f_x_kl_genshopkeeper_00", -- who stands there, where the platform can show them
+			counter = true, -- the game's own person instead, where it has one
 			radius = 2,
 			group = "shops",
 		}, function(player)
