@@ -4,6 +4,8 @@
 
 - `xel_character`: the game's stores no longer sell glasses and other accessories. What was bought there wasn't in the character's look,
   and the page showed them without a face at times.
+- The counters of the bank, the garage, the impound, the job vehicles, the parcels and the fish market, a short armoury and a taxi driver's calls
+  open in the game's own list.
 - `xel_shops`: what a shop sells is in the game's own list. One of a thing is paid with a key, in cash or by the bank; "Take several" asks how
   many. With more than 12 things, a shop asks which sort first: `group` on its lines, as the general store now has.
 - `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it.

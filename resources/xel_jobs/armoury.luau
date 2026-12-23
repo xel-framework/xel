@@ -172,12 +172,13 @@ local function open(player, place)
 					label = Jobs.item(line.name),
 					description = low and say("fromGrade", { grade = from and from.label or line.grade }) or wait > 0 and used_up(wait) or nil,
 					right = `{player:itemCount(line.name)} / {line.max}`,
+					short = Jobs.item(line.name),
 					disabled = low or wait > 0 or full(player, line),
 					value = line,
 				})
 			end
 		end
-		local line = player:menu({ title = place.label, subtitle = say("armouryHelp"), items = items })
+		local line = player:menu({ title = place.label, subtitle = say("armouryHelp"), items = items, game = true })
 		if not line or not allowed(player, place, stock) then
 			return
 		end
