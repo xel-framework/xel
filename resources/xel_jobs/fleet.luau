@@ -47,14 +47,40 @@ local function put_back(citizenid: string, car, why: string)
 	print(`[fleet] {citizenid} {car.name} (object {car.object}) back: {why}`)
 end
 
--- Where its vehicles appear: the "vehiclespawn" place of the same name, if xel_garage runs.
-local function spot_of(place)
-	for _, p in XEL.getPlaces("vehiclespawn") or {} do
-		if p.name == place.name then
-			return p
+-- Whether no vehicle stands there: on it, a second one would be made inside the first.
+local function clear(spot): boolean
+	if type(objects) == "function" then
+		for _, o in objects() do
+			if o.kind == "vehicle" and o.pos and XEL.distance(o.pos, spot) < 4 then
+				return false
+			end
 		end
 	end
-	return nil
+	return true
+end
+
+-- Where its vehicles appear: the "vehiclespawn" place of the same name, or the next of them (`north`, `north-2`...), if
+-- xel_garage runs. The second value is false when there are some and none is free.
+local function spot_of(place)
+	local taken = false
+	local list = {}
+	for _, p in XEL.getPlaces("vehiclespawn") or {} do
+		local rank = p.name == place.name and 1
+			or string.sub(p.name, 1, #place.name + 1) == place.name .. "-" and tonumber(string.sub(p.name, #place.name + 2))
+		if rank then
+			table.insert(list, { rank = rank, place = p })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.rank < b.rank
+	end)
+	for _, l in list do
+		if clear(l.place) then
+			return l.place, true
+		end
+		taken = true
+	end
+	return nil, not taken
 end
 
 local function take(player, place, line)
@@ -66,7 +92,10 @@ local function take(player, place, line)
 	elseif #mine >= (Fleet.most or 1) then
 		return player:notify(say("fleetMost"), "error")
 	end
-	local spot = spot_of(place)
+	local spot, room = spot_of(place)
+	if not room then
+		return player:notify(say("fleetNoRoom"), "error")
+	end
 	local ok, object = pcall(spawn_car, player.source, model.model, {
 		handoff = true,
 		at = spot and { spot.x, spot.y, spot.z } or nil,

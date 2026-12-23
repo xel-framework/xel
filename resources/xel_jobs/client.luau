@@ -4,8 +4,12 @@
 
 local can_seat = type(seat) == "table" and type(seat.put) == "function" and type(seat.leave) == "function"
 
--- Nil on foot.
+-- `car.health` is nil on foot, and in a wrecked one: a later platform says where they sit.
+local can_sit = type(seat) == "table" and type(seat.current) == "function"
 local function in_vehicle(): boolean
+	if can_sit then
+		return seat.current() ~= nil
+	end
 	return car.health() ~= nil
 end
 

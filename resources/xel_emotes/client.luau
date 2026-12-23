@@ -43,9 +43,11 @@ net.on("xel_emotes:play", function(dict, clip, ms, walks)
 end)
 
 -- What only walking used to end: they got into a vehicle, or their hands aren't theirs any more.
+local can_sit = type(seat) == "table" and type(seat.current) == "function" -- `car.health` says nothing of a wreck
 local function taken(): boolean
 	local meta = XEL.player and XEL.player.metadata
-	return car.health() ~= nil or type(meta) == "table" and (meta.isDead or meta.cuffed) and true or false
+	local seated = if can_sit then seat.current() ~= nil else car.health() ~= nil
+	return seated or type(meta) == "table" and (meta.isDead or meta.cuffed) and true or false
 end
 
 -- The server hears when it is over, however it ended.

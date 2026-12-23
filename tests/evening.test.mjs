@@ -9,11 +9,18 @@ const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', '
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
-    // The test players don't read the paint of a car as a game does: each new one has its own here.
+    // The test players don't read the paint of a car as a game does: each new one has its own here, read after a second. A
+    // paint put on before is lost.
     + `
-local paint = {}
-car_looks = function(object) return paint[object] or { kit = "5", parts = { { "fdb508cb", string.format("%x", object) } } } end
-set_car_looks = function(object, looks) paint[object] = looks print("LOOKS " .. object .. " " .. looks.parts[1][2]) return true end`,
+local paint, made = {}, {}
+local make = spawn_car
+spawn_car = function(...) local object, why = make(...) if object then made[object] = now() end return object, why end
+local function read(object) return now() - (made[object] or 0) > 1 end
+car_looks = function(object)
+	if not read(object) then return { kit = "0", parts = {} } end
+	return paint[object] or { kit = "5", parts = { { "fdb508cb", string.format("%x", object) } } }
+end
+set_car_looks = function(object, looks) if not read(object) then return false, "too early" end paint[object] = looks print("LOOKS " .. object .. " " .. looks.parts[1][2]) return true end`,
   stocks: ['weapons'], // xel_chat takes the place of the platform's chat
   files: {
     'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true'),

@@ -1235,7 +1235,7 @@ await test('a broken page or loading screen in a game: one line each in the cons
   } finally { await t.remove(); }
 });
 
-await test('The platform\'s save, car, peds, and chat beside xel_chat: stopped at start, said in the console; kept with stockOff = false', async () => {
+await test('The platform\'s save, car, peds, chat beside xel_chat and bug beside xel_bug: stopped at start, said in the console; kept with stockOff = false', async () => {
   const state = async (t) => {
     const from = t.lines.length;
     t.process.stdin.write('resources\n');
@@ -1248,12 +1248,12 @@ await test('The platform\'s save, car, peds, and chat beside xel_chat: stopped a
     }
     return out;
   };
-  // A panel that never ran preparer.cmd: all four run, beside xel_chat.
-  let t = await new Server({ ours: ['xel_core', 'xel_chat'], stocks: ['save', 'car', 'peds', 'chat', 'weapons'] }).start();
+  // A panel that never ran preparer.cmd: all of them run, beside xel_chat and xel_bug.
+  let t = await new Server({ ours: ['xel_core', 'xel_chat', 'xel_bug'], stocks: ['save', 'car', 'peds', 'chat', 'bug', 'weapons'] }).start();
   try {
     await t.line(/XEL .* ready/);
-    await t.line(/xel_core stopped the platform's save, car, peds, chat \(save: it puts players back.*Config\.stockOff = false/);
-    const s = await until('the four stopped', async () => { const s = await state(t); return s.save === 'stopped' && s.car === 'stopped' && s.peds === 'stopped' && s.chat === 'stopped' && s; });
+    await t.line(/xel_core stopped the platform's save, car, peds, chat, bug \(save: it puts players back.*Config\.stockOff = false/);
+    const s = await until('the five stopped', async () => { const s = await state(t); return s.save === 'stopped' && s.car === 'stopped' && s.peds === 'stopped' && s.chat === 'stopped' && s.bug === 'stopped' && s; });
     if (s.weapons !== 'running' || s.xel_chat !== 'running') throw new Error(JSON.stringify(s));
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
