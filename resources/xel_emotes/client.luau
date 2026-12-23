@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Plays the gesture the server names, on the player's own character. Walking ends it.
+-- Plays the gesture the server names, on the player's own character. Walking ends it, or not (Config.walking).
 
 local keys = { menu = "", stop = "", hands = "" }
 local able = type(anim) == "table" and type(anim.play) == "function"
@@ -7,6 +7,7 @@ local able = type(anim) == "table" and type(anim.play) == "function"
 -- to be doing a gesture that may be over), and the stop key stops whatever plays.
 local watching = able and type(anim.playing) == "function"
 local playing = false
+local walking = false -- the gesture that plays leaves the legs free
 
 net.on("xel_emotes:keys", function(k)
 	if type(k) == "table" then
@@ -14,20 +15,44 @@ net.on("xel_emotes:keys", function(k)
 	end
 end)
 
+-- `upper` of anim.play: the arms do it and the legs stay the player's. An older platform build takes no notice of it, whatever
+-- it says; one that has it refuses what isn't true or false. So this either tells it is there and plays nothing, or plays the
+-- gesture as ever: on the whole body, until they walk.
+local function has_upper(dict: string, clip: string, how): boolean
+	local asked = table.clone(how)
+	asked.upper = "there?"
+	return not pcall(anim.play, dict, clip, asked)
+end
+
 -- ms: for what is done one time, such as a wave; without it, again and again until something ends it.
-net.on("xel_emotes:play", function(dict, clip, ms)
+-- walks: they may walk meanwhile.
+net.on("xel_emotes:play", function(dict, clip, ms, walks)
 	if not able then
 		return net.emit("xel_emotes:hello", false)
 	end
 	if type(dict) == "string" and type(clip) == "string" then
 		local once = type(ms) == "number"
-		anim.play(dict, clip, { mode = if once then "once" else "loop", duration = if once then ms else nil, cancel_on_move = true })
+		local how = { mode = if once then "once" else "loop", duration = if once then ms else nil, cancel_on_move = true }
+		walking = walks == true and has_upper(dict, clip, how)
+		if walking then
+			how.upper, how.cancel_on_move = true, nil
+		end
+		anim.play(dict, clip, how)
 		playing = true
 	end
 end)
 
+-- What only walking used to end: they got into a vehicle, or their hands aren't theirs any more.
+local function taken(): boolean
+	local meta = XEL.player and XEL.player.metadata
+	return car.health() ~= nil or type(meta) == "table" and (meta.isDead or meta.cuffed) and true or false
+end
+
 -- The server hears when it is over, however it ended.
 set_interval(250, function()
+	if playing and walking and taken() then
+		anim.stop()
+	end
 	if playing and not (watching and anim.playing()) then
 		playing = false
 		net.emit("xel_emotes:ended")
