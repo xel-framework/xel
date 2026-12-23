@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
+  out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
+  ask the platform who is in handcuffs.
 - `blips.game = false` takes the game's own icons off the map, on a server without `empty_world`, so that no shop is there twice
   ([Two icons at one shop](docs/xel_core/blips.md#two-icons-at-one-shop)). On (`true`) by default: nothing changes. It needs a platform that has `map.hide_game_icons`.
 - `/zone`: the zone being drawn or shown is **red walls** one can see through, as high as the zone is, instead of marks on the ground

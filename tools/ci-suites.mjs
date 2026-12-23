@@ -18,7 +18,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The shared base: the core, the known attacks, every resource together.
 export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
-export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'bills',
+export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'cuffs', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
   'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry'];
@@ -55,7 +55,7 @@ export const RESOURCES = {
   xel_jail: ['jail'],
   xel_jobcenter: ['jobcenter'],
   // Jobs, handcuffs, /putin, the job menu: every suite of a job's actions.
-  xel_jobs: ['core', 'attacks', 'seats', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter', 'dispatch'],
+  xel_jobs: ['core', 'attacks', 'seats', 'cuffs', 'rope', 'jail', 'jobmenu', 'taxi', 'radio', 'robbery', 'fleet', 'jobcenter', 'dispatch'],
   xel_keys: ['keys', 'fuel', 'fleet', 'trunk'],
   xel_landmarks: ['core'],
   xel_loading: ['core'],

@@ -51,3 +51,5 @@ They are the platform's.
   walking; on stairs and slopes they may drop a little each step. After build 196, the platform's `attach_player` does it for
   every game and XEL uses it by itself. Neither has been watched in the game yet. They don't stop someone who was handcuffed at the wheel from driving. The way out of a vehicle is
   blocked for them too, but whether the game heeds that [isn't known yet](addons/xel_jobs.md#handcuffs).
+- Where the platform has them (`cuff`, `seat_put`, `seat_leave`), the server handcuffs and seats people through the platform. It is still
+  the player's own game that does it: the server looks where they sit, and can't look at their hands.
