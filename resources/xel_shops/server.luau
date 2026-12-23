@@ -66,12 +66,13 @@ provide("shelf", function(name)
 	return list
 end)
 
-local function buy(player, place, stock, title: string, line, label: string)
+-- Several of one thing: how many, and with what, in a form.
+local function several(player, line, label: string)
 	local ways = {}
 	for _, account in Config.accounts do
 		table.insert(ways, { value = account, label = `{say(account)} ({XEL.money(player:getMoney(account))})` })
 	end
-	local form = player:input({
+	return player:input({
 		title = label,
 		text = say("each", { price = XEL.money(line.price) }),
 		fields = {
@@ -79,6 +80,33 @@ local function buy(player, place, stock, title: string, line, label: string)
 			{ name = "account", label = say("payWith"), type = "select", options = ways, default = ways[1].value, required = true },
 		},
 	})
+end
+
+-- One, paid with a key; or several.
+local function how(player, line, label: string)
+	local ways, poor = {}, true
+	for _, account in Config.accounts do
+		local short = player:getMoney(account) < line.price
+		poor = poor and short
+		table.insert(ways, {
+			label = say(account == "bank" and "payBank" or "payCash"),
+			right = XEL.money(line.price),
+			disabled = short,
+			value = account,
+		})
+	end
+	if (line.max or Config.maxCount) > 1 then
+		table.insert(ways, { label = say("several"), disabled = poor, value = "several" })
+	end
+	local choice = player:menu({ title = label, subtitle = Shop.purse(player), items = ways, game = true })
+	if choice == "several" then
+		return several(player, line, label)
+	end
+	return choice and { count = 1, account = choice }
+end
+
+local function buy(player, place, stock, title: string, line, label: string)
+	local form = how(player, line, label)
 	if not form or not Shop.here(player, place) or not Shop.ready(player) then
 		return
 	end
@@ -129,7 +157,11 @@ local function open(player, place)
 			counts[g] += 1
 		end
 	end
-	local sorted = many > 14 and #groups > 1
+	local rest = table.find(groups, "")
+	if rest then
+		table.insert(groups, table.remove(groups, rest)) -- what has no sort comes last
+	end
+	local sorted = many > 12 and #groups > 1 -- the game's own list takes 12
 	local group = nil
 	while Shop.near(player, place) do
 		if sorted and not group then
@@ -137,7 +169,7 @@ local function open(player, place)
 			for _, g in groups do
 				table.insert(items, { label = if g == "" then say("otherThings") else Shop.name("groups", g), right = tostring(counts[g]), value = g })
 			end
-			local picked = player:menu({ title = title, subtitle = Shop.purse(player), items = items })
+			local picked = player:menu({ title = title, subtitle = Shop.purse(player), items = items, game = true })
 			if not picked or not Shop.here(player, place) then
 				return
 			end
@@ -165,6 +197,7 @@ local function open(player, place)
 			subtitle = Shop.purse(player),
 			items = items,
 			back = sorted or nil,
+			game = true,
 		})
 		if not Shop.here(player, place) then
 			return
