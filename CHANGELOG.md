@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_character`: clothes of the street people are seen by the other players too, with a platform whose `skin.make` takes `donors`
+  ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
