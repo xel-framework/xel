@@ -5,13 +5,43 @@
 import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
+// The platform's props.attach, written down: who has what on them.
+const PROPS = `
+local hung, last = {}, 0
+props = {
+	attach = function(id, model, bone, offset)
+		last += 1
+		hung[last] = \`{id}:{model}:{bone}:{offset.x},{offset.y},{offset.z}\`
+		return last
+	end,
+	detach = function(prop)
+		hung[prop] = nil
+	end,
+}
+-- As the platform does: who leaves has nothing on them any more.
+on("player_left", function(p)
+	for prop, what in table.clone(hung) do
+		if what:match("^(%d+):") == tostring(p.id) then
+			hung[prop] = nil
+		end
+	end
+end)
+register_command("t_hung", function()
+	local all = {}
+	for prop, what in hung do
+		table.insert(all, \`{prop}={what}\`)
+	end
+	print("t_hung: " .. #all .. " " .. table.concat(all, " "))
+end)
+`;
+
 const s = await new Server({
   ours: ['xel_core', 'xel_emotes', 'xel_bag'],
   config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15\nConfig.weapons.thrownMinutes = 0.5',
   files: {
     // A platform build after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
     // given weapons the new way.
-    'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
+    'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => PROPS + t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
 }).start();
 await s.line(/XEL .* ready/);
 const BARE = '5595784f';
@@ -98,6 +128,45 @@ await test('on the ground: anyone can look into it or take it, and who has it op
   const n = slot(bob.inventory.other, 'orange'); for (let i = 0; i < 5; i++) bob.emit('xel:inv:move', 'other', n, 'player', 0, 1); await sleep(1500);
   const a = await open(ann, 'Duffel bag'), b = await open(bob);
   if (items(a.other).orange !== 3 || items(b.player).orange !== 1 || b.other) throw new Error(JSON.stringify([items(a.other), items(b.player)]));
+});
+
+// Whose bags are seen on them: {player: prop}.
+const hung = async () => Object.fromEntries([...(await s.run('t_hung', /t_hung: (.*)/))[1].matchAll(/(\d+)=(\d+):cc8b2ec5037e818d:61625:0,0,0/g)].map(m => [m[2], +m[1]]));
+const lies = (p, from) => p.events.slice(from).findLast(e => e.name === 'xel:client:drops' && e.args[0][0])?.args[0][0];
+
+await test('the bag is seen on who has it, and changes places when the hand of the gesture reaches it', async () => {
+  await until('one bag, on ann', async () => { const h = await hung(); return h[ann.id] && Object.keys(h).length === 1; });
+  const inv = await open(ann, 'Duffel bag'), from = ann.events.length, at = Date.now();
+  ann.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  await until('the gesture', () => ann.events.slice(from).some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_down'));
+  if (!(await hung())[ann.id] || lies(ann, from)) throw new Error('before the hand is there');
+  const pile = await until('the bag on the ground', () => lies(ann, from));
+  if (Date.now() - at < 550) throw new Error(`after ${Date.now() - at} ms`);
+  await until('and not on her', async () => !(await hung())[ann.id]);
+  // In front of her feet, not under them.
+  const far = Math.hypot(pile.x - 0, pile.y - 0); if (far < 0.3 || far > 0.5) throw new Error(JSON.stringify(pile));
+  const up = ann.events.length; ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  await until('the gesture again', () => ann.events.slice(up).some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_up'));
+  if ((await hung())[ann.id]) throw new Error('on her before the hand is there');
+  await until('on her again', async () => (await hung())[ann.id]);
+});
+
+await test('put down with the game\'s own wheel: it lies where the game says, without a gesture; not on another\'s word', async () => {
+  const prop = (await hung())[ann.id], from = ann.events.length;
+  bob.emit('xel_bag:down', prop, 1, 0, 10); ann.emit('xel_bag:down', prop + 50, 0, 0.6, 10); ann.emit('xel_bag:down', 'x', {}, null); await sleep(900);
+  if (lies(ann, from) || (await hung())[ann.id] !== prop) throw new Error('put down by a lie');
+  // Told of a place far away, it lies at their own feet.
+  ann.emit('xel_bag:down', prop, 300, 300, 10);
+  let pile = await until('at her feet', () => lies(ann, from)); if (Math.hypot(pile.x, pile.y) > 0.6) throw new Error(JSON.stringify(pile));
+  await until('off her', async () => !(await hung())[ann.id]);
+  ann.emit('xel_bag:down', prop, 0, 0.6, 10); await sleep(300); // a bag she no longer has
+  let up = ann.events.length; ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  const again = await until('on her again', async () => (await hung())[ann.id]); up = ann.events.length;
+  ann.emit('xel_bag:down', again, 0.2, -0.6, 10);
+  pile = await until('where the game says', () => lies(ann, up)); if (Math.abs(pile.x - 0.2) > 0.01 || Math.abs(pile.y + 0.6) > 0.01) throw new Error(JSON.stringify(pile));
+  if (ann.events.slice(up).some(e => e.name === 'xel:body:anim')) throw new Error('a gesture on top of the game\'s own');
+  ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag'); await sleep(800);
+  if (items((await open(ann, 'Duffel bag')).other).orange !== 3) throw new Error('not whole');
 });
 
 await test('a bag on the ground is still there after a restart, with what is in it', async () => {
