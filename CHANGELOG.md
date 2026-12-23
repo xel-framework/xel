@@ -8,6 +8,8 @@
   with a platform that draws it.
 - The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
 - Eating or drinking on a chair or a bench of the town no longer makes someone stand up: the gesture is left out there.
+- `xel_loading`: the volume, the mute and the "keep watching" a player chose are really kept for their next visit. They never were. When the
+  game stands still while the screen goes up, the screen is put up again instead of being left out for that visit.
 - `xel_repair`: a repair kit also works on foot, beside a vehicle with nobody in it ([the repair kit](docs/addons/xel_repair.md#the-repair-kit)),
   where the platform allows it.
 - `xel_grow`: a plant or a station stands on the ground on a slope too, where the platform reads its height.

@@ -50,9 +50,9 @@ local function last_told()
 	end
 	return nil
 end
-local KVP = { xel_loading_volume = "0.30", xel_loading_muted = "1" }
-function GetResourceKvpString(key) return KVP[key] end
-function SetResourceKvp(key, value) KVP[key] = tostring(value) end
+-- What the platform keeps for this resource on the player's disk.
+local KEPT = { choices = { volume = 0.3, muted = true } }
+store = { get = function(key) return KEPT[key] end, set = function(key, value) KEPT[key] = value end }
 function SetNuiRect(l, t, w, h, pinned) HOST.rect = { l, t, w, h, pinned } return true end
 function SetNuiVisible(on_) HOST.visible = on_ return true end
 -- The page answers that it is there, as ui/loading.js does, until it breaks.
@@ -64,7 +64,13 @@ function SendNUIMessage(m)
 	return true
 end
 
-LOAD()
+-- The screen is put up on the first turn of the game after the file is loaded.
+local function start()
+	LOAD()
+	HOST.wait(0.05)
+end
+
+start()
 emit("resource_started", "xel_loading")
 
 case("over everything at once, with the player's own volume; the mouse kept from the core only once its page is there", function()
@@ -100,13 +106,13 @@ end)
 
 case("the player's choices are kept for their next visit; rubbish isn't", function()
 	HOST.route("save", { volume = 2, muted = false, keep = true })
-	eq(KVP.xel_loading_volume, "1.00") eq(KVP.xel_loading_muted, "0") eq(KVP.xel_loading_keep, "1")
+	eq(KEPT.choices.volume, 1) eq(KEPT.choices.muted, false) eq(KEPT.choices.keep, true)
 	for _, bad in { { volume = "loud", muted = "yes", keep = 1 }, { volume = 0 / 0 }, "x", 5 } do
 		HOST.route("save", bad)
 	end
-	eq(KVP.xel_loading_volume, "1.00", "volume") eq(KVP.xel_loading_muted, "0", "muted") eq(KVP.xel_loading_keep, "1", "keep")
+	eq(KEPT.choices.volume, 1, "volume") eq(KEPT.choices.muted, false, "muted") eq(KEPT.choices.keep, true, "keep")
 	HOST.route("save", { volume = -1 })
-	eq(KVP.xel_loading_volume, "0.00", "below nothing")
+	eq(KEPT.choices.volume, 0, "below nothing") eq(KEPT.choices.keep, true, "the others lost")
 end)
 
 case("the mouse taken back when lost, but not over the console", function()
@@ -180,7 +186,7 @@ case("started again in the middle of play: nothing shows", function()
 	local opens = #sent("open")
 	HOST.rect, HOST.focus = nil, false
 	CORE = { joined = true }
-	LOAD()
+	start()
 	HOST.wait(2)
 	eq(#sent("open"), opens, "a screen mid-game") eq(HOST.rect, nil, "placed") eq(HOST.focus, false, "the mouse taken")
 end)
@@ -188,7 +194,7 @@ end)
 case("a clip of one part goes round by itself", function()
 	PARTS.count, PARTS.told = 1, {}
 	CORE = nil
-	LOAD()
+	start()
 	HOST.route("hello", {})
 	HOST.wait(0.6)
 	eq(#told(1, "play"), 1, "not played")
@@ -201,7 +207,7 @@ case("nothing set up: no screen, unless a clip in parts comes before the game is
 	NOTHING = true
 	local opens = #sent("open")
 	PARTS.count, PARTS.told, CORE, HOST.focus = 0, {}, nil, false
-	LOAD()
+	start()
 	HOST.wait(30)
 	eq(#sent("open"), opens, "a black screen") eq(HOST.focus, false, "the mouse taken")
 	PARTS.count = 1
@@ -213,7 +219,7 @@ case("nothing set up: no screen, unless a clip in parts comes before the game is
 	HOST.route("close", {})
 	-- The game ready first: too late for one.
 	PARTS.count, CORE = 0, nil
-	LOAD()
+	start()
 	HOST.wait(1)
 	CORE = { joined = true }
 	HOST.wait(1)
@@ -225,7 +231,7 @@ end)
 
 case("as XEL comes: its logo, without a clip or a song", function()
 	DEFAULT, CORE, TOLD = true, nil, {}
-	LOAD()
+	start()
 	local open = sent("open")[#sent("open")]
 	eq(open.logo, "ui/logo.svg", "the logo") eq(open.video, "", "a clip") eq(open.music, "", "a song")
 	eq(HOST.focus, true, "the mouse")
@@ -237,7 +243,7 @@ end)
 case("a server chooses: the logo, the clip, or both, and the waves round the logo", function()
 	local function opened(show)
 		SHOW, CORE, PARTS.count, PARTS.told, HOST.focus = show, nil, 1, {}, false
-		LOAD()
+		start()
 		HOST.route("hello", {})
 		HOST.wait(0.6)
 		local open = sent("open")[#sent("open")]
@@ -258,7 +264,7 @@ end)
 case("the looks an owner sets reach the page; what makes no sense is the usual one instead", function()
 	local function opened(look)
 		LOOK, CORE, PARTS.count, HOST.focus = look, nil, 0, false
-		LOAD()
+		start()
 		LOOK = nil
 		HOST.route("hello", {})
 		return sent("open")[#sent("open")]
@@ -291,7 +297,7 @@ end)
 case("the logo only, and no song: a clip in parts makes no screen of it either", function()
 	local opens = #sent("open")
 	NOTHING, SHOW, CORE, PARTS.count, PARTS.told = true, "logo", nil, 1, {}
-	LOAD()
+	start()
 	HOST.wait(3)
 	eq(#sent("open"), opens, "an empty screen") eq(#PARTS.told, 0, "parts asked")
 	NOTHING, SHOW, PARTS.count = false, nil, 0
@@ -306,7 +312,7 @@ case("it stays as long as they watch, while its page answers", function()
 		if first then first = false return nil, "not running" end
 		return answer, why
 	end
-	LOAD()
+	start()
 	call = plain_call
 	HOST.route("hello", {})
 	ASKED = 0
@@ -332,7 +338,7 @@ end)
 
 case("a way in that never ends is ended", function()
 	PARTS.count, PARTS.told, CORE = 0, {}, nil
-	LOAD()
+	start()
 	HOST.route("hello", {})
 	HOST.route("leaving", { ms = 2500, wait = 350 })
 	HOST.wait(9)
@@ -343,7 +349,7 @@ end)
 
 case("its page loaded again while a clip in parts plays: told so, or it would lie black over it", function()
 	PARTS.count, PARTS.told, CORE = 1, {}, nil
-	LOAD()
+	start()
 	HOST.route("hello", {})
 	HOST.wait(0.6)
 	local opens, clips = #sent("open"), #sent("clip")
@@ -357,7 +363,7 @@ end)
 case("a page that never comes holds nothing", function()
 	local opens = #sent("open")
 	CORE = nil
-	LOAD()
+	start()
 	eq(#sent("open"), opens + 1, "no screen")
 	HOST.wait(21)
 	eq(HOST.focus, false, "the mouse still held") eq(last_told(), false, "the core still kept away")
@@ -386,7 +392,7 @@ case("the game never gets ready: after giveUp the screen goes, the mouse is thei
 	settle()
 	local notes, sent_, stops = #HOST.notices, #HOST.sent, #sent("stop")
 	DEFAULT, PARTS.count, CORE = true, 0, nil
-	LOAD()
+	start()
 	DEFAULT = false
 	HOST.route("hello", {})
 	CORE = { joined = false, settings = true, page = false } -- the server answered; xel_core's page never did
@@ -408,7 +414,7 @@ case("in the server's language, and a core that doesn't answer at all is named a
 	settle()
 	local notes, sent_ = #HOST.notices, #HOST.sent
 	DEFAULT, CORE = true, { joined = false, language = "fr", settings = false, page = false }
-	LOAD()
+	start()
 	DEFAULT = false
 	HOST.route("hello", {})
 	HOST.wait(1)
@@ -423,7 +429,7 @@ case("the game ready in time: no word of giving up, ever", function()
 	settle()
 	local notes, sent_ = #HOST.notices, #HOST.sent
 	DEFAULT, CORE = true, nil
-	LOAD()
+	start()
 	DEFAULT = false
 	HOST.route("hello", {})
 	HOST.wait(60)
@@ -438,7 +444,7 @@ case("gone before the game is ready (Enter after `most`): still told when giveUp
 	settle()
 	local notes, sent_ = #HOST.notices, #HOST.sent
 	CORE, LOOK = nil, { most = 10, giveUp = 40 }
-	LOAD()
+	start()
 	LOOK = nil
 	HOST.route("hello", {})
 	HOST.wait(11)
@@ -454,12 +460,31 @@ case("gone before the game is ready (Enter after `most`): still told when giveUp
 	settle()
 	sent_ = #HOST.sent
 	CORE, LOOK = nil, { giveUp = 0 }
-	LOAD()
+	start()
 	LOOK = nil
 	HOST.route("hello", {})
 	HOST.wait(200)
 	eq(gave_up(sent_), nil, "gave up with 0") eq(HOST.focus, true, "the screen went with 0")
 	HOST.route("close", {})
+end)
+
+case("the game stands still while the screen goes up and the platform cuts it: put up again", function()
+	local rect, cuts, opened = SetNuiRect, 1, #sent("open")
+	function SetNuiRect(...)
+		if cuts > 0 then
+			cuts -= 1
+			error("took longer than 100 ms: stopped")
+		end
+		return rect(...)
+	end
+	LOAD()
+	pcall(HOST.wait, 0.05) -- the platform goes on after a timer that failed; the stand-in stops
+	eq(#sent("open"), opened, "put up in spite of it")
+	HOST.wait(0.6)
+	eq(#sent("open"), opened + 1, "not put up again")
+	HOST.wait(1.2)
+	eq(#sent("open"), opened + 1, "put up more than once")
+	SetNuiRect = rect
 end)
 
 HOST.print(`{passed} passed, {failed} failed`)
