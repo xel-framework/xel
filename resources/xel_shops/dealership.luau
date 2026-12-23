@@ -126,9 +126,10 @@ local function counter(player, place, vehicle)
 			right = XEL.money(have),
 			disabled = have < vehicle.price,
 			value = account,
+			short = `{say(account == "bank" and "payBank" or "payCash")} ({XEL.money(vehicle.price)})`,
 		})
 	end
-	local account = player:menu({ title = vehicle.label, subtitle = XEL.money(vehicle.price), items = ways })
+	local account = player:menu({ title = vehicle.label, subtitle = XEL.money(vehicle.price), items = ways, game = true })
 	if account and Shop.here(player, place) then
 		buy(player, place, vehicle, account)
 	end

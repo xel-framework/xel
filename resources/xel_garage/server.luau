@@ -310,12 +310,13 @@ local function order_of(player, place, list, home: string)
 			label = spot.label or say("spot", { n = i }),
 			right = `{math.floor(far(spot))} m`,
 			description = not free[spot] and say("spotTaken") or nil,
+			short = not free[spot] and `{spot.label or say("spot", { n = i })} ({say("spotTaken")})` or nil,
 			value = i,
 		}
 	end
 	table.insert(items, { label = say("leaveIt", { garage = home }), value = "garage" })
 	-- Closed: the nearest free one, as with a single spot.
-	local choice = player:menu({ title = say("whereTitle"), subtitle = say("whereHelp"), items = items })
+	local choice = player:menu({ title = say("whereTitle"), subtitle = say("whereHelp"), items = items, game = true })
 	if choice == "garage" then
 		return "garage"
 	end
@@ -445,11 +446,11 @@ local function open_impound(player, place)
 		else
 			for _, account in Config.accounts do
 				local have = player:getMoney(account)
-				table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account })
+				table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account, short = `{say(account)} ({item.right})` })
 			end
 		end
 		local title = say("payTitle", { label = item.name, fee = item.right })
-		local account = player:menu({ title = title, items = ways })
+		local account = player:menu({ title = title, items = ways, game = true })
 		if account then
 			return pay(player, place, id, item.fee, account)
 		end

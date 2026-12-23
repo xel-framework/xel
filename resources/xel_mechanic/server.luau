@@ -969,7 +969,7 @@ local function choose(m, place)
 		m:notify(say("empty"), "info")
 		return nil
 	end
-	return if #bays == 1 then bays[1].value else (m:menu({ title = say("which"), items = bays }))
+	return if #bays == 1 then bays[1].value else (m:menu({ title = say("which"), items = bays, game = true }))
 end
 
 local function open(m, client, place, object: number)

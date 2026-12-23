@@ -25,7 +25,7 @@
 - XEL asks in the game's own way, on a platform that lets scripts do it (after build 198). A place's prompt is the game's button in the
   world, on the person or the spot it is about, with the game's key (F; the key in `keys.interact` still works). In a vehicle it is in the
   corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
-  whom to carry, a bag on the ground, whom to lend keys to, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
+  whom to carry, a bag on the ground, your keys and whom to lend one to, whom to tie, a fee or a lesson or a car to pay, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
   in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
 - New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
   one row for what your job adds. On someone who lies there it is the game's own second prompt that does it

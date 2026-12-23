@@ -298,7 +298,7 @@ local function one_vehicle(player, id: number)
 				table.insert(items, { label = say("takeBack", { name = key.name }), value = { back = citizenid } })
 			end
 		end
-		local choice = player:menu({ title = v.label, subtitle = v.plate, items = items })
+		local choice = player:menu({ title = v.label, subtitle = v.plate, items = items, game = true })
 		if not choice then
 			return
 		elseif choice == "lend" then
@@ -328,7 +328,7 @@ XEL.registerCommand(Config.command, { help = function() return say("help") end, 
 		if #items == 0 then
 			items[1] = { label = say("noneOut"), disabled = true }
 		end
-		local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items })
+		local id = player:menu({ title = say("title"), subtitle = say("pickOne"), items = items, game = true })
 		if not id then
 			return
 		end
