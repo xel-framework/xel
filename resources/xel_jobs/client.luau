@@ -46,6 +46,13 @@ local function free_seats(object: number, order)
 	return free, most
 end
 
+-- Where the platform seats people from the server: which seats are left in the vehicle beside us, for someone we put in.
+net.on("xel_jobs:seats", function(ticket, object, order)
+	if type(object) == "number" and type(order) == "table" then
+		net.emit("xel_jobs:seats", ticket, free_seats(object, order))
+	end
+end)
+
 local latest = 0 -- the ticket at work: a newer one ends it
 
 net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
@@ -125,6 +132,21 @@ net.on("xel_jobs:takeOut", function(ticket, seconds, officer)
 	end)
 end)
 
+-- Taken out by the platform, asked by the server: only the last step is left to do.
+net.on("xel_jobs:beside", function(officer)
+	if type(officer) ~= "number" then
+		return
+	end
+	latest += 1
+	local mine = latest
+	XEL.thread(function()
+		XEL.wait(1200) -- the way out of the seat, to the end
+		if latest == mine and not in_vehicle() then
+			beside(officer)
+		end
+	end)
+end)
+
 -- In handcuffs. The core holds them as /freeze does (walking, attack, aim, punch, grapple,
 -- the weapon wheel, jump, getting in): a punch and a grab still went through in the game
 -- (build 196), so more of the game's controls are kept from it here, under this resource's
@@ -145,7 +167,7 @@ local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "
 local CLAIM = "cuffs"
 
 -- From the server (Config.cuffs, Config.gestures). Until it says, the full hold and no pose.
-local cuff_settings = { freeze = true, pose = false, game = false }
+local cuff_settings = { freeze = true, pose = false, game = false, server = false }
 local kept = {} -- control or preset -> true, what the game was asked to keep from them
 local function keep(list, wanted: { [string]: boolean }, block)
 	for _, name in list do
@@ -216,13 +238,16 @@ XEL.on("playerUnloaded", follow_cuffs)
 
 -- The game's own stance in handcuffs, hands behind the back (the platform after build 198, `ped.cuff`): the platform keeps it
 -- through a walk, a vehicle and a respawn, and every other game shows it. Whether it is what they have now.
+-- Where the server puts it on (`cuff`, police.luau), nothing is asked here: with two of them asking, the handcuffs come off
+-- only when both let go.
 local can_cuff = type(ped) == "table" and type(ped.cuff) == "function"
-local game_cuffs = false
+local game_cuffs = false -- asked by us
 local function follow_game_cuffs(): boolean
 	local want = can_cuff and cuff_settings.game and cuffed_now()
-	if want ~= game_cuffs then
-		game_cuffs = want
-		pcall(ped.cuff, want)
+	local ours = want and not cuff_settings.server
+	if ours ~= game_cuffs then
+		game_cuffs = ours
+		pcall(ped.cuff, ours)
 	end
 	return want
 end
@@ -296,6 +321,7 @@ net.on("xel_jobs:cuffs", function(settings)
 		freeze = settings.freeze ~= false,
 		pose = good_clip(settings.pose) and settings.pose or false,
 		game = settings.game == true,
+		server = settings.server == true,
 	}
 	follow_cuffs()
 	if XEL.player then

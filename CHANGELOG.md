@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
+  out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
+  ask the platform who is in handcuffs.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
