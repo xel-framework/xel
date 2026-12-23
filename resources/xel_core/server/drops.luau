@@ -11,6 +11,7 @@ local JOIN = 1.5 -- dropped this close to a pile: onto it
 local SEEN = 10 -- metres: further piles are nobody's business, and no game is told of them
 local MOST_SEEN, MOST = 8, 300 -- piles one game is told of, and on the whole server
 local BAG_DAYS = 3 -- a bag nobody has taken lies there that long
+local GRAB = 0.65 -- seconds until the hand is on the ground, in the gestures bag_down and bag_up (config/anims.luau)
 
 local piles = {} -- number -> {id, x, y, z, zone, inv, by, at}
 local last = 0
@@ -104,10 +105,11 @@ set_timeout(1000, function()
 end)
 
 local soon = false
+local hand = 0 -- until when what lies there is still seen as it was: a hand is on its way down to it
 local function tell_soon()
 	if not soon then
 		soon = true
-		set_timeout(100, function()
+		set_timeout(math.max(100, (hand - now()) * 1000), function()
 			soon = false
 			show()
 			Drops.tell()
@@ -248,8 +250,15 @@ function Drops.place(pos, zone, by: string, name: string, metadata): boolean
 	return true
 end
 
--- Part or all of a slot of their pockets, to the ground where they stand.
-function Drops.put(source: number, c, slot: any, count: any)
+-- In front of their feet, where the hand of bag_down comes down. The game's headings: 0 is north, and they turn left.
+local function before(p)
+	local h = math.rad(tonumber(p.heading) or 0)
+	return { x = p.pos.x - math.sin(h) * 0.4, y = p.pos.y + math.cos(h) * 0.4, z = p.pos.z }
+end
+
+-- Part or all of a slot of their pockets, to the ground where they stand. `lies`: where the game itself has put their bag
+-- down already (`dropBag`), so no gesture.
+function Drops.put(source: number, c, slot: any, count: any, lies: any?)
 	local p = player(source)
 	if not Drops.enabled() then
 		return nil -- their screen doesn't offer it
@@ -279,7 +288,10 @@ function Drops.put(source: number, c, slot: any, count: any)
 	if all >= MOST or mine >= math.max(1, tonumber(settings().perPlayer) or 8) then
 		return nil, "too_many_drops"
 	end
-	pile = pile_at(p.pos, p.zone, c.citizenid)
+	pile = pile_at(if not bag then p.pos else lies or before(p), p.zone, c.citizenid)
+	if bag and not lies then
+		hand = now() + GRAB
+	end
 	local ok, why = Core.inventory.give(c.inventory, slot, pile.inv, count)
 	if not ok then
 		Core.inventory.gone(pile.inv)
@@ -289,11 +301,34 @@ function Drops.put(source: number, c, slot: any, count: any)
 	if bag then
 		pile.since = os.time()
 		keep_bags()
-		Core.anims.play(source, "bag_down")
+		if not lies then
+			Core.anims.play(source, "bag_down")
+		end
 	end
 	tell_soon()
 	return true
 end
+
+-- For xel_bag: the player put their bag down with the game's own wheel, and it lies at `at`, says their game. What is in it
+-- goes with it. Whether it lies there now; they are told why not.
+provide("dropBag", function(source, at)
+	local s, c = Core.inventory.hands(source)
+	local p = s and player(source)
+	if not p or not p.pos then
+		return false
+	end
+	local _, slot = Core.inventory.bag(c.inventory)
+	if not slot then
+		return false
+	end
+	local near = type(at) == "table" and type(at.x) == "number" and type(at.y) == "number" and type(at.z) == "number"
+		and XEL.distance(at, p.pos) <= REACH
+	local ok, why = Drops.put(source, c, slot, 1, if near then { x = at.x, y = at.y, z = p.pos.z } else before(p))
+	if not ok and why then
+		Core.tell(source, "error." .. why, nil, "error")
+	end
+	return ok == true
+end)
 
 -- A bag on the ground: look into it where it lies, or take it as it is.
 local function at_bag(source: number, c, pile, bag)
@@ -322,6 +357,7 @@ local function at_bag(source: number, c, pile, bag)
 		end
 		if picked == "take" then
 			local _, slot = bag_of(pile)
+			hand = now() + GRAB
 			local ok, why = Core.inventory.give(pile.inv, slot, c.inventory)
 			if ok then
 				Core.anims.play(source, "bag_up")

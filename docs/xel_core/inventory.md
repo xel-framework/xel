@@ -59,10 +59,7 @@ of who carries it.
 - What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
 - It can't be destroyed with things in it.
 
-It isn't seen on the back of who carries it: platform p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
-(`props.attach`).
-
-With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
+With [`xel_bag`](../addons/xel_bag.md), it is seen on the back of who carries it, and players can take one off somebody.
 
 ## Nothing twice
 
