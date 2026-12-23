@@ -499,6 +499,12 @@ await test('one setting puts the whole server in French', async () => {
     const names = items.map(i => i.label).sort().join(',');
     if (names !== 'Baguette,Carte d\'identité,Eau,Téléphone') throw new Error(names);
     if (p.data.job.label !== 'Sans emploi') throw new Error(p.data.job.label);
+    // Every item and job of the config has its French words, or is the same word in both.
+    const read = f => readFileSync(new URL(`../resources/xel_core/${f}`, import.meta.url), 'utf8');
+    const same = ['Burger', 'Cola', 'Orange', 'Radio', 'Bandage', 'Revolver', 'Police', 'Ambulance', 'Taxi', 'Cadet', 'Lieutenant'];
+    const said = new Set([...read('locales/fr.luau').matchAll(/\["([^"]+)"\] =/g)].map(m => m[1]).concat(same));
+    const left = ['items', 'guns', 'jobs'].flatMap(f => [...read(`config/${f}.luau`).matchAll(/(?:label|description) = "([^"]+)"/g)].map(m => m[1])).filter(w => !said.has(w));
+    if (left.length) throw new Error('no French for: ' + left.join(', '));
     p.say('/place add bank central');
     await until('the place', () => p.places?.length === 1);
     if (p.places[0].label !== 'Banque' || !/compte/i.test(p.places[0].prompt)) throw new Error(JSON.stringify(p.places[0]));
