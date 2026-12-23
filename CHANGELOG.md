@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `xel_character`: clothes of the street people are seen by the other players too, with a platform whose `skin.make` takes `donors`
+  ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
 - `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
   out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
   ask the platform who is in handcuffs.

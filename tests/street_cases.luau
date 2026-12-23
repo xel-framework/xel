@@ -62,9 +62,10 @@ peds.states = function()
 end
 peds.clear = function() people = {} return true end
 local made, made_at = nil, -99
-skin.make = function(_, list)
+skin.make = function(_, list, donors)
 	if now() - made_at < 8 then return false, "too soon" end
-	made_at, made = now(), { ok = fits(list, people), list = list }
+	assert(donors == nil or #donors >= 1 and #donors <= 4, "the platform takes 1 to 4 of them")
+	made_at, made = now(), { ok = fits(list, people), list = list, donors = donors or {} }
 	return true
 end
 skin.made = function() if now() - made_at < 1 then return "making" end return made.ok and "made" or "failed", "pieces" end
@@ -141,6 +142,8 @@ case("at the end they are made whole with all of it, and nobody is left behind",
 	assert(made and made.ok, "not made") clean()
 	local list = table.concat(made.list, " ")
 	assert(list:find(top2) and list:find(legs) and list:find(hat), "without them")
+	-- The platform hears whose they are: the other players' games have to bring them too.
+	for _, model in { top2_of, legs_of, hat_of } do assert(table.find(made.donors, model), "not named: " .. model) end
 	assert(#people == 0 and HOST.hidden_self == false, "somebody still there")
 end)
 
@@ -169,6 +172,7 @@ case("somebody who never comes: the rest is worn, dressed, and their piece isn't
 	HOST.look.top = top
 	HOST.server("xel_character:close", "m", table.clone(HOST.look)) HOST.wait(60)
 	assert(made.ok and #people == 0 and table.concat(made.list, " "):find(Pieces.first("m").top), "not made") clean()
+	assert(not table.find(made.donors, top_of) and table.find(made.donors, legs_of), "named, and never came")
 end)
 
 case("who has what the page shows comes ahead: chosen after that, it is on at once, and again on the way back", function()
