@@ -8,6 +8,7 @@
   with a platform that draws it.
 - The speed on XEL's dials is the game's own, where the platform reads it, instead of one worked out from the way made.
 - Eating or drinking on a chair or a bench of the town no longer makes someone stand up: the gesture is left out there.
+- The inventory closes when a progress bar starts, as when a repair kit or a seed is used from it. The bar was drawn over it.
 - `/putin` passes over a seat where a player already sits. It waited 2 to 3 seconds on each before. With a player in each seat of
   `Config.seatOrder`, it says at once that no seat is free; for a van or a bus, add its other seats to that list.
 - `xel_loading`: the volume, the mute and the "keep watching" a player chose are really kept for their next visit. They never were. When the
