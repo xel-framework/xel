@@ -75,7 +75,7 @@ What to know before turning it on:
 
 - **The other players see them only with a platform whose `skin.make` takes `donors`.** With one that doesn't, build 198 among them, they see the character without that piece, or with something else. Up to 4 people's clothes at once: those of a fifth aren't seen by others.
 - They have no picture yet: an icon stands in for it. More than 1,200 new choices, each with its colours.
-- Somebody who has the piece has to be near, out of sight. Those who have what the page shows are brought while the player looks, up to 15 of them, and stay until the screen closes. A piece chosen before its owner is there still takes a few seconds.
+- Somebody who has the piece has to be near, out of sight. Those who have what the page shows are brought while the player looks, up to 15 of them, and stay until the screen closes. A piece chosen before its owner is there takes a few seconds; about one with a platform whose `peds.place` takes `donors`.
 - The game made them for one person: some show the body through them, or go badly together. The player judges.
 - Work clothes are among them, police shirts too. [`drop`](#settings) takes a piece out.
 - On coming in, the character first wears an ordinary piece in its place, and their own a few seconds later.

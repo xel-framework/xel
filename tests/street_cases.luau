@@ -1,21 +1,23 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- xel_character with clothes only one of the street people has, before a game that knows them as the real one does:
--- only while that person is there, and refused for good once asked for too early.
+-- only while that person is there, and refused for good once asked for too early. NEWER: a platform that brings that person
+-- itself when it is told who they are.
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
-	if ok then passed += 1 HOST.print("ok    street: " .. name) else failed += 1 HOST.print("FAIL  street: " .. name .. "\n      " .. tostring(why)) end
+	if ok then passed += 1 HOST.print("ok    street" .. (NEWER and ", newer: " or ": ") .. name) else failed += 1 HOST.print("FAIL  street" .. (NEWER and ", newer: " or ": ") .. name .. "\n      " .. tostring(why)) end
 end
 
 local owner = {} -- hash -> the model that has it
 local ruined, never, slow = {}, {}, {} -- pieces refused for good; models that never come; models that take this many seconds
 local people, placed_at, most, turned = {}, -9, 0, 0
-local function place_of(p) return `{p.model} {p.x} {p.y} {p.z} {p.pieces and table.concat(p.pieces, " ") or ""}` end
+local function place_of(p) return `{p.model} {p.x} {p.y} {p.z} {p.pieces and table.concat(p.pieces, " ") or ""} {p.donors and table.concat(p.donors, " ") or ""}` end
 local function is_here(p) return p.here == true end
-local function fits(list, by)
+local brought = 0 -- how many times the platform was told who has a piece
+local function fits(list, by, donors)
 	for _, piece in list do
 		local hash = piece:sub(1, 8)
-		if owner[hash] and not ruined[hash] then
+		if owner[hash] and not (donors and table.find(donors, owner[hash])) and not ruined[hash] then
 			local near = false
 			for _, p in by do near = near or p.model == owner[hash] and is_here(p) and now() - p.at > 2.5 end -- there, and for a while
 			if not near then ruined[hash] = true end
@@ -26,6 +28,11 @@ local function fits(list, by)
 end
 peds.place = function(list)
 	assert(#list <= 16, "too many people")
+	for _, p in list do
+		if NEWER and type(p.donors) == "string" then error("donors is a list of ped models (hex hashes)") end
+		if p.preset and p.pieces then error("a person has a preset or pieces, not both") end
+		assert(not p.donors or NEWER and p.pieces and #p.donors >= 1 and #p.donors <= 4, "donors")
+	end
 	most = math.max(most, #list)
 	local same = #list == #people
 	for i, p in list do same = same and people[i] and place_of(p) == people[i].key end
@@ -37,11 +44,18 @@ peds.place = function(list)
 	local new = {}
 	for i, p in list do
 		local key = place_of(p)
-		new[i] = old[key] or { key = key, model = p.model, pieces = p.pieces, at = now() + (slow[p.model] or 0.4) }
+		local late = 0
+		for _, model in p.donors or {} do late = math.max(late, never[model] and 999 or slow[model] or 0.4) end
+		if p.donors and not old[key] then brought += 1 end
+		new[i] = old[key] or { key = key, model = p.model, pieces = p.pieces, donors = p.donors, at = now() + late + (slow[p.model] or 0.4) }
+	end
+	-- Who is in sight stays there until the next one is, for 8 seconds at most.
+	if new[1] and people[1] and new[1] ~= people[1] then
+		new[1].before, new[1].asked = people[1].here and people[1] or people[1].before, now()
 	end
 	people = new
 	for _, p in people do
-		if p.pieces and not p.here and p.ok == nil then p.ok = fits(p.pieces, people) end
+		if p.pieces and not p.here and p.ok == nil then p.ok = fits(p.pieces, people, p.donors) end
 	end
 	return true
 end
@@ -65,7 +79,9 @@ local made, made_at = nil, -99
 skin.make = function(_, list, donors)
 	if now() - made_at < 8 then return false, "too soon" end
 	assert(donors == nil or #donors >= 1 and #donors <= 4, "the platform takes 1 to 4 of them")
-	made_at, made = now(), { ok = fits(list, people), list = list, donors = donors or {} }
+	local ok = fits(list, people, NEWER and donors)
+	for _, model in NEWER and donors or {} do ok = ok and not never[model] end
+	made_at, made = now(), { ok = ok, list = list, donors = donors or {} }
 	return true
 end
 skin.made = function() if now() - made_at < 1 then return "making" end return made.ok and "made" or "failed", "pieces" end
@@ -105,6 +121,7 @@ local function choose(changes, part)
 end
 local function wears(hash)
 	local p = people[1]
+	if p and not p.here and p.before and now() - p.asked < 8 then p = p.before end
 	if not (p and p.here and p.pieces) then return false end
 	for _, piece in p.pieces do if piece:sub(1, 8) == hash then return true end end
 	return false
@@ -113,9 +130,11 @@ local function clean() assert(not next(ruined), "asked for before its owner was 
 
 case("a piece is asked for once who has it is there, and the one shown before stays until then", function()
 	HOST.look = Pieces.first("m")
+	HOST.hidden_self = false
 	open(table.clone(HOST.look))
+	assert(not HOST.hidden_self, "nobody to see until who stands in is there")
 	HOST.wait(3)
-	assert(wears(HOST.look.top), "nobody stands there")
+	assert(wears(HOST.look.top) and HOST.hidden_self, "nobody stands there")
 	slow[top_of] = 3
 	choose({ top = top }, "top")
 	HOST.wait(2)
@@ -123,6 +142,7 @@ case("a piece is asked for once who has it is there, and the one shown before st
 	HOST.route("turn", { by = 20 }) -- turned while they come: they still come
 	HOST.wait(7)
 	assert(wears(top), "not worn") clean()
+	assert(brought == (NEWER and 1 or 0), `the platform brought {brought}`)
 end)
 
 case("choices made quickly, of several people: the last one is worn, and nothing was asked for too early", function()
@@ -130,7 +150,7 @@ case("choices made quickly, of several people: the last one is worn, and nothing
 	choose({ legs = legs }, "legs") HOST.wait(0.3)
 	choose({ hat = hat }, "hat") HOST.route("turn", { by = 5 }) HOST.wait(16)
 	assert(wears(top2) and wears(legs) and wears(hat), "not all worn") clean()
-	assert(most >= 4 and most <= 16, `{most} people`)
+	assert((NEWER or most >= 4) and most <= 16, `{most} people`)
 	assert(HOST.shown("look").waiting == nil, "the page still waits")
 	-- Before, and back.
 	HOST.route("before", { on = true }) HOST.wait(3) assert(not wears(top2), "not as before")
@@ -159,7 +179,9 @@ case("somebody who never comes: the rest is worn, dressed, and their piece isn't
 	never[top_of] = true
 	open(table.clone(HOST.look)) HOST.wait(9)
 	assert(wears(top2), "not as they came")
-	choose({ top = top }, "top") HOST.wait(20)
+	choose({ top = top }, "top") HOST.wait(NEWER and 11 or 2)
+	assert(wears(top2), "nobody to see meanwhile")
+	HOST.wait(NEWER and 24 or 18)
 	assert(HOST.shown("note").text == "away", "not told")
 	assert(wears(top2) and wears(hat), "not as before") clean()
 	local back
@@ -189,6 +211,24 @@ case("who has what the page shows comes ahead: chosen after that, it is on at on
 	HOST.route("seen", { part = "hat", ids = { hat } }) HOST.wait(6)
 	choose({ top = top2 }, "top") HOST.wait(1.8)
 	assert(wears(top2), "gone too soon") clean()
+	-- Chosen before they came: who is still on the way waits, and those who are there stay.
+	if NEWER then
+		local ids = {}
+		for line in Street.m.legs:gmatch("[^\n]+") do
+			table.insert(ids, line:gsub("@%d+ ", ""):sub(1, 8))
+		end
+		for i, id in ids do local who = Pieces.donor("m", "legs", id) if who then slow[who] = 6 end end
+		slow[legs_of] = nil
+		HOST.route("seen", { part = "legs", ids = table.move(ids, 1, 30, 1, {}) }) HOST.wait(1.5)
+		local before = #people
+		choose({ legs = legs }, "legs") HOST.wait(0.9)
+		assert(#people < before, `{#people} people, {before} before`)
+		HOST.wait(0.6)
+		assert(wears(legs), "waits behind them") clean()
+		HOST.wait(9)
+		assert(#people >= before, "not asked for again")
+		slow = {}
+	end
 	-- A long page: never more than the game takes, and what is worn stays worn.
 	local ids = {}
 	for line in Street.m.top:gmatch("[^\n]+") do

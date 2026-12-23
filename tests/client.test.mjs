@@ -28,7 +28,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'dev_panel_cases.luau', 'xel_dev'],
   ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'sheets.luau', 'pieces.luau']],
-  ['', 'street_cases.luau', 'xel_character'],
+  ['', 'street_cases.luau', 'xel_character'], ['NEWER = true', 'street_cases.luau', 'xel_character'],
   ['', 'loading_cases.luau', 'xel_loading', undefined, 'Config.show, Config.video, Config.music, Config.loadingLine = "both", "", "", nil if NOTHING then Config.logo = "" elseif not DEFAULT then Config.video, Config.music = "media/clip.webm", "media/song.ogg" end if SHOW then Config.show, Config.waves = SHOW, false end for k, v in LOOK or {} do Config[k] = v end'],
   ['PART = 2', 'part_cases.luau', 'xel_loading', ['part/client.luau']],
   ['', 'landmarks_cases.luau', 'xel_landmarks'], ['NEWER = true', 'landmarks_cases.luau', 'xel_landmarks'],

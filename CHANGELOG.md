@@ -13,6 +13,8 @@
 - `xel_repair`: when a driver leaves in the middle of a repair, the money or the kit comes back at once, not after six seconds.
 - `xel_character`: clothes of the street people are seen by the other players too, with a platform whose `skin.make` takes `donors`
   ([`street`](docs/addons/xel_character.md#clothes-of-the-street-people)). Nothing changes with build 198.
+- `xel_character`: the character stays in sight while the screen opens, where the spot was empty for up to four seconds. With a platform whose
+  `peds.place` takes `donors`, a piece of the street people is on about a second after it is chosen, even the first one.
 - `xel_jobs`: where the platform has it, the server itself puts handcuffs on people and takes them off, seats them with `/putin` and gets them
   out with `/takeout`, instead of XEL's script in their game ([Gestures](docs/addons/xel_jobs.md#gestures)). Other resources can then
   ask the platform who is in handcuffs.
