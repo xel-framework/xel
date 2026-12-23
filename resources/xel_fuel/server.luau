@@ -422,9 +422,9 @@ local function account_for(player, title: string, price: number): string?
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
-		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account, short = `{say(account)} ({XEL.money(price)})` })
 	end
-	return (player:menu({ title = title, subtitle = XEL.money(price), items = ways }))
+	return (player:menu({ title = title, subtitle = XEL.money(price), items = ways, game = true }))
 end
 
 local function at_pump(player, place): boolean
@@ -517,7 +517,7 @@ local function serve(player, place): boolean?
 	-- What a litre costs, with the cents a place may ask.
 	local each = if price % 1 == 0 then XEL.money(price) else (XEL.shared.config.currency or "$") .. string.format("%.2f", price)
 	local gauge = tank and say("gauge", { level = liters(tank.level), tank = Config.tank }) .. " " or ""
-	local choice = player:menu({ title = place.label, subtitle = gauge .. say("priceHelp", { price = each }), items = items })
+	local choice = player:menu({ title = place.label, subtitle = gauge .. say("priceHelp", { price = each }), items = items, game = true })
 	if not choice or not at_pump(player, place) then
 		return
 	end

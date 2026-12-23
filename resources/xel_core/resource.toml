@@ -60,6 +60,7 @@ client_scripts = [
     "banner.luau",
     "client/keys.luau",
     "client/textui.luau",
+    "client/gamemenu.luau",
     "client/page.luau",
     "client/anim.luau",
     "client/body.luau",

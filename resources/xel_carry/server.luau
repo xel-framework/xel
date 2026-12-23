@@ -175,7 +175,7 @@ local function choose(player)
 	for _, p in list do
 		table.insert(items, { label = p.fullname, right = `#{p.source}`, icon = "person", value = p })
 	end
-	return (player:menu({ title = say("whom"), items = items }))
+	return (player:menu({ title = say("whom"), items = items, game = true }))
 end
 
 -- The command, the actions menu and the game's targeting: down with who they carry, or up with someone.

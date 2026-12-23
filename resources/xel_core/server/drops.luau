@@ -346,7 +346,7 @@ local function at_bag(source: number, c, pile, bag)
 	XEL.thread(function()
 		local me = XEL.getPlayer(source)
 		local def = Core.shared.items[bag.name]
-		local picked = me and me:menu({ title = def and def.label or bag.name, items = {
+		local picked = me and me:menu({ title = def and def.label or bag.name, game = true, items = {
 			{ label = L("drop.bag_open"), icon = "search", value = "open" },
 			{ label = L("drop.bag_take"), icon = "plus", value = "take" },
 		} })

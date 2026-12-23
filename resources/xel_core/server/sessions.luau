@@ -152,6 +152,7 @@ local function send_init(source: number, s)
 		blips = Config.blips,
 		markers = Config.markers,
 		interaction = Core.interaction.native() and "native" or "menus",
+		gameMenus = Config.gameMenus ~= false,
 		gameActions = Config.weapons.gameActions,
 	})
 end

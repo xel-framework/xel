@@ -193,6 +193,11 @@ Config = {
 	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
 	interaction = "native",
 
+	-- The game's own button in the world for the places of this server ("F  Garage"), and the game's own list for the
+	-- menus whose script asks for it (`game = true`), on builds of the platform that have them (after build 198).
+	-- false: XEL's page draws them all, as it does on an older build.
+	gameMenus = true,
+
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },

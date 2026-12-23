@@ -49,7 +49,17 @@ local function mine(place): boolean
 		and (not place.gang or place.gang == p.gang.name)
 end
 
+-- The game's own button where it can, on whoever or whatever it is about; else the page's.
+local by_game = false
 local function show_prompt(place)
+	local about, page = place.ped and place.pedAt or place, not by_game
+	by_game = GameMenu.prompt(place.prompt, if type(about.x) == "number" then about else nil)
+	if by_game then
+		if page then
+			Page.hide("prompt", { visible = false })
+		end
+		return
+	end
 	Page.show("prompt", { visible = true, key = Page.keyLabel("interact"), text = place.prompt })
 end
 
@@ -73,14 +83,18 @@ end
 
 local function set_near(place)
 	if near == place then
+		if place and by_game then
+			show_prompt(place) -- they walk: it stays within the game's reach
+		end
 		return
 	end
 	near = place
+	GameMenu.unprompt()
 	-- The key of places is the game's own for taking cover: they would run off to a wall.
 	Body.block("place", { "INPUT_COVER" }, place ~= nil and Page.settings.keys.interact == "e")
 	if place then
 		show_prompt(place)
-		if not Page.works then
+		if not Page.works and not by_game then
 			ui.notify(`[{Page.keyLabel("interact")}] {place.prompt}`, 2500)
 		end
 	else
@@ -118,7 +132,8 @@ set_interval(200, function()
 end)
 
 on("tick", function()
-	if near and Page.pressed("interact") and not title_menu() and not Page.clear() then
+	local hit = near and (GameMenu.promptPressed() or Page.pressed("interact"))
+	if hit and not title_menu() and not Page.clear() then
 		if near.run then
 			near.run(near.id)
 		elseif not near.guest then
