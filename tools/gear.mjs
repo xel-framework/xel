@@ -19,8 +19,9 @@ const without = args.includes('--without') ? args[args.indexOf('--without') + 1]
 
 const PARTS = ['teeth', 'grillz', 'vest', 'belt', 'badge', 'bag'];
 const NAMES = { armour: 'vest', belt: 'belt', badge: 'badge', bag: 'bag' };
-// What the police wear, by type: the setting `police` of xel_character.
-const POLICE = /^(badge|armortorso(law|swat)|beltattachmentpolice)/;
+// What the police wear: the setting `police` of xel_character. By type, and two whose type doesn't tell: a vest with POLICE written
+// on it and a duty belt with handcuffs, seen in the pictures.
+const POLICE = /^(badge|armortorso(law|swat)|beltattachmentpolice)/, POLICE_TOO = ['32e13df1', '1cd3b40f'];
 const MOST = 40; // colours in one choice: a line of the street people's is searched backwards for who has it
 
 const read = (name) => {
@@ -81,7 +82,7 @@ Gear = {
 ${text}	-- Jackets of the street people that the game counts as vests: one or the other.
 	vests = "${words(jackets)}",
 	-- What the police wear: the setting \`police\`.
-	police = "${words([...taken, ...jackets].filter((r) => POLICE.test(r.type)))}",
+	police = "${words([...taken, ...jackets].filter((r) => POLICE.test(r.type) || POLICE_TOO.includes(r.hash)))}",
 }
 `);
 console.log(`xel_character/gear.luau: ${taken.length} pieces${tried ? '' : ', PROVISIONAL (no gardees.tsv)'} (everybody's + the street people's)`);

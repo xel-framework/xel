@@ -141,6 +141,8 @@ test("nothing of it hides the body while it is chosen", function()
 end)
 
 test("nobody chooses what the police wear for themselves", function()
+	-- A vest with POLICE written on it, and a duty belt with handcuffs: their type doesn't tell.
+	assert(Pieces.police["32e13df1"] and Pieces.police["1cd3b40f"], "two that are the police's are for everybody")
 	local p = person(1, "m", "unemployed")
 	heard["xel_character:hello"](1, true) -- a new character: the screen
 	local open = sent["xel_character:open"][1]

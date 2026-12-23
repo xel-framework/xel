@@ -56,7 +56,8 @@ The **Gear** tab has vests, belts with their pouches, badges and diving tanks. T
 - They have no picture yet: an icon stands in for it.
 - **Random** leaves both tabs as they are.
 - A uniform takes the place of the vest, the belt, the badge and the diving tank too. Teeth stay.
-- A diving tank and a duffel bag ([`xel_bag`](xel_bag.md)) are both on the back: with the two, one goes through the other.
+- Under a vest, the game doesn't draw the diving tank.
+- A diving tank and a duffel bag ([`xel_bag`](xel_bag.md)) both hang on the back: with the two, one may go through the other.
 - Teeth only show when the mouth is open.
 
 Each piece was put on someone in the game, build 198, one by one. The teeth were never seen: no gesture we tried opens the mouth. Whether
