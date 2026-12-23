@@ -137,14 +137,19 @@ function Jobs.gesture(player, kind: string)
 	end
 end
 
+-- Whether the platform puts people in handcuffs from the server (`cuff`): police.luau does it then, and their game doesn't.
+local by_server = type(cuff) == "function"
+
 -- What a player's game needs for handcuffs, which it can't read from this config: whether the hold is full, whether
--- the game's own stance is used where there is one, and else the pose while in them (false for none).
+-- the game's own stance is used where there is one and who puts it on (`server`: we do, their game keeps its hands off),
+-- and else the pose while in them (false for none).
 function Jobs.cuffSettings()
 	local anims = Config.cuffs.anims ~= false
 	local pose = anims and Config.gestures and Config.gestures.cuffed
 	return {
 		freeze = Config.cuffs.freeze ~= false,
 		game = anims and Config.cuffs.game ~= false,
+		server = by_server,
 		pose = type(pose) == "table" and { dict = pose.dict, clip = pose.clip } or false,
 	}
 end

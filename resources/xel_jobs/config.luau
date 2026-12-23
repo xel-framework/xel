@@ -21,7 +21,8 @@ Config = {
 	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
 	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
 	-- game: with `anims`, the game's own stance, hands behind the back, on a platform build that has it (`ped.cuff`, after build
-	-- 198); an older one plays `Config.gestures.cuffed`. false: that pose for everyone.
+	-- 198); an older one plays `Config.gestures.cuffed`. false: that pose for everyone. Where the platform has `cuff`, the server
+	-- puts it on, and other resources can ask it who is in handcuffs.
 	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, game = true, alone = { minutes = 10, metres = 60 } },
 	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
 	-- searched without a word). pause: seconds between two such questions by one officer.

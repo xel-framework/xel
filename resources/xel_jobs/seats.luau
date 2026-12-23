@@ -1,7 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Putting someone into a vehicle and taking them out, for the police and the ambulance.
--- Only a player's own game can seat them: it is asked, and then the server looks where
--- they are. What their game says about it is only used to stop waiting sooner.
+-- Only a player's own game can seat them: the platform has it do so where a server can ask for that (`seat_put`,
+-- `seat_leave`), else this resource's script there does. Either way the server then looks where they are. What
+-- their game says about it is only used to stop waiting sooner.
 
 local say = Jobs.say
 local record = player -- the platform's player(id): elsewhere `player` is a character
@@ -166,6 +167,117 @@ local function ask_game(target, event: string, there, ...): (boolean, string?)
 end
 
 ---------------------------------------------------------------------------
+-- The platform doing it, from the server. This resource's script in their game isn't asked for a seat then, nor to leave
+-- one: while a script there asks for a seat, the platform refuses the server's.
+---------------------------------------------------------------------------
+
+local by_server = type(seat_put) == "function" and type(seat_leave) == "function"
+
+net.on("xel_jobs:seats", function(source, ticket, seats, most)
+	local a = type(ticket) == "number" and answers[ticket]
+	if a and a.source == source and type(seats) == "table" then
+		a.seats, a.most = seats, tonumber(most)
+	end
+end)
+
+-- Player number -> the seat they say they have in that vehicle.
+local function seated_in(object: number): { [number]: number }
+	local list = {}
+	local o = find_object and find_object(object)
+	for _, who in o and type(o.occupants) == "table" and o.occupants or {} do
+		list[who.player] = who.seat
+	end
+	return list
+end
+
+-- The seats to try, in order, and how many passenger seats the vehicle has. A server can't tell how many: the back seat of a
+-- two-seater is on its roof. So the officer's game is asked, which has the vehicle beside it, not the one of
+-- whoever is put in. Without an answer: those of Config.seatOrder where no player is known to sit.
+local function seats_of(officer, object): ({ number }, number?)
+	tickets += 1
+	local ticket, a = tickets, { source = officer.source, seats = nil, most = nil }
+	answers[ticket] = a
+	net.emit(officer.source, "xel_jobs:seats", ticket, object, Config.seatOrder)
+	local till = now() + 2
+	while not a.seats and now() < till and Jobs.here(officer) do
+		XEL.wait(50)
+	end
+	answers[ticket] = nil
+	local order = {}
+	if a.seats then
+		for i = 1, math.min(#a.seats, #Config.seatOrder) do
+			local n = a.seats[i]
+			if table.find(Config.seatOrder, n) and not table.find(order, n) then
+				table.insert(order, n)
+			end
+		end
+		return order, a.most
+	end
+	local taken = {}
+	for _, seat in seated_in(object) do
+		taken[seat] = true
+	end
+	for _, n in Config.seatOrder do
+		if not taken[n] then
+			table.insert(order, n)
+		end
+	end
+	return order, nil
+end
+
+-- True, or false and why. The platform says nothing of a seat it couldn't use, only that it asked: a little time each,
+-- then the first free passenger seat, whichever it is, with what is left.
+local function put_by_server(officer, target, object, there): (boolean, string?)
+	local order, most = seats_of(officer, object)
+	if #order == 0 then
+		return false, "full"
+	end
+	local till = now() + rule.seconds
+	local each = math.clamp(rule.seconds / (#order + 1), 2, 3)
+	local good, why = there(), nil
+	for i = 1, #order + 1 do
+		if good or now() >= till or not Jobs.here(target) then
+			break
+		end
+		local n = order[i] -- nil after the last: any
+		local called, ok, reason = pcall(seat_put, target.source, object, n)
+		why = if not called then tostring(ok) else reason
+		local next_at = if n then math.min(till, now() + each) else till
+		while not good and why == nil and now() < next_at and Jobs.here(target) do
+			XEL.wait(100)
+			good = there()
+		end
+	end
+	if target.source then
+		pcall(seat_put, target.source, nil) -- or it would put them in for 20 seconds more, taken out again or not
+	end
+	good = good or there()
+	if good then
+		print(`putin: #{target.source} in seat {seated_in(object)[target.source] or "?"} of {most or "?"} passenger seats`)
+	end
+	return good, why
+end
+
+local function take_by_server(officer, target, there): (boolean, string?)
+	local till, ask_at, why = now() + rule.seconds, 0, nil
+	while not there() and now() < till and Jobs.here(target) do
+		if now() >= ask_at then
+			-- Refused while they fall or are being moved, and only their game knows: asked again once they would be out.
+			ask_at = now() + 4
+			local called, ok, reason = pcall(seat_leave, target.source)
+			why = if not called then tostring(ok) else reason
+		end
+		XEL.wait(200)
+	end
+	if not there() then
+		return false, why
+	end
+	-- Their game sets them down a step from the officer, within reach to take the handcuffs off.
+	net.emit(target.source, "xel_jobs:beside", officer.source)
+	return true, nil
+end
+
+---------------------------------------------------------------------------
 -- What both have in common
 ---------------------------------------------------------------------------
 
@@ -266,9 +378,15 @@ function Jobs.putIn(officer, target)
 		return true
 	end, function()
 		Jobs.releaseEscort(target) -- led to the door: let go, or the lead would pull them out again
-		local ok, why = ask_game(target, "xel_jobs:putIn", function()
+		local function there(): boolean
 			return car_of(target) == object
-		end, object, Config.seatOrder)
+		end
+		local ok, why
+		if by_server then
+			ok, why = put_by_server(officer, target, object, there)
+		else
+			ok, why = ask_game(target, "xel_jobs:putIn", there, object, Config.seatOrder)
+		end
 		if ok and target.metadata.cuffed then
 			held[target.citizenid] = { object = object, officer = officer }
 		end
@@ -315,10 +433,16 @@ function Jobs.takeOut(officer, target)
 	end, function()
 		local before = held[target.citizenid]
 		held[target.citizenid] = nil -- not an escape
-		-- The officer's number: their game sets them down a step from the officer, within reach of the handcuffs.
-		local ok, why = ask_game(target, "xel_jobs:takeOut", function()
+		local function there(): boolean
 			return target.source ~= nil and car_of(target) == nil
-		end, officer.source)
+		end
+		local ok, why
+		if by_server then
+			ok, why = take_by_server(officer, target, there)
+		else
+			-- The officer's number: their game sets them down a step from the officer, within reach of the handcuffs.
+			ok, why = ask_game(target, "xel_jobs:takeOut", there, officer.source)
+		end
 		if not ok and before and car_of(target) == before.object then
 			held[target.citizenid] = before
 		end

@@ -4,13 +4,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Server, test, finish, until, sleep, root } from './harness.mjs';
+import { Server, test, finish, until, sleep, root, OWN_SEATS } from './harness.mjs';
 
 const s = await new Server({
   ours: ['xel_core', 'xel_jobs'],
   config: 'Config.debug = true\nConfig.death.seconds = 60',
   files: {
-    'xel_jobs/config.luau': t => t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
+    'xel_jobs/config.luau': t => OWN_SEATS + t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
     // A platform after build 196, that hangs one player on another: a stand-in that says what it was asked.
     'xel_jobs/escort.luau': t => 'attach_player = function(id, to, o) print(`t_attach {id} {to} {o.mode}`) return true end\n'
       + 'detach_player = function(id) print(`t_detach {id}`) return true end\n'
