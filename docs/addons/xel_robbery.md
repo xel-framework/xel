@@ -132,7 +132,7 @@ its own behind the counter, that one is there instead of XEL's: threatening them
 
 ### How players do it
 
-1. **Hold the place up.** With a gun of theirs in hand (`weapons`), they walk up to the counter: XEL's prompt **Hold up**
+1. **Hold the place up.** With a gun of theirs in hand (`guns`), they walk up to the counter: XEL's prompt **Hold up**
    shows within `start` metres of the counter or the clerk while a weapon is in hand, on every platform build and in both
    [modes](../xel_core/interaction.md#the-two-modes). Any weapon: if it can't do it, pressing the key says why. While it
    shows, it takes the place of a shop's own prompt. Two more ways start it on the platform after build 196, without the key:
@@ -203,9 +203,9 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 
 | Told | Why | What to do |
 |---|---|---|
-| You need a gun in your hand | Nothing in hand | Take out a pistol or a rifle |
-| That won't scare anyone | A knife, a bat, a torch: not one of `weapons` | Hold a pistol or a rifle |
-| That gun isn't yours | That gun is in hand but its item isn't in the pockets: one picked up, or given by the platform's own weapons menu | Buy or get the item (`pistol`, `rifle`), then use it from the inventory |
+| You need a gun in your hand | Nothing in hand | Take out a gun |
+| That won't scare anyone | A knife, a bat, a torch: no gun, and not one of `weapons` | Hold a pistol or a rifle |
+| That gun isn't yours | That gun is in hand but its item isn't in the pockets: one picked up, or given by the platform's own weapons menu | Buy or get the item, then use it from the inventory |
 | Not while on duty | Police on duty can't rob (`lawCanRob`) | Go off duty |
 | Too quiet: not enough police on duty (0 of 1) | The kind needs `police` officers on duty; a store needs 1 | Someone of a `law` job goes on duty, or set `police = 0` for the kind to try alone |
 | You need 2 people | The kind needs `crew` players in the zone | Bring someone |
@@ -232,7 +232,8 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `alertAfter` | number | `60` | And once the robbers are gone: seconds more, for the officers on their way. `0`: off the map at once |
 | `dispatch` | boolean | `true` | The alarm through [`xel_jobs`' dispatch](xel_jobs.md#alerts-the-dispatch). `false`: a mark on the map only |
 | `alertRadius` | number | `nil` | Metres of the flashing zone. `nil`: `xel_jobs`' `dispatch.alerts.radius` (60) |
-| `weapons` | table | | Item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
+| `guns` | boolean | `true` | Any gun that takes rounds does it, of [`xel_core`'s `config/guns.luau`](../xel_core/configuration/guns.md). `false`: only those of `weapons` |
+| `weapons` | table | | These too: item name and the weapon in hand that goes with it, in hex as in `xel_core`'s `config/weapons.luau` |
 | `weapons.pistol` | string | `"362c337e"` | The pistol |
 | `weapons.rifle` | string | `"13a8dc79"` | The rifle |
 | `shops` | table | | Shops of `xel_shops` robbed as a kind, by their `stock`. `{}`: none |

@@ -107,6 +107,7 @@ function Registry.item(name: string, def)
 	elseif use and use.ammo and not Config.ammo[use.ammo] then
 		return nil, `unknown rounds {use.ammo} (see config/guns.luau)`
 	end
+	local w = use and use.weapon and Config.weaponHashes[use.weapon]
 	local old = shared.items[name]
 	Registry.uses[name] = use
 	shared.items[name] = {
@@ -118,6 +119,7 @@ function Registry.item(name: string, def)
 		holds = holds,
 		usable = use ~= nil or (old ~= nil and old.usable) or false,
 		weapon = use and use.weapon or nil,
+		gun = w and w.ammo and w.hash or nil, -- a gun that takes rounds: what the platform calls it in the hand
 		soon = use and use.weapon and Config.weaponHashes[use.weapon].untested and not Core.moreGuns or nil, -- can't be held yet: not for sale
 	}
 	tell("items")

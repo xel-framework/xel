@@ -28,7 +28,8 @@ By name: `{name, label, grades}`, with grades as above, without a salary.
 
 ## XEL.shared.items
 
-By name: `{name, label, weight, description, stack, usable, weapon}`.
+By name: `{name, label, weight, description, stack, usable, weapon, gun}`. `gun`: of a gun that takes rounds, the hex number the platform
+gives for it in the hand.
 
 ```lua
 local function label_of(name)
