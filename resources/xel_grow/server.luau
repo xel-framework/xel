@@ -608,6 +608,8 @@ end
 -- Putting something down
 ---------------------------------------------------------------------------
 
+local SLOPE = 0.8 -- metres the ground may be higher or lower that near in front of them
+
 -- Where in front of them, or nil and why not.
 local function spot(player, kind: string)
 	local r = where(player.source)
@@ -662,6 +664,15 @@ local function put_down(player, kind: string, type_: string, take)
 	at, why, values = spot(player, kind)
 	if not at then
 		return player:notify(say(why, values), "error")
+	end
+	-- On a slope the ground there isn't as high as under their feet, and only their game knows it. Within reach of what the
+	-- server sees, whatever it answers.
+	local ground = player:ask("ground", 2, { x = at.x, y = at.y, z = at.z })
+	if type(ground) == "number" and math.abs(ground - at.z) <= SLOPE then
+		at.z = ground
+	end
+	if not player.source then
+		return
 	end
 	last_id += 1
 	local now = os.time()

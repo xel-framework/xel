@@ -208,7 +208,7 @@ the new numbers from then on.
 | `pause` | number | `1` | Seconds between two actions of the same player |
 | `tick` | number | `15` | Seconds between two looks at every plant: its stage, its prompt |
 | `ahead` | number | `0.7` | Metres in front of the player where something is put down |
-| `down` | number | `0.92` | Metres from where the server measures a player (the waist) to the ground |
+| `down` | number | `0.92` | Metres from where the server measures a player (the waist) to the ground. Used where the player's game can't say how high the ground is, or says something further than 0.8 m from this |
 | `perPlayer.plants`, `perPlayer.stations` | number | `6`, `4` | Plants and stations one character may own |
 | `area.radius`, `area.most` | number | `25`, `15` | No more than `most` plants within `radius` metres of a new one, whoever owns them |
 | `spacing` | number | `2` | Metres between two objects. The platform mixes up two objects of one model nearer than 2 m |

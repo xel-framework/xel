@@ -77,9 +77,16 @@ XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
 
--- Their health in percent, for a bar of our own (/ui). The platform tells it only to resources of another kind: the
--- resource xel_vitals asks, and says it here. Without that resource there is no such bar.
-if type(provide) == "function" then
+-- Their health in percent, for a bar of our own (/ui), as the platform reads it (`health.get`). An older one tells it only to
+-- resources of another kind: there, the resource xel_vitals asks, and says it here. Without either there is no such bar.
+if type(health) == "table" and type(health.get) == "function" then
+	set_interval(250, function()
+		if XEL.player then
+			local has, most = health.get()
+			Page.hud({ health = has and most and most > 0 and math.clamp(math.floor(has / most * 100 + 0.5), 0, 100) or nil })
+		end
+	end)
+elseif type(provide) == "function" then
 	provide("vitals", function(values)
 		local n = type(values) == "table" and tonumber(values.health)
 		Page.hud({ health = n and n == n and math.clamp(math.floor(n + 0.5), 0, 100) or nil })

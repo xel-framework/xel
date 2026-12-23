@@ -335,6 +335,14 @@ function Vehicles.holdLooks(object: any, on: boolean): boolean
 	return true
 end
 
+-- Its plate, on the vehicle itself in every game, with a platform that draws it. Letters, digits and spaces only: with
+-- anything else in `vehicles.plate`, the game's own plate stays.
+local function put_plate(v)
+	if type(entity_data) == "table" and type(entity_data.set) == "function" and type(v.plate) == "string" and v.plate:match("^[%w ]+$") then
+		entity_data.set(v.object, "plate", v.plate:upper())
+	end
+end
+
 local WAIT_READ = 15 -- seconds their game has to read a vehicle that comes out, before it is given its looks all the same
 
 local function put_looks(v)
@@ -518,6 +526,7 @@ function Vehicles.takeOut(source: number, id: any, options: any)
 	local p = player(source)
 	v.position = at or (p and Core.point(p.pos)) or nil
 	out[object], known[v.id] = v, v
+	put_plate(v)
 	put_looks(v)
 	save(v)
 	return public(v)

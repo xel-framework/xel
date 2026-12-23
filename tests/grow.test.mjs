@@ -80,9 +80,15 @@ const plantAt = async (p, at) => {
 };
 const mine = async p => (await things()).filter(t => t.owner === p.data.citizenid);
 
-const ann = await play(s, 'ann', [0, 0, 10]);
-const bob = await play(s, 'bob', [50, 0, 10]);
-const cop = await play(s, 'cop', [100, 0, 10]);
+// Their game says how high the ground is where something is put down: `ground`, or nothing, as an older platform.
+const grower = async (...who) => {
+  const p = await play(...who), take = p.take.bind(p);
+  p.take = e => { take(e); if (e.name === 'xel:ask:xel_grow') p.emit('xel:ui:result', e.args[0], true, p.ground ?? null); };
+  return p;
+};
+const ann = await grower(s, 'ann', [0, 0, 10]);
+const bob = await grower(s, 'bob', [50, 0, 10]);
+const cop = await grower(s, 'cop', [100, 0, 10]);
 await s.run(`setjob ${cop.id} police 2`, /police/i);
 await s.run(`t_duty ${cop.id}`, /t_duty/);
 
@@ -92,6 +98,18 @@ await test('a seed and a pot: a plant in front of them, with what they used gone
   same([t.kind, t.type, Math.round(t.y * 10) / 10, Math.round(t.z * 100) / 100, t.pending], ['plant', 'weed', 0.7, 9.08, null], 'the plant');
   same([await items(ann, 'weed_seed'), await items(ann, 'grow_pot')], ['', ''], 'seed and pot');
   if (native) same([typeof t.prop, t.prompt], ['number', 'Water the plant'], 'its object and its prompt');
+});
+
+await test('on a slope it stands on the ground, as high as their game says, within reach', async () => {
+  const eli = await grower(s, 'eli', [0, -600, 10]);
+  const got = [];
+  for (const [x, ground] of [[0, 9.55], [60, 30], [120, 'x']]) {
+    eli.ground = ground;
+    await plantAt(eli, [x, -600, 10]);
+    got.push(Math.round((await mine(eli)).find(t => Math.abs(t.x - x) < 5).z * 100) / 100);
+  }
+  await eli.leave();
+  same(got, [9.55, 9.08, 9.08], 'heights');
 });
 
 await test('no pot, no plant; and nothing closer than the spacing to another', async () => {
@@ -345,7 +363,7 @@ await test('a crash: plants come back where they were; a harvest marked but not 
 });
 
 await test('the time the server is off doesn\'t count: nothing grows or dries out meanwhile', async () => {
-  const cal = await play(s, 'cal', [600, 0, 10]);
+  const cal = await grower(s, 'cal', [600, 0, 10]);
   await plantAt(cal, [600, 0, 10]);
   let t = (await mine(cal)).find(x => x.x === 600);
   await give(cal, 'grow_water');
