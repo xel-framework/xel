@@ -30,8 +30,27 @@ function Anim.stop()
 	end
 end
 
+-- On a chair or a bench of the town, where the game itself seats them. A gesture moves the whole body and would stand them
+-- up. The platform has no word for it, but their middle is half a metre above the ground then, and one standing or crouched.
+local SEATED = 0.75
+local function seated(): boolean
+	if type(world) ~= "table" or type(world.ground) ~= "function" then
+		return false
+	elseif type(seat) == "table" and type(seat.current) == "function" and seat.current() then
+		return false -- in a vehicle
+	end
+	local self = me()
+	local p = self and player(self.id)
+	local at = p and p.pos
+	if not at then
+		return false
+	end
+	local ok, ground = pcall(world.ground, at.x, at.y, at.z + 0.3)
+	return ok and type(ground) == "number" and at.z - ground < SEATED
+end
+
 net.on("xel:body:anim", function(kind)
-	if not Body.down then
+	if not Body.down and not seated() then
 		Anim.play(kind)
 	end
 end)
