@@ -22,13 +22,13 @@ local function licence_grade(): number
 end
 
 XEL.registerAction("cuff", {
-	label = line("menuCuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", reach = Config.reach, order = 10,
+	label = line("menuCuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", when = { "free" }, reach = Config.reach, order = 10,
 }, function(officer, target)
 	Jobs.setCuffs(officer, target, true)
 end)
 
 XEL.registerAction("uncuff", {
-	label = line("menuUncuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", reach = Config.reach, order = 11,
+	label = line("menuUncuff"), icon = "cuffs", types = LAW, grade = Config.cuffs.grade, target = "player", when = { "cuffed" }, reach = Config.reach, order = 11,
 }, function(officer, target)
 	Jobs.setCuffs(officer, target, false)
 end)
@@ -93,7 +93,7 @@ end)
 -- These choose for themselves in the job menu (nearest = false): the nearest person they can be done to (in handcuffs
 -- or down and on foot; in a vehicle), not whoever stands nearest. On the game's targeting, the one looked at.
 XEL.registerAction("putin", {
-	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
+	label = line("menuPutIn"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player", when = { "afoot" },
 	nearest = false, reach = Config.seat.reach, order = 50,
 }, function(officer, target)
 	if target then
@@ -104,7 +104,7 @@ XEL.registerAction("putin", {
 end)
 
 XEL.registerAction("takeout", {
-	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player",
+	label = line("menuTakeOut"), icon = "car", types = { "law", "medical" }, grade = Config.seat.grade, target = "player", when = { "riding" },
 	nearest = false, reach = Config.seat.reach, order = 51,
 }, function(officer, target)
 	if target then
@@ -116,7 +116,7 @@ end)
 
 -- The nearest one in handcuffs, on foot, and letting go: the server checks it twice a second.
 XEL.registerAction("escort", {
-	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player",
+	label = line("menuEscort"), icon = "cuffs", types = LAW, grade = Config.escort.grade, target = "player", when = { "cuffed", "up", "afoot" },
 	nearest = false, reach = Config.reach, order = 45,
 }, function(officer, target)
 	if target then
@@ -134,13 +134,14 @@ end)
 
 -- Nobody chosen: the nearest person who is down, as /rescue alone does.
 XEL.registerAction("rescue", {
-	label = line("menuRescue"), icon = "heart", types = MEDICAL, grade = Config.rescue.grade, order = 10,
-}, function(medic)
-	Jobs.rescue(medic, nil)
+	label = line("menuRescue"), icon = "heart", types = MEDICAL, grade = Config.rescue.grade, target = "player", when = { "down" },
+	nearest = false, reach = Config.reach, order = 10,
+}, function(medic, target)
+	Jobs.rescue(medic, target)
 end)
 
 XEL.registerAction("treat", {
-	label = line("menuTreat"), icon = "bandage", types = MEDICAL, grade = Config.treat.grade, target = "player", reach = Config.reach,
+	label = line("menuTreat"), icon = "bandage", types = MEDICAL, grade = Config.treat.grade, target = "player", when = { "up" }, reach = Config.reach,
 	order = 20,
 }, function(medic, target)
 	Jobs.care(medic, target, Config.treat, false)

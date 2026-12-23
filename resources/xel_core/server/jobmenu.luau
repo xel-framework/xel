@@ -12,6 +12,25 @@ Core.jobmenu = Jobmenu
 
 local REACH = 3 -- metres, when an action names none
 local MOST = 15 -- metres: further than that is no longer "next to you"
+-- What `when` may say of the player an action is done to. Its line is left out of the menu on a person where it isn't so.
+local STATES = {
+	cuffed = function(c) return c.metadata.cuffed ~= nil and c.metadata.cuffed ~= false end, -- or tied with a rope
+	free = function(c) return c.metadata.cuffed ~= true end, -- handcuffs go over a rope
+	down = function(c) return c.metadata.isDead == true end,
+	up = function(c) return c.metadata.isDead ~= true end,
+	tied = function(c) return (c.metadata.cuffed or c.metadata.isDead) and true or false end, -- can't walk away by themselves
+	riding = function(_, p) return type(p.car) == "table" end,
+	afoot = function(_, p) return type(p.car) ~= "table" end,
+	bag = function(c)
+		for _, item in c.inventory.items do
+			local def = Core.shared.items[item.name]
+			if def and def.holds then
+				return true
+			end
+		end
+		return false
+	end,
+}
 local KINDS = { player = true, npc = true, car = true, model = true, zone = true, self = true }
 
 local function names(value: any): { string }?
@@ -89,6 +108,12 @@ function Jobmenu.register(resource: string, name: any, def: any)
 	if not label or not (jobs or types or everyone) then
 		return nil, "a job action needs a label, and jobs, types or everyone"
 	end
+	local when = names(def.when)
+	for _, word in when or {} do
+		if not STATES[word] then
+			return nil, "when is cuffed, free, down, up, tied, riding, afoot or bag, or a list of them"
+		end
+	end
 	local on, why = aim(def)
 	if not on then
 		return nil, why
@@ -111,6 +136,7 @@ function Jobmenu.register(resource: string, name: any, def: any)
 		zone = on.zone,
 		npc = on.npc,
 		car = on.car,
+		when = when,
 		reach = math.clamp(tonumber(def.reach) or REACH, 1, MOST),
 		order = tonumber(def.order) or 100,
 	}
@@ -296,4 +322,125 @@ end)
 
 net.on("xel:actions", function(source)
 	XEL.thread(open, source, "actions")
+end)
+
+---------------------------------------------------------------------------
+-- The menu on a person (Config.people): the game's button on them, then its list
+---------------------------------------------------------------------------
+
+local NEAR = 2 -- metres: their game shows the button from 1.5
+local JOB = "job" -- the row that opens those of one's job
+
+-- Whether `a` can be done to `target` now, as far as the core knows. The action's own function checks the rest.
+local function possible(a, target: number): boolean
+	local s, p = Core.sessions[target], player(target)
+	local c = s and s.character
+	if not c or not p then
+		return false
+	end
+	for _, word in a.when or {} do
+		if not STATES[word](c, p) then
+			return false
+		end
+	end
+	return true
+end
+
+-- What `c` can do to `target` now: what anyone can, and what their job adds to it.
+function Jobmenu.onPerson(c, target: number)
+	local general, job = {}, {}
+	for _, line in Jobmenu.allowed(c) do
+		local a = line.action
+		if a.kind == "player" and Jobmenu.ready(c, a) and possible(a, target) then
+			table.insert(if a.everyone then general else job, line)
+		end
+	end
+	return general, job
+end
+
+local function rows_of(lines)
+	local items = {}
+	for i, line in lines do
+		items[i] = { label = line.action.label, description = line.action.description, icon = line.action.icon, value = line.id }
+	end
+	return items
+end
+
+local function person(source: number, target: number)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	if not c or not XEL.cooldown(source, "person", 0.5) then
+		return
+	end
+	local here = player(source)
+	local function still(reach: number): boolean
+		if Core.sessions[source] ~= s or s.character ~= c or not able(c) then
+			return false
+		end
+		here = player(source)
+		if not here or type(here.car) == "table" then
+			return false
+		end
+		for _, p in XEL.nearbyPlayers(source, reach) do
+			if p.source == target then
+				return true
+			end
+		end
+		return false
+	end
+	local p = XEL.getPlayer(source)
+	if not p or target == source or not still(NEAR + 1) then
+		return
+	end
+	local inside = false -- in the list of their job
+	while true do
+		local general, job = Jobmenu.onPerson(c, target)
+		inside = inside and #job > 0
+		local items
+		if inside then
+			items = rows_of(job)
+		else
+			items = rows_of(general)
+			if #job > 0 then
+				table.insert(items, { label = L("person.job", { job = c.job.label }), icon = "id", value = JOB })
+			end
+		end
+		if #items == 0 then
+			return Core.tell(source, "person.nothing", nil, "info")
+		end
+		local id, _, back = p:menu({
+			title = if inside then c.job.label else L("ui.person"),
+			items = items,
+			back = inside,
+			game = true,
+		})
+		if back and inside then
+			inside = false
+		elseif id == JOB then
+			inside = true
+		else
+			local a = type(id) == "string" and Jobmenu.actions[id]
+			if not a then
+				return
+			end
+			-- The list may have stayed open a while: the line must still be theirs, on the same person, still there.
+			if not still(a.reach + 1) then
+				return Core.tell(source, "interaction.far", nil, "warning")
+			end
+			general, job = Jobmenu.onPerson(c, target)
+			for _, line in if a.everyone then general else job do
+				if line.id == id then
+					return emit("xel:jobAction", source, a.resource, a.name, target)
+				end
+			end
+			return
+		end
+	end
+end
+
+net.on("xel:person", function(source, target)
+	local id = XEL.int(target, 1)
+	if id and Config.people == true then
+		XEL.thread(person, source, id)
+	end
 end)

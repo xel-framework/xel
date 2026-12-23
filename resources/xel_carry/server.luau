@@ -221,6 +221,7 @@ XEL.registerAction("carry", {
 	icon = "person",
 	everyone = true,
 	target = "player",
+	when = { "up", "afoot" },
 	nearest = false,
 	reach = Config.reach,
 	order = 60,
