@@ -4,19 +4,21 @@
 //
 // To the page:    {action: 'open', catalogue, look, name, sub, strings, theme, background, ready}
 //                 {action: 'stock', parts: {part: text}}   the choices, in as many messages as it takes, before 'open'; a part may come in several:
-//                   'id;colour;tag' one after the other with '|' between, 'id id id' for the colours of a style
+//                   'id;colour;tag;mark' one after the other with '|' between, 'id id id' for the colours of a style; a mark is
+//                   its name, then the colours that don't have it
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
 //                 {action: 'note', text}   said above the button, for a few seconds
 //                 {action: 'close'}
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
-// From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on, light, bare, side}   before {on}   done {look}
+// From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on, light, bare, side, part}   before {on}   done {look}
 //
 // catalogue: [{id, label, icon, focus, light, bare, parts: [{id, label, kind, none, side, options}]}]
 //   bare: shown without hat, mask and glasses
 //   light: shown in light clothes, for the skin to be seen    side: how far to turn them, in degrees
 //   kind 'tiles': options {id, label, thumb, tag}    'tones': {id, color}    'steps': {id}, in order
 //   common: only the first so many are picked at random, the others are slow to show (0: all of them)
-//   An option of 'tiles' may have {all: [ids]}: the colours of one style, its own id first.
+//   An option of 'tiles' may have {all: [ids]}: the colours of one style, its own id first. And {mark, unmarked: [ids]}:
+//   a word on the tile (the text mark_<mark>), but not while it is worn in one of these colours.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
 //   picture with all its thumbnails, and then each option {at}: which one is its own, from 0. {wall}: where its wall is.
 // look: {part id: option id}; a part left out wears nothing.
@@ -27,7 +29,7 @@
   const STRINGS = {
     all: 'All', none: 'None', undo: 'Undo', random: 'Random', before: 'Before', done: 'Done', random_this: 'Random {what}',
     turn: 'Turn', zoom: 'Zoom', drag: 'Drag', wheel: 'Wheel', shaping: 'Shaping the face', coloring: 'Putting the colour on', choose: 'Choose', step: '{n} of {max}',
-    less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', title: 'New character',
+    less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', mark_tuck: 'Tucks in', title: 'New character',
   };
   let s = STRINGS, stock = {}, catalogue = [], look = {}, first = {}, past = [], waiting = null;
   let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', gray = false;
@@ -125,7 +127,7 @@
   }
   // What came after the pictures were taken has none yet, nor have the gaps.
   const pictured = (part, o) => Boolean(part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at));
-  const tile = (part, o) => choice(part, o, (b) => {
+  const tile = (part, o) => marked(part, o, choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
     if (part.common !== undefined) b.addEventListener('pointerenter', () => seen(o, 80));
     if (pictured(part, o)) b.append(piece(part.sheet, o.at));
@@ -133,7 +135,15 @@
     else b.append(icon(o ? cat.icon : 'none'));
     b.append(h('span', { class: 'name' }, o ? label(part, o) : t('none')));
     return b;
-  });
+  }));
+  function marked(part, o, b) {
+    if (!o?.mark) return b;
+    const word = h('span', { class: 'mark' }, t(`mark_${o.mark}`)), sync = b.sync;
+    b.append(word);
+    b.sync = () => { sync(); word.hidden = Boolean(o.unmarked?.includes(has(o, look[part.id]) ? look[part.id] : o.id)); };
+    b.sync();
+    return b;
+  }
   // The clothes only one person of the street has (from part.common on): the game brings that person first, which takes
   // seconds. So those on the screen are said before anything is chosen: under the mouse, the colours of what is worn, the rest.
   let looking = 0, said = '';
@@ -193,7 +203,7 @@
     $('tabs').replaceChildren(...(stepped || ms.length < 2 ? [] : ms.map((p) => h('button', { class: 'chip', role: 'tab', 'aria-selected': String(p === tab), onclick: () => show(c, p) }, p.label))));
     const on = (!stepped && tab.focus) || c.focus || 'face';
     const now = `${on} ${Boolean(c.light)} ${Boolean(c.bare)} ${tab.side || 0}`;
-    if (moved || now !== focus) tell('focus', { on, light: Boolean(c.light), bare: Boolean(c.bare), side: tab.side || 0 });
+    if (moved || now !== focus) tell('focus', { on, light: Boolean(c.light), bare: Boolean(c.bare), side: tab.side || 0, part: tab.id });
     focus = now;
     fill(stepped ? ms : null);
     extra = undefined;
@@ -263,6 +273,7 @@
         return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(p.sheet, o.at) : null);
       });
     }));
+    $('chosen').classList.toggle('long', $('chosen').children.length > 16);
     $('undo').disabled = !past.length;
     $('wait').hidden = !waiting;
     $('wait').textContent = t(/color$/.test(waiting ?? '') ? 'coloring' : 'shaping');
@@ -304,8 +315,8 @@
 
   // One left out keeps its place, so that the others keep their picture.
   const unpack = (text) => text.split('|').map((x, at) => {
-    const [ids, color, tag] = x.split(';'), all = ids.split(' ');
-    return ids && { id: all[0], at, color: color || undefined, tag: tag || undefined, all: all.length > 1 ? all : undefined };
+    const [ids, color, tag, marks] = x.split(';'), all = ids.split(' '), [mark, ...unmarked] = (marks ?? '').split(' ');
+    return ids && { id: all[0], at, color: color || undefined, tag: tag || undefined, mark: mark || undefined, unmarked, all: all.length > 1 ? all : undefined };
   }).filter(Boolean);
 
   let noted = 0;

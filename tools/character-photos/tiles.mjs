@@ -41,7 +41,7 @@ export function makeTile(shot, { floor, like } = {}) {
     const at = HAIR[sex], one = like ? best(shot.frames.map(frame => ({ frame, ...face(frame, sex, at, like) })), sex, at) : { frame: awake(shot.frames), ...at };
     return tile(cutHair(one.frame, sex), { ...at, x: Math.max(0, one.x), y: one.y });
   }
-  const usual = ['shoes', 'socks', 'legs', 'dress'].includes(part) ? 'dark,blue' : 'lit';
+  const usual = ['shoes', 'socks', 'legs', 'dress', 'bag', 'belt'].includes(part) ? 'dark,blue' : 'lit';
   const eyes = HEADS.has(part) && part !== 'glasses';
   const cut = cutClothes(eyes ? awake(shot.frames) : shot.frames.at(-1), zoomed(shot.empty, shot.zoom), floor ?? shot.floor ?? usual), at = { ...WINDOW };
   if (!shot.zoom) {

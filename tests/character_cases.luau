@@ -66,7 +66,7 @@ test("a piece that can only be worn one way goes with it, and nobody is bare", f
 			for _, option in list do
 				local hash = Pieces.hash(option)
 				local sent = Pieces.list(sex, Pieces.checked(sex, { [part] = hash }))
-				local state = Looks[sex].states[hash]
+				local state = Looks[sex].states[hash] or part == "bag" and Pieces.straps(sex, hash) and "9e0d4d5c" or nil
 				assert(part == "beardcolor" or table.find(sent, state and `{hash}:{state}` or hash), part .. " " .. hash)
 				for _, under in Looks[sex].under do
 					assert(table.find(sent, under), "no underwear with " .. hash)
@@ -119,6 +119,148 @@ test("socks are clothes: bought in the shop, taken off for the light clothes", f
 		local hash = Pieces.hash(Looks[sex].parts.socks[1])
 		assert(Pieces.checked(sex, { socks = hash }).socks == hash, "not kept")
 		assert(Pieces.light(sex, { socks = hash }).socks == nil, "still worn")
+	end
+end)
+
+test("the fullest look there can be is still one the platform takes", function()
+	for _, sex in { "m", "f" } do
+		local look = Pieces.first(sex)
+		for part, list in Looks[sex].parts do
+			look[part] = part ~= "dress" and Pieces.hash(list[#list]) or nil
+		end
+		local n = #Pieces.list(sex, Pieces.checked(sex, look))
+		assert(n > 50 and n <= 64, `{sex}: {n} pieces, 64 at most`)
+	end
+end)
+
+test("vests, belts, badges, bags and grillz: sold, off for the light clothes, and all but the grillz off at work", function()
+	for _, sex in { "m", "f" } do
+		local look, had = Pieces.first(sex), {}
+		for _, part in { "vest", "belt", "badge", "bag", "grillz" } do
+			local list = Looks[sex].parts[part]
+			if list then
+				had[part] = Pieces.hash(list[1])
+				look[part] = had[part]
+				assert(table.find(Pieces.garments, part) and Pieces.optional(part), part .. " isn't sold, or can't be taken off")
+			end
+		end
+		assert(had.vest and had.belt and had.bag and had.grillz, "a slot is empty")
+		look = Pieces.checked(sex, look)
+		local light, work = Pieces.light(sex, look), Pieces.uniform(look, { "24323a74" })
+		for part, hash in had do
+			assert(look[part] == hash and table.concat(Pieces.list(sex, look), " "):find(hash, 1, true), part .. " isn't worn")
+			assert(light[part] == (part == "grillz" and hash or nil), part .. " in light clothes")
+			assert(work[part] == (part == "grillz" and hash or nil), part .. " at work")
+		end
+	end
+end)
+
+test("a belt goes with a top that is tucked in, and comes off with any other", function()
+	for _, sex in { "m", "f" } do
+		local one, belt, tucked = Looks[sex], Pieces.hash(Looks[sex].parts.belt[1]), 0
+		for state, tops in Kit[sex].tucked do
+			for top in tops:gmatch("%x+") do
+				local look = Pieces.checked(sex, { top = top, belt = belt })
+				assert(look.top == top and look.belt == belt, `{sex} {top}: not both`)
+				assert(table.find(Pieces.list(sex, look), `{top}:{state}`), `{sex} {top}: not tucked in`)
+				look.belt = nil
+				assert(one.states[top] == state or not table.find(Pieces.list(sex, look), `{top}:{state}`), `{sex} {top}: tucked in without a belt`)
+				tucked += 1
+			end
+		end
+		local others = 0
+		for _, option in one.parts.top do
+			local look = Pieces.checked(sex, { top = Pieces.hash(option), belt = belt })
+			others += look.belt and 0 or 1
+		end
+		assert(tucked + others == #one.parts.top, `{sex}: {tucked} and {others} of {#one.parts.top}`)
+		for hash in Kit[sex].loose:gmatch("%x+") do
+			local look = Pieces.checked(sex, { top = hash, belt = belt })
+			assert(look.top == hash and not look.belt, `{hash} with a belt`)
+		end
+		local dress = one.parts.dress and Pieces.hash(one.parts.dress[1])
+		assert(not dress or not Pieces.checked(sex, { dress = dress, belt = belt }).belt, "a belt on a one-piece")
+	end
+end)
+
+test("a belt with things on the hips comes off under a jacket and a long vest, one with a bag in front stays", function()
+	for _, row in { { "m", "03b49e0f", "82e277db", "63eebfa8", "cca1dbf9" }, { "f", "bad36614", "a73a2055", "aa9decef", "6cd6bc55" } } do
+		local sex, hips, front, short, long = table.unpack(row)
+		local top = Kit[sex].tucked[sex == "m" and "8b3a54bc" or "cf0f312f"]:sub(1, 8)
+		local function worn(belt, jacket, vest)
+			return Pieces.checked(sex, { top = top, belt = belt, jacket = jacket, vest = vest }).belt
+		end
+		local jacket = Pieces.hash(Looks[sex].parts.jacket[1])
+		assert(worn(hips) == hips and worn(hips, nil, short) == hips, `{sex}: refused with nothing over it`)
+		assert(worn(hips, jacket) == nil and worn(hips, nil, long) == nil, `{sex}: it comes through`)
+		assert(worn(front, jacket) == front and worn(front, nil, long) == front, `{sex}: refused for nothing`)
+		for hash in (Kit[sex].hips .. " " .. Kit[sex].long .. " " .. Kit[sex].bulky):gmatch("%x+") do
+			local known = false
+			for _, part in { "belt", "vest", "top" } do
+				for _, option in Looks[sex].parts[part] do known = known or option:find(hash, 1, true) ~= nil end
+			end
+			assert(known, `{sex}: {hash} is in no list`)
+		end
+	end
+end)
+
+test("the page marks the tops that go under a belt, and knows which of their colours don't", function()
+	for _, sex in { "m", "f" } do
+		local marked, colours = 0, 0
+		for _, message in Pieces.stock(sex, { "top", "legs" }) do
+			assert(not (message.legs or ""):find("tuck", 1, true), "trousers")
+			for text in (message.top or ""):gmatch("[^|]+") do
+				local ids, mark = text:match("^([%x ]+);;;(.*)$")
+				if mark then
+					marked += 1
+					assert(mark:match("^tuck[%x ]*$"), mark)
+				end
+				for hash in (ids or text:match("^[%x ]+")):gmatch("%x+") do
+					colours += 1
+					local said = mark ~= nil and not mark:find(hash, 1, true)
+					assert(said == Pieces.tucked(sex, { top = hash }), `{sex} {hash}: the page is told the other way round`)
+				end
+			end
+		end
+		assert(marked > 20 and colours > 100, `{sex}: {marked} of {colours}`)
+	end
+end)
+
+test("the straps of a bag are as wide over a bulky top as over a jacket", function()
+	local look = Pieces.checked("f", { top = "bf7e9978", bag = "47977d9f" })
+	assert(table.find(Pieces.list("f", look), "47977d9f:79928467"), "they sink into it")
+	look.top = "20616232"
+	assert(table.find(Pieces.list("f", look), "47977d9f:9e0d4d5c"), "too wide over a shirt")
+end)
+
+test("the straps of a bag are wider over a jacket and a vest", function()
+	for _, sex in { "m", "f" } do
+		local parts = Looks[sex].parts
+		for bag in Kit[sex].straps:gmatch("%x+") do
+			assert(Pieces.checked(sex, { bag = bag }).bag == bag, bag .. " can't be chosen")
+			local function worn(look)
+				look.bag = bag
+				return Pieces.list(sex, Pieces.checked(sex, look))
+			end
+			assert(table.find(worn({}), bag .. ":9e0d4d5c"), "not over a shirt")
+			assert(table.find(worn({ jacket = Pieces.hash(parts.jacket[1]) }), bag .. ":79928467"), "not over a jacket")
+			assert(table.find(worn({ vest = Pieces.hash(parts.vest[1]) }), bag .. ":79928467"), "not over a vest")
+		end
+	end
+end)
+
+test("a piece that needs somebody near says who, and is left out without them", function()
+	for _, sex in { "m", "f" } do
+		for hash, model in Kit[sex].near do
+			local part
+			for name, list in Looks[sex].parts do
+				part = table.find(list, hash) and name or part
+			end
+			assert(part and #model == 16, hash .. " is no choice, or its owner no model")
+			local look = Pieces.checked(sex, { [part] = hash })
+			assert(look[part] == hash and table.find(Pieces.donors(sex, look), model), hash .. ": nobody is brought")
+			assert(Pieces.without(sex, look, { [model] = true })[part] ~= hash, hash .. ": asked for without them")
+		end
 	end
 end)
 

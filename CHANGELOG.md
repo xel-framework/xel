@@ -81,6 +81,10 @@
   ([`gear`](docs/addons/xel_character.md#vests-belts-badges-diving-tanks-and-teeth)). They are only for looks: a vest stops no bullet and a badge
   gives no rights. What the police wear is for `/uniform` only, unless `police = true`; that now goes for the police vests among the clothes
   of the street people too. A uniform takes the place of vest, belt, badge and diving tank.
+- `xel_character`: six [backpacks](docs/addons/xel_character.md#backpacks), which everyone sees on the back ([`bags`](docs/addons/xel_character.md#settings)), more vests, and
+  pictures for vests, belts, badges, backpacks, teeth and grillz in the place of icons.
+- `xel_character`: a top is tucked in under a [belt](docs/addons/xel_character.md#belts-and-what-is-worn-with-them), and those that can be have **Tucks in** on their picture. A belt comes
+  off with any other top, and one with holsters or pouches under a jacket or a long vest. A vest and a jacket aren't worn together any more: the last one chosen stays.
 - `xel_character`: 198 more hairstyles, from the game's own barber shops: 114 for men and 84 for women, on the character screen and at
   the barber's.
 - `xel_character`: new pictures for the hair, faces, eyebrows, beards, make-up, clothes and accessories, 2,283 of them: sharper, in the

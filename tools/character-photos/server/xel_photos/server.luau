@@ -4,13 +4,14 @@
 local QUIET = 240 -- seconds without an order after which everything is given back
 
 local who, last, base, fixed, before, heard = nil, 0, nil, nil, nil, 0
+local object = nil -- the bag behind somebody
 
 local function say(t)
 	emit("xel_photos:say", json.encode(t))
 end
 
 local function restore()
-	fixed, base = nil, nil
+	fixed, base, object = nil, nil, nil
 	prop.clear()
 	local b = before or store.get("before")
 	if not b then
@@ -68,6 +69,18 @@ on("xel_photos:order", function(text)
 			if not done then
 				return say({ id = o.id, state = "failed", note = tostring(why) })
 			end
+		end
+		if object then
+			prop.remove(object)
+			object = nil
+		end
+		if type(o.object) == "table" then
+			local b = o.object
+			local done, id = pcall(prop.place, { model = "0x" .. tostring(b.model), x = base.x + b.x, y = base.y + b.y, z = base.z + 1 + b.z, rx = b.rx, ry = b.ry, rz = b.rz, solid = false, distance = 400 })
+			if not done then
+				return say({ id = o.id, state = "failed", note = tostring(id) })
+			end
+			object = id
 		end
 		o.base = base
 	end

@@ -13,6 +13,36 @@ for sex, one in { m = Gear.m, f = Gear.f } do
 		Looks[sex].states[hash] = state
 	end
 end
+-- Ours come first (kit.luau). Of a choice that is in both, the colours it lacks join it.
+for sex, one in { m = Kit.m, f = Kit.f } do
+	for part, list in one.parts do
+		local out, at = table.clone(list), {}
+		for i, option in list do
+			for hash in option:gmatch("%x+") do
+				at[hash] = i
+			end
+		end
+		for _, option in Looks[sex].parts[part] or {} do
+			local rest, with = {}, nil
+			for hash in option:gmatch("%x+") do
+				if at[hash] then
+					with = with or at[hash]
+				else
+					table.insert(rest, hash)
+				end
+			end
+			if #rest > 0 then
+				local text = table.concat(rest, " ")
+				if with then
+					out[with] ..= " " .. text
+				else
+					table.insert(out, text)
+				end
+			end
+		end
+		Looks[sex].parts[part] = out
+	end
+end
 local function set_of(text: string): { [string]: boolean }
 	local out = {}
 	for hash in text:gmatch("%x+") do
@@ -31,12 +61,12 @@ Pieces.tabs = {
 	{ id = "body", icon = "body", focus = "body", light = true, parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
 	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
 	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } },
-	{ id = "gear", icon = "gear", focus = "body", random = false, parts = { "vest", "belt", "badge", "bag" } },
-	{ id = "mouth", icon = "mouth", focus = "face", random = false, parts = { "teeth", "grillz" } },
+	{ id = "gear", icon = "gear", focus = "body", short = true, random = false, parts = { "vest", "belt", "badge", "bag" } },
+	{ id = "mouth", icon = "mouth", focus = "face", bare = true, short = true, random = false, parts = { "teeth", "grillz" } },
 	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
 }
 -- Where a part is on somebody: how far they turn for it to be seen, in degrees.
-Pieces.side = { bag = 180, tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
+Pieces.side = { bag = 150, tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
 function Pieces.sideOf(sex: string, part: string, hash: string?): number?
 	return Pieces.side[part] and (Looks[sex].sides[hash or ""] or Pieces.side[part])
 end
@@ -47,8 +77,6 @@ local LIGHT = {
 }
 -- Jackets that take the place of a one-piece: worn together, nothing is left of it. One or the other.
 local ALONE = set_of("2a91a8d5 1d4a0e4a 2b98aae7 72a6b902 47656280 8e427039 1d030db8 7a57edec 123e172c 1a84ab75 b8865000 2fa16b45")
--- Jackets of the street people that are vests for the game: nobody of it wears two. One or the other.
-local VESTS = set_of(Gear.vests)
 -- What the police wear, for the setting `police`.
 Pieces.police = set_of(Gear.police)
 -- What is bought in a clothes shop.
@@ -119,6 +147,64 @@ for sex, one in Looks do
 	end
 end
 
+-- A belt lies on a top that is tucked in, and sinks into any other. sex -> top -> how it is worn then.
+local tucks = {}
+for sex, one in { m = Kit.m, f = Kit.f } do
+	tucks[sex] = {}
+	for state, tops in one.tucked do
+		for _, option in Looks[sex].parts.top do
+			if tops:find(hash_of(option), 1, true) then
+				for hash in option:gmatch("%x+") do
+					tucks[sex][hash] = not one.loose:find(hash, 1, true) and state or nil
+				end
+			end
+		end
+	end
+end
+-- Whether their top goes under a belt.
+function Pieces.tucked(sex: string, look): boolean
+	return look.dress == nil and tucks[sex][look.top or ""] ~= nil
+end
+local function among(list: string, hash: string?): boolean
+	return hash ~= nil and list:find(hash, 1, true) ~= nil
+end
+-- Whether their belt goes with what they wear: what hangs on the hips comes through a jacket and a long vest.
+function Pieces.belted(sex: string, look): boolean
+	return Pieces.tucked(sex, look) and not (among(Kit[sex].hips, look.belt) and (look.jacket ~= nil or among(Kit[sex].long, look.vest)))
+end
+-- Whether this bag is only its straps: the bag itself hangs on their back, see server.luau.
+function Pieces.straps(sex: string, hash: string?): boolean
+	return among(Kit[sex].straps, hash)
+end
+-- The straps in seven sizes, by what is under them: over a shirt, and over a jacket or a vest.
+local CLOSE, WIDE = "9e0d4d5c", "79928467"
+
+-- From the body's own point to that bone, in metres: up and ahead.
+local CHEST = { m = { 0.33, 0 }, f = { 0.26, 0 } }
+-- Where the bag is, and its turn, on somebody at `at` who faces `yaw`. The bone's own axes: up, ahead, and to their left.
+function Pieces.behind(bag, sex: string, at, yaw: number)
+	local chest, o, r = CHEST[sex], bag.offset or {}, bag.rotation or {}
+	local a = math.rad(yaw)
+	local function world(up, ahead, left)
+		return -math.sin(a) * ahead - math.cos(a) * left, math.cos(a) * ahead - math.sin(a) * left, up
+	end
+	local rx, ry, rz = math.rad(r.x or 0), math.rad(r.y or 0), math.rad(r.z or 0)
+	-- One of the bag's own axes: turned about y, x and z, as the bone holds it, then as it is in the world.
+	local function axis(x, y, z)
+		x, z = x * math.cos(ry) + z * math.sin(ry), z * math.cos(ry) - x * math.sin(ry)
+		y, z = y * math.cos(rx) - z * math.sin(rx), y * math.sin(rx) + z * math.cos(rx)
+		return world(x * math.cos(rz) - y * math.sin(rz), x * math.sin(rz) + y * math.cos(rz), z)
+	end
+	local _, _, xz = axis(1, 0, 0)
+	local yx, yy, yz = axis(0, 1, 0)
+	local _, _, zz = axis(0, 0, 1)
+	local x, y, z = world(chest[1] + (o.x or 0), chest[2] + (o.y or 0), o.z or 0)
+	return {
+		x = at.x + x, y = at.y + y, z = at.z + z,
+		rx = math.deg(math.asin(math.clamp(yz, -1, 1))), ry = math.deg(math.atan2(-xz, zz)), rz = math.deg(math.atan2(-yx, yy)),
+	}
+end
+
 -- What only one of the game's street people has (street_m.luau, street_f.luau): offered when `Pieces.street` is on,
 -- which the server says. Worn already, a piece is known either way. Its text is searched as it is: reading them all
 -- into tables would take a slow computer too long.
@@ -147,6 +233,9 @@ end
 
 -- The model of who has this piece; nil for one everybody has.
 function Pieces.donor(sex: string, part: string, hash: string): string?
+	if Kit[sex].near[hash] then
+		return Kit[sex].near[hash]
+	end
 	local at, text = nil, ""
 	if known[sex][part] and not known[sex][part][hash] then
 		at, text = find_street(sex, part, hash)
@@ -223,8 +312,12 @@ function Pieces.checked(sex: string, look, drop, last: string?)
 	if out.dress and ALONE[out.jacket or ""] then
 		out[last == "dress" and "jacket" or "dress"] = nil
 	end
-	if out.vest and VESTS[out.jacket or ""] then
+	-- One or the other: most jackets hide the vest, and through the rest it comes out.
+	if out.vest and out.jacket then
 		out[last == "vest" and "jacket" or "vest"] = nil
+	end
+	if out.belt and not Pieces.belted(sex, out) then
+		out.belt = nil
 	end
 	return out
 end
@@ -240,6 +333,20 @@ function Pieces.without(sex: string, look, gone: { [string]: boolean }?)
 		end
 	end
 	return out
+end
+
+-- The same person without these pieces, which a game says it doesn't have: one of them and nobody is made at all. Nil when
+-- they can't do without, or have none of them.
+function Pieces.spared(look, lacking: { string }?)
+	local out, any = table.clone(look), false
+	for _, piece in lacking or {} do
+		for part, hash in look do
+			if hash == piece:sub(1, 8) and Pieces.optional(part) then
+				out[part], any = nil, true
+			end
+		end
+	end
+	return any and out or nil
 end
 
 -- The same person in light clothes. Underwear is added by Pieces.list, as always.
@@ -271,6 +378,11 @@ function Pieces.list(sex: string, look): { string }
 			have[hash] = true
 			-- Some pieces are worn one way or another, tucked in or out, and have no plain state.
 			local state = one.states[hash]
+			if part == "top" and look.belt then
+				state = tucks[sex][hash] or state
+			elseif part == "bag" and Pieces.straps(sex, hash) then
+				state = (look.jacket or look.vest or not look.dress and among(Kit[sex].bulky, look.top)) and WIDE or CLOSE
+			end
 			if not state and part and known[sex][part] and not known[sex][part][hash] then
 				local at, text = find_street(sex, part, hash)
 				state = at and text:match("^:(%x+)", at + 8)
@@ -302,7 +414,19 @@ end
 
 -- The choices of these parts, for the page. A message to a page has a limit (32 KiB), so they go in
 -- several: {part = text}, one choice after the other with "|" between; a part may go on in the next one. A choice is
--- its hashes, then ";colour" or ";;tag"; nothing for one nobody may choose, so that the others keep their picture.
+-- its hashes, then ";colour" or ";;tag"; nothing for one nobody may choose, so that the others keep their picture. A top
+-- that goes under a belt ends in ";;;tuck", and then the colours of it that don't.
+local function tuck_mark(sex: string, option: string): string
+	local tucked, loose = false, ""
+	for hash in option:gmatch("%x+") do
+		if tucks[sex][hash] then
+			tucked = true
+		else
+			loose ..= " " .. hash
+		end
+	end
+	return tucked and ";;;tuck" .. loose or ""
+end
 local FULL = 24000
 function Pieces.stock(sex: string, parts: { string }, drop): { { [string]: string } }
 	local out, now, size = {}, {}, 0
@@ -314,7 +438,7 @@ function Pieces.stock(sex: string, parts: { string }, drop): { { [string]: strin
 			if drop and drop[hash] then
 				table.insert(texts, "")
 			elseif type(option) ~= "table" then
-				table.insert(texts, option)
+				table.insert(texts, part == "top" and option .. tuck_mark(sex, option) or option)
 			elseif part == "face" then
 				table.insert(texts, `{hash};;{option[8]}`)
 			else
@@ -325,7 +449,8 @@ function Pieces.stock(sex: string, parts: { string }, drop): { { [string]: strin
 		local street = Pieces.street and part ~= "donors" and (street_of(sex, part) or {})[part] or ""
 		for line in street:gmatch("[^\n]+") do
 			local text = line:gsub("@%d+ ", ""):gsub(":%x+", "")
-			table.insert(texts, drop and drop[text:sub(1, 8)] and "" or text)
+			local first = text:sub(1, 8)
+			table.insert(texts, (drop and drop[first] or known[sex][part][first]) and "" or text)
 		end
 		local from, long = 1, 24
 		for i, text in texts do

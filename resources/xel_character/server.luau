@@ -74,15 +74,31 @@ local function uniform_of(player)
 end
 
 local wearing = {} -- player number -> the uniform they were last given
+local backs = {} -- player number -> the bag they wear
+-- What hangs on a body while their game makes them another can fall off, and the platform doesn't try that one again: a
+-- back without its bag, but with the straps. So it comes off first, and a new one is hung when they are made.
+local hung = {} -- player number -> {bag, prop}
+local making = {} -- player number -> until when their game may still be making them, should it never say
+local again = {} -- player number -> when it is hung once more: the others' games make their copy of them a little later
+local function take_off(source: number)
+	local one = hung[source]
+	hung[source] = nil
+	if one then
+		pcall(props.detach, one.prop)
+	end
+end
 -- `look`: as it is kept. In uniform when there is one to wear, and who has to be near for it.
 local function dressed(player, look): (any, string?)
 	local uniform = uniform_of(player)
 	wearing[player.source] = uniform
-	if not uniform then
-		return look
+	if uniform and uniform.parts then
+		look = Pieces.checked(sex_of(player), Pieces.dress(look, uniform.parts), Config.drop)
 	end
-	if uniform.parts then
-		return Pieces.checked(sex_of(player), Pieces.dress(look, uniform.parts), Config.drop)
+	backs[player.source] = not (uniform and uniform.pieces) and look.bag or nil
+	take_off(player.source)
+	making[player.source], again[player.source] = now() + 30, nil
+	if not uniform or uniform.parts then
+		return look
 	end
 	return Pieces.uniform(look, uniform.pieces), uniform.donor
 end
@@ -104,6 +120,113 @@ end
 XEL.on("jobChanged", function(player)
 	change(player)
 end)
+
+-- The bag that goes with the straps they wear, on their back for everyone to see.
+local bags = {} -- hash of the straps -> what hangs there
+for i, bag in type(Config.bags) == "table" and Config.bags or {} do
+	if type(bag) == "table" and type(bag.straps) == "string" and type(bag.model) == "string" then
+		for hash in bag.straps:gmatch("%x+") do
+			bags[hash] = bag
+		end
+	else
+		print(`Config.bags: number {i} needs straps and a model`)
+	end
+end
+-- What should hang there now, or nil. Nothing on a body about to go, nor in a car, whose seat it would go through, nor with a bag from the inventory,
+-- which has the same place (xel_bag).
+local function bag_for(p)
+	local bag = bags[backs[p.source] or ""]
+	local at = bag and ours(p) and player(p.source)
+	if not at or type(at.car) == "table" or now() < (making[p.source] or 0) then
+		return nil
+	end
+	for name in p.items or {} do
+		local def = XEL.shared.items[name]
+		if def and def.holds and p:hasItem(name) then
+			return nil
+		end
+	end
+	return bag
+end
+-- Whether somebody else is near enough to see what they wear.
+local function seen(source: number): boolean
+	local at = player(source)
+	for _, p in XEL.getPlayers() do
+		local other = p.source and p.source ~= source and player(p.source)
+		if at and other and at.pos and other.pos and math.abs(at.pos.x - other.pos.x) + math.abs(at.pos.y - other.pos.y) < 100 then
+			return true
+		end
+	end
+	return false
+end
+if next(bags) and type(props) == "table" and type(props.attach) == "function" then
+	local function hang()
+		local now_ = {}
+		for _, p in XEL.getPlayers() do
+			if p.source then
+				now_[p.source] = bag_for(p)
+			end
+		end
+		for source, one in table.clone(hung) do
+			local once_more = again[source] and now() >= again[source]
+			if once_more then
+				again[source] = nil
+			end
+			if now_[source] ~= one.bag or once_more and seen(source) then
+				take_off(source)
+			end
+		end
+		for source, bag in now_ do
+			if not hung[source] then
+				local called, prop = pcall(props.attach, source, bag.model, bag.bone or "chest", bag.offset, bag.rotation)
+				hung[source] = called and prop and { bag = bag, prop = prop } or nil
+			end
+		end
+	end
+	set_interval(1000, hang)
+	-- Their game has made them.
+	net.on("xel_character:made", function(source)
+		if making[source] then
+			making[source], again[source] = nil, now() + 8
+			take_off(source)
+			hang()
+		end
+	end)
+end
+
+-- On the screen nothing can be hung on the one who stands in for them: the same bag is an object of the world there, put
+-- where the bone would hold it.
+if next(bags) and type(prop) == "table" and type(prop.place) == "function" then
+	local stands = {} -- player number -> {back, prop}: what is behind their stand-in, and what they last asked for
+	net.on("xel_character:bag", function(source, straps, yaw)
+		local c = choosing[source]
+		if c then
+			local bag = type(straps) == "string" and type(yaw) == "number" and math.abs(yaw) <= 360 and bags[straps]
+			c.back = bag and (bag.bone or "chest") == "chest" and { bag = bag, yaw = yaw } or nil
+		end
+	end)
+	set_interval(200, function()
+		for source, one in table.clone(stands) do
+			local c = choosing[source]
+			if not c or c.back ~= one.back then
+				stands[source] = nil
+				if one.prop then
+					pcall(prop.remove, one.prop)
+				end
+			end
+		end
+		for source, c in choosing do
+			local p, at = XEL.getPlayer(source), player(source)
+			if c.back and not stands[source] and p and at and at.pos then
+				local spec = Pieces.behind(c.back.bag, sex_of(p), at.pos, c.back.yaw)
+				-- Close by only: the others see them as they are, facing another way.
+				spec.model, spec.solid, spec.distance, spec.zone = "0x" .. c.back.bag.model, false, 8, at.zone
+				local ok, id = pcall(prop.place, spec)
+				stands[source] = { back = c.back, prop = ok and id or nil }
+			end
+		end
+	end)
+end
 
 -- The line of the job menu, for the jobs that have a uniform now.
 local function offer()
@@ -389,11 +512,11 @@ net.on("xel_character:hello", function(source, can)
 	end
 end)
 XEL.on("playerUnloaded", function(_, _, source)
-	choosing[source], wearing[source] = nil, nil
+	choosing[source], wearing[source], backs[source] = nil, nil, nil
 	shut(source)
 end)
 on("player_left", function(p)
-	able[p.id], choosing[p.id], wearing[p.id] = nil, nil, nil
+	able[p.id], choosing[p.id], wearing[p.id], backs[p.id], hung[p.id], making[p.id], again[p.id] = nil, nil, nil, nil, nil, nil, nil
 end)
 
 XEL.registerCommand("face", {

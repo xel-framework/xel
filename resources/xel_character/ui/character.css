@@ -74,6 +74,7 @@ header span { font-weight: 700; }
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .tile > .icon { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 3.5rem; height: 3.5rem; opacity: .5; }
 .tile .name { position: relative; padding: .3125rem .25rem; background: var(--bar); font-size: 1.125rem; font-weight: 700; text-align: center; text-transform: uppercase; line-height: 1.1; }
+.tile .mark { position: absolute; left: .25rem; bottom: 1.75rem; padding: .0625rem .3125rem .125rem; background: rgb(0 0 0 / .62); color: #fff; font-size: .8125rem; font-weight: 700; text-transform: uppercase; line-height: 1.1; pointer-events: none; }
 .tile:hover { background: rgb(255 255 255 / .24); }
 .tile[aria-pressed="true"] { box-shadow: 0 0 0 .1875rem #fff; z-index: 1; }
 .tile[aria-pressed="true"] .name { background: #fff; color: var(--ink); }
@@ -115,6 +116,9 @@ header span { font-weight: 700; }
 /* The piece itself, cut out of the same pictures as the tiles: square, its top. */
 #chosen .shot { position: relative; width: 2.25rem; height: 2.25rem; overflow: hidden; }
 #chosen .shot .thumb { position: absolute; inset: 0 0 auto; height: 115.9%; }
+/* A long list is closer together: the buttons under it have to stay on the screen. */
+#chosen.long button { min-height: 2.125rem; }
+#chosen.long .shot { width: 2rem; height: 2rem; }
 #tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; padding: 0 1.125rem 1.125rem; }
 #tools button { display: grid; justify-items: center; align-content: center; gap: .375rem; height: 4.25rem; background: rgb(255 255 255 / .12); font-size: 1.125rem; font-weight: 700; line-height: 1; }
 #tools button:hover:not(:disabled) { background: rgb(255 255 255 / .26); }

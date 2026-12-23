@@ -22,7 +22,10 @@ export const VIEWS = {
   face, brows: face, beard: face, blush: face, lips: face, liner: face, shadow: face, glasses: face,
   hair: both({ above: .05, high: .5172 }, { middle: .715, turn: 8 }, { middle: .595, turn: 19 }),
   hat: head(.43, .634), mask: head(.43, .634), piercing: head(.35), neck: head(.5, .51, .445),
-  top: body, jacket: body,
+  top: body, jacket: body, vest: body,
+  belt: both({ far: 4 }, { high: .84, middle: -.05, turn: 12 }, { high: .8, middle: -.07, turn: 12 }),
+  badge: both({ far: 2, turn: -6 }, { high: .56, middle: .37 }, { high: .52, middle: .27 }),
+  bag: both({ far: 5, turn: 160 }, { high: 1.18, middle: .21 }, { high: 1.12, middle: .12 }), // from behind
   dress: both({ far: 3.7, turn: 6 }, { high: 2.34, middle: -.253 }, { high: 2.18, middle: -.3 }),
   legs: both({ far: 3.4, turn: 10 }, { high: 1.46, middle: -.53 }, { high: 1.41, middle: -.55 }),
   shoes: both({ far: 2, above: .75 }, { high: .77, middle: -.91, turn: 10 }, { high: .66, middle: -.9, turn: 14 }),
