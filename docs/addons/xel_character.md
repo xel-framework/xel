@@ -74,6 +74,20 @@ and 23 for women, some only in some of their colours. With another top the belt 
 Belts with things on the hips (holsters, pouches, a climber's harness) come through a jacket and a long vest, so they come off under those
 too. A bag worn in front stays.
 
+### Badges
+
+The game's own badge is pinned on the shirt: a jacket or a vest covers it, and it sinks into a hoodie. Over those the character wears one
+of XEL's instead, an object the server hangs on the chest, seen by everyone near. Over any other top it is the game's.
+
+- On the screen it is there while **Badge** is chosen, as the bag of a [backpack](#backpacks) is.
+- It is worn as the police wear theirs: on the left breast of what is on top. Each vest has a place of its own, clear of its patch, its
+  letters and its straps.
+- It is the same for men and women. How far out it sits was measured on every jacket and vest of the screen and on the thick tops, and follows
+  the body: weight, muscle and chest push the clothes out. The numbers are in `kit.luau`.
+- For a badge of your own: change `models/xel_badge.png` (each side a power of two) or the shape in `models/xel_badge.model.json`, restart
+  `xel_character`, and put the number the server then says `xel_badge` is on in [`badge`](#settings), without its `0x`.
+- It needs a platform with `props.attach`. Without it, or with `badge = false`, the game's own is worn, under the clothes.
+
 ### Backpacks
 
 Six backpacks for men and women, some in several colours. What the game has as clothes is only their straps. The bag itself is an object
@@ -210,7 +224,8 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
 | `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
-| `bags` | list | see the file | The bag that hangs from each pair of [straps](#backpacks): `straps` (their pieces, for men and women), `model` (the object), `bone`, `offset` (metres: `x` up, `y` forward, `z` to the left) and `rotation` (degrees). `{}`: only the straps |
+| `bags` | list | see the file | The bag that hangs from each pair of [straps](#backpacks): `straps` (their pieces, for men and women), `model` (the object), `bone`, `offset` (metres: `x` up, `y` forward, `z` to the left) and `rotation` (degrees; on builds 198 and 199 the game takes them as radians, so use numbers that are the same angle in both, such as `6.4`, `12.7`, `19.2`, `89.5` or `179`). `{}`: only the straps |
+| `badge` | string or `false` | `"5a5aea37833b3d5e"` | [XEL's own badge](#badges), over what covers the game's: the number the server says `xel_badge` is on. `false`: only the game's |
 | `background` | string | `"purple"` | What is behind the people in [the pictures](#the-pictures) of this screen, the clothes shop and the barber: `"purple"` or `"gray"` |
 | `drop` | table | `{}` | Pieces nobody may choose, by their hash: `{ ["c83bab95"] = true }` |
 | `Config.text` | table | | Every text players read, by language |

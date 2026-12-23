@@ -217,7 +217,7 @@ await test('/dv: the car next to you, the one you sit in, one without papers', a
   await sleep(3500);
 });
 
-await test('/car, /dv with a radius, /kill, /openinv me', async () => {
+await test('/car, /dv with a radius, /suicide, /openinv me', async () => {
   let mark = ann.events.length;
   ann.say('/car thrxa'); await ann.told(/No vehicle is called/, mark);
   ann.say('/car maverick');
@@ -236,7 +236,7 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   ann.say('/dv 50'); await ann.told(/No car here/, mark);
   mark = ann.events.length; ann.street = 7;
   ann.say('/dv 50'); await ann.told(/^7 vehicles taken away/, mark); ann.street = 0;
-  ann.say('/kill'); await ann.next('xel:body:kill', () => true, 4000, mark);
+  ann.say('/suicide'); await ann.next('xel:body:kill', () => true, 4000, mark);
   mark = ann.events.length;
   ann.say('/ped nobody_at_all'); await ann.told(/Nobody is called/, mark);
   ann.say('/ped a_m_x_aa_daywear_casual_mixed_mid_00'); await ann.next('xel:body:look', l => l[0] === '1daa0fb76a94fc2c', 3000, mark);

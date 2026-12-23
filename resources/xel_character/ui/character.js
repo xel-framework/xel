@@ -202,7 +202,7 @@
     $('title').textContent = c.label;
     $('tabs').replaceChildren(...(stepped || ms.length < 2 ? [] : ms.map((p) => h('button', { class: 'chip', role: 'tab', 'aria-selected': String(p === tab), onclick: () => show(c, p) }, p.label))));
     const on = (!stepped && tab.focus) || c.focus || 'face';
-    const now = `${on} ${Boolean(c.light)} ${Boolean(c.bare)} ${tab.side || 0}`;
+    const now = `${on} ${Boolean(c.light)} ${Boolean(c.bare)} ${tab.side || 0} ${tab.id}`; // the part too: some show something of their own while they are chosen
     if (moved || now !== focus) tell('focus', { on, light: Boolean(c.light), bare: Boolean(c.bare), side: tab.side || 0, part: tab.id });
     focus = now;
     fill(stepped ? ms : null);
