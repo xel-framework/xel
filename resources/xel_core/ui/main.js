@@ -1074,6 +1074,26 @@ const UI = (() => {
     });
   };
 
+  // ---------------------------------------------------------------- the walls of a zone
+
+  // What a member of the staff draws with /zone, over the picture: `faces` and `lines` are lists of [x, y, x, y, ...],
+  // from the middle of the screen in half-heights, right and up, as often as thirty times a second.
+  const walls = document.getElementById('walls');
+  const SVG = 'http://www.w3.org/2000/svg';
+  handlers.zoneWalls = (message) => {
+    const half = window.innerHeight / 2, middle = window.innerWidth / 2;
+    const path = (list, closed) => (Array.isArray(list) ? list : []).filter(Array.isArray).map(flat => {
+      let d = '';
+      for (let i = 0; i + 1 < flat.length; i += 2) d += `${i ? 'L' : 'M'}${(middle + Number(flat[i]) * half).toFixed(1)} ${(half - Number(flat[i + 1]) * half).toFixed(1)}`;
+      return closed ? d + 'Z' : d;
+    });
+    const all = [...path(message.faces, true).map(d => ['face', d]), ...path(message.lines, false).map(d => ['line', d])];
+    // The same elements from one picture to the next: only what they draw changes.
+    while (walls.children.length > all.length) walls.lastChild.remove();
+    while (walls.children.length < all.length) walls.append(document.createElementNS(SVG, 'path'));
+    all.forEach(([kind, d], i) => { walls.children[i].setAttribute('class', kind); walls.children[i].setAttribute('d', d); });
+  };
+
   // ---------------------------------------------------------------- progress
 
   // It takes no focus: the player goes on playing, and the Luau side listens for the cancel key. The page
