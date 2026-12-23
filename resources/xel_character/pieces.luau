@@ -179,11 +179,59 @@ end
 -- The straps in seven sizes, by what is under them: over a shirt, and over a jacket or a vest.
 local CLOSE, WIDE = "9e0d4d5c", "79928467"
 
--- From the body's own point to that bone, in metres: up and ahead.
-local CHEST = { m = { 0.33, 0 }, f = { 0.26, 0 } }
--- Where the bag is, and its turn, on somebody at `at` who faces `yaw`. The bone's own axes: up, ahead, and to their left.
-function Pieces.behind(bag, sex: string, at, yaw: number)
-	local chest, o, r = CHEST[sex], bag.offset or {}, bag.rotation or {}
+-- What they wear over the place of the game's own badge, "vest", "jacket" or "top" (a thick one): it is under there, or half of
+-- it. Nil: it is in sight, or they have none.
+local thick = { m = {}, f = {} }
+for sex, one in thick do
+	for _, option in Looks[sex].parts.top do
+		if among(Kit[sex].thick, hash_of(option)) then
+			for hash in option:gmatch("%x+") do
+				one[hash] = true
+			end
+		end
+	end
+end
+function Pieces.pinned(sex: string, look): string?
+	return look.badge and (look.vest and "vest" or look.jacket and "jacket" or not look.dress and thick[sex][look.top or ""] and "top") or nil
+end
+
+-- Where our badge is on them: the vest, for one with a place of its own in Kit.pin.vests, in any of its colours; else as pinned.
+local spots = { m = {}, f = {} }
+for sex, one in spots do
+	for _, option in Looks[sex].parts.vest do
+		local at
+		for hash in option:gmatch("%x+") do
+			at = at or Kit[sex].pin.vests[hash]
+		end
+		for hash in option:gmatch("%x+") do
+			one[hash] = at
+		end
+	end
+end
+Pieces.spots = spots
+function Pieces.spot(sex: string, look): string?
+	local on = Pieces.pinned(sex, look)
+	return on == "vest" and spots[sex][look.vest] and look.vest or on
+end
+
+-- How much further out it is on them than on somebody of middling build, in metres. Weight and muscle push the clothes out; a
+-- chest of its own takes the place of most of that. A jacket hangs looser than a vest.
+local LOOSE = { vest = 1, jacket = 0.5, top = 0.8 }
+function Pieces.push(sex: string, look): number
+	local by, on = Kit[sex].push, Pieces.pinned(sex, look)
+	local body = (by.weight[look.weight or ""] or 0) + (by.muscle[look.muscle or ""] or 0)
+	if by.chest[look.chest or ""] then
+		body = by.chest[look.chest] + body / 4
+	end
+	return body * (LOOSE[on or ""] or 0)
+end
+
+-- From the body's own point to that bone, in metres: up and ahead, and to the left while they stand calm: a woman leans.
+local CHEST = { m = { 0.33, 0, 0 }, f = { 0.26, 0, 0.1 } }
+-- Where the bag is, or our badge, and its turn, on somebody at `at` who faces `yaw`, and stands `calm`. The bone's own axes: up,
+-- ahead, and to their left.
+function Pieces.behind(bag, sex: string, at, yaw: number, calm: boolean?)
+	local chest, o, r, c = CHEST[sex], bag.offset or {}, bag.rotation or {}, calm and bag.calm or {}
 	local a = math.rad(yaw)
 	local function world(up, ahead, left)
 		return -math.sin(a) * ahead - math.cos(a) * left, math.cos(a) * ahead - math.sin(a) * left, up
@@ -198,7 +246,7 @@ function Pieces.behind(bag, sex: string, at, yaw: number)
 	local _, _, xz = axis(1, 0, 0)
 	local yx, yy, yz = axis(0, 1, 0)
 	local _, _, zz = axis(0, 0, 1)
-	local x, y, z = world(chest[1] + (o.x or 0), chest[2] + (o.y or 0), o.z or 0)
+	local x, y, z = world(chest[1] + (o.x or 0) + (c.x or 0), chest[2] + (o.y or 0) + (c.y or 0), (calm and chest[3] or 0) + (o.z or 0) + (c.z or 0))
 	return {
 		x = at.x + x, y = at.y + y, z = at.z + z,
 		rx = math.deg(math.asin(math.clamp(yz, -1, 1))), ry = math.deg(math.atan2(-xz, zz)), rz = math.deg(math.atan2(-yx, yy)),

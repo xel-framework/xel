@@ -26,6 +26,14 @@ Put down with the wheel, a bag follows the same rules as one dropped from the po
 ([on the ground](../xel_core/inventory.md#bags)): the server checks that it is theirs and lies near them. Where nothing may be dropped,
 they are told so and the bag is back on them after a few seconds.
 
+A server with `empty_world = true` keeps the wheel away from players. Let it out in server.toml, then type `restart now` in the
+server's window:
+
+```toml
+[empty_world_parts]
+block_weapon_wheel = false
+```
+
 ## Where it is offered
 
 The same action, **Take the bag**, is on the [interaction layer](../xel_core/interaction.md) of `xel_core`, for every character

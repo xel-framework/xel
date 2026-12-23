@@ -33,7 +33,7 @@ everything.
 | Jail, from `xel_jail` | [`/jail`](../addons/xel_jail.md#jail), [`/unjail`](../addons/xel_jail.md#unjail), [`/jailtime`](../addons/xel_jail.md#jailtime) |
 | Applications, from `xel_jobcenter` | [`/applications`](../addons/xel_jobcenter.md#applications) |
 | Taxi, from `xel_taxi` | [`/taxi`](../addons/xel_taxi.md#taxi), [`/fares`](../addons/xel_taxi.md#fares) |
-| Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/announce`](../addons/xel_ads.md#announce), [`/ads`](../addons/xel_ads.md#ads) |
+| Small ads, from `xel_ads` | [`/ad`](../addons/xel_ads.md#ad), [`/advert`](../addons/xel_ads.md#advert), [`/ads`](../addons/xel_ads.md#ads) |
 | Doors, from `xel_doors` | [`/door`](../addons/xel_doors.md#door), [`/doors`](../addons/xel_doors.md#doors) |
 | Chance, from `xel_dice` | [`/roll`](../addons/xel_dice.md#roll), [`/coin`](../addons/xel_dice.md#coin) |
 | Ropes, from `xel_rope` | [`/untie`](../addons/xel_rope.md#untie), [`/struggle`](../addons/xel_rope.md#struggle) |
@@ -177,10 +177,10 @@ Brings someone back; yourself if you name nobody. Someone who isn't down is heal
 
 **Example:** `/revive 12`
 
-### /kill
+### /suicide
 
 ```text
-/kill [player]
+/suicide [player]
 ```
 
 Puts someone down, or you: to try what happens then.
