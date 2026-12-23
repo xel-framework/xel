@@ -540,6 +540,10 @@ body:has(#death:not([hidden])) #drive { visibility: hidden; }
 body:has(.screen:not([hidden])) #prompt { visibility: hidden; }
 
 /* Names over points of the world: the prompt's text, where the point is. */
+#walls { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#walls path { fill: none; stroke: rgb(255 70 60 / .9); stroke-width: 1.5px; }
+#walls .face { fill: rgb(220 30 20 / .28); }
+body:has(.screen:not([hidden])) #walls { visibility: hidden; }
 #labels { position: fixed; inset: 0; overflow: hidden; color: var(--hud-text); pointer-events: none; }
 #labels .caps { position: absolute; left: 0; top: 0; padding: calc(var(--u) * 3); }
 body:has(.screen:not([hidden])) #labels { visibility: hidden; }

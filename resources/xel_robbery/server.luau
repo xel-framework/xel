@@ -518,7 +518,9 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 	if is_police(p) and not Config.lawCanRob then
 		return no("isPolice", nil)
 	end
-	local near = p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
+	-- One of the game's own was measured already, against where the game's is (`native`): it begins from further than ours,
+	-- a gun drawn at the door is enough, and refusing it stops nothing.
+	local near = site or p:isNear(t.place, Config.start) or p:isNear(clerk_of(t.place) or t.place, Config.start)
 	if not near then
 		return no("tooFar", nil)
 	end
