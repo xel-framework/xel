@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `xel_character`: without `xel_bag`, a duffel bag in the pockets no longer takes the backpack off the back.
 - `xel_character`: the game's stores no longer sell glasses and other accessories. What was bought there wasn't in the character's look,
   and the page showed them without a face at times.
 - The counters of the bank, the garage, the impound, the job vehicles, the parcels and the fish market, a short armoury and a taxi driver's calls

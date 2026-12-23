@@ -14,6 +14,11 @@ on, emit, provide = function(name, fn) on_player[name] = fn end, nothing, functi
 set_interval = function(_, fn) table.insert(ticks, fn) end
 store = { get = nothing, set = nothing }
 net = { on = function(name, fn) heard[name] = fn end, emit = nothing }
+local bag_runs = true
+call = function(resource, name)
+	assert(resource == "xel_bag")
+	return nil, bag_runs and `{resource} provides no {name}` or `{resource} is not running`
+end
 local bodies = { [7] = { pos = {}, car = false } }
 player = function(id) return bodies[id] end
 props = {
@@ -132,6 +137,12 @@ case("off in a car, with a bag from the inventory and in another body, and back 
 	assert(hanging() == 1, "not back after the car")
 	anna.items.duffel = 1
 	assert(hanging() == 0, "two bags in one place")
+	bag_runs = false
+	clock += 6
+	assert(hanging() == 1, "hidden for a bag that nobody hangs")
+	bag_runs = true
+	clock += 6
+	assert(hanging() == 0, "xel_bag started again: two bags")
 	anna.items.duffel, anna.items.water = nil, 3
 	assert(hanging() == 1, "not back without it")
 	anna.model = "1234"
