@@ -11,6 +11,12 @@ function People.on(): boolean
 	return Page.settings ~= nil and Page.settings.people == true and Page.settings.gameMenus == true and type(ui.prompt) == "function"
 end
 
+-- Hung on someone, or the game's own carry has someone on our shoulders and shows its own keys: no button then.
+local hangs = false
+net.on("xel:hangs", function(on_)
+	hangs = on_ == true
+end)
+
 local function press(id)
 	net.emit("xel:person", id)
 end
@@ -39,7 +45,7 @@ local function nearest()
 end
 
 set_interval(200, function()
-	local able = People.on() and XEL.player ~= nil and not Body.down and not XEL.player.metadata.cuffed
+	local able = People.on() and not hangs and XEL.player ~= nil and not Body.down and not XEL.player.metadata.cuffed
 	local p = able and nearest() or nil
 	Places.spot("person", p and {
 		id = p.id, x = p.pos.x, y = p.pos.y, z = p.pos.z, radius = REACH + 0.3, prompt = Page.word("person", "Interact"),

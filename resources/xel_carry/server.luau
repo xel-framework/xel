@@ -228,7 +228,10 @@ XEL.registerAction("carry", {
 }, carry)
 
 -- Its own line in the menu on a person. Elsewhere the one above does both.
-if XEL.shared.config and XEL.shared.config.people then
+local function put_down()
+	if not XEL.shared.config or not XEL.shared.config.people then
+		return
+	end
 	XEL.registerAction("putdown", {
 		label = function() return say("putDownAction") end,
 		icon = "person",
@@ -239,6 +242,10 @@ if XEL.shared.config and XEL.shared.config.people then
 		reach = Config.reach,
 		order = 60,
 	}, carry)
+end
+XEL.on("ready", put_down) -- the core's settings come with it
+if XEL.isReady then
+	put_down()
 end
 
 -- The key, from either of them.

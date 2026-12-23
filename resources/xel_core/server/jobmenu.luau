@@ -449,6 +449,21 @@ local function person(source: number, target: number)
 	end
 end
 
+-- Who hangs on whom changes what their games offer (client/people.luau).
+on("player_attached", function(id, to, mode)
+	net.emit(id, "xel:hangs", true)
+	if mode == "native" then
+		net.emit(to, "xel:hangs", true)
+	end
+end)
+on("player_detached", function(id, to)
+	for _, who in { id, to } do
+		if player(who) then
+			net.emit(who, "xel:hangs", false)
+		end
+	end
+end)
+
 net.on("xel:person", function(source, target)
 	local id = XEL.int(target, 1)
 	if id and Config.people == true then
