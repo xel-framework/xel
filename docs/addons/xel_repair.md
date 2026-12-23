@@ -60,7 +60,8 @@ of [`xel_society`](xel_society.md). Salaries are paid as before, on top of this.
 | `reach` | number | `10` | Metres. A driver who goes further from the workshop is done |
 | `accounts` | list | `{ "cash", "bank" }` | How a driver may pay, in the order shown |
 | `kit.ms` | number | `15000` | How long it takes with a kit |
-| `kit.anim` | `{dict, clip}` or `false` | a repair gesture | What one does beside the vehicle meanwhile. `false`: nothing |
+| `kit.anim` | table or `false` | see below | The gesture of who stands beside the vehicle meanwhile. `false`: none |
+| `kit.anim.dict`, `kit.anim.clip` | string | a crouched repair | The game's own names for it |
 | `shop.type` | string | `"mechanic"` | Type of the jobs that do this work |
 | `shop.distance` | number | `20` | Metres from the workshop a mechanic may be |
 | `shop.min`, `shop.max` | number | `50`, `1500` | The limits of a mechanic's price |
