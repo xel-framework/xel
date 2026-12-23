@@ -145,7 +145,7 @@ local function open(player, place)
 		if #items == 0 then
 			return player:notify(say("fleetNone"), "error")
 		end
-		local choice = player:menu({ title = place.label, subtitle = say("fleetHelp"), items = items })
+		local choice = player:menu({ title = place.label, subtitle = say("fleetHelp"), items = items, game = true })
 		-- They may have walked off, or ended their shift, meanwhile.
 		if type(choice) ~= "number" or not player.source or not player:isNear(place, 6) or player.metadata.isDead or player.metadata.cuffed then
 			return

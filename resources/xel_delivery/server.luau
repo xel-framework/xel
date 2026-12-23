@@ -322,7 +322,7 @@ local function take_round(player, place)
 			value = n,
 		})
 	end
-	local count = player:menu({ title = say("offer"), subtitle = say("offerHelp", { minutes = Config.minutes }), items = items })
+	local count = player:menu({ title = say("offer"), subtitle = say("offerHelp", { minutes = Config.minutes }), items = items, game = true })
 	if not count or not at_depot(player, place) then
 		return
 	end
