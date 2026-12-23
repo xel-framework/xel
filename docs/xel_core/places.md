@@ -189,7 +189,7 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs platform build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`; where the game has its own clerk, that one is there instead. Needs platform build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 | `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
 | `icon` | Its icon on the map, instead of its type's: a [name](blips.md), or that of [a picture of your own](../addons/xel_decor.md#your-own-pictures) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
@@ -254,6 +254,7 @@ name nobody else uses.
 | `prompt` | string | What the player reads next to the key |
 | `radius` | number | Metres, 0.5 to 50. 2 unless you say otherwise |
 | `ped` | string | Who stands at such a place, unless the place has its own. Nobody if you leave it out |
+| `counter` | boolean | `true`: where the game has a person of its own behind that counter, within 1.6 metres of yours, theirs stays and yours isn't shown while the player is near. The place's button is on theirs. For shops: the game's robberies need its own clerk. After platform build 198; before it both stand there |
 | `icon` | string | The game's own [icon](blips.md) on the map. One place can have another: `/place set <number> icon <name>` |
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |

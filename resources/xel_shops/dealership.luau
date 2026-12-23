@@ -402,6 +402,7 @@ XEL.registerPlaceType("dealership", {
 	icon = "blip_tips_car",
 	next = "showroom",
 	ped = "s_m_x_aa_shopkeepercarsales_00",
+	counter = true, -- the game's own person instead, where it has one
 	radius = 3,
 	group = "garages",
 	need = true,

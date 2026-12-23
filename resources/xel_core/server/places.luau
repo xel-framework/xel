@@ -195,6 +195,7 @@ local function for_clients(staff: boolean)
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
+				counter = t.counter or nil,
 				pedAt = stand_of(p), -- nil: on the point, facing its way
 				pose = poses[p.id],
 				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
@@ -299,6 +300,7 @@ function Places.register(type_: any, def: any, resource: string?)
 		radius = math.clamp(tonumber(def.radius) or 2, 0.5, 50),
 		blip = def.blip ~= false,
 		ped = type(def.ped) == "string" and def.ped or nil, -- who stands there, unless the place says otherwise
+		counter = def.counter == true, -- a shop's: where the game has its own person there, that one stays and ours isn't shown
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up

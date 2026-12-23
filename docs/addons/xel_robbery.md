@@ -127,7 +127,8 @@ laundering job of its own.
 ## Scripted hold-ups
 
 Off by default. `holdups = true` brings them back: XEL's prompt, aiming at XEL's clerk, and XEL's own registers, cases,
-safes and vaults. A robbery of the game's at one of these places then has XEL's spots too.
+safes and vaults. A robbery of the game's at one of these places then has XEL's spots too. Where the game has a clerk of
+its own behind the counter, that one is there instead of XEL's: threatening them starts the game's robbery.
 
 ### How players do it
 
