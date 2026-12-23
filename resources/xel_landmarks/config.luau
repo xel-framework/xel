@@ -2,8 +2,8 @@
 -- Settings of xel_landmarks. `restart xel_landmarks` after a change.
 --
 -- The game's own shops, petrol stations and the like as blips, for a server that hides the game's icons (server.toml:
--- empty_world = true; with them, its shops would show twice). These come back without its missions, houses and impounds. They
--- only show where something is. What players can use is what stands there by /place.
+-- empty_world = true, or blips.game = false in xel_core's config; with them, its shops would show twice). These come back
+-- without its missions, houses and impounds. They only show where something is. What players can use is what stands there by /place.
 --
 -- Every player chooses for themself, with /blips or the Map tab of /ui: what stands here is how it is until they do.
 

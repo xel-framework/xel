@@ -396,6 +396,20 @@ function draw_blips()
 end
 set_interval(2000, draw_blips)
 
+-- `blips.game = false`: the game's own icons (its shops, its people to meet) off the map, where the platform can. All of
+-- them or none; ours stay. Asked again now and then: the platform keeps who asked last, and another resource may have let go.
+local hidden = false
+set_interval(2000, function()
+	if type(map) ~= "table" or type(map.hide_game_icons) ~= "function" or not Page.settings then
+		return
+	end
+	local hide = (Page.settings.blips or {}).game == false
+	if hide or hidden then
+		hidden = hide
+		pcall(map.hide_game_icons, hide)
+	end
+end)
+
 XEL.on("playerUnloaded", function()
 	set_near(nil)
 end)

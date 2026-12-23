@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `blips.game = false` takes the game's own icons off the map, on a server without `empty_world`, so that no shop is there twice
+  ([Two icons at one shop](docs/xel_core/blips.md#two-icons-at-one-shop)). On (`true`) by default: nothing changes. It needs a platform that has `map.hide_game_icons`.
 - `xel_robbery`: what is taken in one of the game's own **jewellers** comes into the pockets as jewels, for a fence to buy
   ([`native.things`](docs/addons/xel_robbery.md#jewels), on). It needs platform build 198, and doesn't depend on `native.money`.
 - `xel_robbery`: one of the game's own robberies begun more than 8 metres from the clerk was refused ("Too far away"), while it went on
