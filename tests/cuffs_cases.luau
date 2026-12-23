@@ -175,6 +175,27 @@ case("the pose in handcuffs: on foot, held, again after something ended it, and 
 	eq(HOST.anim, nil, "free and still posing")
 end)
 
+case("over somebody's shoulder (xel_carry): their pose is that one's, and this one is back once put down", function()
+	settings(true, POSE)
+	cuffed(true)
+	eq(HOST.anim and HOST.anim.dict, POSE.dict, "the pose")
+	local before, over = call, true
+	call = function(to, name, ...)
+		if to == "xel_carry" and name == "carried" then
+			return over
+		end
+		return before(to, name, ...)
+	end
+	HOST.wait(1.2)
+	eq(HOST.anim, nil, "posing over a shoulder")
+	over = false
+	HOST.wait(1.2)
+	eq(HOST.anim and HOST.anim.dict, POSE.dict, "put down")
+	call = before
+	cuffed(nil)
+	eq(HOST.anim, nil, "free and still posing")
+end)
+
 case("the game's own stance where the platform has it, instead of the pose; the pose on an older one", function()
 	HOST.stances = 0
 	settings(true, POSE, true)

@@ -38,6 +38,7 @@ players join it over the network and send what their games would.
 | `tests/bag.test.mjs` | Bags: their own room, on the ground, taken from others, never one thing more or less; and the weapon wheel that follows the pockets | The same |
 | `tests/dev.test.mjs` | `xel_dev`: who may open it, tests scripts offer, errors, restarting scripts, and a character put back exactly as it was | The same |
 | `tests/guns.test.mjs` | Guns and rounds: loading, counting, and coming back, on the server as it is and with what build 197 brought hidden from the core | The same |
+| `tests/carry.test.mjs` | `xel_carry`: who is asked before being carried and who isn't, how it ends, and that someone down is left to the game | The same |
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
 | `tests/wallet.test.mjs` | `money.game`: the game's own money at the character's, against a game that lies | The same |

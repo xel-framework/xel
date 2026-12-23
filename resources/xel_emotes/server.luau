@@ -99,7 +99,7 @@ end
 
 -- Nil, or why they can't move about as they like now.
 local function hindered(player): string?
-	if player.metadata.isDead or player.metadata.cuffed then
+	if player.metadata.isDead or player.metadata.cuffed or call("xel_carry", "busy", player.source) == true then
 		return "busy"
 	end
 	local p = player.source and platform_player(player.source)
