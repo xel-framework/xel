@@ -128,9 +128,9 @@ vehicle is full and nobody is put in. For a van or a bus with more seats, add th
 console says which seat was used (`putin: #2 in seat 1`). All three of you have to be close together, and the vehicle has to stand still. Standing next to
 several, it is the one you last sat in, else the nearest.
 
-Use a vehicle with a back bench. The platform doesn't say which seats a vehicle really has: in a two-seater the person can
-end up on the boot. And next to an empty driver's seat, the game has them slide over to the wheel; in handcuffs they then
-get out.
+Where the platform can tell how many seats a vehicle has, only those are used: in a two-seater the person sits next to the
+driver. Where it can't, use a vehicle with a back bench: in a two-seater they can end up on the boot. And next to an empty
+driver's seat, the game may have them slide over to the wheel, unless the platform prevents it; in handcuffs they then get out.
 
 | | Who can be put in |
 |---|---|

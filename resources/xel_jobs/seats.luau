@@ -182,28 +182,41 @@ local function seated_in(object: number): { [number]: number }
 	return list
 end
 
--- The seats of Config.seatOrder where no player is known to sit. Which seats a vehicle really has, nobody can say: the
--- platform also counts the places where somebody only holds on to its outside, on the boot or the roof.
-local function free_order(object: number): { number }
+-- The seats of Config.seatOrder where no player is known to sit, and whether the vehicle is sure to have them. The game
+-- also counts the places where somebody only holds on to its outside, on the boot or the roof; where the platform can tell
+-- them from seats, the game of who is put in says how many there are. Only that: at worst they sit in front.
+local function free_order(object: number, target): ({ number }, boolean)
+	local seats = XEL.int(target:ask("seats", 2, object), 1, 15)
+	local known = seats ~= nil
 	local taken, order = {}, {}
 	for _, seat in seated_in(object) do
 		taken[seat] = true
 	end
+	local list = {}
 	for _, n in Config.seatOrder do
+		if not known or n < seats then
+			table.insert(list, n)
+		end
+	end
+	for n = 0, #list == 0 and known and seats - 1 or -1 do -- it has none of the list: any of its own
+		table.insert(list, n)
+	end
+	for _, n in list do
 		if not taken[n] then
 			table.insert(order, n)
 		end
 	end
-	return order
+	return order, known
 end
 
 -- True, or false and why. The platform says nothing of a seat it couldn't use, only that it asked: a little time each,
--- then the first free passenger seat, whichever it is, with what is left.
-local function put_by_server(target, object: number, order, there): (boolean, string?)
+-- then the first free passenger seat, whichever it is, with what is left; not when `order` is known to have them all.
+local function put_by_server(target, object: number, order, there, known: boolean): (boolean, string?)
 	local till = now() + rule.seconds
-	local each = math.clamp(rule.seconds / (#order + 1), 2, 3)
+	local tries = #order + (if known then 0 else 1)
+	local each = math.clamp(rule.seconds / tries, 2, 3)
 	local good, why = there(), nil
-	for i = 1, #order + 1 do
+	for i = 1, tries do
 		if good or now() >= till or not Jobs.here(target) then
 			break
 		end
@@ -349,15 +362,15 @@ function Jobs.putIn(officer, target)
 		local function there(): boolean
 			return car_of(target) == object
 		end
-		local order = free_order(object)
+		local order, known = free_order(object, target)
 		if #order == 0 then
 			return false, "full"
 		end
 		local ok, why
 		if by_server then
-			ok, why = put_by_server(target, object, order, there)
+			ok, why = put_by_server(target, object, order, there, known)
 		else
-			ok, why = ask_game(target, "xel_jobs:putIn", there, object, order)
+			ok, why = ask_game(target, "xel_jobs:putIn", there, object, order, known)
 		end
 		if ok and target.metadata.cuffed then
 			held[target.citizenid] = { object = object, officer = officer }

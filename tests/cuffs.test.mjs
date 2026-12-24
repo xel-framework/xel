@@ -66,6 +66,8 @@ const play = async (name, at) => {
         const seat = n ?? p.has[0];
         if (p.has.includes(seat)) p.order({ do: 'seat', object, seat, model: MODEL });
       }
+    } else if (e.name === 'xel:ask:xel_jobs' && e.args[1].name === 'seats') {
+      p.emit('xel:ui:result', e.args[0], true, p.says); // how many seats their platform sees in it, if it can
     } else if (/^xel_jobs:(putIn|takeOut)$/.test(e.name)) p.asked.push(e.name);
   };
   return p;
@@ -160,6 +162,26 @@ await test('a seat where a player sits is passed over; one the game doesn\'t tak
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
   await seats(bob, [1, 2, 'any', 'forget'], 'seats asked for in a vehicle without a back');
   await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
+});
+
+await test('where their game can tell the seats: only those, and none outside', async () => {
+  bob.says = 1; bob.has = [0, 1, 2]; bob.seats = [];
+  await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
+  await seats(bob, [0, 'forget'], 'a two-seater');
+  await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
+  bob.says = 3; bob.seats = [];
+  await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
+  await seats(bob, [1, 'forget'], 'with a back bench');
+  await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/);
+  bob.says = 1; bob.has = []; bob.seats = [];
+  await act(cop, `/putin ${bob.id}`, /couldn't get in/);
+  await seats(bob, [0, 'forget'], 'and not "any" after the last');
+  for (const odd of ['1', 0, 99, {}, 'x']) {
+    bob.says = odd; bob.has = [1]; bob.seats = [];
+    await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle|couldn't get in/);
+    if (odd !== '1') { same(bob.seats[0], 1, `answered ${JSON.stringify(odd)}`); await act(cop, `/takeout ${bob.id}`, /Bob Dale is out/); }
+  }
+  bob.says = undefined;
 });
 
 await test('no free seat, and a game that never gets them in: said, and the platform is told to forget it', async () => {
