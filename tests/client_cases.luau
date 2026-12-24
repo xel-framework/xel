@@ -639,6 +639,14 @@ case("the game's buttons the server hides: asked of the platform where it can, n
 	settings.hidePrompts = {}
 	HOST.server("xel:client:init", settings)
 	eq(#asked, 0, "none any more")
+	-- A build that refuses a list with kinds of hints: the buttons and the places are still asked.
+	interaction = { hide_prompts = function(list)
+		for _, one in list do assert(type(one) ~= "string" or #one == 8, "each is a label") end
+		asked = list return true
+	end }
+	settings.hidePrompts = { "06389a90", "type:e7298c29", { x = 1, y = 2, z = 3, r = 4 } }
+	HOST.server("xel:client:init", settings)
+	eq(#asked, 2, "without the hints") eq(asked[1], "06389a90") eq(asked[2].r, 4)
 	interaction = {}
 	HOST.server("xel:client:init", settings) -- an older build
 	interaction = nil

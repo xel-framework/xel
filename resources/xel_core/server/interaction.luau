@@ -17,13 +17,14 @@ function Interaction.native(): boolean
 	return Config.interaction ~= "menus"
 end
 
--- The game's buttons a server can name in `hidePrompts`: the ids of their words, the same in every language.
+-- The game's buttons a server can name in `hidePrompts`: the ids of their words, the same in every language. "type:": a kind of
+-- hint the game draws by itself, as the inventory's key in front of a weapon locker.
 local PROMPTS = {
 	tactical_rifles = { "e87f1d88" },
 	assault_rifles = { "5e35092a" },
 	hunting_rifles = { "6b2ba932" },
 	sniper_rifles = { "e74a1d30" },
-	weapon_locker = { "06389a90", "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01" },
+	weapon_locker = { "06389a90", "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01", "type:e7298c29" },
 }
 -- A garment's button has the garment's name, no id: those go by where they are, in the city's shops that sell some.
 local AROUND = { clothes = { kinds = { "clothes", "guns" }, r = 12 } }
@@ -53,7 +54,7 @@ function Interaction.hidden(): { any }
 	local seen = {}
 	for _, name in if type(Config.hidePrompts) == "table" then Config.hidePrompts else {} do
 		local id = string.lower(tostring(name))
-		local ids: { any }? = PROMPTS[id] or around(id) or (string.match(id, "^%x%x%x%x%x%x%x%x$") and { id })
+		local ids: { any }? = PROMPTS[id] or around(id) or ((string.match(id, "^%x%x%x%x%x%x%x%x$") or string.match(id, "^type:%x%x%x%x%x%x%x%x$")) and { id })
 		if not ids then
 			print(`config: hidePrompts: "{name}" is no button this version knows, nor 8 hex digits: left out`)
 		end
