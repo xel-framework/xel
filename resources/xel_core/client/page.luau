@@ -120,7 +120,11 @@ function Page.show(action: string, message, takes_mouse: boolean?)
 	focus()
 end
 
+Page.shutAt = -1 -- when the inventory was last taken down
 function Page.hide(action: string, message)
+	if action == "inventory" and modal.inventory then
+		Page.shutAt = now()
+	end
 	state[action], modal[action] = nil, nil
 	message = message or { open = false }
 	message.action = action
