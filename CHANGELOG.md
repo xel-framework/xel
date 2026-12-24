@@ -10,7 +10,9 @@
 - One weapon is out at a time (`weapons.wheel = false`, the default): using another puts the first back in the pockets, and clicking the one
   that is out always puts it away. Before, each one used stayed out, and a click on one of them took it in the hand again.
 - `hidePrompts` takes buttons of the game away, where the platform can hide them. By default the racks of tactical, assault, hunting and sniper rifles of
-  the gun shops, and the weapon lockers, which know nothing of the pockets.
+  the gun shops, the garments of the game's clothes shops, and the weapon lockers, which know nothing of the pockets.
+- A drink after a meal of the game's quenches the thirst again. Each bite counted against the ten portions in ten minutes, so a burger and a hot
+  dog left nothing for the soda.
 - With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.
 - `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its

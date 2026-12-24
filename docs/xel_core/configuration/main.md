@@ -198,21 +198,22 @@ What `"native"` brings:
 
 The other menus, such as the vehicles of a dealership, are XEL's page in any case.
 
+Actions done to nobody, or to someone in a vehicle, have no button: they are reached by their commands, such as `/takeout`, `/glovebox`,
+`/uniform` and `/fares`.
+
 ### `hidePrompts`
 
-Type: list. Default: `{ "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "weapon_locker" }`.
+Type: list. Default: `{ "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "clothes", "weapon_locker" }`.
 
 The game's own buttons that nobody sees or can press. Needs a build of the platform with `interaction.hide_prompts`; on another they stay.
 
 | Name | The button |
 |---|---|
 | `"tactical_rifles"`, `"assault_rifles"`, `"hunting_rifles"`, `"sniper_rifles"` | Those racks of the game's gun shops |
-| `"weapon_locker"` | The game's weapon lockers, which know nothing of the pockets |
+| `"clothes"` | The garments in the game's clothes shops and gun shops, with their changing rooms. A character made here can't wear them: `xel_clothing` sells its own there |
+| `"weapon_locker"` | The game's weapon lockers, such as the green one of the gun shops, which know nothing of the pockets |
 
 Any other button goes by the id of its words, 8 hex digits, the same in every language. `{}` hides none.
-
-Actions done to nobody, or to someone in a vehicle, have no button: they are reached by their commands, such as `/takeout`, `/glovebox`,
-`/uniform` and `/fares`.
 
 ### keys
 
@@ -359,7 +360,7 @@ Hunger and thirst.
 | `needs.game.bought.upTo` | number | `12` | Dollars: what costs more isn't food |
 | `needs.game.bought.hunger` | number | `15` | What it gives. The game tells the price, not the thing, so it is a little of both |
 | `needs.game.bought.thirst` | number | `10` | The same for thirst |
-| `needs.game.most` | number | `10` | Portions that count for one character in 10 minutes. Only the player's game says that they ate, so a changed one could say it at will |
+| `needs.game.most` | number | `10` | Portions that count for one character in 10 minutes, for hunger and for thirst apart. The game tells each bite and each sip; one that changes nothing isn't counted. Only the player's game says that they ate, so a changed one could say it at will |
 
 Players are warned below 20, and at zero.
 
