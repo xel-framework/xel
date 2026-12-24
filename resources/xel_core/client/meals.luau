@@ -56,4 +56,8 @@ set_interval(400, function()
 	end
 end)
 
-net.emit("xel:meal:able")
+local function able()
+	net.emit("xel:meal:able")
+end
+able()
+net.on("xel:client:again", able) -- the server side has started again, and this one hasn't

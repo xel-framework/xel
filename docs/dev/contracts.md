@@ -95,6 +95,11 @@ server) with `id, what` says one was picked; `server/interaction.luau` checks it
 `xel:client:again:<resource>` tells every game that the server half of that resource has started. What a client script gives to
 [`XEL.onStart`](../xel_core/client/functions.md#onstart) runs again.
 
+The game's own food in the hand (`server/meals.luau`, `client/meals.luau`). Client to server: `xel:meal:able` (this game can hold
+it), `xel:meal:held` with `id, true, false or "busy"`, `xel:meal:taken` with the thing that came to the hand from elsewhere,
+`xel:meal:away` (it was put away as asked) and `xel:meal:done` (the hand is empty). Server to client: `xel:meal:hold` with
+`id, thing, way` and `xel:meal:put` with the thing. An item goes only once it is held; a thing becomes one only for a payment.
+
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
 `xel:client:init` has `language`, the core's `locale`.
