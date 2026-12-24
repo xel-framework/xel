@@ -9,15 +9,17 @@ local near = nil
 -- A spot of another resource's own, such as the next door of a round: it asks for our prompt while the player
 -- stands there, says it again at least once a second, and hears whether the key was pressed meanwhile.
 local guest = nil -- {name, till, pressed, place}
+local spots = {} -- see Places.spot
 if type(provide) == "function" then
-	provide("prompt", function(name, text)
+	-- `person`: it is about somebody, and an action on players does it too. The button on them goes first, as its list has it.
+	provide("prompt", function(name, text, person)
 		if type(name) ~= "string" or name == "" or #name > 64 then
 			return false
 		end
 		local here = guest and now() < guest.till and guest or nil
 		if here and here.name ~= name then
 			return false -- another one has it
-		elseif type(text) ~= "string" or text == "" then
+		elseif type(text) ~= "string" or text == "" or (person == true and spots.person ~= nil) then
 			guest = nil
 			return false
 		end
@@ -72,7 +74,6 @@ end)
 
 -- What isn't a place but gets the same prompt and key while the player stands there, such as things on the ground:
 -- one of each kind, {id, x, y, z, radius, prompt}, nil for none. `run`: what the key does, with the id.
-local spots = {}
 function Places.spot(kind: string, spot, run: (any) -> ())
 	local old = spots[kind]
 	-- The same one stays the same: its prompt isn't drawn again.

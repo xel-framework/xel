@@ -14,7 +14,7 @@ set_interval(100, function()
 		return
 	end
 	shown = text ~= false
-	if call("xel_core", "prompt", "xel_bag", text) and text then
+	if call("xel_core", "prompt", "xel_bag", text, true) and text then
 		text = false
 		call("xel_core", "prompt", "xel_bag", false)
 		net.emit("xel_bag:take")

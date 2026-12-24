@@ -5,7 +5,7 @@ The bag itself, bought and carried like any other item, and what is in it are pa
 
 | From whom | How |
 |---|---|
-| Hands up (**G**, or `/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places |
+| Hands up (**G**, or `/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places, and choose **Take the bag** |
 | Anyone, from behind | The same, behind their back. They are warned, and keep it when they turn round or get away |
 | A bag on the ground | Look into it or take it: `xel_core` does that, without this resource |
 
@@ -41,7 +41,7 @@ The same action, **Take the bag**, is on the [interaction layer](../xel_core/int
 
 | `Config.interaction` of `xel_core` | What players get |
 |---|---|
-| `"native"` (default) | The prompt when they look at someone they can take from (the key of places), the game's own targeting on whoever they look at, where the platform has it, and the line in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
+| `"native"` (default) | **Take the bag** in the list of the game's button on them, behind them too. Where that button isn't (someone down, a platform without it), a prompt with the key of places |
 | `"menus"` | The line in the actions menu (F5) only, and no prompt. It takes from the nearest one in reach it can take from, with the same rules |
 
 The game's targeting has not been tried in the game yet.
