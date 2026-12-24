@@ -116,7 +116,7 @@ await test('a gun of a counter: taken off, and its price back, once, whichever i
   gun('5595784f'); await s.run(`addmoney ${ann.id} cash 80`, /\+\$80 cash/);
 });
 
-await test('the game\'s food and drink fill the needs, ten portions in ten minutes', async () => {
+await test('the game\'s food and drink fill the needs, ten portions of each in ten minutes', async () => {
   const need = async (hunger, thirst, what) => {
     const near = (is, wanted) => Math.abs(is - wanted) < 2; // they go down by themselves once a minute
     await until(what, () => near(ann.data.metadata.hunger, hunger) && near(ann.data.metadata.thirst, thirst))
@@ -138,7 +138,13 @@ await test('the game\'s food and drink fill the needs, ten portions in ten minut
   await sleep(300); await need(55, 65, 'nothing for what is neither');
   await s.run(`t_needs ${ann.id} 0 0`, /needs set/);
   await s.run(`addmoney ${ann.id} cash 3`, /cash/); await game(-3, 0); await sleep(300); await need(0, 0, 'bought, not eaten yet');
-  for (let i = 0; i < 30; i++) ann.emit('xel:body:consumed', 'drink'); // four counted before: six more
+  // Hunger and thirst are counted apart, and what changes nothing isn't: a meal of many bites leaves room for the drink.
+  for (let i = 0; i < 30; i++) ann.emit('xel:body:consumed', 'food');
+  await sleep(500); await need(100, 0, 'full'); ann.emit('xel:body:consumed', 'drink'); await need(100, 20, 'the drink after the meal');
+  await s.run(`t_needs ${ann.id} 0 0`, /needs set/);
+  for (let i = 0; i < 5; i++) { ann.emit('xel:body:consumed', 'drink'); await sleep(50); }
+  await need(0, 100, 'thirst filled'); await s.run(`t_needs ${ann.id} 0 0`, /needs set/); // nine by now: one more
+  for (let i = 0; i < 30; i++) ann.emit('xel:body:consumed', 'drink');
   await sleep(500); await s.run(`t_needs ${ann.id} 0 0`, /needs set/);
   ann.emit('xel:body:consumed', 'drink');
   await sleep(300); await need(0, 0, 'no more than ten in ten minutes');

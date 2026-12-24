@@ -194,6 +194,6 @@ function Registry.load()
 		theme = Config.theme, -- for other resources' pages to look the same
 		markers = Config.markers, -- and their marks on the ground
 		interaction = Config.interaction == "menus" and "menus" or "native", -- what shows the actions of jobs and others
-		people = Config.people == true, -- the menu on a person
+		people = Config.interaction ~= "menus", -- the menu on a person
 	}
 end

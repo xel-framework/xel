@@ -162,7 +162,8 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
 		-- there, and can't be held: see config/weapons.luau). The platform can add one only by putting it in the hand for a moment:
-		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
+		-- players see each one as they join. false: only the one that was used is there: one weapon out
+		-- at a time, and using another puts it back in the pockets.
 		wheel = false,
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
 		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
@@ -189,20 +190,18 @@ Config = {
 		worldPickupMax = 5,
 	},
 
-	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
-	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of the platform that have it,
-	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
+	-- One choice for all of it.
+	-- "native": the game's own way, on builds of the platform that have it (after build 198). Its button in the world ("F  Garage")
+	-- and on the player in front of them ("F  Interact"), its list of choices for the menus whose script asks for it
+	-- (`game = true`), its targeting for things (Left Alt). No menu on F5 and F6 then. On an older build: targeting and those two menus.
+	-- For a server whose platform has its own button on players turned off (gestures = false in server.toml): else there are two.
+	-- "menus": XEL's own menus and prompts for everything, with F5 and F6 (`keys` below), and nothing of the game's.
 	interaction = "native",
 
-	-- The game's own button in the world for the places of this server ("F  Garage"), and the game's own list for the
-	-- menus whose script asks for it (`game = true`), on builds of the platform that have them (after build 198).
-	-- false: XEL's page draws them all, as it does on an older build.
-	gameMenus = true,
-
-	-- true: the game's button on another player ("F  Interact") opens the game's list with what can be done to them: what
-	-- anyone can, and a row for one's job that opens the job's own. Left Alt then no longer aims at players, only at things.
-	-- For a server whose platform has its own button on players turned off: else there are two.
-	people = false,
+	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they
+	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "clothes": the
+	-- garments in the clothes shops and the gun shops. "weapon_locker": the game's lockers, which know nothing of the pockets. Any other by the id of its words, 8 hex digits. {} for none.
+	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "clothes", "weapon_locker" },
 
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.

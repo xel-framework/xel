@@ -76,6 +76,19 @@ await test('read before a drop went in: what was paid says it', async () => {
   gauge(bob, 0.5); await sleep(1200); same(await litres(), 30, 'litres');
 });
 
+await test('the row of the game\'s menu is ours: the price of the game, once, and the gauge full', async () => {
+  gauge(bob, 0.4); await until('24', async () => await litres() === 24);
+  let from = bob.events.length; const cash = bob.data.money.cash;
+  bob.emit('xel_fuel:pump'); bob.emit('xel_fuel:pump'); // twice: one bar, one payment
+  await bar(bob, from); await bob.told(/36 litres for \$30/, from);
+  await until('the money', () => bob.data.money.cash === cash - 30); same(await tank(), 100, 'the gauge');
+  gauge(bob, 1); await sleep(1300); same(await litres(), 60, 'litres');
+  from = bob.events.length; bob.emit('xel_fuel:pump'); await bob.told(/no room/, from);
+  from = ann.events.length; ann.emit('xel_fuel:pump'); await ann.told(/no vehicle/, from);
+  same(bob.data.money.cash, cash - 30, 'paid once');
+  gauge(bob, 0.5); await until('30', async () => await litres() === 30);
+});
+
 await test('lies: a claim without money, too much for a dollar, from afar, another purchase', async () => {
   gauge(bob, 0.2); await until('12', async () => await litres() === 12);
   bob.emit(READ, car.object, 1); ann.emit(READ, car.object, 1); await sleep(400); same(await litres(), 12, 'nothing paid');

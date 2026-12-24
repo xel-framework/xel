@@ -611,6 +611,22 @@ case("the game's own pickup and hand-over are switched off where the platform ca
 	HOST.server("xel:client:init", INIT)
 end)
 
+case("the game's buttons the server hides: asked of the platform where it can, nothing elsewhere", function()
+	local asked
+	interaction = { hide_prompts = function(list) asked = list return true end }
+	local settings = table.clone(INIT)
+	settings.hidePrompts = { "5e35092a", "e87f1d88" }
+	HOST.server("xel:client:init", settings)
+	eq(table.concat(asked, " "), "5e35092a e87f1d88", "the list")
+	settings.hidePrompts = {}
+	HOST.server("xel:client:init", settings)
+	eq(#asked, 0, "none any more")
+	interaction = {}
+	HOST.server("xel:client:init", settings) -- an older build
+	interaction = nil
+	HOST.server("xel:client:init", INIT)
+end)
+
 case("/dv with a radius: the game's own cars go too, and the server hears how many", function()
 	HOST.server("xel:body:clearStreet", { x = 1, y = 2, z = 3 }, 300, "q1")
 	HOST.wait(1.5)

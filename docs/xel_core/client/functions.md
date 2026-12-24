@@ -393,7 +393,7 @@ yours, and rows of yours under the game's. The game has its menu back when your 
 
 | In a row | |
 |---|---|
-| `row` | The game's row it is about: `"repair"`, the id of one of the game's texts, or the words it begins with. Without it, the row is one of yours |
+| `row` | The game's row it is about: `"refuel"`, `"repair"`, the id of one of the game's texts, or the words it begins with. Without it, the row is one of yours |
 | `remove` | `true`: the row is left out |
 | `label` | What the row says. A row of yours needs it |
 | `event` | Choosing the row sends this event to your server side |

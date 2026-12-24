@@ -713,6 +713,16 @@ await test('two characters never have the same name; needs are there again after
   if (gun.drawn) throw new Error('out already');
   carl.emit('xel:inv:use', gun.slot);
   await until('it to be out', () => carl.inventory?.player.items.find(i => i.name === 'pistol')?.drawn);
+  // One out at a time: a second one puts it back in the pockets, and a click on the one out puts that away.
+  await s.run(`giveitem ${carl.id} rifle`, /rifle/); await sleep(600);
+  const items = async () => { carl.inventory = null; carl.emit('xel:inv:open'); return (await until('the pockets', () => carl.inventory)).player.items; };
+  const drawn = async () => (await items()).filter(i => i.drawn).map(i => i.name).join();
+  const slot = (await items()).find(i => i.name === 'rifle').slot, from = carl.events.length;
+  carl.emit('xel:inv:use', slot);
+  await until('the pistol taken back', () => carl.events.slice(from).some(x => (x.name ?? x.event) === 'xel:body:disarm' && JSON.stringify(x.args).includes('362c337e')));
+  await sleep(500); if (await drawn() !== 'rifle') throw new Error('out: ' + await drawn());
+  carl.emit('xel:inv:use', slot); await sleep(700); if (await drawn() !== '') throw new Error('not put away: ' + await drawn());
+  carl.emit('xel:inv:use', gun.slot); await sleep(700); if (await drawn() !== 'pistol') throw new Error('not out again: ' + await drawn());
   carl.say('/logout');
   await until('the list', () => carl.characters && !carl.data);
   const mark = carl.events.length;

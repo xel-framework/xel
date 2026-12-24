@@ -17,6 +17,56 @@ function Interaction.native(): boolean
 	return Config.interaction ~= "menus"
 end
 
+-- The game's buttons a server can name in `hidePrompts`: the ids of their words, the same in every language.
+local PROMPTS = {
+	tactical_rifles = { "e87f1d88" },
+	assault_rifles = { "5e35092a" },
+	hunting_rifles = { "6b2ba932" },
+	sniper_rifles = { "e74a1d30" },
+	weapon_locker = { "06389a90", "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01" },
+}
+-- A garment's button has the garment's name, no id: those go by where they are, in the city's shops that sell some.
+local AROUND = { clothes = { kinds = { "clothes", "guns" }, r = 12 } }
+local MOST_PROMPTS = 512 -- what the platform takes
+
+local function around(name: string): { any }?
+	local what = AROUND[name]
+	if not what then
+		return nil
+	end
+	local list = {}
+	for _, shop in if type(Config.cityShops) == "table" then Config.cityShops else {} do
+		for _, at in if type(shop) == "table" and table.find(what.kinds, shop.id) and type(shop.at) == "table" then shop.at else {} do
+			table.insert(list, { x = at[1], y = at[2], z = at[3], r = what.r })
+		end
+	end
+	return list
+end
+
+-- The buttons hidden in every player's game: the ids of their words, or places. A name nobody knows is left out, said once.
+local hidden
+function Interaction.hidden(): { any }
+	if hidden then
+		return hidden
+	end
+	hidden = {}
+	local seen = {}
+	for _, name in if type(Config.hidePrompts) == "table" then Config.hidePrompts else {} do
+		local id = string.lower(tostring(name))
+		local ids: { any }? = PROMPTS[id] or around(id) or (string.match(id, "^%x%x%x%x%x%x%x%x$") and { id })
+		if not ids then
+			print(`config: hidePrompts: "{name}" is no button this version knows, nor 8 hex digits: left out`)
+		end
+		for _, one in ids or {} do
+			if not seen[one] and #hidden < MOST_PROMPTS then
+				seen[one] = true
+				table.insert(hidden, one)
+			end
+		end
+	end
+	return hidden
+end
+
 -- What their game needs to add the actions: what each is done to, and who may use it. Never the function.
 local function for_clients()
 	local list = {}

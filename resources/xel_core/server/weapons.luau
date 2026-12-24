@@ -86,6 +86,28 @@ local function possible(w): boolean
 	return not w.untested or Core.moreGuns
 end
 
+-- Without the wheel, one weapon is out at a time: what was out before goes back to the pockets. Those one throws don't
+-- count, neither way: the gun is wanted again after the throw. True: a melee one goes, and would fall to the ground if the
+-- next came at once.
+local take_back
+local function only(source: number, weapon: string): boolean
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local others, melee = {}, false
+	for other in c and type(c.metadata.weapons) == "table" and c.metadata.weapons or {} do
+		if other ~= weapon then
+			others[other] = true
+			melee = melee or is_melee(other)
+		end
+	end
+	if next(others) then
+		Core.characters.setMeta(c, "weapons", if Weapons.drawn(c, weapon) then { [weapon] = true } else {})
+		take_back(source, others)
+		Core.inventory.refresh(c.inventory)
+	end
+	return melee
+end
+
 -- Puts a weapon in a player's hand. Their game says on screen how it went.
 function Weapons.equip(source: number, weapon: string)
 	local w = Config.weaponHashes[weapon]
@@ -110,6 +132,7 @@ function Weapons.equip(source: number, weapon: string)
 			s.thrown[weapon] = now() + 120
 		end
 	end
+	local falls = not wheel() and not w.thrown and only(source, weapon)
 	local queue = Weapons.filling(source)
 	local s0 = Core.sessions[source]
 	if wheel() and w.melee and s0 and s0.character and Weapons.drawn(s0.character, weapon) then
@@ -117,7 +140,7 @@ function Weapons.equip(source: number, weapon: string)
 		return true
 	elseif queue then
 		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
-	elseif wheel() and Weapons.letGoMelee(source, weapon) then
+	elseif falls or (wheel() and Weapons.letGoMelee(source, weapon)) then
 		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
 		set_timeout(800, function()
 			if Core.sessions[source] then
@@ -150,12 +173,13 @@ function Weapons.drawn(c, weapon: any): boolean
 	return type(drawn) == "table" and drawn[weapon] == true
 end
 
--- Whether it is in their hand now, as their game says: used again, it is put away.
+-- Whether it is in their hand now, as their game says: used again, it is put away. Without the wheel, the one out is, even if
+-- they holstered it with the game's own key: the page says it is out, so a click puts it away.
 -- With the wheel, a melee one is never in the wheel: given, it is in the hand until XEL takes it back. So XEL's own mark
 -- says it, not their game: a second use always puts it away, and never hands out another one (if the first fell to the
 -- ground, or their game is slow to say what the hand holds).
 function Weapons.held(c, weapon: any): boolean
-	if wheel() and is_melee(weapon) then
+	if not wheel() or is_melee(weapon) then
 		return Weapons.drawn(c, weapon)
 	end
 	local w = Config.weaponHashes[weapon]
@@ -165,15 +189,12 @@ end
 
 -- Whether the page marks it as drawn: what is in the hand, where the wheel has all of them.
 function Weapons.out(c, weapon: any): boolean
-	if wheel() then
-		return Weapons.held(c, weapon)
-	end
-	return Weapons.drawn(c, weapon)
+	return Weapons.held(c, weapon)
 end
 
 -- `spare`: XEL gave it itself, only to empty the hand (see `empty_hand`). It is no stray: if their game is slow to take
 -- it away, `strays` puts it away again without a word.
-local function take_back(source: number, list, spare: boolean?)
+function take_back(source: number, list, spare: boolean?)
 	local hashes = {}
 	local s = Core.sessions[source]
 	for weapon in list do

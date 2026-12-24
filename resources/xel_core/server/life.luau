@@ -216,9 +216,9 @@ on("player_respawned", function(p)
 	end)
 end)
 
--- They ate or drank something of the game's own. Only their game says so, which could say it without end: `most` in ten
--- minutes counts, as many as someone really hungry has.
-local eaten = {} -- citizenid -> {times}
+-- They ate or drank something of the game's own. Only their game says so, once a bite, and could say it without end: `most`
+-- in ten minutes count for each need, as many as someone really hungry has. One that changes nothing isn't counted.
+local eaten = {} -- citizenid -> { hunger = {times}, thirst = {times} }
 local tells = {} -- citizenid -> true: their game says when they eat
 
 local function feed(c, gives: any)
@@ -226,20 +226,17 @@ local function feed(c, gives: any)
 	if type(gives) ~= "table" or c.metadata.isDead or not Config.needs.enabled then
 		return
 	end
-	local times = eaten[c.citizenid] or {}
-	for i = #times, 1, -1 do
-		if now() - times[i] > 600 then
-			table.remove(times, i)
+	local had = eaten[c.citizenid] or { hunger = {}, thirst = {} }
+	eaten[c.citizenid] = had
+	for need, times in had do
+		for i = #times, 1, -1 do
+			if now() - times[i] > 600 then
+				table.remove(times, i)
+			end
 		end
-	end
-	eaten[c.citizenid] = times
-	if #times >= (tonumber(game.most) or 10) then
-		return
-	end
-	table.insert(times, now())
-	for _, need in { "hunger", "thirst" } do
 		local much = tonumber(gives[need])
-		if much then
+		if much and #times < (tonumber(game.most) or 10) and (tonumber(c.metadata[need]) or 0) < 100 then
+			table.insert(times, now())
 			Core.characters.addMeta(c, need, much, 0, 100)
 		end
 	end

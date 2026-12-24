@@ -197,7 +197,7 @@ It shows the rows and nothing else: say in the row what the player has to know. 
 shown, and a `disabled` row is left out. The value that comes back is the same.
 
 XEL's page draws the menu, with all of it, when the platform has no such list (build 198 and older), when
-[`gameMenus`](configuration/main.md#gamemenus) is `false`, with more than 12 rows to choose from, with none, and with `hold`.
+[`interaction`](configuration/main.md#interaction) is `"menus"`, with more than 12 rows to choose from, with none, and with `hold`.
 
 #### Menus in menus
 

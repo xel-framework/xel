@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `interaction` is one choice now. `"native"`: the game's button on players and places, its list and its targeting, and no menu on F5 and F6.
+  `"menus"`: XEL's own menus for everything. The settings `gameMenus` and `people = true` are gone; the second never worked, as the list of
+  shop staff has the same name. Turn off the platform's own button on players in `server.toml`: `gestures = false`.
+- Refuelling at the game's own pumps no longer closes the game with some cars, and fills every car: `xel_fuel` does it behind the game's
+  own menu, at the game's price.
+- One weapon is out at a time (`weapons.wheel = false`, the default): using another puts the first back in the pockets, and clicking the one
+  that is out always puts it away. Before, each one used stayed out, and a click on one of them took it in the hand again.
+- `hidePrompts` takes buttons of the game away, where the platform can hide them. By default the racks of tactical, assault, hunting and sniper rifles of
+  the gun shops, the garments of the game's clothes shops, and the weapon lockers, which know nothing of the pockets.
+- A drink after a meal of the game's quenches the thirst again. Each bite counted against the ten portions in ten minutes, so a burger and a hot
+  dog left nothing for the soda.
 - With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.
 - `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its
@@ -48,7 +59,7 @@
   world, on the person or the spot it is about, with the game's key (F; the key in `keys.interact` still works). In a vehicle it is in the
   corner of the screen with another key, so that getting out stays free. Short choices are the game's own list: petrol, how to pay for it,
   whom to carry, a bag on the ground, your keys and whom to lend one to, whom to tie, a fee or a lesson or a car to pay, the ID card. For scripts: [`game = true`](docs/xel_core/interface.md#in-the-games-own-list)
-  in a menu. [`gameMenus = false`](docs/xel_core/configuration/main.md#gamemenus) keeps XEL's page for all of it.
+  in a menu. [`interaction = "menus"`](docs/xel_core/configuration/main.md#interaction) keeps XEL's page for all of it.
 - In the game's own shops, the clerk is the game's: XEL no longer stands a second one at the same counter, on a platform that says who is
   there (after build 198). The game's robberies need theirs. For scripts: `counter = true` in a
   [place type](docs/xel_core/places.md#registerplacetype).

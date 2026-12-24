@@ -28,7 +28,13 @@ How many litres are in the tank of the vehicle you sit in.
 ## The game's own pumps
 
 At the game's petrol stations, players fill up as in the game itself: beside a pump, they hold the key the game shows. The game asks
-its own price, the money is the character's, and the level is kept. It takes two things:
+its own price, the money is the character's, and the level is kept.
+
+Where the platform allows it (after build 198), the choice "Refuel" is handled by `xel_fuel`: same row, same price
+(`pump.game` for an empty tank), but the server takes the money and fills the tank. The game's own way closes the game with some cars, and
+doesn't fill others.
+
+It takes two things:
 
 - `block_shops = false` under `[empty_world_parts]` in `server.toml`: the game's shops and pumps are open.
 - [`money.game`](../xel_core/configuration/main.md#money) in `xel_core`, on by default: the game spends the character's cash.
@@ -86,7 +92,7 @@ Pumps sell it. So can a shop: add `{ name = "jerrycan", price = 60, max = 2 }` t
 | `pump.price` | number | `3` | What a litre costs |
 | `pump.ms` | number | `150` | How long a litre takes |
 | `pump.reach` | number | `10` | Metres. Someone who goes further from the pump is done |
-| `pump.game` | number | `50` | What the game's own pumps ask for an empty tank. It bounds what a payment there can fill |
+| `pump.game` | number | `50` | What the game's own pumps ask for an empty tank: the price of "Refuel" there. On older builds it bounds what a payment there can fill |
 | `jerrycan.litres` | number | `15` | What it holds |
 | `jerrycan.price` | number | `60` | What pumps ask for a full one. `nil`: they don't sell any |
 | `jerrycan.weight` | number | `12000` | In grams |

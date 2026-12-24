@@ -100,32 +100,30 @@ XEL.registerCommand("givecash", {
 end)
 
 -- The same from the menu on a person. An item is given from the inventory.
-if Config.people == true then
-	XEL.registerAction("givecash", {
-		label = function() return L("cash.give") end,
-		icon = "cash",
-		everyone = true,
-		target = "player",
-		when = "up",
-		reach = Config.money.giveDistance,
-		order = 20,
-	}, function(from, to)
-		local function reply(text: string)
-			from:notify(text, "error")
-		end
-		local has = from:getMoney("cash")
-		if has < 1 then
-			return reply(L("error.not_enough_money"))
-		end
-		local form = from:input({
-			title = L("cash.give"),
-			fields = { { name = "amount", label = L("cash.amount", { cash = XEL.money(has) }), type = "number", min = 1, max = has, required = true } },
-		})
-		if form and to.source then
-			give_cash(from, to, form.amount, reply)
-		end
-	end)
-end
+XEL.registerAction("givecash", {
+	label = function() return L("cash.give") end,
+	icon = "cash",
+	everyone = true,
+	target = "player",
+	when = "up",
+	reach = Config.money.giveDistance,
+	order = 20,
+}, function(from, to)
+	local function reply(text: string)
+		from:notify(text, "error")
+	end
+	local has = from:getMoney("cash")
+	if has < 1 then
+		return reply(L("error.not_enough_money"))
+	end
+	local form = from:input({
+		title = L("cash.give"),
+		fields = { { name = "amount", label = L("cash.amount", { cash = XEL.money(has) }), type = "number", min = 1, max = has, required = true } },
+	})
+	if form and to.source then
+		give_cash(from, to, form.amount, reply)
+	end
+end)
 
 -- Back to the list, standing still for a few seconds first: nobody leaves a fight,
 -- a car or an arrest with a word.

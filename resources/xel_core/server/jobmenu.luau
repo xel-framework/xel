@@ -336,7 +336,7 @@ net.on("xel:actions", function(source)
 end)
 
 ---------------------------------------------------------------------------
--- The menu on a person (Config.people): the game's button on them, then its list
+-- The menu on a person (Config.interaction = "native"): the game's button on them, then its list
 ---------------------------------------------------------------------------
 
 local NEAR = 2 -- metres: their game shows the button from 1.5
@@ -388,7 +388,7 @@ net.on("xel:near", function(source, target)
 	local id = XEL.int(target, 1)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not id or not c or Config.people ~= true or not XEL.cooldown(source, "near", 0.1) then
+	if not id or not c or not Core.interaction.native() or not XEL.cooldown(source, "near", 0.1) then
 		return
 	end
 	local here, there = player(source), player(id)
@@ -500,7 +500,7 @@ end)
 
 net.on("xel:person", function(source, target)
 	local id = XEL.int(target, 1)
-	if id and Config.people == true then
+	if id and Core.interaction.native() then
 		XEL.thread(person, source, id)
 	end
 end)
