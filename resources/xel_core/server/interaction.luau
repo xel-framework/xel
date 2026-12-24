@@ -17,6 +17,40 @@ function Interaction.native(): boolean
 	return Config.interaction ~= "menus"
 end
 
+-- The game's buttons a server can name in `hidePrompts`: the ids of their words, the same in every language.
+local PROMPTS = {
+	tactical_rifles = { "e87f1d88" },
+	assault_rifles = { "5e35092a" },
+	hunting_rifles = { "6b2ba932" },
+	sniper_rifles = { "e74a1d30" },
+	weapon_locker = { "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01" },
+}
+local MOST_PROMPTS = 64 -- what the platform takes
+
+-- The ids of the buttons hidden in every player's game. A name nobody knows is left out, said once.
+local hidden
+function Interaction.hidden(): { string }
+	if hidden then
+		return hidden
+	end
+	hidden = {}
+	local seen = {}
+	for _, name in if type(Config.hidePrompts) == "table" then Config.hidePrompts else {} do
+		local id = string.lower(tostring(name))
+		local ids = PROMPTS[id] or (string.match(id, "^%x%x%x%x%x%x%x%x$") and { id })
+		if not ids then
+			print(`config: hidePrompts: "{name}" is no button this version knows, nor 8 hex digits: left out`)
+		end
+		for _, one in ids or {} do
+			if not seen[one] and #hidden < MOST_PROMPTS then
+				seen[one] = true
+				table.insert(hidden, one)
+			end
+		end
+	end
+	return hidden
+end
+
 -- What their game needs to add the actions: what each is done to, and who may use it. Never the function.
 local function for_clients()
 	local list = {}

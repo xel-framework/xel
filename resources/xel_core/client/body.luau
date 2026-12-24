@@ -1246,6 +1246,14 @@ net.on("xel:client:init", function(message)
 	end
 end)
 
+-- The game's own buttons nobody sees here (`hidePrompts`), where the platform can hide them.
+net.on("xel:client:init", function(message)
+	local list = type(message) == "table" and message.hidePrompts
+	if type(list) == "table" and type(interaction) == "table" and type(interaction.hide_prompts) == "function" then
+		pcall(interaction.hide_prompts, list)
+	end
+end)
+
 -- Out of the hand, if it is the one in it.
 net.on("xel:body:putaway", function(hash)
 	if type(weapon) == "table" and type(weapon.remove) == "function" and type(weapon.current) == "function" and type(hash) == "string" then

@@ -155,6 +155,7 @@ local function send_init(source: number, s)
 		gameMenus = Core.interaction.native(),
 		people = Core.interaction.native(),
 		gameActions = Config.weapons.gameActions,
+		hidePrompts = Core.interaction.hidden(),
 	})
 end
 

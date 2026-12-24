@@ -198,6 +198,19 @@ What `"native"` brings:
 
 The other menus, such as the vehicles of a dealership, are XEL's page in any case.
 
+### `hidePrompts`
+
+Type: list. Default: `{ "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "weapon_locker" }`.
+
+The game's own buttons that nobody sees or can press. Needs a build of the platform with `interaction.hide_prompts`; on another they stay.
+
+| Name | The button |
+|---|---|
+| `"tactical_rifles"`, `"assault_rifles"`, `"hunting_rifles"`, `"sniper_rifles"` | Those racks of the game's gun shops |
+| `"weapon_locker"` | The game's weapon lockers, which know nothing of the pockets |
+
+Any other button goes by the id of its words, 8 hex digits, the same in every language. `{}` hides none.
+
 Actions done to nobody, or to someone in a vehicle, have no button: they are reached by their commands, such as `/takeout`, `/glovebox`,
 `/uniform` and `/fares`.
 

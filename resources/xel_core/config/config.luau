@@ -198,6 +198,11 @@ Config = {
 	-- "menus": XEL's own menus and prompts for everything, with F5 and F6 (`keys` below), and nothing of the game's.
 	interaction = "native",
 
+	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they
+	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "weapon_locker": the game's
+	-- lockers, which know nothing of the pockets. Any other by the id of its words, 8 hex digits. {} for none.
+	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "weapon_locker" },
+
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
