@@ -48,7 +48,8 @@ The core itself keeps to the events for its own copy of the SDK.
 | `xel:itemUsed` | `src, {name, slot, count, metadata}` |
 | `xel:placeUsed` | `src, place` |
 | `xel:zoneChanged` | `name, shape` (`{kind = "poly", points, bottom, top}`, `{kind = "sphere", x, y, z, radius}`, or false: no zone has that name now) |
-| `xel:jobAction` | `src, resource, name, target?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` |
+| `xel:jobAction` | `src, resource, name, target?, from?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` `from`: the list it was chosen in, `person`, `jobmenu` or `actions` |
+| `xel:actionBack` | `src, from, action, target?`: one step back from the first menu of an action, `action` being `resource/name`; the core shows the list `from` again, on its row |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |

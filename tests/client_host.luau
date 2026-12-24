@@ -48,7 +48,7 @@ function commands()
 end
 
 function me() return { id = 7, name = "Ann" } end
-function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = 0 } or nil end
+function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = HOST.heading or 0 } or nil end
 function roster_session() return { mode = HOST.story and "story" or "free" } end
 function IsTitleOverlayOpen() return HOST.map_open == true end
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One step back from the menu of an action, as "Give or remove a licence" on a person, is the list it was chosen in, on its row. It closed everything.
+- The city's clothes shops have a place for `/place`, "The city's shops", in the middle of the clothes and as wide as the shop: "Try clothes on" is in
+  front of the player wherever they stand. They were at the door, and nothing showed inside. The console says at the start when the game's own buttons
+  on the clothes are hidden and no clothes shop has a place. Shops put down before: **Remove those put down from here**, then **Put down the missing**.
+- More short menus are the game's own list: what to pay a bill with, the parcels of a round, a farm's desk and its sales, plants and lab stations
+  when there is something to do, their supplier and buyer, the job centre, the price of a repair, the vehicles that wait elsewhere.
 - Behind somebody with a bag, the button on them is there again: "Pull the bag off" took its place, and nothing else could be done to them.
   Taking the bag is in their list, with the rest.
 - `interaction` is one choice now. `"native"`: the game's button on players and places, its list and its targeting, and no menu on F5 and F6.

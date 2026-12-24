@@ -733,6 +733,25 @@ await test('the menu on a person: a job adds one row that opens its own, and bac
   await pam.shut();
 });
 
+await test('one step back from an action\'s own list: the list it was chosen in, on its row; closing it closes all', async () => {
+  const chief = async () => { await w.run(`setjob ${pam.id} police 4`, /police/i); await w.run(`t_duty ${pam.id}`, /t_duty/); await until('chief on duty', () => pam.data.job.grade.level === 4 && pam.data.job.onDuty); };
+  await chief();
+  const licences = async () => { await pam.choose('licen[cs]e'); return until('the licences', () => pam.ui.kind === 'menu' && !labels(pam.ui.def).some(l => /search/i.test(l)) && pam.ui.def); };
+  await on(pam, rob); await pam.choose(' actions$');
+  same((await licences()).back, true, 'a way back');
+  const again = (await pam.back()).def;
+  if (!labels(again).some(l => /search/i.test(l))) throw new Error(`not the job's list: ${labels(again)}`);
+  if (!/licen[cs]e/i.test(again.items[again.at - 1].label)) throw new Error(`on another row: ${again.at}`);
+  same(again.back, true, 'and everyone\'s before it');
+  const first = (await pam.back()).def;
+  same([first.items[0].label, / actions$/.test(first.items[first.at - 1].label)], ['Hug', true], 'everyone\'s, on the job\'s row');
+  await pam.choose(' actions$'); await until('the job\'s list', () => pam.ui.kind === 'menu' && labels(pam.ui.def).some(l => /search/i.test(l)));
+  await licences();
+  await pam.shut(); await sleep(700);
+  if (pam.ui.kind === 'menu') throw new Error('a list after closing it all');
+  await serve(pam, 'police', 2);
+});
+
 await test('the menu on a person: what can\'t be done now isn\'t there', async () => {
   const police = async () => { await on(pam, rob); await pam.choose(' actions$'); return labels(await until('the job\'s list', () => pam.ui.kind === 'menu' && pam.ui.def)); };
   const free = await police();

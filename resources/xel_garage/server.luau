@@ -240,7 +240,7 @@ local function open_garage(player, place)
 			elseif waits_at(player, v, place, known) then
 				table.insert(items, { label = v.label, right = v.plate, value = v.id })
 			else
-				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known) })
+				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known), short = `{v.label} {v.plate}, {whereabouts(v, known)}` })
 			end
 		end
 		if #items == 0 then
@@ -255,7 +255,7 @@ local function open_garage(player, place)
 		elseif type(choice) == "table" then
 			return store_empty(player, place, choice.store, choice.label)
 		elseif choice == "others" then
-			player:menu({ title = say("elsewhere"), items = others })
+			player:menu({ title = say("elsewhere"), items = others, game = true })
 		elseif take_out(player, place, choice) then
 			return
 		end

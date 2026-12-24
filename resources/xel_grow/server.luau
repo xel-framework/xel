@@ -800,7 +800,7 @@ local function load_station(player, t)
 			local purity = type(item.metadata) == "table" and tonumber(item.metadata.purity) or 0
 			table.insert(rows, { label = say("purityRow", { purity = purity }), right = `× {item.count}`, value = i })
 		end
-		local choice = player:menu({ title = say("loadPick", { item = label_of(def.takes) }), items = rows })
+		local choice = player:menu({ title = say("loadPick", { item = label_of(def.takes) }), items = rows, game = true })
 		stack = choice and stacks[choice]
 		if not stack then
 			return
@@ -979,8 +979,8 @@ end
 -- The lines this player may choose on it, in order.
 local function rows_of(player, t)
 	local rows = {}
-	local function add(value, label, description, disabled)
-		table.insert(rows, { value = value, label = label, description = description, disabled = disabled or nil })
+	local function add(value, label, description, disabled, short)
+		table.insert(rows, { value = value, label = label, description = description, disabled = disabled or nil, short = short })
 	end
 	local function need(item)
 		return not player:hasItem(item) and say("needItem", { item = label_of(item) }) or nil
@@ -991,8 +991,8 @@ local function rows_of(player, t)
 		end
 		if not t.dead and not ripe(t) then
 			local w, f = need(Config.care.water.item), need(Config.care.feed.item)
-			add("water", say("water"), w, w ~= nil)
-			add("feed", say("feed"), f, f ~= nil)
+			add("water", say("water"), w, w ~= nil, `{say("water")} ({math.floor(t.water)}%)`)
+			add("feed", say("feed"), f, f ~= nil, `{say("feed")} ({math.floor(t.feed)}%)`)
 		end
 		if owns(player, t) or t.dead then
 			add("pull", say("pull"))
@@ -1028,6 +1028,21 @@ local function title_of(t): string
 	return say(def and (def.label or "rack") or "plant")
 end
 
+-- Whether it is a choice alone. The game's list has no room for how the thing is doing: where that is what they came to
+-- read (nothing to do for the plant, a batch under way, a step whose sign must be told), the page has it.
+local function choice_only(t, rows): boolean
+	if t.kind ~= "plant" then
+		local kind = kind_of(t)
+		return not t.batch or (kind.ready ~= nil and kind.ready(t))
+	end
+	for _, row in rows do
+		if not row.disabled and (row.value == "harvest" or row.value == "water" or row.value == "feed") then
+			return true
+		end
+	end
+	return false
+end
+
 local function open(player, t)
 	if not able(player) then
 		return player:notify(say("unable"), "error")
@@ -1035,7 +1050,7 @@ local function open(player, t)
 	advance(t, os.time())
 	local rows = rows_of(player, t)
 	local subtitle = status_of(t) .. "\n" .. say(owns(player, t) and "owner" or "notOwner")
-	local choice = player:menu({ title = title_of(t), subtitle = subtitle, items = rows })
+	local choice = player:menu({ title = title_of(t), subtitle = subtitle, items = rows, game = choice_only(t, rows) or nil })
 	if not choice or things[t.id] ~= t then
 		return
 	elseif not near(player, t) then
@@ -1172,7 +1187,7 @@ function Grow.shop(player, place, stock)
 	for i, line in stock.items do
 		table.insert(rows, { label = label_of(line.name), right = XEL.money(line.price), value = i })
 	end
-	local choice = player:menu({ title = place.label, items = rows })
+	local choice = player:menu({ title = place.label, items = rows, game = true })
 	local line = choice and stock.items[choice]
 	if not line then
 		return
@@ -1259,9 +1274,10 @@ XEL.registerPlaceType("grow_buyer", {
 			right = XEL.money(line.worth),
 			value = i,
 			worth = line.worth,
+			short = `{line.count} × {label_of(line.name)}, {say("purityRow", { purity = line.purity })} ({XEL.money(line.worth)})`,
 		})
 	end
-	local choice, row = player:menu({ title = place.label, items = rows })
+	local choice, row = player:menu({ title = place.label, items = rows, game = true })
 	if choice == nil or not player:isNear(place, 5) or not able(player) then
 		return
 	end

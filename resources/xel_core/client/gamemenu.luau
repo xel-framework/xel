@@ -171,7 +171,7 @@ local up = nil -- {text, at, point, riding}
 local function position()
 	local self = me()
 	local p = self and player(self.id)
-	return p and p.pos
+	return p and p.pos, p and tonumber(p.heading) or 0
 end
 
 local function riding(): boolean
@@ -181,11 +181,20 @@ local function riding(): boolean
 	return type(car) == "table" and type(car.model) == "function" and car.model() ~= nil
 end
 
+-- What has room to walk about in, as a shop: its button is in front of who is in there, wherever they turn.
+local ROOM = 5 -- metres of radius: more than this is no spot any more
+local function before(from, heading: number)
+	local h = math.rad(heading)
+	return { x = from.x - math.sin(h) * 1.1, y = from.y + math.cos(h) * 1.1, z = from.z + 0.3 }
+end
+
 -- On the thing itself, or as near to it as the game still shows it.
-local function point_for(at, from)
+local function point_for(at, from, heading: number)
 	local away = XEL.distance(at, from)
 	local x, y = at.x, at.y
-	if away > REACH then
+	if away > REACH and (tonumber(at.radius) or 0) > ROOM then
+		return before(from, heading)
+	elseif away > REACH then
 		local share = 1.2 / away
 		x, y = from.x + (at.x - from.x) * share, from.y + (at.y - from.y) * share
 	end
@@ -200,23 +209,28 @@ function GameMenu.prompt(text: string, at): boolean
 		return false
 	end
 	local inside = riding()
-	local from = at and not inside and position()
+	local from, heading
+	if at and not inside then
+		from, heading = position()
+	end
 	if up and up.text == text and up.at == at and up.riding == inside then
-		if not from or (XEL.distance(up.point, from) <= REACH + 0.2 and XEL.distance(up.was, at) <= 0.4) then
+		local seen = not from or not up.room or XEL.distance(up.point, before(from, heading)) <= 0.9
+		if not from or (seen and XEL.distance(up.point, from) <= REACH + 0.2 and XEL.distance(up.was, at) <= 0.4) then
 			return true
 		end
 	end
 	if not up then
 		ui.prompt_pressed() -- a press from before this one
 	end
-	local point = from and point_for(at, from) or nil
+	local point = from and point_for(at, from, heading) or nil
+	local room = from ~= nil and XEL.distance(at, from) > REACH and (tonumber(at.radius) or 0) > ROOM
 	local words = cut(text, 60)
 	local ok = if point then ui.prompt(words, nil, point.x, point.y, point.z) else ui.prompt(words)
 	if ok ~= true then
 		GameMenu.unprompt()
 		return false
 	end
-	up = { text = text, at = at, was = at and { x = at.x, y = at.y, z = at.z }, point = point, riding = inside }
+	up = { text = text, at = at, was = at and { x = at.x, y = at.y, z = at.z }, point = point, room = room, riding = inside }
 	return true
 end
 

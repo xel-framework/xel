@@ -192,6 +192,24 @@ if GAME and not OFF then
 		eq(HOST.stood, n, "put there again while they stand still")
 	end)
 
+	case("in a room, such as a shop, it is in front of them wherever they stand and turn", function()
+		HOST.server("xel:client:places", { { id = 6, type = "clothing", label = "Clothes", prompt = "Clothes", x = 200, y = 0, z = 10, radius = 9 } })
+		HOST.pos, HOST.heading = { x = 206, y = 2, z = 10 }, 0
+		HOST.wait(0.5)
+		assert(button and math.abs(button.x - 206) < 0.01 and math.abs(button.y - 3.1) < 0.01, "not in front")
+		local n = HOST.stood
+		HOST.heading = 20 HOST.wait(1)
+		eq(HOST.stood, n, "moved for a glance")
+		HOST.heading = 90 HOST.wait(0.5)
+		assert(math.abs(button.x - 204.9) < 0.01 and math.abs(button.y - 2) < 0.01, "not in front after turning")
+		HOST.pos = { x = 200.5, y = 0, z = 10 } HOST.wait(0.5)
+		eq(button.x, 200, "beside the thing itself: on it")
+		HOST.heading, HOST.pos = nil, { x = 0, y = 0, z = 0 } HOST.wait(0.5)
+		eq(button, nil, "still there")
+		HOST.server("xel:client:places", { PLACE })
+		HOST.pos = { x = 101, y = 0, z = 10 } HOST.wait(0.5)
+	end)
+
 	case("its key, or ours, uses the place; the button goes with a menu, and when they leave", function()
 		local n = HOST.count("xel:place:use")
 		button_hit = true HOST.frame() HOST.frame()

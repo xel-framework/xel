@@ -67,6 +67,17 @@ function Interaction.hidden(): { any }
 	return hidden
 end
 
+-- Without the game's buttons on the clothes and without a place of ours, a clothes shop is of no use: said once, when
+-- the resources have had the time to come up. (`kinds` has those with a place type: nothing without xel_clothing.)
+set_timeout(15000, function()
+	local hides = type(Config.hidePrompts) == "table" and table.find(Config.hidePrompts, "clothes") ~= nil
+	for _, kind in hides and Core.cityShops.kinds() or {} do
+		if kind.type == "clothing" and #Core.places.list("clothing") == 0 then
+			print(`the game's own buttons on clothes are hidden (hidePrompts) and no clothes shop has a place: "place city {kind.id}" puts them down`)
+		end
+	end
+end)
+
 -- What their game needs to add the actions: what each is done to, and who may use it. Never the function.
 local function for_clients()
 	local list = {}

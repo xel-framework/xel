@@ -381,7 +381,8 @@ local function bring_back(player, place)
 	local choice = player:menu({
 		title = say("round"),
 		subtitle = left_line(round),
-		items = { { label = say("giveBack"), description = say("giveBackHelp"), icon = "parcel", value = true } },
+		items = { { label = say("giveBack"), description = say("giveBackHelp"), icon = "parcel", value = true, short = `{say("giveBack")} ({left_line(round)})` } },
+		game = true,
 	})
 	if not choice or not at_depot(player, place) or rounds[player.citizenid] ~= round then
 		return
@@ -442,11 +443,15 @@ XEL.registerCommand("delivery", { help = function() return say("helpCommand") en
 	local items = {}
 	for _, stop in round.stops do
 		if not stop.done then
-			table.insert(items, { label = stop.label, description = where(player, stop), icon = "pin", right = stop == round.first and say("onMap") or nil, value = stop })
+			local at = where(player, stop)
+			table.insert(items, {
+				label = stop.label, description = at, icon = "pin", right = stop == round.first and say("onMap") or nil, value = stop,
+				short = if at ~= "" then `{stop.label}, {at}` else nil,
+			})
 		end
 	end
 	table.insert(items, { label = say("giveUp"), description = price, icon = "cross", value = "stop" })
-	local choice = player:menu({ title = say("round"), subtitle = left_line(round), items = items })
+	local choice = player:menu({ title = say("round"), subtitle = left_line(round), items = items, game = true })
 	if type(choice) == "table" then
 		-- The one they go to now: a beam they see from far, and its mark on the map.
 		if rounds[player.citizenid] == round and not choice.done then
