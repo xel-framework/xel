@@ -42,7 +42,7 @@ function Shop.purse(player): string
 end
 
 -- The licence a line asks for and this player lacks, or nil.
-local function missing_licence(player, stock, line): string?
+function Shop.missingLicence(player, stock, line): string?
 	local needed = line.licence or stock.licence
 	local held = player:getMeta("licences")
 	if needed and not (type(held) == "table" and held[needed]) then
@@ -105,15 +105,16 @@ local function how(player, line, label: string)
 	return choice and { count = 1, account = choice }
 end
 
-local function buy(player, place, stock, title: string, line, label: string)
+function Shop.buy(player, place, stock, title: string, line, label: string, stillHere)
 	local form = how(player, line, label)
-	if not form or not Shop.here(player, place) or not Shop.ready(player) then
+	if not form or (stillHere and not stillHere()) or not Shop.here(player, place) or not Shop.ready(player) then
 		return
 	end
 	-- The form may have been open while a licence was taken away.
-	local licence = missing_licence(player, stock, line)
+	local licence = Shop.missingLicence(player, stock, line)
 	if licence then
-		return player:notify(say("needsLicence", { licence = Shop.name("licences", licence) }), "error")
+		player:notify(say("needsLicence", { licence = Shop.name("licences", licence) }), "error")
+		return
 	end
 	local ok, reason = player:buy(
 		{ { name = line.name, count = form.count, price = line.price } },
@@ -121,12 +122,14 @@ local function buy(player, place, stock, title: string, line, label: string)
 		say("shopReason", { shop = title, count = form.count, item = label })
 	)
 	if not ok then
-		return player:notify(Shop.why(reason), "error")
+		player:notify(Shop.why(reason), "error")
+		return
 	end
 	player:notify(
 		say("bought", { count = form.count, item = label, price = XEL.money(line.price * form.count) }),
 		"success"
 	)
+	return true
 end
 
 local function open(player, place)
@@ -179,7 +182,7 @@ local function open(player, place)
 		for i, line in stock.items do
 			local item = sold(line)
 			if item and (not sorted or (line.group or "") == group) then
-				local licence = missing_licence(player, stock, line)
+				local licence = Shop.missingLicence(player, stock, line)
 				table.insert(items, {
 					label = item.label,
 					description = licence and say("needsLicence", { licence = Shop.name("licences", licence) }) or item.description,
@@ -207,7 +210,7 @@ local function open(player, place)
 			end
 			group = nil -- one step back, to the sorts
 		else
-			buy(player, place, stock, title, stock.items[choice], item.label)
+			Shop.buy(player, place, stock, title, stock.items[choice], item.label)
 		end
 	end
 end

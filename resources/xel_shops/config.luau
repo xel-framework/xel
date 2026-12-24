@@ -3,6 +3,7 @@
 -- What dealerships sell is in vehicles.luau (models from Kerosene's list, MIT licence).
 
 Config = {
+	shelves = false, -- prompts on grocery displays in shelves.luau, with the game’s own sales off
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 5, -- metres: someone who walks further away from the shop is done
 	accounts = { "cash", "bank" }, -- how one may pay, in the order shown
@@ -196,6 +197,20 @@ Config.stock = {
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
+		shelves = {
+			drinks = "Drinks",
+			food = "Food",
+			beer = "Beer",
+			snacks = "Snacks",
+			sweets = "Sweets",
+			counter = "Counter",
+			crisps = "Crisps",
+			chocolate = "Chocolate",
+			juice = "Juice",
+			milk = "Milk",
+			lager = "Lager",
+			ale = "Ale",
+		},
 		groups = { food = "Food and drink", phones = "Phones", pistols = "Pistols", revolvers = "Revolvers", smgs = "Submachine guns", rifles = "Assault rifles", tactical = "Tactical rifles", shotguns = "Shotguns", snipers = "Sniper rifles", heavy = "Machine guns", launchers = "Launchers", other = "Others", rounds = "Rounds" },
 		shop = "Shop",
 		shopPrompt = "See what they sell",
@@ -293,6 +308,20 @@ Config.text = {
 		},
 	},
 	fr = {
+		shelves = {
+			drinks = "Boissons",
+			food = "Repas",
+			beer = "Bières",
+			snacks = "En-cas",
+			sweets = "Confiseries",
+			counter = "Comptoir",
+			crisps = "Chips",
+			chocolate = "Chocolat",
+			juice = "Jus",
+			milk = "Lait",
+			lager = "Bière blonde",
+			ale = "Bière ambrée",
+		},
 		groups = { food = "À manger et à boire", phones = "Téléphones", pistols = "Pistolets", revolvers = "Revolvers", smgs = "Pistolets-mitrailleurs", rifles = "Fusils d'assaut", tactical = "Fusils tactiques", shotguns = "Fusils à pompe", snipers = "Fusils de précision", heavy = "Mitrailleuses", launchers = "Lanceurs", other = "Autres", rounds = "Munitions" },
 		shop = "Magasin",
 		shopPrompt = "Voir ce qui est en vente",

@@ -43,3 +43,11 @@ set_interval(500, function()
 		call("xel_core", "clearScreen", "xel_shops", true)
 	end
 end)
+
+-- Reaching for the package is only a gesture. A missing clip can't undo a purchase.
+net.on("xel_shops:take", function()
+	if not shown and type(anim) == "table" and type(anim.play) == "function" then
+		pcall(anim.play, "scripted@businesses@bar@bartender@keep_busy@generic_actions_f@mini_fridge",
+			"mini_fridge_shelf_inspect_ped_00", { mode = "once", duration = 2400, cancel_on_move = true })
+	end
+end)

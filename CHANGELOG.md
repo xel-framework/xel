@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `xel_shops` can put the game’s own prompts on grocery displays. Pick a product there and pay by cash or bank to put it in your pockets.
 - A click in the inventory is no blow any more. Right beside someone, it took hold of them and hit them. `/freeze`, handcuffs and being down keep that blow away too.
 - The key of the inventory closes it after a click in it, too. It opened again at once.
 - A choice in the game's own list is always the row in sight, where the platform can say which one the game has lit.

@@ -3,6 +3,26 @@
 Shops that sell items, and dealerships that sell vehicles: 187 cars, motorcycles, bicycles and vans. Boats, aircraft, buses, trucks
 and the vehicles of police and rescue are not for sale; add a line to `vehicles.luau` for one you want.
 
+## Grocery displays
+
+Set `Config.shelves = true` in `xel_shops/config.luau` and restart the resource to put prompts on 29 packages
+in two stores. It is off by default. Use it with the platform's own shop sales blocked (`block_shops = true`)
+so one press has only one seller. This setting does not change the platform's wallet or remove existing shop places.
+It works independently of the places added with `/place`. Check for a second prompt if you have one near a display.
+
+Try the fridge at `-793.11, -276.10, 3.37` and the shared shelf at `-1050.79, 215.89, 2.91`.
+Use the game's prompt, choose a product, then pay as at any other shop. The item goes into the pockets.
+A gesture plays if available. Walking more than two metres away before payment cancels the sale.
+On a platform without `prop.place`, use the usual shop places instead.
+
+- Existing groceries use the prices and restrictions of `Config.stock.general`. Removing a line removes it from the displays.
+- `extra` in `shelves.luau` defines six more consumables and their prices. Keep the items registered while people carry them.
+- To add a display, append a row to `displays` with its section, package model and measured world coordinates.
+  Use a small package that fits the shelf. It is a new, non-solid object. Give nearby sections one prompt
+  by combining them in `together`. Keep copies of the same model at least two metres apart.
+- The server owns the layout. No player sends a position, price or item to add a shelf or make a sale.
+
+
 ## Places
 
 | Type | What players do there |
@@ -91,6 +111,7 @@ just got. Sold at the list price, the company gets its share and the seller his 
 |---|---|---|---|
 | `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
 | `reach` | number | `5` | Metres. Someone who walks further away is done |
+| `shelves` | boolean | `false` | Enable [grocery displays](#grocery-displays) |
 | `accounts` | list | `{ "cash", "bank" }` | How one may pay, in the order shown |
 | `maxCount` | number | `20` | Most of one item in one purchase |
 | `pause` | number | `1` | Seconds between two purchases |
