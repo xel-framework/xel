@@ -299,7 +299,7 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   await s.run(`setjob ${ann.id} police 0`, /police/i);
   await until('ann a cop', () => ann.data.job.name === 'police');
   same(ann.data.job.onDuty, false, 'ann on duty');
-  same(labels(await actions(ann)), ['Wave to all'], 'lines off duty');
+  same(labels(await actions(ann)), ['Give money', 'Wave to all'], 'lines off duty');
   await ann.shut();
   from = ann.events.length;
   press(ann);
@@ -310,7 +310,7 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   if (!labels(def).includes('Wave')) throw new Error('no line of the job: ' + labels(def));
   if (labels(def).includes('Wave to all')) throw new Error('a line of everyone in the job menu');
   await mia.shut();
-  same(labels(await actions(mia)), ['Wave to all'], 'the actions menu of a mechanic');
+  same(labels(await actions(mia)), ['Give money', 'Wave to all'], 'the actions menu of a mechanic');
   await mia.shut();
   // The game's targeting: the list says it is everyone's, and a pick is done off duty; the police's own is still refused.
   const sent = ann.events.filter(e => e.name === 'xel:client:actions').at(-1);

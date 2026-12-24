@@ -108,7 +108,7 @@ await scenario('menus', async (s, ann, bob) => {
   await test('menus: the game gets no targeting list, and the actions menu has the line for someone without a job', async () => {
     if (bob.events.some(e => e.name === 'xel:client:actions')) throw new Error('a list of actions sent');
     const def = await menu(bob);
-    same([def.title, def.items.map(i => i.label)], ['Actions', ['Take the bag']], 'the menu');
+    same([def.title, def.items.map(i => i.label)], ['Actions', ['Give money', 'Take the bag']], 'the menu');
     await bob.shut();
     // Not in the job menu: someone without a job has none.
     bob.ui = {}; bob.emit('xel:jobmenu');

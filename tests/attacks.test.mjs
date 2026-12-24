@@ -502,7 +502,7 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
   await s.run(`t_duty ${ann.id}`, /t_duty/);
   ann.emit('xel:jobAction', ann.id, 'zz_probe', 't_tip', eve.id);
   await sleep(800);
-  if (eve.ui.kind) throw new Error('a menu for eve');
+  if (eve.ui.def?.items?.some(i => i.label !== 'Give money')) throw new Error('more than what anyone may do, for eve');
   same(cash(), before, 'cash after the lies');
   // The officer's key, with eve's number beside it: the nearest gets it all the same.
   ann.emit('xel:jobmenu', eve.id);
@@ -523,7 +523,7 @@ register_command("t_x", function(_, w) print("t_x", math.round(XEL.getPlayer(ton
   for (const line of ['/zone list', '/zone show yard', '/zone remove yard']) {
     from = eve.events.length; eve.say(line); await eve.told(/not allowed/, from);
   }
-  if (eve.ui.kind) throw new Error('a menu for eve');
+  if (eve.ui.def?.items?.some(i => i.label !== 'Give money')) throw new Error('more than what anyone may do, for eve');
   // Whoever may use /place may use it, until they no longer may: with the menu open, nothing is drawn or kept.
   await s.run(`setgroup ${ann.id} admin`, /group admin/);
   ann.say('/zone'); await ann.choose('^Draw a new zone'); await ann.choose('^Rectangle');
