@@ -253,32 +253,25 @@ local function belongs(a, menu: string): boolean
 	return not a.everyone or one_key()
 end
 
--- Whether the button on a person does it: not for someone in a vehicle, whom it can't reach, nor where the resource itself
--- chooses whom.
-local function on_button(a): boolean
-	return a.kind == "player" and a.nearest and not (a.when and table.find(a.when, "riding"))
-end
-
--- The lines of one of the two menus. `button`: their game has the button on a person, which does the rest.
-function Jobmenu.menuLines(c, source: number?, menu: string, button: boolean?)
+-- The lines of one of the two menus.
+function Jobmenu.menuLines(c, source: number?, menu: string)
 	local list = {}
 	for _, line in Jobmenu.lines(c, source) do
-		if belongs(line.action, menu) and not (button and on_button(line.action)) then
+		if belongs(line.action, menu) then
 			table.insert(list, line)
 		end
 	end
 	return list
 end
 
--- Their game said a key was pressed, and whether it has the button on a person. Nothing else comes from it: which line,
--- and who, are the server's.
-local function open(source: number, menu: string, button: boolean)
+-- Their game said a key was pressed. Nothing else comes from it: which line, and who, are the server's.
+local function open(source: number, menu: string)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	if not c or not XEL.cooldown(source, menu, 0.5) then
 		return
 	end
-	local lines = Jobmenu.menuLines(c, source, menu, button)
+	local lines = Jobmenu.menuLines(c, source, menu)
 	if #lines == 0 or not able(c) then
 		return -- nothing to show: the key is someone else's to use
 	end
@@ -315,7 +308,7 @@ local function open(source: number, menu: string, button: boolean)
 	end
 	local a = Jobmenu.actions[id]
 	local still = false
-	for _, line in Jobmenu.menuLines(now_c, source, menu, button) do
+	for _, line in Jobmenu.menuLines(now_c, source, menu) do
 		still = still or (line.id == id and Jobmenu.ready(now_c, line.action))
 	end
 	if not a or not still then
@@ -334,16 +327,16 @@ local function open(source: number, menu: string, button: boolean)
 	emit("xel:jobAction", source, a.resource, a.name, target)
 end
 
-net.on("xel:jobmenu", function(source, button)
-	XEL.thread(open, source, "jobmenu", button == true and Config.personMenu == true)
+net.on("xel:jobmenu", function(source)
+	XEL.thread(open, source, "jobmenu")
 end)
 
-net.on("xel:actions", function(source, button)
-	XEL.thread(open, source, "actions", button == true and Config.personMenu == true)
+net.on("xel:actions", function(source)
+	XEL.thread(open, source, "actions")
 end)
 
 ---------------------------------------------------------------------------
--- The menu on a person (Config.personMenu): the game's button on them, then its list
+-- The menu on a person (Config.interaction = "native"): the game's button on them, then its list
 ---------------------------------------------------------------------------
 
 local NEAR = 2 -- metres: their game shows the button from 1.5
@@ -395,7 +388,7 @@ net.on("xel:near", function(source, target)
 	local id = XEL.int(target, 1)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not id or not c or Config.personMenu ~= true or not XEL.cooldown(source, "near", 0.1) then
+	if not id or not c or not Core.interaction.native() or not XEL.cooldown(source, "near", 0.1) then
 		return
 	end
 	local here, there = player(source), player(id)
@@ -507,7 +500,7 @@ end)
 
 net.on("xel:person", function(source, target)
 	local id = XEL.int(target, 1)
-	if id and Config.personMenu == true then
+	if id and Core.interaction.native() then
 		XEL.thread(person, source, id)
 	end
 end)

@@ -113,12 +113,12 @@ end)
 -- The job menu and the actions menu. Only that a key went down is sent: the server knows the job and whether there is
 -- anything to show. One key for both (an older config): only the job menu's press, which then has both.
 on("tick", function()
-	if not (XEL.player and Page.settings and not Body.down) then
-		return
+	if not (XEL.player and Page.settings and not Body.down) or People.on() then
+		return -- the game's button on a person does it
 	end
 	local job, actions = Page.pressed("jobmenu"), Page.pressed("actions")
 	if (job or actions) and not Page.isOpen() and not Page.clear() and not overlay() then
-		net.emit(if job then "xel:jobmenu" else "xel:actions", People.on())
+		net.emit(if job then "xel:jobmenu" else "xel:actions")
 	end
 end)
 

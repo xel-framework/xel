@@ -615,7 +615,7 @@ if CLIENT then
 	-- The menus the game itself opens, and their rows, by the game's own texts: they are in the player's language.
 	-- One script of the game opens several of them: `beside` is a row that only this one has.
 	local GAME_MENUS = {
-		station = { script = "5b5eeffe", beside = "repair", rows = { repair = "c0381474" } }, -- a petrol station's pump
+		station = { script = "5b5eeffe", beside = "repair", rows = { repair = "c0381474", refuel = "c791951b" } }, -- a petrol station's pump
 	}
 	local changed = {} -- menu -> the rows asked for
 	local chosen = {} -- the name a row of ours has for the platform -> what it does
@@ -1357,7 +1357,7 @@ end
 -- value is true when they went one step back rather than closed it all.
 -- An item with onSelect has it called first. `at`: the row it opens on, from 1.
 -- The player goes on walking meanwhile; `hold = true` keeps them there, with the mouse.
--- `game`: true and the game's own list draws it where it can (Config.gameMenus): the rows alone, 12 at most, those that are
+-- `game`: true and the game's own list draws it where it can (Config.interaction): the rows alone, 12 at most, those that are
 -- disabled left out. An item's `short` is what its row says there, instead of its label and what is at its right.
 -- `near`: a position, or false; further than `reach` metres from it the menu closes. In
 -- what a place runs, that is the place, unless said otherwise.

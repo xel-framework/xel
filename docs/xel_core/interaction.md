@@ -5,6 +5,7 @@ it, and both hand the choice back to the same function on the server:
 
 - **Native**: the game's own targeting. The player holds the target key (Left Alt; LB + Y on a controller), looks at
   someone or something, and picks the action in the game's own short list.
+- **The button on a player**, native too: the game's own "F  Interact" and [its list](#the-menu-on-a-person).
 - **Menus**: the [job menu](jobmenu.md) on F6, and the [actions menu](jobmenu.md#the-actions-menu) on F5 for the
   actions of everyone, done to the nearest player.
 
@@ -14,13 +15,11 @@ Which one players get is `interaction` in [`config/config.luau`](configuration/m
 
 | `Config.interaction` | What players get |
 |---|---|
-| `"native"` (default) | The game's targeting, on builds of the platform that have it, **and** the job and actions menus as a shortcut. On a build without targeting (build 196 and older), the menus alone, as before: nothing to change |
+| `"native"` (default) | On builds of the platform that have it (after build 198): the game's button on players and its targeting on things, and no job or actions menu. On an older build: targeting where it is there (after build 196), and the menus |
 | `"menus"` | The job and actions menus, places and commands. Nothing is put on the game's targeting |
 
-To have the game's targeting alone, turn the menus' keys off: `Config.keys.jobmenu = ""` and
-`Config.keys.actions = ""`. Actions with
-`target = "self"` (taxi calls, a dealer's sale, a revive of the nearest one down) have nothing to look at, so then
-they are reached by their commands only.
+Actions with `target = "self"` (taxi calls, a dealer's sale) have nothing to look at: without the menus they are reached by their commands
+or their places.
 
 Whether a player's game has targeting is found out in their game, when it starts: nothing to set.
 
@@ -41,7 +40,7 @@ or in handcuffs.
 
 ## The menu on a person
 
-`Config.personMenu = true` (`false` unless set) puts the game's own button on the player in front of you ("F  Interact"). It
+With `Config.interaction = "native"`, a build of the platform after build 198 puts the game's own button on the player in front of you ("F  Interact"). It
 opens the game's list:
 
 - what anyone can do to them (`everyone = true`), whatever your job;
@@ -49,8 +48,7 @@ opens the game's list:
   Back returns to the first one.
 
 A job adds to the list and takes nothing away. What can't be done now is left out: "Handcuff" isn't there on someone in
-handcuffs (`when`, below). The menus on F5 and F6 leave out what this button does: they keep what
-is done to nobody, in a zone, or to someone in a vehicle. The game's targeting then has things only, no longer players.
+handcuffs (`when`, below). The menus on F5 and F6 aren't there then, and the game's targeting has things only, no longer players.
 
 **Someone who lies there** already has two prompts of the game on them: hold the button to pick them up, tap it to search
 them (a gesture that gives nothing). The first stays the game's. The second says and does what XEL allows:
@@ -63,7 +61,7 @@ them (a gesture that gives nothing). The first stays the game's. The second says
 
 The second prompt needs a platform with `interaction.body_search`; elsewhere XEL's own button is on them as on anyone.
 
-The menu needs a build of the platform with the button and the list (after build 198) and `Config.gameMenus`; elsewhere the
+The menu needs a build of the platform with the button and the list (after build 198); elsewhere the
 targeting keeps the players. Where the platform has a button of its own on players, turn that one off, or there are two.
 
 ## What the server checks

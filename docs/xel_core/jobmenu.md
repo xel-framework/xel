@@ -6,7 +6,7 @@ whatever their job, is in the [actions menu](#the-actions-menu) on **F5**.
 
 They are the menus front end of the [actions of jobs](interaction.md). Where the platform has the game's own targeting and
 [`interaction`](configuration/main.md#interaction) is `"native"`, the same actions are also on it, done to the one the
-player looks at; the menus stay as a shortcut. With `interaction = "menus"`, the menus are the only way.
+player looks at. On a build that has the button on players too (after build 198), these two menus aren't there: it is one or the other. With `interaction = "menus"`, the menus are the only way.
 
 - It opens for someone whose job has at least one line, and who is on duty. A job with
   [`duty = false`](configuration/jobs.md#settings) is always on duty. Off duty, the player is told to go on duty

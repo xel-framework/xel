@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`updates`](#updates), [`banner`](#banner), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds), [`noclip`](#noclip) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`personMenu`](#personmenu), [`people`](#people) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -178,30 +178,28 @@ What players see in a vehicle: [what it shows](../speedometer.md).
 
 Type: string. Default: `"native"`.
 
-How players reach the [actions of their job](../interaction.md).
+One choice for all the ways players reach things: the [actions of their job](../interaction.md), other players, places and short menus.
 
 | Value | |
 |---|---|
-| `"native"` | The game's own targeting (hold Left Alt, look, pick in the game's list) on builds of the platform that have it, and the [job and actions menus](../jobmenu.md) as well. On a build without it, the menus alone |
-| `"menus"` | The job and actions menus, places and commands only |
+| `"native"` | The game's own way, on builds of the platform that have it (after build 198). No [job or actions menu](../jobmenu.md) on F5 and F6. On an older build: the game's targeting where it is there, and those two menus |
+| `"menus"` | XEL's own menus and prompts for everything, with F5 and F6. Nothing of the game's |
 
-With `"native"`, `keys.jobmenu = ""` and `keys.actions = ""` leave the game's targeting alone; actions done to nobody are then reached by
-their commands.
+What `"native"` brings:
 
-### gameMenus
-
-Type: boolean. Default: `true`.
-
-The game's own button and its own list of choices for what this server puts in the world, on builds of the platform that have them
-(after build 198):
-
+- **The button on a player** ("F  Interact"): [what can be done to them](../interaction.md#the-menu-on-a-person). Turn off the platform's own
+  button on players in `server.toml` (`gestures = false`), else there are two.
+- **The game's targeting** (hold Left Alt, look, pick) for things, such as the trunk of a car.
 - **The button of a place** ("F  Garage") stands on the person or the spot it is about once the player is within a step or two and turned
   to it. In a vehicle it is in the corner of the screen, with the key the game gives it there, so that the key to get out stays free; it
   counts once the vehicle stands still. [`keys.interact`](#keys) works as well.
 - **The menus whose script asks for it** ([`game = true`](../interface.md#in-the-games-own-list)) are the game's list: petrol, whom to carry, a bag on
   the ground, whom to lend keys to, the ID card.
 
-`false`, or an older build: XEL's page draws them all, as before. The other menus are XEL's page in any case.
+The other menus, such as the vehicles of a dealership, are XEL's page in any case.
+
+Actions done to nobody, or to someone in a vehicle, have no button: they are reached by their commands, such as `/takeout`, `/glovebox`,
+`/uniform` and `/fares`.
 
 ### keys
 
@@ -211,7 +209,7 @@ The game's own button and its own list of choices for what this server puts in t
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |
-| `keys.actions` | string | `"f5"` | Opens the [actions menu](../jobmenu.md#the-actions-menu): what anyone can do, whatever their job (take a bag, the plant here). `""` for none |
+| `keys.actions` | string | `"f5"` | Opens the [actions menu](../jobmenu.md#the-actions-menu): what anyone can do, whatever their job (take a bag, the plant here). Not with [`interaction = "native"`](#interaction) on a build that has the button on players. `""` for none |
 | `keys.jobmenu` | string | `"f6"` | Opens the [job menu](../jobmenu.md), for those whose job has lines and who are on duty. `""` for none. The same key as `keys.actions`: one menu with both, as before |
 | `pad.inventory` | string | `"rb+down"` | The same on a controller: opens the pockets. `""` for none |
 | `pad.interact` | string | `"right"` | The same on a controller: uses a place. The game keeps its own use of the button |
@@ -256,12 +254,6 @@ A mark on the ground where a place is. It needs platform build 193; before that,
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
 | `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
-
-### personMenu
-
-Type: boolean. Default: `false`.
-
-`true`: the game's own button on the player in front of you opens the list of [what can be done to them](../interaction.md#the-menu-on-a-person).
 
 ### people
 
@@ -468,7 +460,7 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
-| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. Platform p11.201 can add one only by putting it in the hand for a moment; a later platform build (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: a weapon enters the wheel when it is first used |
+| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. Platform p11.201 can add one only by putting it in the hand for a moment; a later platform build (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: only the one that is out is there. One is out at a time: using another puts the first back in the pockets, and using the one that is out puts it away |
 | `weapons.strip` | boolean | `true` | A weapon in the hand that no item in the pockets backs is taken off at once, out of the game's weapon wheel too where the game lets it: one taken from a person the player fought (a police officer's gun), one off the ground, one the game or the platform's `/weapon` handed out. Each time it is picked again it goes again, and the player reads "Only weapons in your pockets can be used here". With the wheel on or off. XEL's own weapons stay: those in the pockets, a thrown one for two minutes, and the spare it hands over for a moment to empty a hand. A weapon only seen in the wheel, never picked, can't be seen by the server: it goes the first time it comes to the hand. `false`: only the damage of such a weapon is cancelled (`enforce`, and `blockUnknown` for one with no item at all) |
 | `weapons.keep` | list | `{}` | Hashes, as `player(id).weapon` gives them (`"1b06d571"`), of things the game holds like a weapon that `strip` never takes off. Empty unless something of the game's own is taken that shouldn't be |
 | `weapons.loose` | boolean | `false` | `true`: a thing the game holds like a weapon that this server has no item for at all, such as a bottle, stays in the hand, to swing or throw; `strip` leaves it. The server can't tell a bottle from a gun it doesn't know, so bullets and explosions of anything without an item never hurt anyone while this is on. It isn't an item: it can't be put in the pockets or given. A weapon on the [list](weapons.md) with no item in the pockets still goes. The first time each one is held, its number is said in the server's console (50 of them at most), so that it can be given an item. Not checked in the game yet |

@@ -560,8 +560,53 @@ end)
 -- The game's own pumps
 ---------------------------------------------------------------------------
 
--- Their game fills the car and takes the money, which the core books (`money.game`). How much went in: their game reads it
--- off the car, and what was paid says how much it can be. No answer: what was paid.
+-- The "Refuel" row of the game's menu, where the platform hands it to us. The price is the game's: `pump.game` for an empty
+-- tank. It takes no word of their game but the choice: the car, its level and the money are the server's.
+net.on("xel_fuel:pump", function(source)
+	XEL.thread(function()
+		local player = XEL.getPlayer(source)
+		if not player or not able(player) then
+			return
+		end
+		local v, no = driven(player)
+		local tank = v and tank_of(v)
+		if not tank then
+			return player:notify(say(if v then "wait" else no), "warning")
+		end
+		local litres = Config.tank - tank.level
+		if litres < 0.5 then
+			return player:notify(say("full"), "warning")
+		end
+		local price = math.max(1, math.ceil(litres / Config.tank * Config.pump.game))
+		local account
+		for _, one in Config.accounts do
+			if player:getMoney(one) >= price then
+				account = one
+				break
+			end
+		end
+		if not account then
+			return player:notify(why("not_enough_money"), "error")
+		end
+		alone(player, v, function()
+			local from = record(source).pos
+			if not player:progress({ label = say("filling"), ms = math.max(1500, litres * Config.pump.ms) }) then
+				return player:notify(say("stopped"), "warning")
+			elseif not able(player) or driven(player) ~= v or XEL.distance(record(source).pos, from) > 2 then
+				return player:notify(say("moved"), "warning")
+			end
+			local ok, reason = player:removeMoney(account, price, say("reason"))
+			if not ok then
+				return player:notify(why(reason), "error")
+			end
+			pour(v, tanks[v.id] or tank, litres)
+			player:notify(say("filled", { litres = liters(litres), price = XEL.money(price) }), "success")
+		end)
+	end)
+end)
+
+-- Where it isn't handed to us, their game fills the car and takes the money, which the core books (`money.game`). How much
+-- went in: their game reads it off the car, and what was paid says how much it can be. No answer: what was paid.
 local LENIENT = 4 -- times what the money buys at `pump.game`: some vehicles have a smaller tank
 local paid = {} -- player number -> {v, amount, from}
 

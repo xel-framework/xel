@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The game's own button and list (client/gamemenu.luau), with a stand-in that does what was measured in the game: the
 -- list keeps a row of its own, passes over being told the same row twice, and moves with W, S and the left stick
--- without a word to the script. Run with it, with it and Config.gameMenus = false (OFF), and on a build without it.
+-- without a word to the script. Run with it, with it and Config.interaction = "menus" (OFF), and on a build without it.
 
 local passed, failed = 0, 0
 local function case(name, fn)
