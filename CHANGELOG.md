@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A choice in the game's own list is always the row in sight, where the platform can say which one the game has lit.
 - A resource restarted while people play works for them at once. When its client files hadn't changed, the server no longer knew what their game
   can do: the character screen said that the game was too old, and the marks of a delivery, a test or a taxi call were missing.
   `XEL.onStart` is new for client scripts.
