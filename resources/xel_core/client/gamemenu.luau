@@ -110,6 +110,12 @@ local function move(by: number)
 	hold_row()
 end
 
+-- The row the game has lit, whatever moved it: what the player sees is what is chosen. A build that can't tell: ours.
+local function chosen()
+	local row = type(ui.list_menu_row) == "function" and ui.list_menu_row() or nil
+	return open.map[row or open.at] or open.map[open.at]
+end
+
 local function finish(value)
 	local answer = open.answer
 	open.done = true -- it stays in sight until the core takes it down: the next menu may come at once
@@ -133,7 +139,7 @@ on("tick", function()
 		way, due = lean, now() + DELAY -- told of it after all: not twice
 		return move(if b == "down" then 1 else -1)
 	elseif b == "accept" then
-		return finish(open.map[open.at])
+		return finish(chosen())
 	elseif b == "back" then
 		return finish(if open.def.back then "back" else false)
 	end
