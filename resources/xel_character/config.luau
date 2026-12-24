@@ -42,7 +42,7 @@ Config = {
 	street = false,
 
 	-- What the police wear: badges, their vests and holsters. false: nobody chooses them for themselves, but /uniform has them
-	-- for a job. true: anyone may. Only for looks, like every vest and badge: they protect nobody and give no rights.
+	-- for a job. true: anyone may. A badge gives no rights; the game may count a vest as armour.
 	-- Badges are among the clothes of `street` above.
 	police = false,
 

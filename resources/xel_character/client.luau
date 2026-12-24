@@ -24,7 +24,7 @@ local whole = false -- the core has made them, and nothing is left to do. "whole
 -- What a store of the game sells of glasses and the like isn't in the look kept here: paid for, and gone at the next change of
 -- clothes. Its page also shows these people without a face at times. So it doesn't sell them, where the platform can hide them. The clothes themselves are left alone:
 -- there are more of them than one resource may hide.
-local RACKS = { "glasses", "hat", "mask", "neck", "piercing", "watch", "bracelet", "ring" }
+local RACKS = { "glasses", "hat", "mask", "neck", "piercing", "watch", "bracelet", "ring", "vest" }
 local MOST = 4096
 if can and type(shop) == "table" and type(shop.hide) == "function" then
 	local items, seen = {}, {}
