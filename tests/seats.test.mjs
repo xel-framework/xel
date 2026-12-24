@@ -90,7 +90,7 @@ await test('the police need handcuffs on them', async () => {
 await test('in, and out again', async () => {
   const from = bob.events.length;
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
-  same(bob.asked.length, 1, 'asked'); same(bob.asked[0].args.slice(1), [2, car.id, [1, 2, 3, 0]], 'what');
+  same(bob.asked.length, 1, 'asked'); same(bob.asked[0].args.slice(1), [2, car.id, [1, 2, 3, 0], false], 'what');
   await bob.told(/Cop Dale put you into/, from);
   await refused(cop, `/putin ${bob.id}`, /in a vehicle already/);
   const mark = cop.events.length;
@@ -262,7 +262,8 @@ local seated = {} -- where it says it sat, for the server's console
 local asked = 0 -- the handcuff settings, asked of the server at each start
 net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) if n == "xel_jobs:cuffsAsk" then asked += 1 return end table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
 function set_interval() end
-XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
+local answers = {}
+XEL = { registerCallback = function(n, f) answers[n] = f end, on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
 seat = {
@@ -284,6 +285,12 @@ is("putnilnil leave leave") assert(not inside and #sent == 0)
 works = false
 handlers["xel_jobs:putIn"](3, 12, 7, { 2, 0 })
 is("put72 put70 put7nil putnilnil") assert(sent[1][1] == 3 and sent[1][2] == "not seated in time")
+-- Every seat is known: none but those.
+handlers["xel_jobs:putIn"](4, 12, 7, { 0 }, true)
+is("put70 putnilnil") assert(table.remove(sent)[1] == 4)
+assert(answers.seats(7) == nil, "a platform that can't tell")
+seat.passengers = function(object) return object, 5 end
+assert(answers.seats(1) == 1 and select("#", answers.seats(1)) == 1 and answers.seats("1") == nil)
 XEL.player = { metadata = { cuffed = true } }
 listeners.playerUpdated() listeners.playerUpdated()
 XEL.player = nil
