@@ -213,7 +213,7 @@ The game's own buttons that nobody sees or can press. Needs a build of the platf
 | `"clothes"` | The garments in the game's clothes shops and gun shops, with their changing rooms. A character made here can't wear them: `xel_clothing` sells its own there |
 | `"weapon_locker"` | The game's weapon lockers, such as the green one of the gun shops, which know nothing of the pockets, with the inventory key shown in front of them |
 
-Any other button goes by the id of its words, 8 hex digits, the same in every language. `{}` hides none.
+Any other button goes by the id of its words, 8 hex digits, the same in every language. `"type:"` and 8 hex digits is a kind of hint the game draws by itself, everywhere it does. `{}` hides none.
 
 ### keys
 
