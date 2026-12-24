@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.
 - `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its
   armour. The vests of the clothes shop do give armour, 50 points; the page of the docs said that they stop no bullet.

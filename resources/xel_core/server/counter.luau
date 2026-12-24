@@ -4,7 +4,8 @@
 -- (client/counter.luau). It is only their game's word, so it is worth nothing without a payment, and that is known here, by
 -- what left the accounts (wallet.luau). At one of the city's gun shops (config/cityshops.luau), and for a price that is one
 -- (`weapons.counter`), the gun comes as the item. Else the money goes back where it came from.
--- What this server doesn't sell them isn't shown there at all, where the platform can hide it (`shop.hide`).
+-- What this server doesn't sell them isn't shown there at all, and the rest has this server's price, where the platform can
+-- do it (`shop.hide`, `shop.price`).
 
 local Counter = {}
 Core.counter = Counter
@@ -15,6 +16,25 @@ local TOGETHER = 20 -- seconds: what was paid that long ago can still be for a g
 -- within BACK seconds, for a gun that has just come to the hand (one that stays there would make every purchase free).
 local BACK = 180
 local MOST_BACK, AGAIN = 25000, 600 -- money back up to so much, and away from those shops once in so many seconds a gun
+
+-- A gun is two things in the game's shop: the gun, whose price is taken, and its plain look, whose price is shown. Both are
+-- set, or a player pays another price than the one they read. Seen in the game on build 1.0.2.1; the stun gun has none.
+local LOOK = {
+	["362c337e"] = "c4eef685", ["b46f4efe"] = "da862409", ["5875b5dc"] = "8926a49b", ["58a6daa2"] = "c8a93ddc",
+	["63701876"] = "3ca840bd", ["9fcad864"] = "b20f551e", ["a0f6d6a7"] = "b4728725", ["29eb8ae0"] = "f953c2db",
+	["b0942fb7"] = "7ddb40fe", ["40c2bfb8"] = "a286d3ba", ["63900e61"] = "bcd9891e", ["796a1f2a"] = "0c7ed785",
+	["a96d4140"] = "d964b0e1", ["241c85a2"] = "d01bfe8c", ["817f229b"] = "37997652", ["9b877501"] = "7cbc35a1",
+	["edda1bf8"] = "7d2c4648", ["42a2194a"] = "22b49bd0", ["3b209582"] = "75c8891d", ["5ea6e528"] = "e3124708",
+	["78f78bad"] = "bd4cc99d", ["5dd5e66d"] = "74890579", ["01b42dd9"] = "7b0b69c1", ["298d4e30"] = "ca5732be",
+	["1cdd313e"] = "f1ed4101", ["d20c3144"] = "6b9f99fb", ["b371b958"] = "5c7b1989", ["5694b416"] = "ce281f65",
+	["77080f3e"] = "7334ba7d", ["e685e32f"] = "b5704d02", ["acbf3e81"] = "388f0b4f", ["cf339c0d"] = "14212680",
+	["f238661c"] = "5e3316e5", ["73c0e6bd"] = "33a00291", ["6ee185ac"] = "20e33e89", ["dd26fa33"] = "6264c1df",
+	["3a7f4de1"] = "e05085ec", ["f6a49c8c"] = "d9140c1b", ["2e40179c"] = "afc4ab95", ["218cbd7d"] = "14d0f57d",
+	["a4c51aae"] = "4bca61cf", ["8a47693c"] = "d4ca8a71", ["62315124"] = "e0a915ad", ["13a8dc79"] = "d7979509",
+	["3db03763"] = "cf5303f3", ["c4e9d4ed"] = "11e019aa", ["2f824957"] = "a10ab209", ["f6f083a9"] = "8b6e8985",
+	["d1882243"] = "25a22ed2", ["f2fb85f4"] = "a1bf5c2b", ["9a605b86"] = "28dbdbe2", ["7115d13a"] = "8a61ac9b",
+	["1fef3cbd"] = "ba673de7", ["9c7767fe"] = "96642ad7",
+}
 
 local bought = {} -- player number -> what they paid the game's shops lately: a list of {citizenid, cash, bank, at}
 local visits = {} -- player number -> who is at a gun shop: {stock, sent?, reads?, fresh, told?}
@@ -240,11 +260,12 @@ net.on("xel:counter:reads", function(source)
 end)
 
 -- What a gun shop of the game's doesn't show them: what this server doesn't sell there, and what they have no licence for.
-local function hidden(c, stock: string): ({ string }, boolean)
-	local list, off, unlicensed = shelf(stock), {}, false
+-- And the price of the rest, by its number.
+local function hidden(c, stock: string): ({ string }, boolean, { [string]: number })
+	local list, off, unlicensed, prices = shelf(stock), {}, false, {}
 	local none = type(Config.weapons.counter) ~= "number" -- no gun of the counter counts
 	if not list and not none then
-		return off, false
+		return off, false, prices
 	end
 	for name, w in Config.weaponHashes do
 		local line = not none and list[name]
@@ -253,10 +274,15 @@ local function hidden(c, stock: string): ({ string }, boolean)
 		elseif not licensed(c, line) then
 			unlicensed = true
 			table.insert(off, w.hash)
+		else
+			prices[w.hash] = line.price
+			if LOOK[w.hash] then
+				prices[LOOK[w.hash]] = line.price
+			end
 		end
 	end
 	table.sort(off)
-	return off, unlicensed
+	return off, unlicensed, prices
 end
 
 local function pockets(c): { string }
@@ -270,14 +296,14 @@ local function pockets(c): { string }
 	return list
 end
 
--- Tells their game that a gun shop is near, what it hides and which guns are theirs; again when any of it changes.
+-- Tells their game that a gun shop is near, what it hides and which guns are theirs, and the prices; again when any of it changes.
 local function look(source: number, c)
 	local visit = visits[source]
 	local stock = shop_near(source, if visit then GONE else THERE)
 	if not stock then
 		if visit then
 			visits[source] = nil
-			net.emit(source, "xel:counter", false, {}, pockets(c))
+			net.emit(source, "xel:counter", false, {}, pockets(c), {})
 		end
 		return
 	end
@@ -285,12 +311,17 @@ local function look(source: number, c)
 		visit = { stock = stock, fresh = {} }
 		visits[source] = visit
 	end
-	local off, unlicensed = hidden(c, stock)
+	local off, unlicensed, prices = hidden(c, stock)
 	local theirs = pockets(c)
-	local state = table.concat(off, " ") .. "/" .. table.concat(theirs, " ")
+	local tags = {}
+	for hash, price in prices do
+		table.insert(tags, hash .. "=" .. price)
+	end
+	table.sort(tags)
+	local state = table.concat(off, " ") .. "/" .. table.concat(theirs, " ") .. "/" .. table.concat(tags, " ")
 	if visit.sent ~= state then
 		visit.sent = state
-		net.emit(source, "xel:counter", true, off, theirs)
+		net.emit(source, "xel:counter", true, off, theirs, prices)
 	end
 	if unlicensed and not visit.told then
 		visit.told = true

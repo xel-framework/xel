@@ -182,7 +182,8 @@ Config = {
 		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
 		worldPickup = "xel",
 		-- With `money.game`: a gun paid at a counter of the game's gun shops becomes the item, for whoever has the licence
-		-- xel_shops asks for it. The number: the least of xel_shops' price the game must have taken (0.2: a fifth). Below it, or
+		-- xel_shops asks for it. The game asks xel_shops' price, on builds of the platform that can set it (after 198), else its
+		-- own. The number: the least of xel_shops' price the game must have taken (0.2: a fifth). Below it, or
 		-- where it can't be had, the money comes back. false: the money always comes back.
 		counter = 0.2,
 		worldPickupMax = 5,
