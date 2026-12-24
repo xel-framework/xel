@@ -980,7 +980,11 @@ end)
 
 -- The game's own controls, kept from it (the platform after build 192). Unlike HoldKeys, the
 -- chat, menus and the rest of the keyboard go on working.
-local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
+-- Right beside someone the button of a blow takes hold of them instead, by a control of its own: neither "punch" nor
+-- "grapple" keeps that one from the game.
+local HANDS = { "attack", "aim", "punch", "grapple", "INPUT_MELEE_GRAPPLE_HOLD_ON", "wheel", "enter" }
+local FIGHT = table.clone(HANDS)
+table.insert(FIGHT, "jump")
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
 local reasons = {} -- control -> {why = true}
 
@@ -1001,7 +1005,7 @@ end
 
 -- What hands do, and nothing else: they go on walking, running and jumping.
 function Body.hands(why: string, on_: boolean)
-	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
+	Body.block(why, HANDS, on_)
 end
 
 -- Whether the platform flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.

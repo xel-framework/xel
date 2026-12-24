@@ -138,7 +138,8 @@ on("tick", function()
 		end
 		return
 	end
-	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() and not Page.clear()
+	-- Once clicked, the page hears the key too, and closes by it first: the same press doesn't open it again.
+	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and now() - Page.shutAt > 0.25 and not Page.isOpen() and not Page.clear()
 		and not overlay()
 	then
 		net.emit("xel:inv:open")
