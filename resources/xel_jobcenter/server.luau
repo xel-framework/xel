@@ -252,7 +252,7 @@ local function one_job(player, place, job: string)
 	if player.job.name == job then
 		table.insert(items, { label = say("mine"), icon = "check", disabled = true })
 	elseif state == "public" then
-		table.insert(items, { label = say("take"), icon = "check", value = "take" })
+		table.insert(items, { label = say("take"), icon = "check", value = "take", short = about(job) and `{say("take")}: {about(job)}` or nil })
 	elseif a and a.accepted then
 		table.insert(items, { label = say("accepted"), icon = "check", value = "accepted" })
 	elseif a then
@@ -265,7 +265,7 @@ local function one_job(player, place, job: string)
 	if a and player.job.name ~= job then
 		table.insert(items, { label = say("withdraw"), icon = "cross", value = "withdraw" })
 	end
-	local choice = player:menu({ title = def.label, subtitle = grade and say("pay", { amount = XEL.money(grade.salary or 0) }) or nil, items = items })
+	local choice = player:menu({ title = def.label, subtitle = grade and say("pay", { amount = XEL.money(grade.salary or 0) }) or nil, items = items, game = state == "public" or nil })
 	if not choice or not still(player, place) then
 		return
 	elseif choice == "take" then
@@ -414,7 +414,7 @@ local function open(player, place)
 		if has_job(player) then
 			table.insert(items, { label = say("resign"), icon = "cross", value = "resign" })
 		end
-		local choice = player:menu({ title = say("center"), subtitle = say("now", { job = player.job.label }), items = items })
+		local choice = player:menu({ title = say("center"), subtitle = say("now", { job = player.job.label }), items = items, game = true })
 		if not choice or not still(player, place) then
 			return
 		elseif choice == "company" then

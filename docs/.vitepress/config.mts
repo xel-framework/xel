@@ -40,6 +40,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Looks', link: '/xel_core/configuration/looks' },
           { text: 'Vehicle names', link: '/xel_core/configuration/vehicles' },
           { text: 'People and animals', link: '/xel_core/configuration/peds' },
+          { text: 'The game\'s food', link: '/xel_core/configuration/meals' },
           { text: 'Gestures', link: '/xel_core/configuration/anims' },
           { text: 'Languages', link: '/xel_core/configuration/languages' },
         ],

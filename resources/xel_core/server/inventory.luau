@@ -1300,17 +1300,8 @@ net.on("xel:inv:give", function(source, slot, count, target)
 	Core.tell(target, "item.got", { count = n, item = label, name = c.fullname }, "info")
 end)
 
-net.on("xel:inv:use", function(source, slot)
-	local s, c = session(source)
-	if not s or not XEL.cooldown(source, "use", 0.5) then
-		return
-	end
-	local item = type(slot) == "number" and c.inventory.items[slot]
-	local def = item and definition(item.name)
-	if not def or not def.usable then
-		return
-	end
-	local use = Core.registry.uses[item.name]
+-- What using an item does here, at once.
+local function use_item(source: number, s, c, slot: number, item, use)
 	if use then
 		if use.ammo then
 			XEL.thread(function()
@@ -1358,4 +1349,38 @@ net.on("xel:inv:use", function(source, slot)
 		end
 	end
 	emit("xel:itemUsed", source, { name = item.name, slot = slot, count = item.count, metadata = item.metadata })
+end
+
+net.on("xel:inv:use", function(source, slot)
+	local s, c = session(source)
+	if not s or not XEL.cooldown(source, "use", 0.5) then
+		return
+	end
+	local item = type(slot) == "number" and c.inventory.items[slot]
+	local def = item and definition(item.name)
+	if not def or not def.usable then
+		return
+	end
+	local use = Core.registry.uses[item.name]
+	if use and (use.hunger or use.thirst) and not use.keep then
+		-- Something of the game's own: to the hand first, and only then out of the pockets (server/meals.luau).
+		local asked = Core.meals.start(source, item, use, function(held)
+			if c.inventory.items[slot] ~= item then
+				return held and Core.meals.away(source)
+			end
+			if not held then
+				return use_item(source, s, c, slot, item, use)
+			end
+			local used = { name = item.name, slot = slot, count = item.count, metadata = item.metadata }
+			if not Inventory.remove(c.inventory, item.name, 1, slot) then
+				return Core.meals.away(source)
+			end
+			Core.meals.begin(c, use)
+			emit("xel:itemUsed", source, used)
+		end)
+		if asked then
+			return Inventory.close(source)
+		end
+	end
+	use_item(source, s, c, slot, item, use)
 end)

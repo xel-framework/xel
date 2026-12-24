@@ -317,9 +317,9 @@ local function quote(player, title: string, subtitle: string, price: number): st
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
-		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account, short = `{say(account)} ({XEL.money(price)})` })
 	end
-	return (player:menu({ title = title, subtitle = subtitle, items = ways, timeout = shop.wait }))
+	return (player:menu({ title = title, subtitle = subtitle, items = ways, timeout = shop.wait, game = true }))
 end
 
 local offering = {} -- citizen id -> true: a mechanic with a repair in front of them

@@ -1250,7 +1250,16 @@ end)
 net.on("xel:client:init", function(message)
 	local list = type(message) == "table" and message.hidePrompts
 	if type(list) == "table" and type(interaction) == "table" and type(interaction.hide_prompts) == "function" then
-		pcall(interaction.hide_prompts, list)
+		if not pcall(interaction.hide_prompts, list) then
+			-- A build that knows no kinds of hints refuses the whole list: the buttons at least.
+			local buttons = {}
+			for _, one in list do
+				if type(one) ~= "string" or string.sub(one, 1, 5) ~= "type:" then
+					table.insert(buttons, one)
+				end
+			end
+			pcall(interaction.hide_prompts, buttons)
+		end
 	end
 end)
 

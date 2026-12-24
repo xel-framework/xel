@@ -1361,6 +1361,7 @@ end
 -- disabled left out. An item's `short` is what its row says there, instead of its label and what is at its right.
 -- `near`: a position, or false; further than `reach` metres from it the menu closes. In
 -- what a place runs, that is the place, unless said otherwise.
+-- In an action's function the list it was chosen in is before its first menu, and the core shows that one again.
 -- `back`: true if there is something before this menu that the trail can't know of. False
 -- if there isn't: a new start, as the next question of a test is.
 local PAGE = 60
@@ -1434,8 +1435,9 @@ function Player:menu(def, cb)
 		return nil
 	end
 	local before = def.back
+	local up = before == nil and depth == 1 and trail.up or nil -- the core's list this action was chosen in
 	if before == nil then
-		before = depth > 1
+		before = depth > 1 or up ~= nil
 	end
 	local function choose(index)
 		local i = XEL.int(index, 1, #def.items)
@@ -1443,6 +1445,9 @@ function Player:menu(def, cb)
 		if not item or item.disabled then
 			local back = index == "back" and before == true
 			leave(trail, nil, back)
+			if back and up then
+				up()
+			end
 			return nil, nil, back
 		end
 		leave(trail, item._row or i, false)
@@ -2234,8 +2239,8 @@ on("xel:placeAimed", function(source, place)
 end)
 
 -- Chosen in the job menu or the game's targeting. The core found the target, a player's number or the thing as
--- the server sees it; a player may have gone since.
-on("xel:jobAction", function(source, owner, name, target)
+-- the server sees it; a player may have gone since. `from`: the list it was chosen in, to go back to.
+on("xel:jobAction", function(source, owner, name, target, from)
 	local p = online[source]
 	local fn = owner == resource and type(name) == "string" and job_actions[name]
 	if not p or not fn then
@@ -2250,7 +2255,10 @@ on("xel:jobAction", function(source, owner, name, target)
 	elseif type(target) == "table" then
 		who = table.clone(target)
 	end
-	follow({ source = source, menus = {}, left = 0, at = 0 }, fn, p, who)
+	local up = type(from) == "string" and function()
+		emit("xel:actionBack", source, from, `{owner}/{name}`, target)
+	end or nil
+	follow({ source = source, menus = {}, left = 0, at = 0, up = up }, fn, p, who)
 end)
 
 on("player_left", function(p)

@@ -265,10 +265,11 @@ function Jobmenu.menuLines(c, source: number?, menu: string)
 end
 
 -- Their game said a key was pressed. Nothing else comes from it: which line, and who, are the server's.
-local function open(source: number, menu: string)
+-- `last`: the action they come back from, one step back from its first menu.
+local function open(source: number, menu: string, last: string?)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not c or not XEL.cooldown(source, menu, 0.5) then
+	if not c or not (last or XEL.cooldown(source, menu, 0.5)) then
 		return
 	end
 	local lines = Jobmenu.menuLines(c, source, menu)
@@ -291,16 +292,17 @@ local function open(source: number, menu: string)
 	if not p then
 		return
 	end
-	local items = {}
+	local items, at = {}, nil
 	for i, line in lines do
 		local a = line.action
 		items[i] = { label = a.label, description = a.description, icon = a.icon, value = line.id }
+		at = if line.id == last then i else at
 	end
 	local title, subtitle = L("actions.title"), nil
 	if job then
 		title, subtitle = c.job.label, c.job.grade.label
 	end
-	local id = p:menu({ title = title, subtitle = subtitle, items = items, back = false })
+	local id = p:menu({ title = title, subtitle = subtitle, items = items, at = at, back = false })
 	-- The menu may have stayed open a while: same character, same job, on duty, and the line still theirs.
 	local now_c = s.character
 	if not id or Core.sessions[source] ~= s or now_c ~= c or not able(now_c) then
@@ -324,7 +326,7 @@ local function open(source: number, menu: string)
 	elseif a.kind == "zone" then
 		target = { kind = "zone", x = a.zone.x, y = a.zone.y, z = a.zone.z }
 	end
-	emit("xel:jobAction", source, a.resource, a.name, target)
+	emit("xel:jobAction", source, a.resource, a.name, target, menu)
 end
 
 net.on("xel:jobmenu", function(source)
@@ -404,10 +406,10 @@ net.on("xel:near", function(source, target)
 	net.emit(source, "xel:near", id, down, word)
 end)
 
-local function person(source: number, target: number)
+local function person(source: number, target: number, last: string?)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not c or not XEL.cooldown(source, "person", 0.5) then
+	if not c or not (last or XEL.cooldown(source, "person", 0.5)) then
 		return
 	end
 	local here = player(source)
@@ -430,7 +432,8 @@ local function person(source: number, target: number)
 	if not p or target == source or not still(NEAR + 1) then
 		return
 	end
-	local inside = false -- in the list of their job
+	local from = last and Jobmenu.actions[last]
+	local inside = from ~= nil and not from.everyone -- in the list of their job
 	local only = lying(target) -- the game's prompt on them bears the name of the one thing to do: no list then
 	while true do
 		local general, job = Jobmenu.onPerson(c, target)
@@ -447,20 +450,29 @@ local function person(source: number, target: number)
 		if #items == 0 then
 			return Core.tell(source, "person.nothing", nil, "info")
 		end
+		local at = nil
+		for i, item in items do
+			at = if item.value == last then i else at
+		end
 		local id, back
+		local asked = true
 		if only and #general + #job == 1 then
-			id = (general[1] or job[1]).id
+			if last then
+				return -- there was no list to come back to
+			end
+			id, asked = (general[1] or job[1]).id, false
 		else
 			local _
 			id, _, back = p:menu({
 				title = if inside then c.job.label else L("ui.person"),
 				items = items,
+				at = at,
 				back = inside and #general > 0,
 				game = true,
 			})
 		end
 		if back and inside and #general > 0 then
-			inside = false
+			inside, last = false, JOB -- on the row they went in by
 		elseif id == JOB then
 			inside = true
 		else
@@ -475,7 +487,7 @@ local function person(source: number, target: number)
 			general, job = Jobmenu.onPerson(c, target)
 			for _, line in if a.everyone then general else job do
 				if line.id == id then
-					return emit("xel:jobAction", source, a.resource, a.name, target)
+					return emit("xel:jobAction", source, a.resource, a.name, target, if asked then "person" else nil)
 				end
 			end
 			return
@@ -502,5 +514,16 @@ net.on("xel:person", function(source, target)
 	local id = XEL.int(target, 1)
 	if id and Core.interaction.native() then
 		XEL.thread(person, source, id)
+	end
+end)
+
+-- One step back from the first menu of an action (sdk/xel.luau): the list it was chosen in again, on its row.
+on("xel:actionBack", function(source, from, action, target)
+	if type(action) ~= "string" then
+		return
+	elseif from == "person" and type(target) == "number" then
+		XEL.thread(person, source, target, action)
+	elseif from == "jobmenu" or from == "actions" then
+		XEL.thread(open, source, from, action)
 	end
 end)

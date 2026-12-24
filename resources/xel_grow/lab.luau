@@ -152,9 +152,10 @@ local function start(player, t)
 			description = say("cookNeeds", { needs = needs_text(recipe), count = recipe.count, minutes = math.ceil(recipe.minutes) }),
 			disabled = missing or nil,
 			value = name,
+			short = `{say("cook", { item = label_of(recipe.gives) })}: {say("cookNeeds", { needs = needs_text(recipe), count = recipe.count, minutes = math.ceil(recipe.minutes) })}`,
 		})
 	end
-	local name = player:menu({ title = Grow.title_of(t), items = rows })
+	local name = player:menu({ title = Grow.title_of(t), items = rows, game = true })
 	local recipe = name and Config.recipes[name]
 	if not recipe or not table.find(def.recipes, name) or t.batch or t.claim or not Grow.near(player, t) then
 		return
@@ -322,9 +323,9 @@ local function mix(player, t)
 	end
 	local rows = {}
 	for i, item in products do
-		table.insert(rows, { label = `{item.count} × {label_of(item.name)}`, description = describe(item), value = i })
+		table.insert(rows, { label = `{item.count} × {label_of(item.name)}`, description = describe(item), value = i, short = `{item.count} × {label_of(item.name)}, {describe(item)}` })
 	end
-	local pick = player:menu({ title = say("mixWhat"), items = rows })
+	local pick = player:menu({ title = say("mixWhat"), items = rows, game = true })
 	local product = pick and products[pick]
 	if not product then
 		return
@@ -333,7 +334,7 @@ local function mix(player, t)
 	for _, name in sorted(additives) do
 		table.insert(rows, { label = label_of(name), right = `× {additives[name]}`, value = name })
 	end
-	local additive = player:menu({ title = say("mixWith"), items = rows })
+	local additive = player:menu({ title = say("mixWith"), items = rows, game = true })
 	if not additive or not additives[additive] then
 		return
 	end

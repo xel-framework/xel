@@ -24,7 +24,7 @@ Put lines like these at the end of the file, or write the same thing inside the 
 | In `use` | Type | What it does |
 |---|---|---|
 | `hunger`, `thirst` | number | Added to that need, which goes from 0 to 100 |
-| `anim` | string | The [gesture](anims.md) meanwhile. Without it, `eat` for food and `drink` for a drink |
+| `anim` | string | The [gesture](anims.md) meanwhile, when it isn't [the game's own](meals.md) that comes to the hand. Without it, `eat` for food and `drink` for a drink |
 | `health` | boolean | `true`: full health |
 | `weapon` | string | Puts a weapon in hand: a name from [`config/weapons.luau`](weapons.md) or [`config/guns.luau`](guns.md) |
 | `ammo` | string | Goes into the gun in the hand: a name of `Config.ammo` in [`config/guns.luau`](guns.md) |
@@ -37,7 +37,7 @@ An item used that way is gone, unless `keep` is `true`. For anything else, write
 
 | | |
 |---|---|
-| Food and drink | `bread`, `sandwich`, `burger`, `orange`, `water`, `cola`, `coffee` |
+| Food and drink | `bread`, `sandwich`, `burger`, `hotdog`, `orange`, `apple`, `donut`, `empanada`, `proteinbar`, `chocolate`, `chips`, `water`, `cola`, `soda`, `energydrink`, `coffee`, `beer`. All but `bread` and `orange` are [the game's own](meals.md) in the hand |
 | Care | `medkit` (full health for anyone), `bandage` and `defib` (for the ambulance) |
 | Police | `handcuffs` |
 | With [`xel_id`](../../addons/xel_id.md) | `idcard` |

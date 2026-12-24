@@ -255,6 +255,7 @@ local function ways(player, bill)
 			icon = account,
 			disabled = have < bill.amount,
 			value = account,
+			short = `{(texts().payWith or english.payWith)[account] or account} ({XEL.money(bill.amount)})`,
 		})
 	end
 	return items
@@ -325,7 +326,8 @@ local function present(player, target, bill, must: boolean)
 	end
 	local title, from = headline(bill)
 	player:notify(say("asked", { name = bill.name }))
-	local choice = target:menu({ title = title, subtitle = from, items = items, timeout = Config.wait })
+	target:notify(`{title}: {from}`, "info", 10000) -- the game's list has no title: what for, and whose
+	local choice = target:menu({ title = title, subtitle = from, items = items, timeout = Config.wait, game = true })
 	if not must then
 		if not choice or choice == "refuse" then
 			refusals[`{bill.writer}>{bill.citizenid}`] = now() + Config.refusedPause

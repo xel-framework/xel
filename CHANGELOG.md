@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
+  eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
+  `config/meals.luau` says which is which. New items: `apple`, `donut`, `empanada`, `proteinbar`, `chocolate`, `chips`, `hotdog`, `soda`,
+  `energydrink`, `beer`; some are in the general store.
+- One step back from the menu of an action, as "Give or remove a licence" on a person, is the list it was chosen in, on its row. It closed everything.
+- The city's clothes shops have a place for `/place`, "The city's shops", in the middle of the clothes and as wide as the shop: "Try clothes on" is in
+  front of the player wherever they stand. They were at the door, and nothing showed inside. The console says at the start when the game's own buttons
+  on the clothes are hidden and no clothes shop has a place. Shops put down before: **Remove those put down from here**, then **Put down the missing**.
+- More short menus are the game's own list: what to pay a bill with, the parcels of a round, a farm's desk and its sales, plants and lab stations
+  when there is something to do, their supplier and buyer, the job centre, the price of a repair, the vehicles that wait elsewhere.
 - Behind somebody with a bag, the button on them is there again: "Pull the bag off" took its place, and nothing else could be done to them.
   Taking the bag is in their list, with the rest.
 - `interaction` is one choice now. `"native"`: the game's button on players and places, its list and its targeting, and no menu on F5 and F6.
@@ -12,7 +22,7 @@
 - One weapon is out at a time (`weapons.wheel = false`, the default): using another puts the first back in the pockets, and clicking the one
   that is out always puts it away. Before, each one used stayed out, and a click on one of them took it in the hand again.
 - `hidePrompts` takes buttons of the game away, where the platform can hide them. By default the racks of tactical, assault, hunting and sniper rifles of
-  the gun shops, the garments of the game's clothes shops, and the weapon lockers, which know nothing of the pockets.
+  the gun shops, the garments of the game's clothes shops, and the weapon lockers, which know nothing of the pockets, with the inventory key shown in front of them.
 - A drink after a meal of the game's quenches the thirst again. Each bite counted against the ten portions in ten minutes, so a burger and a hot
   dog left nothing for the soda.
 - With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.

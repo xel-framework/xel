@@ -177,6 +177,19 @@ function Counter.paid(source: number, c, cash: number, bank: number)
 	end
 end
 
+-- meals.luau: whether they paid something in the game's own shops within so many seconds. The last payment, which is for
+-- nothing else from then on.
+function Counter.spent(source: number, c, seconds: number): boolean
+	local list = bought[source] or {}
+	for i = #list, 1, -1 do
+		if list[i].citizenid == c.citizenid and now() - list[i].at <= seconds then
+			table.remove(list, i)
+			return true
+		end
+	end
+	return false
+end
+
 -- rounds.luau: there are more rounds in a gun than before. Whether they can come from the shelf of a gun shop: the game sells
 -- them for every gun they have at once, and those in a gun that isn't in the hand are only counted once it is.
 function Counter.rounds(source: number, c): boolean
