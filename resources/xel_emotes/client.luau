@@ -85,6 +85,6 @@ on("tick", function()
 	end
 end)
 
-on("resource_started", function()
+XEL.onStart(function()
 	net.emit("xel_emotes:hello", true)
 end)

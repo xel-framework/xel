@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A resource restarted while people play works for them at once. When its client files hadn't changed, the server no longer knew what their game
+  can do: the character screen said that the game was too old, and the marks of a delivery, a test or a taxi call were missing.
+  `XEL.onStart` is new for client scripts.
 - `xel_character`: without `xel_bag`, a duffel bag in the pockets no longer takes the backpack off the back.
 - `xel_character`: the game's stores no longer sell glasses and other accessories. What was bought there wasn't in the character's look,
   and the page showed them without a face at times.

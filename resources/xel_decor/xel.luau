@@ -553,6 +553,14 @@ if CLIENT then
 		return XEL.player ~= nil
 	end
 
+	-- `fn` runs when this script starts, and again each time the server half of the resource does. The platform leaves a
+	-- game's script running when the resource restarts with the same client files: `resource_started` isn't heard then,
+	-- and the server half has forgotten what the game told it.
+	function XEL.onStart(fn)
+		on("resource_started", fn)
+		net.on(`xel:client:again:{resource}`, fn)
+	end
+
 	function XEL.notify(text: string, ms: number?)
 		ui.notify(text, ms)
 	end
@@ -2277,6 +2285,9 @@ end)
 
 on("resource_started", function()
 	emit("xel:hello", resource, RELEASE)
+	set_timeout(500, function() -- the core has said who plays by then
+		net.emit(-1, `xel:client:again:{resource}`) -- see XEL.onStart, on the client
+	end)
 end)
 on("xel:dev:hello", function()
 	emit("xel:dev:here", resource) -- the dev menu (xel_dev) asks who uses this file

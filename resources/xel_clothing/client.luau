@@ -51,7 +51,7 @@ end)
 
 set_interval(500, dress)
 
-on("resource_started", function()
+XEL.onStart(function()
 	net.emit("xel_clothing:hello", able)
 end)
 XEL.on("playerLoaded", function()
