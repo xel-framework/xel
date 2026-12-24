@@ -118,7 +118,7 @@ on("tick", function()
 	end
 	local job, actions = Page.pressed("jobmenu"), Page.pressed("actions")
 	if (job or actions) and not Page.isOpen() and not Page.clear() and not overlay() then
-		net.emit(if job then "xel:jobmenu" else "xel:actions")
+		net.emit(if job then "xel:jobmenu" else "xel:actions", People.on())
 	end
 end)
 

@@ -41,7 +41,7 @@ or in handcuffs.
 
 ## The menu on a person
 
-`Config.people = true` (`false` unless set) puts the game's own button on the player in front of you ("F  Interact"). It
+`Config.personMenu = true` (`false` unless set) puts the game's own button on the player in front of you ("F  Interact"). It
 opens the game's list:
 
 - what anyone can do to them (`everyone = true`), whatever your job;
@@ -49,7 +49,8 @@ opens the game's list:
   Back returns to the first one.
 
 A job adds to the list and takes nothing away. What can't be done now is left out: "Handcuff" isn't there on someone in
-handcuffs (`when`, below). The menus on F5 and F6 stay; the game's targeting then has things only, no longer players.
+handcuffs (`when`, below). The menus on F5 and F6 leave out what this button does: they keep what
+is done to nobody, in a zone, or to someone in a vehicle. The game's targeting then has things only, no longer players.
 
 **Someone who lies there** already has two prompts of the game on them: hold the button to pick them up, tap it to search
 them (a gesture that gives nothing). The first stays the game's. The second says and does what XEL allows:

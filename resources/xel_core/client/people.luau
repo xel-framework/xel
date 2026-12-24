@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The game's button on the player in front of them (Config.people): it says who, and the server opens the game's list with
+-- The game's button on the player in front of them (Config.personMenu): it says who, and the server opens the game's list with
 -- what can be done to them (server/jobmenu.luau).
 
 People = {}

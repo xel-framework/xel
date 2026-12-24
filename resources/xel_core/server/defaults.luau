@@ -112,7 +112,7 @@ local Defaults = {
 	},
 	interaction = "native",
 	gameMenus = true,
-	people = false,
+	personMenu = false,
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	pad = { inventory = "rb+down", interact = "right" },
 	blips = { enabled = true, max = 70, style = "icon", listed = true, game = true },

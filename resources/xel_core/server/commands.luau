@@ -100,7 +100,7 @@ XEL.registerCommand("givecash", {
 end)
 
 -- The same from the menu on a person. An item is given from the inventory.
-if Config.people == true then
+if Config.personMenu == true then
 	XEL.registerAction("givecash", {
 		label = function() return L("cash.give") end,
 		icon = "cash",

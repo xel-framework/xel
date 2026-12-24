@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The game's button on another player is `Config.personMenu` now. It was called `people`, like the list of shop staff further down in the
+  same file, which took its place: set to `true`, it did nothing. The menus on F5 and F6 leave out what the button does.
 - With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.
 - `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its

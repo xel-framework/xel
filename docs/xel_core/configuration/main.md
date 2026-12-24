@@ -14,7 +14,7 @@ Players' games receive what their screen has to show. The rest of this file stay
 | | |
 |---|---|
 | General | [`locale`](#locale), [`currency`](#currency), [`debug`](#debug), [`updates`](#updates), [`banner`](#banner), [`stockOff`](#stockoff), [`saveSeconds`](#saveseconds), [`noclip`](#noclip) |
-| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`people`](#people) |
+| Interface | [`theme`](#theme), [`hud`](#hud), [`ui`](#ui), [`keys`](#keys), [`blips`](#blips), [`markers`](#markers), [`personMenu`](#personmenu), [`people`](#people) |
 | Characters | [`start`](#start), [`characters`](#characters), [`needs`](#needs), [`death`](#death) |
 | Money | [`money`](#money), [`paycheck`](#paycheck) |
 | Things | [`inventory`](#inventory), [`vehicles`](#vehicles), [`weapons`](#weapons) |
@@ -256,6 +256,12 @@ A mark on the ground where a place is. It needs platform build 193; before that,
 | `markers.kind` | string | `"cylinder"` | `"cylinder"`, `"chevron"` or `"pink_cylinder"` |
 | `markers.colour` | string | `"blue"` | A colour name of the game, such as `"red"` or `"green"` |
 | `markers.scale` | number | `0.3` | The size, 0.1 to 10. One place can be smaller or larger: [its marker](../places.md#the-menu) |
+
+### personMenu
+
+Type: boolean. Default: `false`.
+
+`true`: the game's own button on the player in front of you opens the list of [what can be done to them](../interaction.md#the-menu-on-a-person).
 
 ### people
 

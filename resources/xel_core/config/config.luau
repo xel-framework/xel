@@ -201,8 +201,9 @@ Config = {
 
 	-- true: the game's button on another player ("F  Interact") opens the game's list with what can be done to them: what
 	-- anyone can, and a row for one's job that opens the job's own. Left Alt then no longer aims at players, only at things.
+	-- The menus on F5 and F6 then leave out what this button does.
 	-- For a server whose platform has its own button on players turned off: else there are two.
-	people = false,
+	personMenu = false,
 
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.

@@ -676,10 +676,10 @@ await test('one key for both menus (an older config): the job menu has everyone\
 });
 await old.remove();
 
-// Config.people: the button on a person opens one list with what anyone can do, and a row for what one's job adds.
+// Config.personMenu: the button on a person opens one list with what anyone can do, and a row for what one's job adds.
 const w = await boot({
   ours: ['xel_core', 'xel_jobs'],
-  config: 'Config.people = true\n',
+  config: 'Config.personMenu = true\n',
   settings: { xel_jobs: t => OWN_SEATS + t },
   probe: `
 XEL.registerAction("t_hug", { label = "Hug", everyone = true, target = "player", when = { "up", "afoot" }, order = 1 }, function(p, t) print("t_hug: " .. p.fullname .. " to " .. t.fullname) end)
@@ -733,6 +733,21 @@ await test('the menu on a person: a job adds one row that opens its own, and bac
   same(inside.back, true, 'a way back');
   same((await pam.back()).def.items[0].label, 'Hug', 'back');
   await pam.shut();
+});
+
+await test('the menus on F5 and F6 leave out what the button on a person does, where their game has it', async () => {
+  const press = async (event, button) => {
+    await sleep(600);
+    pam.ui = {}; pam.emit(event, button);
+    const def = await until(event, () => pam.ui.kind === 'menu' && pam.ui.def, 1500).catch(() => null);
+    const list = def ? labels(def) : [];
+    if (def) await pam.shut();
+    return list;
+  };
+  if (!(await press('xel:actions', false)).includes('Hug')) throw new Error('F5 without the button');
+  if ((await press('xel:actions', true)).includes('Hug')) throw new Error('F5 with the button');
+  if (!(await press('xel:jobmenu', false)).some(l => /^handcuff/i.test(l))) throw new Error('F6 without the button');
+  if ((await press('xel:jobmenu', true)).some(l => /^handcuff/i.test(l))) throw new Error('F6 with the button');
 });
 
 await test('the menu on a person: what can\'t be done now isn\'t there', async () => {
