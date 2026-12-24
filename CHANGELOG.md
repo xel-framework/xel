@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Behind somebody with a bag, the button on them is there again: "Pull the bag off" took its place, and nothing else could be done to them.
+  Taking the bag is in their list, with the rest.
 - `interaction` is one choice now. `"native"`: the game's button on players and places, its list and its targeting, and no menu on F5 and F6.
   `"menus"`: XEL's own menus for everything. The settings `gameMenus` and `people = true` are gone; the second never worked, as the list of
   shop staff has the same name. Turn off the platform's own button on players in `server.toml`: `gestures = false`.

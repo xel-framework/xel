@@ -281,6 +281,24 @@ case("what lies on the ground: a prompt next to it, and nothing in the world", f
 	HOST.server("xel:client:drops", "x") HOST.wait(0.6) eq(HOST.shown("prompt").visible, false)
 end)
 
+case("a prompt about somebody leaves the place to the button on them, another one doesn't", function()
+	local ask, spot = HOST.provided.prompt, Places.spot
+	HOST.pos = { x = 100, y = 50, z = 10 }
+	local function say(about) -- as its script does: again and again
+		for _ = 1, 4 do ask("bags", "Pull", about) HOST.wait(0.3) end
+		return HOST.shown("prompt").text
+	end
+	eq(say(true), "Pull", "nobody with a button: down, or without the button")
+	local there = { id = 9, x = 101, y = 50, z = 10, radius = 2, prompt = "Interact" }
+	Places.spot = function(kind, what, run) spot(kind, if kind == "person" then there else what, run) end
+	HOST.wait(0.3)
+	eq(say(true), "Interact")
+	eq(say(nil), "Pull")
+	Places.spot = spot
+	ask("bags", false) HOST.wait(0.6)
+	eq(HOST.shown("prompt").visible, false)
+end)
+
 case("blips of the staff: on the map wherever they are, never a prompt or a mark on the ground", function()
 	local settings = table.clone(INIT)
 	settings.blips = { enabled = true, max = 2, style = "icon" }
