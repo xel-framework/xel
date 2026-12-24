@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its
   armour. The vests of the clothes shop do give armour, 50 points; the page of the docs said that they stop no bullet.
 - A click in the inventory is no blow any more. Right beside someone, it took hold of them and hit them. `/freeze`, handcuffs and being down keep that blow away too.

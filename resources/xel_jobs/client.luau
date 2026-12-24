@@ -24,9 +24,19 @@ local function wait_for(check, seconds: number): boolean
 	return check()
 end
 
+-- How many passengers have a seat in it, asked by the server before it puts somebody in: the game's own count has the
+-- places outside too, on the boot or the roof. Nil where the platform or the model doesn't say.
+XEL.registerCallback("seats", function(object)
+	if type(seat) == "table" and type(seat.passengers) == "function" and type(object) == "number" then
+		return (seat.passengers(object))
+	end
+	return nil
+end)
+
 local latest = 0 -- the ticket at work: a newer one ends it
 
-net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
+-- `known`: `order` has every seat there is, so none but those.
+net.on("xel_jobs:putIn", function(ticket, seconds, object, order, known)
 	if not can_seat then
 		return net.emit("xel_jobs:seat", ticket, "missing")
 	end
@@ -35,7 +45,7 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 		local till, why = now() + seconds, nil
 		-- A seat the car lacks ends at once, a taken one waits: a little time each, then the
 		-- first free passenger seat, whichever it is, with what is left.
-		local each = math.clamp(seconds / (#order + 1), 2, 3)
+		local each = math.clamp(seconds / (#order + (known and 0 or 1)), 2, 3)
 		local function try(n: number?, most: number): boolean
 			local called, ok, reason = pcall(seat.put, object, n, math.max(1, math.ceil(most)))
 			why = not called and tostring(ok) or not ok and reason or why
@@ -51,7 +61,7 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 				break
 			end
 		end
-		if not seated and latest == ticket and now() < till then
+		if not seated and not known and latest == ticket and now() < till then
 			try(nil, till - now())
 		end
 		if latest ~= ticket then
