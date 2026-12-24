@@ -246,11 +246,13 @@ net.on("xel:body:consumed", function(source, kind)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	local game = Config.needs.game
-	if not c or type(game) ~= "table" or not (kind == "food" or kind == "drink" or kind == "alcohol") then
+	if not c or not (kind == "food" or kind == "drink" or kind == "alcohol") then
 		return
 	end
 	tells[c.citizenid] = true
-	feed(c, game[kind])
+	if not Core.meals.bite(source, c) and type(game) == "table" then
+		feed(c, game[kind])
+	end
 end)
 
 -- A platform build that doesn't say what is eaten: something cheap paid in a shop of the game's (wallet.luau) counts when

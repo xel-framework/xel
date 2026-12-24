@@ -19,6 +19,16 @@ Config.items = {
 	orange = { label = "Orange", weight = 180, description = "Local.", use = { hunger = 8, thirst = 10 } },
 	water = { label = "Water", weight = 500, description = "Half a litre.", use = { thirst = 35 } },
 	cola = { label = "Cola", weight = 350, description = "Cold can.", use = { anim = "can", thirst = 25 } },
+	soda = { label = "Soda cup", weight = 450, description = "More ice than soda.", use = { anim = "can", thirst = 30 } },
+	energydrink = { label = "Energy drink", weight = 350, description = "Tastes like a battery.", use = { anim = "can", thirst = 20 } },
+	beer = { label = "Beer", weight = 400, description = "For grown-ups.", use = { anim = "can", thirst = 10 } },
+	apple = { label = "Apple", weight = 180, description = "Red and crisp.", use = { hunger = 10, thirst = 5 } },
+	proteinbar = { label = "Protein bar", weight = 60, description = "Chewy.", use = { hunger = 20 } },
+	chocolate = { label = "Chocolate bar", weight = 50, description = "Melts fast here.", use = { hunger = 15 } },
+	chips = { label = "Chips", weight = 80, description = "Half of it is air.", use = { hunger = 15 } },
+	donut = { label = "Donut", weight = 90, description = "With icing.", use = { hunger = 15 } },
+	empanada = { label = "Empanada", weight = 150, description = "Filled with meat.", use = { hunger = 25 } },
+	hotdog = { label = "Hot dog", weight = 250, description = "With mustard.", use = { anim = "sandwich", hunger = 35 } },
 	coffee = { label = "Coffee", weight = 250, description = "Short and strong.", use = { anim = "coffee", thirst = 15 } },
 
 	-- Everyday
