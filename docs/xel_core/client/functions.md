@@ -243,8 +243,8 @@ end)
 
 ### onStart
 
-```lua
-XEL.onStart(fn: () -> ())
+```luau
+XEL.onStart(fn: () -> ()): ()
 ```
 
 Runs `fn` when this client script starts, and again each time the server half of your resource starts. Use it for what your server has to know
