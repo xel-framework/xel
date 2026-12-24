@@ -1,6 +1,7 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The game's own money kept at the character's: what a player's game may and may not do to it. The test player says
 // what the platform's `wallet` resource would. `node tests/wallet.test.mjs [part of a name]`
+import { readFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({ ours: ['xel_core', 'xel_shops'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
@@ -175,6 +176,7 @@ await test('at a gun shop of the city: the gun paid is the item, with a licence;
   await has(before[0], before[1], 'as before');
 });
 
+const shelves = readFileSync(new URL('../resources/xel_shops/config.luau', import.meta.url), 'utf8');
 // Their game reads its own locker, and says what is new there: a gun bought there never has to come to the hand.
 await test('at a gun shop: what is hidden, and the guns of the locker as items', async () => {
   const told = (from = 0) => ann.events.slice(from).filter(e => e.name === 'xel:counter').map(e => e.args);
@@ -189,6 +191,9 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   const [here, off] = told(from).at(-1);
   if (here !== true || !off.includes('362c337e')) throw new Error('without a licence the pistol shows');
   if (!off.includes('c24e18bf')) throw new Error('a grenade shows');
+  const price = name => +new RegExp(`name = "${name}", price = (\\d+)`).exec(shelves)[1];
+  const tags = () => told(from).at(-1)[3];
+  if (off.some(gun => gun in tags())) throw new Error('a price for what is hidden');
   await ann.told(/only shows you what needs none/, from);
   ann.emit('xel:counter:reads');
   // Paid all the same (a platform that hides nothing): the money goes back, and the gun leaves the locker.
@@ -197,6 +202,7 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   if (!drops(from).includes(PISTOL)) throw new Error('it stays in the locker');
   await s.run(`t_licence ${ann.id}`, /licence set/);
   await until('the pistol to show', () => !told(from).at(-1)[1].includes('362c337e'), 4000);
+  if (tags()['362c337e'] !== price('pistol') || tags()['40c2bfb8'] !== price('revolver_wcr1') || tags()['c4eef685'] !== price('pistol')) throw new Error(`the prices of xel_shops: ${JSON.stringify(tags())}`);
   // The gun, whichever is told first.
   let at = ann.events.length;
   ann.emit('xel:counter:new', PISTOL); await sleep(700); await game(-450, -450);
@@ -223,6 +229,7 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   await game(-300, 0); await sleep(1500); await has(cash - 2300, bank - 450, 'the vest');
   at = ann.events.length;
   ann.move(was ?? [0, 0, 10]); await until('gone', () => told(at).at(-1)?.[0] === false, 4000);
+  if (Object.keys(told(at).at(-1)[3]).length) throw new Error('prices away from the shop');
   ann.emit('xel:counter:new', WCR1); await sleep(300);
   for (const name of ['pistol', 'revolver_wcr1', 'pistol_1922']) await s.run(`t_clear ${ann.id} ${name}`, /cleared/);
   await s.run(`removemoney ${ann.id} cash ${ann.data.money.cash - cash + 5000}`, /cash/); await s.run(`removemoney ${ann.id} bank ${ann.data.money.bank - bank + 5000}`, /bank/);
