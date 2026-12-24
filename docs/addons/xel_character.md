@@ -52,7 +52,8 @@ Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calv
 
 The **Gear** tab has vests, belts with their pouches, badges, [backpacks](#backpacks) and diving tanks. The **Teeth** tab has teeth and grillz.
 
-- **They are only for looks.** A vest stops no bullet, a badge gives no rights, a diving tank gives no air.
+- **They are for looks.** A badge gives no rights, a diving tank gives no air. A vest is the exception: the game may count it as armour
+  (50 points with the one tried), full again each time the clothes are put on.
 - What the police wear (every badge, their vests and holsters) isn't offered: nobody can dress up as an officer.
   [`/uniform`](#uniform) has it, for the uniform of a job. With [`police = true`](#settings) anyone may choose it.
 - Badges, most belts, most grillz and some diving tanks belong to [one of the street people](#clothes-of-the-street-people): they are there with
@@ -108,7 +109,7 @@ Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) g
 ### The racks of the game's stores
 
 The game's own stores sell sunglasses and other accessories on a page of their own. What is bought there isn't part of
-the look kept here, and the page shows a character made here without a face at times. So those stores don't show glasses, hats, masks and jewellery while this resource runs, on a platform
+the look kept here, and the page shows a character made here without a face at times. So those stores don't show glasses, hats, masks and jewellery, nor the gun shops their body armour, while this resource runs, on a platform
 that can hide them. Players buy them at a [clothes shop](xel_clothing.md).
 
 ## Clothes of the street people
