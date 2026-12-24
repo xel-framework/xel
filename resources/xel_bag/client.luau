@@ -32,6 +32,8 @@ on("prop_let_go", function(prop, x, y, z)
 	net.emit("xel_bag:down", prop, x, y, z)
 end)
 
-on("resource_started", function()
+local function hello()
 	net.emit("xel_bag:hello")
-end)
+end
+on("resource_started", hello)
+net.on("xel:client:again:xel_bag", hello) -- the server half has started again, and this script hasn't (XEL.onStart, for those with the SDK)

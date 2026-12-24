@@ -1052,6 +1052,14 @@ await test('the template works as it stands, callback included', async () => {
   if (e.args[1] !== true || !/1/.test(e.args[2])) throw new Error(JSON.stringify(e.args));
 });
 
+await test('the server half of a resource starts again: every game is asked what it can do', async () => {
+  for (const name of ['xel_character', 'xel_taxi']) {
+    const mark = bob.events.length;
+    await s.run('restart ' + name);
+    await bob.next('xel:client:again:' + name, () => true, 8000, mark);
+  }
+});
+
 await test('resources restart alone and find everyone again', async () => {
   let mark = 0;
   for (const name of ['xel_banking', 'xel_jobs', 'xel_core']) {

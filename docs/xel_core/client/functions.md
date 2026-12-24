@@ -11,6 +11,7 @@ server.
 | | |
 |---|---|
 | The character | [`XEL.player`](#xelplayer), [`isLoaded`](#isloaded) |
+| Starting | [`onStart`](#onstart) |
 | The server | [`callback`](#callback), [`registerCallback`](#registercallback) |
 | Messages | [`notify`](#notify), [`prompt`](#prompt) |
 | On both sides | [`thread`, `wait`, `await`, `texts`, `money`, `comma`, `distance`, `nearest`, `direction`, `int`, `trim`, `cleanText`](../shared/functions.md) |
@@ -237,6 +238,24 @@ on("tick", function()
 	if XEL.isLoaded() and input.pressed("k") then
 		XEL.notify(XEL.player.fullname)
 	end
+end)
+```
+
+### onStart
+
+```luau
+XEL.onStart(fn: () -> ()): ()
+```
+
+Runs `fn` when this client script starts, and again each time the server half of your resource starts. Use it for what your server has to know
+about each player's game.
+
+When a resource restarts and its client files haven't changed, the platform leaves the client script running, so `resource_started` isn't
+called there. The server half starts from nothing all the same. `fn` can run twice in a row: when both halves are new, for example.
+
+```lua
+XEL.onStart(function()
+	net.emit("my_shop:hello", type(SendNUIMessage) == "function")
 end)
 ```
 

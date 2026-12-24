@@ -784,7 +784,7 @@ end)
 local function hello()
 	net.emit("xel_character:hello", can)
 end
-on("resource_started", function()
+XEL.onStart(function()
 	XEL.thread(function()
 		XEL.wait(1500)
 		hello()

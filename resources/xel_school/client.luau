@@ -115,7 +115,7 @@ XEL.on("playerUnloaded", function()
 	show(nil)
 end)
 
-on("resource_started", function()
+XEL.onStart(function()
 	net.emit("xel_school:hello", can_map or can_mark)
 	if can_page then
 		SendNUIMessage({ close = true }) -- makes the page

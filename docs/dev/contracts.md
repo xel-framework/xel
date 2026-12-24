@@ -91,6 +91,9 @@ server) with `id, what` says one was picked; `server/interaction.luau` checks it
 
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
 
+`xel:client:again:<resource>` tells every game that the server half of that resource has started. What a client script gives to
+[`XEL.onStart`](../xel_core/client/functions.md#onstart) runs again.
+
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
 `xel:client:init` has `language`, the core's `locale`.

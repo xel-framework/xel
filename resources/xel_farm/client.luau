@@ -368,6 +368,6 @@ XEL.on("playerUnloaded", function()
 	draw()
 end)
 
-on("resource_started", function()
+XEL.onStart(function()
 	net.emit("xel_farm:hello")
 end)

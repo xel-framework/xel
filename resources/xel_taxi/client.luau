@@ -37,6 +37,6 @@ XEL.on("playerUnloaded", function()
 	show(nil)
 end)
 
-on("resource_started", function()
+XEL.onStart(function()
 	net.emit("xel_taxi:hello", can_map or can_mark)
 end)
