@@ -101,6 +101,7 @@ Config.text = {
 		wearAbout = "Use it to put it on or take it off.", wearNo = "That doesn't go on you.", wearBlank = "There is nothing to wear in this one.",
 		wearUnder = "You will see it when you are out of uniform.", wearRoom = "Your pockets are full. Make some room first.", wearBusy = "Finish what you are doing first.",
 		armour = "Bulletproof vest", armourAbout = "Use it to put it on or take it off. It stops bullets until it is worn out.", armourGone = "Your bulletproof vest is worn out.",
+		lost = "Knocked off you, and back in your pockets: {what}.",
 		page = {},
 	},
 	fr = {
@@ -121,6 +122,7 @@ Config.text = {
 		wearAbout = "Utilise-le pour le mettre ou l'enlever.", wearNo = "Ça ne te va pas.", wearBlank = "Il n'y a rien à porter là-dedans.",
 		wearUnder = "Tu le verras quand tu ne seras plus en uniforme.", wearRoom = "Tes poches sont pleines. Fais d'abord de la place.", wearBusy = "Finis d'abord ce que tu fais.",
 		armour = "Gilet pare-balles", armourAbout = "Utilise-le pour le mettre ou l'enlever. Il arrête les balles jusqu'à être usé.", armourGone = "Ton gilet pare-balles est usé.",
+		lost = "Tombé sous le coup, et remis dans tes poches : {what}.",
 		page = {
 			all = "Tous", none = "Aucun", undo = "Annuler", random = "Au hasard", before = "Avant", turn = "Tourner", zoom = "Zoomer", drag = "Glisser", wheel = "Molette",
 			shaping = "Le visage prend forme", coloring = "La couleur prend", step = "{n} sur {max}", variant = "Coloris", natural = "Naturel", less = "Moins", more = "Plus", tag_young = "Jeune", tag_adult = "Adulte", tag_old = "Âgé", mark_tuck = "Se rentre",

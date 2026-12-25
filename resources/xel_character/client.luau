@@ -685,6 +685,28 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+-- A blow takes a hat or glasses off, for good: the server has to know, and they are back in the pockets.
+do
+	local body, had, missed = nil, {}, {}
+	if can and type(skin.pieces) == "function" then
+		set_interval(1000, function()
+			local was = dressed
+			if was ~= body then
+				body, had, missed = was, {}, {}
+			end
+			local here = me()
+			if not was or was.look.uniform1 or was.fitting or editing or making or skin.made() == "making" or here and type(here.car) == "table" then
+				missed = {}
+				return
+			end
+			local part = Fit.lost(was.look, had, missed)
+			if part then
+				net.emit("xel_character:lost", part, was.look[part])
+			end
+		end)
+	end
+end
+
 -- An accessory on or off, on the body they have. Not that way: the server has them made again.
 net.on("xel_character:fit", function(sex, look)
 	if not can or editing or not Looks[sex] then

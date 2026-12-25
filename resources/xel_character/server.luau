@@ -17,8 +17,9 @@ local choosing = {} -- player number -> {citizenid, prices: in a shop, what a ne
 local function texts()
 	return Config.text[XEL.language(Config.locale)] or Config.text.en
 end
-local function say(key: string): string
-	return texts()[key] or Config.text.en[key] or key
+local function say(key: string, values: { [string]: string }?): string
+	local text = texts()[key] or Config.text.en[key] or key
+	return values and (text:gsub("{(%w+)}", values)) or text
 end
 
 local function sex_of(player): string
@@ -215,6 +216,24 @@ net.on("xel_character:unfit", function(source)
 	if player and not choosing[source] and XEL.cooldown(source, "unfit", 2) then
 		wear(player)
 	end
+end)
+
+-- Knocked off in a fight: not worn any more, and in the pockets. Without the things for it, their look is left alone.
+net.on("xel_character:lost", function(source, part, piece)
+	local player = XEL.getPlayer(source)
+	local look = player and player:getMeta("look")
+	if not Wardrobe.enabled or not look or choosing[source] or type(piece) ~= "string" or not table.find({ "hat", "glasses", "mask" }, part)
+		or look[part] ~= piece or not as_items(player)[part] or uniform_of(player) or not XEL.cooldown(source, "lost", 0.5) then
+		return
+	end
+	look = table.clone(look)
+	look[part] = nil
+	XEL.thread(function()
+		if player:setMeta("look", look) then
+			fit(player)
+			player:notify(say("lost", { what = say(part) }), "info")
+		end
+	end)
 end)
 
 -- Tells their game what armour they have: what their vest still stops, or none. The one that has left their pockets is off.
