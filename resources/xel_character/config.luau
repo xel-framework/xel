@@ -41,6 +41,11 @@ Config = {
 	-- DON'T SEE THEM until the platform can show them. Off again, who wears one gets an ordinary piece in its place.
 	street = false,
 
+	-- true: hats, glasses, masks, jewellery, watches and gloves are things in the pockets. Using one puts it on or takes it off,
+	-- and one that is given, dropped or taken is no longer worn. Characters from before get the things for what they wear.
+	-- false: they are only chosen on the screens.
+	accessories = true,
+
 	-- What the police wear: badges, their vests and holsters. false: nobody chooses them for themselves, but /uniform has them
 	-- for a job. true: anyone may. A badge gives no rights; the game may count a vest as armour.
 	-- Badges are among the clothes of `street` above.
@@ -83,6 +88,8 @@ Config.text = {
 		uniformKeep = "Keep this uniform", uniformKept = "The uniform is kept. Everyone in that job wears it on duty.", uniformForgotten = "That uniform is gone.",
 		uniformNoJob = "No such job, or no such grade in it.", uniformCommand = "Puts together the uniform of a job: /uniform <job> [from grade] [off]",
 		notOurs = "They can only do this for someone with a face of their own. Choose Change look in the list of characters.",
+		wearAbout = "Use it to put it on or take it off.", wearNo = "That doesn't go on you.", wearBlank = "There is nothing to wear in this one.",
+		wearUnder = "You will see it when you are out of uniform.", wearRoom = "Your pockets are full. Make some room first.", wearBusy = "Finish what you are doing first.",
 		page = {},
 	},
 	fr = {
@@ -100,6 +107,8 @@ Config.text = {
 		uniformKeep = "Garder cet uniforme", uniformKept = "L'uniforme est gardé. Tout le métier le porte en service.", uniformForgotten = "Cet uniforme n'existe plus.",
 		uniformNoJob = "Ce métier ou ce grade n'existe pas.", uniformCommand = "Compose l'uniforme d'un métier : /uniform <métier> [à partir du grade] [off]",
 		notOurs = "Il faut un visage à toi pour ça. Choisis Changer d'apparence dans la liste des personnages.",
+		wearAbout = "Utilise-le pour le mettre ou l'enlever.", wearNo = "Ça ne te va pas.", wearBlank = "Il n'y a rien à porter là-dedans.",
+		wearUnder = "Tu le verras quand tu ne seras plus en uniforme.", wearRoom = "Tes poches sont pleines. Fais d'abord de la place.", wearBusy = "Finis d'abord ce que tu fais.",
 		page = {
 			all = "Tous", none = "Aucun", undo = "Annuler", random = "Au hasard", before = "Avant", turn = "Tourner", zoom = "Zoomer", drag = "Glisser", wheel = "Molette",
 			shaping = "Le visage prend forme", coloring = "La couleur prend", step = "{n} sur {max}", variant = "Coloris", natural = "Naturel", less = "Moins", more = "Plus", tag_young = "Jeune", tag_adult = "Adulte", tag_old = "Âgé", mark_tuck = "Se rentre",

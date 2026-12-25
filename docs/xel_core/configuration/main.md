@@ -376,7 +376,7 @@ Players are warned below 20, and at zero.
 | `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes the platform gets people up by itself |
 | `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
 | `death.account` | string | `"bank"` | Where it is taken |
-| `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
+| `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets, but for what they wear. Being rescued doesn't |
 | `death.rejoinDead` | boolean | `true` | Someone who leaves while down comes back down, and the wait starts again. `false`: they come back on their feet |
 | `death.carry` | boolean | `true` | Anyone may pick up someone who is down and carry them on their shoulders, with the game's own key and gestures. `false`: nobody can |
 

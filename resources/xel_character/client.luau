@@ -425,6 +425,7 @@ end
 -- Out of the screen: who they are, made whole.
 -- `donor`: the model of whoever has their uniform, or nil.
 local function become(sex: string, look, donor: string?)
+	Fit.forget()
 	dressed = { sex = sex, look = look, donor = donor }
 	local mine = dressed
 	local function still()
@@ -684,6 +685,39 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+-- An accessory on or off, on the body they have. Not that way: the server has them made again.
+net.on("xel_character:fit", function(sex, look)
+	if not can or editing or not Looks[sex] then
+		return
+	end
+	XEL.thread(function()
+		local was = dressed
+		if was and was.sex == sex and not was.look.uniform1 and skin.made() ~= "making" then
+			was.goal = look
+			if was.fitting then
+				return -- one after the other: half of one change under another would leave a piece on
+			end
+			was.fitting = true
+			local function still()
+				return dressed == was and not editing
+			end
+			local done
+			repeat
+				local to = was.goal
+				done = Fit.change(sex, was.look, to, still)
+				if done then
+					was.look = to
+				end
+			until not done or was.goal == to
+			was.fitting = false
+			if done or not still() then
+				return -- done, or a whole body is under way
+			end
+		end
+		net.emit("xel_character:unfit")
+	end)
+end)
+
 local function hear(name: string, fn)
 	RegisterNUICallback(name, function(data, cb)
 		cb("ok")
@@ -782,7 +816,7 @@ set_interval(1000, function()
 end)
 
 local function hello()
-	net.emit("xel_character:hello", can)
+	net.emit("xel_character:hello", can, Fit.able)
 end
 XEL.onStart(function()
 	XEL.thread(function()
