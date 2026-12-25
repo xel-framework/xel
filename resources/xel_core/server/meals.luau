@@ -14,7 +14,7 @@ local LONGEST = 900 -- seconds one thing can be eaten for
 
 local WAYS = { fruit = true, bar = true, bag = true, sandwich = true, taco = true, can = true, water = true,
 	large_bottle = true, bottle = true, glass = true, cup = true, generic = true }
-local things = {} -- the game's thing -> {item, way}
+local things = {} -- the game's thing -> {item, way, price?, unpaid?}
 local first = {} -- item -> the thing it comes out as
 
 for i, line in Config.meals or {} do
@@ -23,10 +23,15 @@ for i, line in Config.meals or {} do
 		print(`config/meals.luau: line {i} is \{ item, way it is held, things of the game's... }`)
 		continue
 	end
+	local price = line.price
+	if price ~= nil and (type(price) ~= "number" or not (price > 0 and price < 1e6)) then
+		print(`config/meals.luau: line {i}: price is a number of dollars above 0`)
+		price = nil
+	end
 	for n = 3, #line do
 		local thing = line[n]
 		if type(thing) == "string" and #thing == 8 and not thing:find("%X") then
-			things[thing] = things[thing] or { item = item, way = way }
+			things[thing] = things[thing] or { item = item, way = way, price = price, unpaid = price and line.unpaid == true }
 			first[item] = first[item] or thing
 		else
 			print(`config/meals.luau: "{tostring(thing)}" isn't a thing of the game's (8 hex digits)`)
@@ -144,7 +149,12 @@ local function pocket(source: number, mine, tries: number)
 		return
 	end
 	local t = things[mine.thing]
-	if not Core.counter.spent(source, c, PAID) then
+	if t.unpaid then
+		-- At once: who drinks it on the spot pays too.
+		if not Core.money.remove(c, "cash", t.price, "the game: shop", "game") then
+			return
+		end
+	elseif not Core.counter.spent(source, c, PAID, t.price) then
 		if tries > 0 then
 			set_timeout(1500, function() -- the price may be told later than the thing
 				pocket(source, mine, tries - 1)

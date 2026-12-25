@@ -178,11 +178,12 @@ function Counter.paid(source: number, c, cash: number, bank: number)
 end
 
 -- meals.luau: whether they paid something in the game's own shops within so many seconds. The last payment, which is for
--- nothing else from then on.
-function Counter.spent(source: number, c, seconds: number): boolean
+-- nothing else from then on. `least`: a smaller one isn't for this, and stays.
+function Counter.spent(source: number, c, seconds: number, least: number?): boolean
 	local list = bought[source] or {}
 	for i = #list, 1, -1 do
-		if list[i].citizenid == c.citizenid and now() - list[i].at <= seconds then
+		local b = list[i]
+		if b.citizenid == c.citizenid and now() - b.at <= seconds and b.cash + b.bank >= (least or 0) then
 			table.remove(list, i)
 			return true
 		end

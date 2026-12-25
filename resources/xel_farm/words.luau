@@ -33,7 +33,7 @@ Config.text = {
 		getOut = "Get out of the vehicle first.",
 		walkedAway = "You walked away.",
 		crewTitle = "Your crew: {job}",
-		crewHelp = "The others press {key} here and choose Join {name}. {time} left, then the crew is dissolved",
+		crewHelp = "The others open this same place and choose Join {name}. {time} left, then the crew is dissolved",
 		crewGoAlone = "Nobody has joined yet: you go alone",
 		crewGo = "Let's go",
 		crewJoined = "{name} joins the crew ({count} of {most}).",
@@ -41,7 +41,7 @@ Config.text = {
 		crewWaiting = "Waiting for {name} to say Let's go",
 		crewGone = "That crew has left, or is full.",
 		crewOver = "The crew is dissolved.",
-		crewCall = "{name} is starting a crew for {job}: to join, press {key} at {job} and choose Join {name}. {time} left.",
+		crewCall = "{name} is starting a crew for {job}: to join, open {job} and choose Join {name}. {time} left.",
 
 		-- At work
 		started = "{job}: follow the marks. /work shows the round, and ends it.",
@@ -311,7 +311,7 @@ Config.text = {
 		getOut = "Descendez d'abord du véhicule.",
 		walkedAway = "Vous vous êtes éloigné.",
 		crewTitle = "Votre équipe : {job}",
-		crewHelp = "Les autres appuient sur {key} ici et choisissent Rejoindre {name}. Encore {time}, puis l'équipe est dissoute",
+		crewHelp = "Les autres ouvrent ce même endroit et choisissent Rejoindre {name}. Encore {time}, puis l'équipe est dissoute",
 		crewGoAlone = "Personne n'a encore rejoint : vous partez seul",
 		crewGo = "C'est parti",
 		crewJoined = "{name} rejoint l'équipe ({count} sur {most}).",
@@ -319,7 +319,7 @@ Config.text = {
 		crewWaiting = "En attente du départ donné par {name}",
 		crewGone = "Cette équipe est partie, ou complète.",
 		crewOver = "L'équipe est dissoute.",
-		crewCall = "{name} monte une équipe pour {job} : pour la rejoindre, appuyez sur {key} à {job} et choisissez Rejoindre {name}. Encore {time}.",
+		crewCall = "{name} monte une équipe pour {job} : pour la rejoindre, ouvrez {job} et choisissez Rejoindre {name}. Encore {time}.",
 
 		started = "{job} : suivez les marques. /work montre la tournée, et l'arrête.",
 		testStarted = "Un essai de {job} : ni argent, ni caution. /work l'arrête.",

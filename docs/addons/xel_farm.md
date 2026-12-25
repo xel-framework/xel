@@ -30,7 +30,7 @@ you through everything that has no point yet, one after the other: press where i
 At a job's place they read what it is, what it pays and their level, and choose:
 
 - **Start**: alone.
-- **Start with others**: people within `crewCall` metres who may do the job are told how to join: press the key at the
+- **Start with others**: people within `crewCall` metres who may do the job are told how to join: open the
   job's place and choose **Join** and the name. The line to join comes first in the place's menu, says who is in and
   how long it stays open, and shows in a menu that was open already. The one who started sees who joined and the time
   left, and says **Let's go**. A crew shares the work and every pay, in equal parts.

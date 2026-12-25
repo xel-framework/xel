@@ -43,6 +43,16 @@ function GameMenu.fits(def): boolean
 	return can >= 1 and can <= ROWS
 end
 
+-- A menu for the game's list with one row, and that one only to read ("None of your vehicles is here"): its words, for a
+-- notice. Nil when there is something to look at.
+function GameMenu.only(def): string?
+	local item = type(def.items) == "table" and #def.items == 1 and def.items[1]
+	if not item or not item.disabled or def.game ~= true or def.hold == true or not wanted() or not lists() then
+		return nil
+	end
+	return tostring(item.label)
+end
+
 local function row_of(item): string
 	if type(item.short) == "string" and item.short ~= "" then
 		return cut(item.short, WORDS)
