@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The game's cash machines show a page of the bank's own on their screen: withdraw and deposit, up to `atmLimit`, transfers with the other person's
+  name first, and the last movements. The game keeps its button, its walk up to the machine and its hand. `screen = false` in `xel_banking` gives the
+  game's own screen back.
 - The clothes page no longer shows two **Leave** buttons while nothing is changed.
 - The police armoury asks for a sort first (equipment, weapons, rounds): the game's own list takes 12 lines and it had 15. Your own list: add
   `group` to its items.

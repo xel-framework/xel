@@ -14,6 +14,10 @@ Config = {
 	-- Needs a game with `atm.near` (build 197 and later); older games show nothing.
 	gameAtms = true,
 	gameAtmReach = 2.5, -- metres: how far from where their game says the machine is a player may stand
+	-- Our own page on the screen of the game's cash machines: one uses them as before, and the page takes the place of what the
+	-- game shows there. With `atmLimit`. False: the game's own screen. screenTransfer: transfers there too, not only at a bank.
+	screen = true,
+	screenTransfer = true,
 	-- An app in the game's own phone: the balance, their identifier for a transfer, and the last movements. To read only.
 	-- No page of ours: it is one of the phone's own screens. A phone the platform can't change shows nothing. A server with
 	-- `empty_world` keeps the phone away: it needs `block_phone = false` in its [empty_world_parts].
@@ -28,6 +32,13 @@ Config.text = {
 	en = {
 		bank = "Bank",
 		bankPrompt = "Open your account",
+		-- The page on the screen of the game's own cash machines.
+		screen = {
+			bank = "Bank", balance = "In your account", cash = "Cash on you", withdraw = "Withdraw", deposit = "Deposit", transfer = "Transfer",
+			history = "Movements", leave = "Leave", back = "Back", other = "Other amount", all = "All of it", most = "The most", confirm = "Confirm",
+			next = "Next", to = "To", account = "Their citizen ID", mine = "Yours:", more = "More", nothing = "Nothing yet", wait = "One moment",
+			failed = "That didn't work.", bye = "Goodbye", away = "Step back with the key shown beside the screen",
+		},
 		atm = "Cash machine",
 		atmPrompt = "Use the cash machine",
 		balances = "Bank {bank}, cash {cash}",
@@ -88,6 +99,12 @@ Config.text = {
 	fr = {
 		bank = "Banque",
 		bankPrompt = "Ouvrir votre compte",
+		screen = {
+			bank = "Banque", balance = "Sur votre compte", cash = "Liquide sur vous", withdraw = "Retirer", deposit = "Déposer", transfer = "Virement",
+			history = "Mouvements", leave = "Quitter", back = "Retour", other = "Autre montant", all = "Tout", most = "Le maximum", confirm = "Valider",
+			next = "Suivant", to = "À", account = "Son numéro de citoyen", mine = "Le vôtre :", more = "Suite", nothing = "Rien pour l'instant", wait = "Un instant",
+			failed = "Ça n'a pas marché.", bye = "Au revoir", away = "Reculez avec la touche affichée à côté de l'écran",
+		},
 		atm = "Distributeur",
 		atmPrompt = "Utiliser le distributeur",
 		balances = "Banque {bank}, liquide {cash}",

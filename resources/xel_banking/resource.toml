@@ -1,4 +1,14 @@
 description = "XEL banking: banks and cash machines"
 version = "1.1.2"
-server_scripts = ["xel.luau", "config.luau", "server.luau"]
-client_scripts = ["xel.luau", "config.luau", "client.luau", "phone_icon.luau", "phone.luau"]
+server_scripts = ["xel.luau", "config.luau", "server.luau", "screen_server.luau"]
+client_scripts = ["xel.luau", "config.luau", "client.luau", "phone_icon.luau", "phone.luau", "screen.luau"]
+ui_page = "ui/index.html"
+files = [
+    "ui/index.html",
+    "ui/screen.css",
+    "ui/screen.js",
+    "ui/fonts/barlow-condensed-600.woff2",
+    "ui/fonts/barlow-condensed-600-ext.woff2",
+    "ui/fonts/barlow-condensed-700.woff2",
+    "ui/fonts/barlow-condensed-700-ext.woff2",
+]

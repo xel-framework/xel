@@ -89,6 +89,21 @@ end
 local DEPOSIT = { from = "cash", to = "bank", title = "deposit", empty = "noCash", done = "deposited", reason = "depositReason" }
 local WITHDRAW = { from = "bank", to = "cash", title = "withdraw", empty = "noBank", done = "withdrawn", reason = "withdrawReason" }
 
+-- To someone else's account. Whether it went, and what to say.
+local function send(player, citizenid: string, name: string, count: number): (boolean, string)
+	local ok, reason = player:transferMoney(citizenid, "bank", count, say("transferReason", { from = player.fullname, to = name }))
+	if not ok then
+		return false, why(reason)
+	end
+	local amount = XEL.money(count)
+	-- Asked now: they may have come or gone while a question was open.
+	local live = XEL.getPlayerByCitizenId(citizenid)
+	if live then
+		live:notify(say("received", { amount = amount, name = player.fullname }), "info")
+	end
+	return true, say("sent", { amount = amount, name = name })
+end
+
 local function transfer(player, place)
 	local most = Config.transferMax > 0 and Config.transferMax or nil
 	local form = player:input({
@@ -119,22 +134,8 @@ local function transfer(player, place)
 	if not here(player, place) then
 		return
 	end
-	local ok
-	ok, reason = player:transferMoney(
-		citizenid,
-		"bank",
-		form.amount,
-		say("transferReason", { from = player.fullname, to = name })
-	)
-	if not ok then
-		return player:notify(why(reason), "error")
-	end
-	player:notify(say("sent", { amount = amount, name = name }), "success")
-	-- Asked anew: they may have come or gone while the question was open.
-	local live = XEL.getPlayerByCitizenId(citizenid)
-	if live then
-		live:notify(say("received", { amount = amount, name = player.fullname }), "info")
-	end
+	local ok, answer = send(player, citizenid, name, form.amount)
+	player:notify(answer, ok and "success" or "error")
 end
 
 -- Their last movements as they read them, newest first: {label, description, right}. Or nil and why.
@@ -154,6 +155,17 @@ local function movements(player, most: number)
 	end
 	return items
 end
+
+-- For screen_server.luau, the page on the game's own machines.
+Bank = {
+	say = say,
+	why = why,
+	words = function(key: string) return mine[key] end,
+	DEPOSIT = DEPOSIT,
+	WITHDRAW = WITHDRAW,
+	send = send,
+	movements = movements,
+}
 
 -- For the app in the game's phone (phone.luau): as many as its list has rows. Their own only, and nothing they send is read.
 local ROWS = 11

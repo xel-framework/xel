@@ -20,7 +20,20 @@ More on putting places down: [Places](../xel_core/places.md).
 ### The game's own cash machines
 
 With [`money.game`](../xel_core/configuration/main.md#money), as it comes, the game's own cash machines move the character's money, and they
-are used as they are, with the game's own menu. It has no `atmLimit`.
+are used as they are.
+
+#### Our page on their screen
+
+With `screen = true`, as it comes, a page of XEL's takes the place of what the game shows on the machine's screen. The rest is the game's: its
+button, the walk up to the machine, the camera and the hand. On it: withdraw and deposit up to `atmLimit` each time, the last movements, and
+transfers, with the other person's name before anything is sent (`screenTransfer = false` leaves them to the banks). It is used with the mouse, the
+keys (arrows, Enter, Escape, or the game's own keys) or a controller. A controller can't type an identifier: transfers need a keyboard.
+After **Leave**, one more press of the game's key steps back from the machine.
+
+It needs a platform with `atm.near` and `camera.get`: elsewhere the game's own screen stays. With `screen = false` too, and that one has no `atmLimit`.
+The page is `ui/`: its colours are at the top of `screen.css`.
+
+### When the game's machine can't do it
 
 Where the game's menu can't do it, every cash machine the world has opens the `atm` menu instead, with no place to put down
 (`gameAtms = true`, as it comes). XEL sees it by itself, in each player's game: the bank the game shows isn't the character's (build 198, where
@@ -69,6 +82,8 @@ block_phone = false     # the game's own phone (arrow up)
 | `history` | number | `20` | Movements shown, 200 at most |
 | `dateFormat` | string | `"%d/%m %H:%M"` | How dates are written. `"%m/%d %I:%M %p"` for month first |
 | `pause` | number | `1` | Seconds between two operations |
+| `screen` | boolean | `true` | Our page on the screen of the game's cash machines. `false`: the game's own |
+| `screenTransfer` | boolean | `true` | Transfers on that page too |
 | `gameAtms` | boolean | `true` | The world's cash machines open the `atm` menu where the game's own doesn't move the character's money. Needs platform build 197 or later |
 | `gameAtmReach` | number | `2.5` | Metres a player may stand from the machine their game found |
 | `phoneApp` | boolean | `true` | An app in the game's phone |

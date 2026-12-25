@@ -710,6 +710,41 @@ await test('the game\'s own cash machines: the menu opens only near where the pl
   } finally { await t.remove(); }
 });
 
+await test('the page on a cash machine: their own money, near the machine, within the limits; a transfer says who first', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a', [0, 0, 10]), b = await t.join('b', [0, 0, 10]);
+    await a.hello(); const ann = await a.create('Ann', 'Dale');
+    await b.hello(); const bob = await b.create('Bob', 'Moss');
+    await t.run(`addmoney ${a.id} bank 9000`, /./);
+    let n = 0;
+    const at = { x: 1, y: 0, z: 10 };
+    const ask = async (name, ...more) => { await sleep(1100); const id = `s${++n}`, from = a.events.length; a.emit('xel:cb:xel_banking', id, name, ...more); return (await a.next('xel:cbr:xel_banking', x => x[0] === id, 5000, from)).args[2]; };
+    const is = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    const s = await ask('screen', at);
+    is([s.name, s.limit, s.transfer, s.words.withdraw], ['Ann Dale', 2000, true, 'Withdraw'], 'the page');
+    const { bank, cash, id: mine } = s;
+    for (const [what, ...bad] of [['from afar', { x: 400, y: 400, z: 10 }, 'withdraw', 10], ['nowhere', 'x', 'withdraw', 10], ['no such way', at, 'dirty', 10], ['less than nothing', at, 'withdraw', -5], ['no number', at, 'withdraw', 'x']])
+      if (await ask('screenMove', ...bad)) throw new Error(`${what}: answered`);
+    if (!(await ask('screenMove', at, 'withdraw', 2001)).error) throw new Error('over the limit');
+    let r = await ask('screenMove', at, 'withdraw', 300);
+    is([Boolean(r.done), r.bank, r.cash], [true, bank - 300, cash + 300], 'withdrawn');
+    r = await ask('screenMove', at, 'deposit', 100);
+    is([Boolean(r.done), r.bank, r.cash], [true, bank - 200, cash + 200], 'put back');
+    if (!(await ask('screenFind', at, mine)).error) throw new Error('to themselves');
+    if (!(await ask('screenFind', at, 'NOBODY')).error) throw new Error('to nobody');
+    const other = await (async () => { const from = b.events.length; b.emit('xel:cb:xel_banking', 'o', 'screen', at); return (await b.next('xel:cbr:xel_banking', x => x[0] === 'o', 5000, from)).args[2]; })();
+    r = await ask('screenFind', at, other.id.toLowerCase());
+    is([r.to, r.name], [other.id, 'Bob Moss'], 'who');
+    if (!(await ask('screenSend', at, other.id, 1e6)).error) throw new Error('more than they have');
+    r = await ask('screenSend', at, other.id, 40);
+    is([Boolean(r.done), r.bank], [true, bank - 240], 'sent');
+    r = await ask('screenHistory', at);
+    if (!Object.values(r.items).some(m => m.right === '$-40' || m.right === '-$40')) throw new Error(JSON.stringify(r.items));
+  } finally { await t.remove(); }
+});
+
 await test('the bank\'s app in the phone: their own last movements in words, not at every ask, and none when it is off', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
   try {

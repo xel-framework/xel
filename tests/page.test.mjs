@@ -427,6 +427,34 @@ try {
       await say({ pad: 'b' });
       eq(await page('posts.map(p => p[0])'), ['close'], 'B');
     }],
+    ['the cash machine: a sum with the keys, one typed, a transfer that asks who first, what the server refuses, and no second press meanwhile', async () => {
+      await other('xel_banking/ui/index.html');
+      const words = { withdraw: 'Withdraw', deposit: 'Deposit', transfer: 'Transfer', history: 'Movements', leave: 'Leave', back: 'Back', other: 'Other', confirm: 'Confirm', next: 'Next', to: 'To', bye: 'Bye', most: 'Most', all: 'All' };
+      await say({ open: { words, name: 'Ann Lee', id: 'AAA11111', bank: 900, cash: 30, limit: 500, transfer: true } });
+      const labels = (on) => page(`[...document.querySelectorAll('.choice')].filter(b => ${on ? '!b.disabled' : 'true'}).map(b => b.firstChild.firstChild.textContent)`);
+      eq(await labels(), ['Withdraw', 'Deposit', 'Transfer', 'Movements', 'Leave'], 'home');
+      await key('Enter');
+      eq(await labels(true), ['$20', '$50', '$100', '$500', 'Most', 'Other', 'Back'], 'what they have, 500 at most');
+      await key('ArrowDown'); await key('Enter'); await key('Enter');
+      eq(await page('posts'), [['move', { a: 'withdraw', b: 50 }]], 'once');
+      await say({ answer: { bank: 850, cash: 80, done: '$50 taken out.' }, to: 'move' });
+      eq(await page('[document.querySelector(".sum").textContent, document.querySelector(".note").textContent]'), ['$850', '$50 taken out.'], 'after');
+      await say({ pad: 'down' }); await say({ pad: 'down' }); await say({ pad: 'a' });
+      for (const k of ['b', 'é']) await key(k); // the French 2, without Shift
+      await key('Enter');
+      eq(await page('posts.at(-1)'), ['find', { a: 'B2' }], 'who');
+      await say({ answer: { error: 'No account.' }, to: 'find' });
+      eq(await page('document.querySelector(".note.bad").textContent'), 'No account.', 'refused');
+      await key('Enter'); await say({ answer: { to: 'B2', name: 'Bob' }, to: 'find' });
+      for (const k of ['0', '7', 'x', '5']) await key(k);
+      await key('Enter');
+      eq(await page('posts.at(-1)'), ['send', { a: 'B2', b: 75 }], 'how much');
+      await say({ answer: { bank: 775, cash: 80, done: 'sent' }, to: 'send' });
+      await key('Escape');
+      eq(await page('posts.at(-1)[0]'), 'leave', 'out');
+      await say({ close: true });
+      eq(await page('document.getElementById("screen").hidden'), true, 'gone');
+    }],
     ['the casino: the caps on the buttons are those of what they hold', async () => {
       await other('xel_casino/ui/index.html');
       await say({ open: { game: 'slots', id: 1, title: 'Slots', words: {}, rows: [], setup: { bets: [1, 5], symbols: [], reels: [] } } });
