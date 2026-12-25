@@ -349,7 +349,7 @@ Config.armouries.sheriff = {
 | In a list | What it does |
 |---|---|
 | `job` | Who it is for |
-| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out). A `limit` of its own is how many one character gets in those `hours`, instead of `times` × `max` |
+| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out). A `limit` of its own is how many one character gets in those `hours`, instead of `times` × `max`. `group` is a name of `Config.text.armouryGroups`: a list of more than 12 things asks for that first |
 | `limit` | `hours` and `times`: in that many hours, one character gets at most `times` times the `max` of each thing. The hours start with the first one taken. `false`: no limit. Left out: `12` and `3` for a job of type `law`, no limit for the others |
 
 What one was handed is kept through a restart, a reconnection and a change of job. The menu says when there is more.

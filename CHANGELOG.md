@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The clothes page no longer shows two **Leave** buttons while nothing is changed.
+- The police armoury asks for a sort first (equipment, weapons, rounds): the game's own list takes 12 lines and it had 15. Your own list: add
+  `group` to its items.
 - "The city's shops" no longer puts down a barber in a farm yard and a tattooist by a river, 20 and 30 metres up in the air: the game's map has an icon
   there and no shop. Six gas stations and a store were 1 to 2 metres under
   the ground: they are on it. For those already put down: **Remove those put down from here**, then **Put down the missing**.

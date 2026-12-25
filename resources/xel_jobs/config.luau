@@ -49,26 +49,27 @@ Config = {
 	-- limit: in `hours` hours, one character gets at most `times` times the `max` of each thing (a line's own `limit`: that
 	-- many instead). Without a limit, one could take, put away and take again for ever. limit = false: no limit. Left
 	-- out: 12 hours and 3 times for a job of type "law", no limit for the others.
+	-- group: a name of Config.text.armouryGroups. A list of more than 12 things asks for that first, as the game's own takes 12.
 	armouries = {
 		police = {
 			job = "police",
 			limit = { hours = 12, times = 3 },
 			items = {
-				{ name = "handcuffs", grade = 0, max = 2 },
-				{ name = "radio", grade = 0, max = 1 },
-				{ name = "flashlight", grade = 0, max = 1 },
-				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
-				{ name = "bandage", grade = 0, max = 5 },
-				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what the platform can't put in a hand yet isn't shown
-				{ name = "pistol", grade = 1, max = 1 },
-				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
-				{ name = "flashbang", grade = 2, max = 2 },
-				{ name = "shotgun_moreland", grade = 2, max = 1 },
-				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
-				{ name = "rifle_556", grade = 3, max = 1 },
-				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
-				{ name = "rifle", grade = 3, max = 1 },
-				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
+				{ name = "handcuffs", grade = 0, max = 2, group = "gear" },
+				{ name = "radio", grade = 0, max = 1, group = "gear" },
+				{ name = "flashlight", grade = 0, max = 1, group = "gear" },
+				{ name = "evidencebag", grade = 0, max = 20, count = 5, group = "gear" },
+				{ name = "bandage", grade = 0, max = 5, group = "gear" },
+				{ name = "stungun_shocker", grade = 0, max = 1, group = "weapons" }, -- what the platform can't put in a hand yet isn't shown
+				{ name = "pistol", grade = 1, max = 1, group = "weapons" },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30, group = "rounds" },
+				{ name = "flashbang", grade = 2, max = 2, group = "weapons" },
+				{ name = "shotgun_moreland", grade = 2, max = 1, group = "weapons" },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10, group = "rounds" },
+				{ name = "rifle_556", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60, group = "rounds" },
+				{ name = "rifle", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10, group = "rounds" },
 			},
 		},
 		ambulance = {
@@ -255,6 +256,7 @@ Config.text = {
 
 		-- Armoury
 		armoury = "Armoury",
+		armouryGroups = { gear = "Equipment", weapons = "Weapons", rounds = "Rounds", other = "Others" },
 		armouryPrompt = "Get your equipment",
 		armouryHelp = "For people on duty",
 		armouryEmpty = "There is nothing here for you.",
@@ -456,6 +458,7 @@ Config.text = {
 		licences = { weapon = "armes", driver = "conduite", bike = "moto", truck = "camion" },
 
 		armoury = "Armurerie",
+		armouryGroups = { gear = "Équipement", weapons = "Armes", rounds = "Munitions", other = "Autres" },
 		armouryPrompt = "Prendre votre équipement",
 		armouryHelp = "Pour les personnes en service",
 		armouryEmpty = "Il n'y a rien ici pour vous.",
