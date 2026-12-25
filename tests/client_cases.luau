@@ -228,6 +228,33 @@ case("places all over a big map: as many as the server allows, and the nearest 1
 	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
 end)
 
+case("more than the first list takes: the rest on the second one, with their icon and colour", function()
+	map.blips = function(l) HOST.blips = l return true end
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 400, style = "icon", listed = true }
+	HOST.server("xel:client:init", settings)
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	local list = {}
+	for id = 1, 450 do
+		list[id] = { id = id, type = "fuel", label = "F" .. id, prompt = "x", x = id * 10, y = 0, z = 10, radius = 1, blip = true,
+			icon = if id % 2 == 0 then "blip_store_gun" else "0x7FEC961B", colour = id % 2 == 0 and "red" or nil }
+	end
+	HOST.server("xel:client:places", list) HOST.wait(2.5)
+	eq(#HOST.marks, 100, "the first list") eq(HOST.marks[1].label, "F1") eq(HOST.marks[1].at, nil)
+	eq(#HOST.blips, 300, "the second") eq(#HOST.marks + #HOST.blips, 400)
+	local by = {}
+	for _, b in HOST.blips do by[b.label] = b end
+	eq(by.F102.sprite, "66db6f9d") eq(by.F102.style, "93efb87c", "red") eq(by.F101.sprite, "7fec961b")
+	eq(by.F1, nil, "nothing twice")
+	HOST.server("xel:client:places", table.move(list, 1, 50, 1, {})) HOST.wait(2.5)
+	eq(#HOST.marks, 50) eq(HOST.blips, nil, "taken off")
+	map.blips = function() return false end
+	HOST.server("xel:client:places", list) HOST.wait(4.5)
+	eq(#HOST.marks, 100, "refused: the first alone, as many as it took before") eq(HOST.blips, nil)
+	map.blips = nil
+	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
+end)
+
 case("the game's own icons: off the map with blips.game = false alone, kept off, and back when it changes", function()
 	local asked = {}
 	local function init(game)

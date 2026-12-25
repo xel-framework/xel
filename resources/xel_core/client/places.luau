@@ -154,6 +154,10 @@ end)
 -- scripts choose one (it doesn't yet on build 192: a plain point then).
 local SURE = 100 -- the marks one resource may have, unless server.toml says more (map_marks_per_resource)
 local shown, icons, most = "", true, math.huge
+-- What is over that goes to the platform's other list (map.blips), which has 400 at once and no rows beside the map. It is one
+-- resource's at a time: ours.
+local ROOM = 400
+local refused = false
 
 -- The colours of the game's own marks. The platform has one list for what stands on a pin and one for the
 -- small pictures without: those are all black until they get a colour. An older platform build reads neither.
@@ -174,6 +178,37 @@ local function bare(icon: string): boolean
 		end
 	end
 	return false
+end
+
+-- That list takes the game's own hashes: its icon by name, and the styles that give a mark its colour.
+local STYLE = "b10e6543"
+local PIN_STYLES = {
+	black = "bb360971", blue = "c277c3a0", green = "7cb769ab", pink = "589cbab2", purple = "1eb0123a", red = "93efb87c",
+	teal = "c0c51d12", yellow = "2302eb23",
+}
+local BARE_STYLES = {
+	white = "2f8dc236", blue = "76743d16", green = "8ed59b22", grey = "07d256f7", pink = "20d2d6ca", purple = "55ac73f2",
+	red = "50f499ff", teal = "8884f563", yellow = "4ccdb7e8",
+}
+local function hash_of(icon: string): string
+	if icon:match("^0[xX]%x+$") then
+		return icon:sub(3):lower()
+	end
+	local h = 0
+	for i = 1, #icon do
+		h = bit32.band(h + icon:lower():byte(i), 0xffffffff)
+		h = bit32.band(h + bit32.lshift(h, 10), 0xffffffff)
+		h = bit32.bxor(h, bit32.rshift(h, 6))
+	end
+	h = bit32.band(h + bit32.lshift(h, 3), 0xffffffff)
+	h = bit32.bxor(h, bit32.rshift(h, 11))
+	return string.format("%08x", bit32.band(h + bit32.lshift(h, 15), 0xffffffff))
+end
+local function as_blip(m)
+	return {
+		x = m.x, y = m.y, z = m.z, label = m.label, sprite = hash_of(m.icon),
+		style = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour] or STYLE,
+	}
 end
 
 local function mark(p, style: string)
@@ -328,6 +363,7 @@ local function painter(place, style: string): string?
 end
 
 local draw_blips
+local beyond = false -- whether the second list has any
 -- Shown at once while they choose; nil: what is saved counts again.
 function Places.try(wanted: any)
 	trial = type(wanted) == "table" and wanted or nil
@@ -361,9 +397,10 @@ function draw_blips()
 	table.sort(always, closer)
 	table.sort(nearby, closer)
 	table.move(nearby, 1, math.min(#nearby, tonumber(blips.max) or 0), #always + 1, always)
+	local more = not refused and type(map.blips) == "function"
 	local marks, ids, order, by = {}, {}, {}, {}
 	drawn = {}
-	for i = 1, math.min(#always, most) do
+	for i = 1, math.min(#always, if more then ROOM else most) do
 		local p = always[i].place
 		marks[i] = mark(p, blips.style)
 		drawn[i] = { x = p.x, y = p.y, icon = p.icon }
@@ -390,14 +427,40 @@ function draw_blips()
 			lent[owner] = lent[owner] or {}
 			table.insert(lent[owner], { x = m.x, y = m.y, z = m.z, label = m.label, icon = p.own, colour = p.ownColour, listed = m.listed })
 		else
+			m.at = i
 			table.insert(ours, m)
 		end
 	end
 	marks = ours
+	-- Those with a row in the list, and those without an icon, only the first list can have.
+	local rest = {}
+	if more and #marks > SURE then
+		table.sort(marks, function(a, b)
+			local first, second = a.listed == true or not a.icon, b.listed == true or not b.icon
+			return if first ~= second then first else a.at < b.at
+		end)
+		for i = #marks, SURE + 1, -1 do
+			local m = table.remove(marks)
+			if m.icon then
+				table.insert(rest, as_blip(m))
+			end
+		end
+	end
+	for _, m in marks do
+		m.at = nil
+	end
 	table.sort(ids)
 	local key = table.concat(ids, "|")
 	if key ~= shown or Places.redraw then
 		shown, Places.redraw = key, false
+		if more and (#rest > 0 or beyond) then
+			beyond = #rest > 0
+			local called, done = pcall(map.blips, if beyond then rest else nil)
+			if not called or done == false then
+				refused, beyond, Places.redraw = true, false, true -- the first list alone, then
+				return draw_blips()
+			end
+		end
 		local ok = pcall(map.marks, marks)
 		if not ok and most > SURE and #marks > SURE then
 			most, Places.redraw = SURE, true
