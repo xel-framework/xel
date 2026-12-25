@@ -14,6 +14,9 @@ go("t_meta", function(w)
 	end
 	table.sort(out)
 	return table.concat(out, ",")
+end)
+go("t_shared", function(w)
+	return if type(weapon_parts) == "function" then table.concat(weapon_parts(tonumber(w[1]), w[2]).parts, ",") else "nil"
 end)`,
 });
 const same = (a, b, what) => { if (a !== b) throw new Error(`${what}: ${a} instead of ${b}`); };
@@ -73,7 +76,9 @@ await test('put away while the bar runs: nothing is fitted', async () => {
 
 await test('the game is told what is on the gun, and nothing of one they don\'t have', async () => {
   const ask = async (p, hash) => { const id = 'g' + Math.floor(Math.random() * 1e6), from = p.events.length; p.emit('xel:cb:xel_gunparts', id, 'parts', hash); const e = await until('an answer', () => p.events.slice(from).find(e => e.name === 'xel:cbr:xel_gunparts' && e.args[0] === id)); return Object.values(e.args[2] ?? {}).length; };
-  same(await ask(ann, K17), 2, 'parts'); same(await ask(ann, REVOLVER), 0, 'of a gun with none'); same(await ask(bob, K17), 0, 'of somebody else\'s'); same(await ask(ann, 'zz'), 0, 'of nonsense');
+  same(await ask(ann, K17), 2, 'parts');
+  if (!/^nil/.test((await s.run(`t_shared ${ann.id} ${K17}`, /t_shared: (.*)/))[1])) same((await s.run(`t_shared ${ann.id} ${K17}`, /t_shared: (.*)/))[1].trim(), '7fdafdbc,a789560f', 'what the others are told');
+  same(await ask(ann, REVOLVER), 0, 'of a gun with none'); same(await ask(bob, K17), 0, 'of somebody else\'s'); same(await ask(ann, 'zz'), 0, 'of nonsense');
 });
 
 await test('given away, the gun takes its parts along', async () => {

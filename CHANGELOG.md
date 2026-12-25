@@ -3,7 +3,8 @@
 ## Unreleased
 
 - New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
-  that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory.
+  that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory. The others see them where
+  the platform puts them on their copy of the gun.
 - A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
 - The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
   holds one, no longer the keyboard's key.

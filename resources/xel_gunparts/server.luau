@@ -221,5 +221,12 @@ XEL.registerCallback("parts", function(player, hash)
 	for part in item and fitted(name, item) or {} do
 		table.insert(list, Config.guns[name][part])
 	end
+	if item and type(set_weapon_parts) == "function" then -- the others' games put them on the gun they see
+		local hashes = {}
+		for _, part in list do
+			table.insert(hashes, part[1])
+		end
+		pcall(set_weapon_parts, player.source, Config.guns[name].hash, hashes)
+	end
 	return list
 end)

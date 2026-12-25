@@ -48,5 +48,5 @@ player:addItem("pistol", 1, { parts = { "suppressor", "gunlight" } })
 
 - The game knows one gun of each model. With two of the same in the pockets, the one with the most parts is the one worked on.
 - It needs a platform that can write in the game's own inventory. On an older one a part says so, and isn't used up.
-- The others don't see the parts yet: the platform doesn't put them on the copy of the gun in other players' games. See
-  [limits](../limits.md).
+- The others see the parts on a platform that puts them on the copy of the gun in their games; the server tells it what is on
+  each gun. On an older one they see the gun bare. See [limits](../limits.md).
