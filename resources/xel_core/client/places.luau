@@ -180,7 +180,8 @@ local function bare(icon: string): boolean
 	return false
 end
 
--- That list takes the game's own hashes: its icon by name, and the styles that give a mark its colour.
+-- That list takes the game's own hashes: its icon by name, and the styles that give a mark its colour. Only some of these make a
+-- mark by themselves (AS_STYLE); the others go over it, as `tint`, on a platform that has it. Without it those are white.
 local STYLE = "b10e6543"
 local PIN_STYLES = {
 	black = "bb360971", blue = "c277c3a0", green = "7cb769ab", pink = "589cbab2", purple = "1eb0123a", red = "93efb87c",
@@ -190,6 +191,7 @@ local BARE_STYLES = {
 	white = "2f8dc236", blue = "76743d16", green = "8ed59b22", grey = "07d256f7", pink = "20d2d6ca", purple = "55ac73f2",
 	red = "50f499ff", teal = "8884f563", yellow = "4ccdb7e8",
 }
+local AS_STYLE = { [PIN_STYLES.blue] = true, [PIN_STYLES.pink] = true, [BARE_STYLES.purple] = true, [BARE_STYLES.yellow] = true }
 local function hash_of(icon: string): string
 	if icon:match("^0[xX]%x+$") then
 		return icon:sub(3):lower()
@@ -205,9 +207,11 @@ local function hash_of(icon: string): string
 	return string.format("%08x", bit32.band(h + bit32.lshift(h, 15), 0xffffffff))
 end
 local function as_blip(m)
+	local tint = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour]
+	local own = tint ~= nil and AS_STYLE[tint] == true
 	return {
 		x = m.x, y = m.y, z = m.z, label = m.label, sprite = hash_of(m.icon),
-		style = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour] or STYLE,
+		style = if own then tint else STYLE, tint = if own then nil else tint,
 	}
 end
 
@@ -432,12 +436,16 @@ function draw_blips()
 		end
 	end
 	marks = ours
-	-- Those with a row in the list, and those without an icon, only the first list can have.
+	-- Those with a row in the list, and those without an icon, only the first list can have. Then those with a colour, as the
+	-- second one may not have it.
 	local rest = {}
+	local function rank(m): number
+		return if m.listed or not m.icon then 1 elseif m.colour or m.icon_colour and m.icon_colour ~= "white" then 2 else 3
+	end
 	if more and #marks > SURE then
 		table.sort(marks, function(a, b)
-			local first, second = a.listed == true or not a.icon, b.listed == true or not b.icon
-			return if first ~= second then first else a.at < b.at
+			local first, second = rank(a), rank(b)
+			return if first ~= second then first < second else a.at < b.at
 		end)
 		for i = #marks, SURE + 1, -1 do
 			local m = table.remove(marks)

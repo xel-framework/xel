@@ -244,7 +244,10 @@ case("more than the first list takes: the rest on the second one, with their ico
 	eq(#HOST.blips, 300, "the second") eq(#HOST.marks + #HOST.blips, 400)
 	local by = {}
 	for _, b in HOST.blips do by[b.label] = b end
-	eq(by.F102.sprite, "66db6f9d") eq(by.F102.style, "93efb87c", "red") eq(by.F101.sprite, "7fec961b")
+	local red = 0
+	for _, m in HOST.marks do red += m.colour == "red" and 1 or 0 end
+	eq(red, 94, "those with a colour first") eq(by.F202.tint, "93efb87c")
+	eq(by.F202.sprite, "66db6f9d") eq(by.F202.style, "b10e6543") eq(by.F13.sprite, "7fec961b")
 	eq(by.F1, nil, "nothing twice")
 	HOST.server("xel:client:places", table.move(list, 1, 50, 1, {})) HOST.wait(2.5)
 	eq(#HOST.marks, 50) eq(HOST.blips, nil, "taken off")
