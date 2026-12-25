@@ -66,6 +66,11 @@ Config.text = {
 			staff = "Staff",
 			["hospital bill"] = "Hospital bill",
 			["company account"] = "Company account",
+			-- What the game's own shops, pumps and machines take.
+			["the game: shop"] = "Shop",
+			["the game: petrol"] = "Petrol",
+			["the game: ATM"] = "Cash machine",
+			["the game: gun given back"] = "Gun shop, refund",
 			unspecified = "Other",
 		},
 		-- Why the core said no.
@@ -119,6 +124,10 @@ Config.text = {
 			staff = "Équipe du serveur",
 			["hospital bill"] = "Frais d'hôpital",
 			["company account"] = "Compte d'entreprise",
+			["the game: shop"] = "Magasin",
+			["the game: petrol"] = "Essence",
+			["the game: ATM"] = "Distributeur",
+			["the game: gun given back"] = "Armurerie, remboursement",
 			unspecified = "Autre",
 		},
 		reasons = {
