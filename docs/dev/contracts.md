@@ -53,6 +53,7 @@ The core itself keeps to the events for its own copy of the SDK.
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
+| `xel:vehicleParked` | `vehicle`: it stands in the street with nobody to answer for it, just left or after a restart. Its `object` is new |
 | `xel:weaponBlocked` | `src, target, weaponHash` |
 
 ## 3. Core to client

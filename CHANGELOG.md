@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A vehicle stays in the street when its driver leaves the server, with its doors locked, through restarts too: `vehicles.onLeave = "street"`, the new
+  default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
+  `"garage"` keeps it as it was.
+- One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
 - Hats, glasses, masks, jewellery, watches and gloves are things in the inventory: use one to put it on or take it off, give it, drop it, take it from
   somebody. What leaves the pockets is no longer worn. Characters from before get the things for what they wear. `accessories = false` in
   `xel_character` keeps it as it was. For scripts: `wear` in an item, and `worn` in what `player:getInventory` says.
