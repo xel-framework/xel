@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Owned vehicles lock for real: **L**, `/lock` or the actions menu, for whoever has a key, within 12 metres. Locked, nobody gets in and the boot
+  stays shut; asked for from inside, it locks once everybody is out. A lockpick opens the doors first, then the ignition. `doors.enabled = false` in `xel_keys` keeps it as it was.
 - The clothes page no longer shows two **Leave** buttons while nothing is changed.
 - The police armoury asks for a sort first (equipment, weapons, rounds): the game's own list takes 12 lines and it had 15. Your own list: add
   `group` to its items.

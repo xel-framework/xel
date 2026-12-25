@@ -38,8 +38,6 @@ They are the platform's.
 ## Limits of XEL itself, for now
 
 - Phones are items without a use. Scripts can give them one.
-- Owned cars don't lock yet: anyone can get in, though without a [key](addons/xel_keys.md) the engine stays off. The platform can lock one since
-  build 197 (`car_lock`), and only the showroom uses it so far.
 - There is no housing. The only phone is the game's own, with [the bank's app](addons/xel_banking.md#an-app-in-the-games-phone) in it: no calls or
   messages between characters.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
