@@ -46,8 +46,18 @@ Config = {
 	-- false: they are only chosen on the screens.
 	accessories = true,
 
+	-- The bulletproof vest, an item: all there is of armour. `points`: what a new one stops, in the game's points; it is written in
+	-- the vest, goes down with each hit, and at 0 the vest is gone. A vest from the clothes screens stops nothing. `m`, `f`: the
+	-- piece one sees on a man and a woman, and the one of the police (`law`) on duty. false: no such item, and the game gives
+	-- armour to whoever wears a vest, full again each time they dress.
+	vest = {
+		points = 50,
+		m = { plain = "63eebfa8", law = "7e14276e" },
+		f = { plain = "aa9decef", law = "4336720c" },
+	},
+
 	-- What the police wear: badges, their vests and holsters. false: nobody chooses them for themselves, but /uniform has them
-	-- for a job. true: anyone may. A badge gives no rights; the game may count a vest as armour.
+	-- for a job. true: anyone may. A badge gives no rights.
 	-- Badges are among the clothes of `street` above.
 	police = false,
 
@@ -90,6 +100,8 @@ Config.text = {
 		notOurs = "They can only do this for someone with a face of their own. Choose Change look in the list of characters.",
 		wearAbout = "Use it to put it on or take it off.", wearNo = "That doesn't go on you.", wearBlank = "There is nothing to wear in this one.",
 		wearUnder = "You will see it when you are out of uniform.", wearRoom = "Your pockets are full. Make some room first.", wearBusy = "Finish what you are doing first.",
+		armour = "Bulletproof vest", armourAbout = "Use it to put it on or take it off. It stops bullets until it is worn out.", armourGone = "Your bulletproof vest is worn out.",
+		lost = "Knocked off you, and back in your pockets: {what}.",
 		page = {},
 	},
 	fr = {
@@ -109,6 +121,8 @@ Config.text = {
 		notOurs = "Il faut un visage à toi pour ça. Choisis Changer d'apparence dans la liste des personnages.",
 		wearAbout = "Utilise-le pour le mettre ou l'enlever.", wearNo = "Ça ne te va pas.", wearBlank = "Il n'y a rien à porter là-dedans.",
 		wearUnder = "Tu le verras quand tu ne seras plus en uniforme.", wearRoom = "Tes poches sont pleines. Fais d'abord de la place.", wearBusy = "Finis d'abord ce que tu fais.",
+		armour = "Gilet pare-balles", armourAbout = "Utilise-le pour le mettre ou l'enlever. Il arrête les balles jusqu'à être usé.", armourGone = "Ton gilet pare-balles est usé.",
+		lost = "Tombé sous le coup, et remis dans tes poches : {what}.",
 		page = {
 			all = "Tous", none = "Aucun", undo = "Annuler", random = "Au hasard", before = "Avant", turn = "Tourner", zoom = "Zoomer", drag = "Glisser", wheel = "Molette",
 			shaping = "Le visage prend forme", coloring = "La couleur prend", step = "{n} sur {max}", variant = "Coloris", natural = "Naturel", less = "Moins", more = "Plus", tag_young = "Jeune", tag_adult = "Adulte", tag_old = "Âgé", mark_tuck = "Se rentre",

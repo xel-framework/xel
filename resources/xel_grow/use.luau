@@ -158,6 +158,11 @@ local function nudge(player, amount: number)
 end
 
 local function add_armour(player, amount: number)
+	-- Armour is what a bulletproof vest has, where xel_character looks after it: a dose adds to that for a while.
+	local asked, theirs = pcall(call, "xel_character", "armour", player.source, amount)
+	if asked and theirs ~= nil then
+		return
+	end
 	local r = player.source and record(player.source)
 	local now_ = r and tonumber(r.armour)
 	if not now_ then

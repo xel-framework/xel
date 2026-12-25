@@ -1,10 +1,10 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- One accessory put on or taken off a body that stays: at once, and what hangs on them, their health and their camera are left
+-- One accessory, or a vest, put on or taken off a body that stays: at once, and what hangs on them, their health and their camera are left
 -- alone. Making the whole person again does all that too, at most every eight seconds.
 
 Fit = {}
 
-local PARTS = { hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, gloves = true }
+local PARTS = { hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, gloves = true, vest = true }
 Fit.able = type(skin) == "table" and type(skin.outfit) == "function" and type(skin.outfit_done) == "function"
 local takes_off = Fit.able and type(skin.take_off) == "function"
 
@@ -60,6 +60,33 @@ local function seen(new, gone, still): boolean
 		end
 	end
 	return false
+end
+
+-- What the game knocks off somebody in a fight: which of these pieces they had on this body and no longer have, read twice in a
+-- row. `had`, `missed`: kept by the caller for as long as that body is there.
+Fit.loose = { "hat", "glasses", "mask" }
+function Fit.lost(look, had, missed): string?
+	local list = type(skin) == "table" and type(skin.pieces) == "function" and skin.pieces()
+	if not list then
+		return nil
+	end
+	local drawn = {}
+	for _, p in list do
+		drawn[p.piece:sub(1, 8)] = true
+	end
+	for _, part in Fit.loose do
+		local piece = look[part]
+		if not piece or drawn[piece] then
+			had[part], missed[part] = piece, nil
+		elseif had[part] == piece and drawn[look.shoes or ""] then -- the body can be read, and that one is gone from it
+			missed[part] = (missed[part] or 0) + 1
+			if missed[part] >= 2 then
+				had[part], missed[part] = nil, nil
+				return part
+			end
+		end
+	end
+	return nil
 end
 
 -- From the look `old` to `new`, on the body they have. False when it can't be done this way, and then nothing is promised of
