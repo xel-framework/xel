@@ -13,8 +13,9 @@ local ROWS = 11 -- of the list, no more
 local WIDE = 34 -- letters a row shows; words to read go on in the next one
 local TRIES = 4 -- times a resource is asked whether it has an app
 local AGAIN = 3 -- seconds before a screen is asked for again
+local FOLLOW = 90 -- seconds a screen is kept up to date after a row did something: a form, a question or a driver takes its time
 
-local apps = {} -- {resource, picture, id, key, asked, shown, page, deep, tried, tries, waiting, screen}, one a line of Config.apps
+local apps = {} -- {resource, picture, id, key, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 
 local function say(key: string): string
@@ -65,7 +66,10 @@ local function show(app, rows, from: number?)
 	for i, row in app.page do
 		words[i] = row[1]
 	end
-	pcall(phone.screen_list, app.resource, words)
+	local all = table.concat(words, "\n")
+	if all ~= app.listed and pcall(phone.screen_list, app.resource, words) then
+		app.listed = all
+	end
 end
 
 local ask -- below
@@ -132,6 +136,9 @@ function ask(app, go: string?)
 			return
 		end
 		put(app, screen, go ~= nil and screen.deep == true)
+		if go then
+			app.follow = now() + FOLLOW
+		end
 		route(screen.route)
 	end)
 end
@@ -142,7 +149,7 @@ local function add(app, screen)
 	if not fine or type(tile) ~= "string" then
 		return
 	end
-	app.id, app.shown, app.asked, app.waiting = tile, nil, now(), false
+	app.id, app.shown, app.listed, app.asked, app.waiting, app.follow = tile, nil, nil, now(), false, 0
 	if app.key == nil then -- the game keeps it until it ends: once is enough
 		local made, key = pcall(phone.picture, app.picture, PHONE_ICONS[app.picture] or "")
 		app.key = made and type(key) == "string" and key or false
@@ -204,6 +211,9 @@ local function event(app, e)
 			ask(app) -- as soon as they are on the tile: there when it opens
 		end
 	elseif e.kind == "back" or e.kind == "exit" then
+		if e.kind == "exit" then
+			app.follow = 0
+		end
 		if app.deep then
 			ask(app)
 		end
@@ -215,9 +225,19 @@ local function event(app, e)
 			end
 		elseif e.index == 0 and type(app.screen.first) == "table" and type(app.screen.first.go) == "string" then
 			ask(app, app.screen.first.go)
+		elseif e.index == 1 and now() - app.asked >= AGAIN then
+			ask(app)
 		end
 	end
 end
+
+set_interval(1000, function()
+	for _, app in apps do
+		if app.id and not app.deep and now() < app.follow and now() - app.asked >= AGAIN then
+			ask(app)
+		end
+	end
+end)
 
 on("tick", function()
 	local ok, events = pcall(phone.events)

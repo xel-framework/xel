@@ -529,6 +529,9 @@ XEL.registerCallback("phone", function(player, go)
 				to = known[v.garage]
 			end
 		end
+		if not to and player.source then
+			player:notify(say("phoneNowhere"), "warning") -- its place was taken away, or there is none at all
+		end
 	end
 	local screen = if player.source then phone_home(player) else nil
 	if screen and to then
