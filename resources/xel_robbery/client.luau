@@ -214,7 +214,8 @@ set_interval(500, function()
 	local ready = settings ~= nil and (not settings.bag or has_bag())
 	hold_back(inside ~= nil and not ready and (robbed[inside] or 0) >= now())
 	local take = inside ~= nil and ready and state ~= nil
-	if take ~= taking and pcall(call, "xel_core", "freeAction", "xel_robbery", TAKE, take) then
+	-- Said again while it lasts: a core that restarts has forgotten it.
+	if (take or taking) and pcall(call, "xel_core", "freeAction", "xel_robbery", TAKE, take) then
 		taking = take
 	end
 	if inside and settings.bag and can_empty then

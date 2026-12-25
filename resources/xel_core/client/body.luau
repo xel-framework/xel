@@ -1233,19 +1233,21 @@ local function free(id: string, on_: boolean)
 	end
 end
 -- call("xel_core", "freeAction", "my_resource", "cbea2bf0", true), and false when it is done.
-provide("freeAction", function(owner, id, on_)
-	if type(owner) ~= "string" or type(id) ~= "string" or not string.match(id, "^%x%x%x%x%x%x%x%x$") then
-		return false
-	end
-	local had = freed[id] ~= nil
-	local by = freed[id] or {}
-	by[owner] = on_ and true or nil
-	freed[id] = next(by) and by or nil
-	if had ~= (freed[id] ~= nil) then
-		free(id, not had)
-	end
-	return true
-end)
+if type(provide) == "function" then
+	provide("freeAction", function(owner, id, on_)
+		if type(owner) ~= "string" or type(id) ~= "string" or not string.match(id, "^%x%x%x%x%x%x%x%x$") then
+			return false
+		end
+		local had = freed[id] ~= nil
+		local by = freed[id] or {}
+		by[owner] = on_ and true or nil
+		freed[id] = next(by) and by or nil
+		if had ~= (freed[id] ~= nil) then
+			free(id, not had)
+		end
+		return true
+	end)
+end
 on("resource_stopped", function(name)
 	for id, by in table.clone(freed) do
 		if by[name] then

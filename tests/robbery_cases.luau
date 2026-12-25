@@ -258,7 +258,7 @@ local function pockets(list)
 		{ config = { interaction = MENUS and "menus" or "native", markers = { enabled = true, kind = "cylinder", scale = 1 } }, jobs = {}, gangs = {},
 			items = { duffelbag = { name = "duffelbag", label = "Bag", holds = { slots = 40, maxWeight = 50000 } } }, groups = {} })
 end
-local function robbed_shop() emit("sixm:robbery", "site", "jewellery", 7, 10, 0, 10, 0, ROOM) end
+local function robbed_shop() HOST.server("sixm:robbery", "site", me().id, 10, 0, 10, 0, ROOM) end
 local SHOP = { id = -5, label = "Shop", text = "Take it", left = 0, count = 0, spots = {}, zone = { x = 10, y = 0, z = 10, radius = 20 } }
 
 case("without a bag: the game's button is off in the shop they rob, and the bag the game hangs on them goes", function()

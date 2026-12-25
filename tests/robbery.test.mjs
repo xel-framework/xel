@@ -773,11 +773,12 @@ await test('no bag, no robbery: they are told to buy one, and nothing taken ther
   await sleep(2500);
   await go(ann, BAGSHOP);
   const mark = ann.events.length;
-  ann.say('/place add robbery corner9 Bag shop');
+  ann.say('/place add robbery corner10 Bag shop');
   await ann.told(/^place \d+:/, mark);
   await go(ann, [0, -900, 10]);
   if (!cop.data.job.onDuty) { cop.say('/duty'); await until('on duty', () => cop.data.job.onDuty); }
   await go(rob, BAGSHOP);
+  if (!count(rob, 'pistol')) await s.run(`giveitem ${rob.id} pistol 1`);
   await hold(rob, PISTOL);
   await sleep(2100);
   const before = bills(rob), from = rob.events.length, copFrom = cop.events.length;

@@ -880,7 +880,7 @@ compare what comes back with what you asked for.
 
 - how many went in, from 0 to `count` (1 when left out), or `nil` and a reason
 
-**Reasons:** `offline`, `unknown_item`, `invalid_amount`
+**Reasons:** `offline`, `not_found`, `unknown_item`, `invalid_amount`
 
 ### getBag
 
