@@ -119,6 +119,7 @@ eight seconds.
 - A piece made for a man doesn't go on a woman, nor the other way round: **That doesn't go on you**.
 - In uniform, a hat and gloves are put on under it, and show when the uniform is off.
 - After a death they stay on, with `death.loseItems` too.
+- In a fight the game knocks off hats, glasses and masks. One that fell is back in the pockets, no longer worn, and a notice says so. Not in uniform.
 - **Style** says which one it is: its number among the pictures of the screen, then its colour.
 
 Vests, belts, badges, backpacks and the clothes themselves are only chosen on the screens. [`accessories = false`](#settings) keeps the rest that way too.

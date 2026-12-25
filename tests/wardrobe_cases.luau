@@ -186,6 +186,18 @@ case("bought: the thing, the money and the look together, or nothing", function(
 	heard["xel_character:leave"](7)
 end)
 
+case("knocked off in a fight: off, still theirs, and only what they have on", function()
+	start({ hat = hats[1], watch = pieces("watch")[1] })
+	moved() still()
+	local lost = heard["xel_character:lost"]
+	lost(7, "hat", hats[2]) lost(7, "watch", meta.look.watch) lost(7, "top", meta.look.top) lost(7, "hat", nil) still()
+	assert(meta.look.hat == hats[1] and meta.look.watch and meta.look.top and #said == 0)
+	lost(7, "hat", hats[1]) still()
+	assert(meta.look.hat == nil and #box == 2 and #said == 1 and said[1]:find("Hat", 1, true), said[1])
+	lost(7, "hat", hats[1]) still()
+	assert(#said == 1)
+end)
+
 local vest = "bulletproof_vest"
 local function wears() return meta.worn and meta.worn.armour end
 local function put(i) local item = table.clone(box[i]) item.slot = i uses[vest](eve, item) still() end

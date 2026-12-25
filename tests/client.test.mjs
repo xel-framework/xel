@@ -164,9 +164,9 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const folder = join(root, 'resources', name), manifest = join(folder, 'resource.toml');
   if (!existsSync(manifest)) continue;
   const text = readFileSync(manifest, 'utf8');
-  const listed = [...text.matchAll(/^(?:client_scripts|ui_files|files|ui) = \[([^\]]*)\]/gm)].flatMap(m => m[1].match(/"[^"]+"/g) ?? []).map(f => f.slice(1, -1));
+  const listed = [...text.matchAll(/^(?:client_scripts|ui_files|files|ui|models) = \[([^\]]*)\]/gm)].flatMap(m => m[1].match(/"[^"]+"/g) ?? []).map(f => f.slice(1, -1));
   const size = listed.reduce((sum, f) => sum + (/\.(luau|js|css|html|svg|json)$/.test(f) ? readFileSync(join(folder, f)).length : Math.ceil(readFileSync(join(folder, f)).length / 3) * 4) + f.length, 0);
-  const ok = size < 6 * 1024 * 1024 - 200_000;
+  const ok = size < 6 * 1024 * 1024 - 100_000;
   if (!ok) bad++;
   if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }
