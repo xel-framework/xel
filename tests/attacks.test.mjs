@@ -308,17 +308,28 @@ await test('the armoury: so much in some hours, whoever leaves, restarts or chan
     ann.ui = {};
     await sleep(1200); // one thing a second at most
     ann.emit('xel:place:use', (await until('the armoury', () => ann.places.find(p => p.type === 'armoury'))).id);
+    // The police's list is long: which sort first.
+    await until('a menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => /Radio|^Equipment$/i.test(i.label)));
+    if (ann.ui.def.items.some(i => i.label === 'Equipment')) await ann.choose('^Equipment$');
     return until('its menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => /Radio/i.test(i.label)));
   };
   const line = () => ann.ui.def.items.find(i => /^Radio/i.test(i.label));
   const shut = () => { ann.emit('xel:ui:result', ann.ui.id, false); ann.ui = {}; };
+  // Out of the police's: one step back to the sorts, then out.
+  const out = async () => {
+    if (ann.ui.def.title === 'Equipment') {
+      const sorts = (await ann.back('Equipment')).def.items.map(i => i.label).join();
+      if (sorts !== 'Equipment,Weapons,Rounds') throw new Error('the sorts: ' + sorts);
+    }
+    shut();
+  };
   const take = async () => {
     await open();
     if (line().disabled) throw new Error('no more: ' + line().description);
     await ann.choose('^Radio');
     await until('a radio', () => ann.data.items.radio === 1);
     await until('the menu again', () => ann.ui.kind === 'menu');
-    shut();
+    await out();
     await s.run(`removeitem ${ann.id} radio 1`, /radio/i); // put away
     await until('none', () => !ann.data.items.radio);
   };
@@ -326,7 +337,7 @@ await test('the armoury: so much in some hours, whoever leaves, restarts or chan
   await take();
   const first = Date.now();
   await take();
-  const none = async what => { await open(); if (!line().disabled || !/share/.test(line().description)) throw new Error(`${what}: ${JSON.stringify(line())}`); shut(); };
+  const none = async what => { await open(); if (!line().disabled || !/share/.test(line().description)) throw new Error(`${what}: ${JSON.stringify(line())}`); await out(); };
   await none('a third');
   await s.run('restart xel_jobs', /xel_jobs/); await sleep(1500);
   await duty('police', 0);

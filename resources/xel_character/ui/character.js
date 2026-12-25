@@ -32,7 +32,7 @@
     less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', mark_tuck: 'Tucks in', title: 'New character',
   };
   let s = STRINGS, stock = {}, catalogue = [], look = {}, first = {}, past = [], waiting = null;
-  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', gray = false;
+  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', out = false, gray = false;
 
   const t = (key, vars = {}) => (s[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
   const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []); // Luau's empty table is {}
@@ -283,6 +283,7 @@
       const same = JSON.stringify(look) === JSON.stringify(first);
       $('done').textContent = total ? pay.replace('{price}', `$${total.toLocaleString('en-US')}`) : same ? ready : t('done');
       $('done').onclick = () => (same ? tell('leave', {}) : tell('done', { look }));
+      $('leave').hidden = same || !out; // unchanged, the button above is the way out
     }
   }
 
@@ -343,7 +344,7 @@
       h('button', { id: 'random', title: t('random'), onclick: (e) => random(e.shiftKey && cat ? [cat] : catalogue.filter((c) => c.random !== false)) }, icon('dice'), t('random')),
       h('button', { id: 'before', onpointerdown: () => before(true) }, icon('before'), t('before')));
     $('done').textContent = m.ready || t('done');
-    pay = m.pay || null; ready = m.ready || t('done');
+    pay = m.pay || null; ready = m.ready || t('done'); out = Boolean(m.leave);
     $('done').onclick = () => tell('done', { look });
     $('leave').hidden = !m.leave; $('leave').textContent = m.leave || ''; $('leave').onclick = () => tell('leave', {});
     $('hints').replaceChildren(h('span', {}, t('turn'), h('b', {}, t('drag'))), h('span', {}, t('zoom'), h('b', {}, t('wheel'))));

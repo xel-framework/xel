@@ -826,7 +826,7 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await use(cop, 'duty');
   await until('on duty', () => cop.data.job.onDuty === true);
   await go(cop, 'armoury'); await use(cop, 'armoury');
-  await cop.choose('Handcuffs');
+  await cop.choose('^Equipment$'); await cop.choose('Handcuffs');
   await until('handcuffs', () => cop.data.items.handcuffs >= 1);
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
