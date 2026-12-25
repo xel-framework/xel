@@ -60,6 +60,7 @@ Config = {
 				{ name = "flashlight", grade = 0, max = 1, group = "gear" },
 				{ name = "evidencebag", grade = 0, max = 20, count = 5, group = "gear" },
 				{ name = "bandage", grade = 0, max = 5, group = "gear" },
+				{ name = "bulletproof_vest", grade = 0, max = 1, group = "gear" }, -- of xel_character: not shown without it
 				{ name = "stungun_shocker", grade = 0, max = 1, group = "weapons" }, -- what the platform can't put in a hand yet isn't shown
 				{ name = "pistol", grade = 1, max = 1, group = "weapons" },
 				{ name = "ammo_pistol", grade = 1, max = 120, count = 30, group = "rounds" },

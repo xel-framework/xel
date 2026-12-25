@@ -733,6 +733,7 @@ Locales.fr = {
 	["ui.meta_citizenid"] = "Identifiant citoyen",
 	["ui.meta_serial"] = "Numéro de série",
 	["ui.meta_style"] = "Modèle",
+	["ui.meta_armour"] = "Protection",
 	["ui.meta_plate"] = "Plaque",
 	["ui.meta_purity"] = "Pureté (%)",
 	["ui.meta_effects"] = "Effets",

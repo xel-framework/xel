@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A bulletproof vest is an item, and the only armour there is: sold in the gun shop, handed out at the police armoury. What it still stops is written in
+  it, goes down with each hit and is never mended; at 0 it is gone. Vests chosen among the clothes, and a change of clothes, no longer give armour.
+  A gun shop or an armoury list of your own: add `bulletproof_vest`. `vest = false` in `xel_character` keeps it as it was. For scripts:
+  `call("xel_character", "armour", source, points)`, and `inventory.setMetadata` takes what the thing must still have.
 - Hats, glasses, masks, jewellery, watches and gloves are things in the inventory: use one to put it on or take it off, give it, drop it, take it from
   somebody. What leaves the pockets is no longer worn. Characters from before get the things for what they wear. `accessories = false` in
   `xel_character` keeps it as it was. For scripts: `wear` in an item, and `worn` in what `player:getInventory` says.

@@ -24,22 +24,31 @@ function eve:hasItem() return false end
 function eve:notify(text) table.insert(said, text) end
 local during = nil -- something that happens while an answer is on its way
 function eve:getInventory()
-	local out = { items = table.clone(box) }
+	local out = { items = {} }
+	for i, item in box do local one = table.clone(item) one.slot = i table.insert(out.items, one) end
 	if during then local fn = during during = nil fn() end
 	return out
 end
 function eve:exchange(deal)
 	if money[deal.account or "cash"] + (deal.money or 0) < 0 then return nil, "not_enough_money" end
-	if #box + #deal.give > slots then return nil, "no_room" end
+	if #box + #(deal.give or {}) > slots then return nil, "no_room" end
 	money[deal.account or "cash"] += deal.money or 0
-	for _, item in deal.give do table.insert(box, item) end
-	if #deal.give > 0 then moved() end
-	for key, value in deal.meta do meta[key] = value end
+	for _, item in deal.give or {} do table.insert(box, item) end
+	for _, item in deal.take or {} do table.remove(box, item.slot) end
+	if #(deal.give or deal.take) > 0 then moved() end
+	for key, value in deal.meta or {} do meta[key] = value end
 	return true
 end
 XEL = { shared = { items = {}, jobs = {} }, language = function() return "en" end, getPlayers = function() return { eve } end,
 	getPlayer = function(id) return id == 7 and eve or nil end, cooldown = function() return true end, thread = function(fn, ...) fn(...) end,
 	on = function(name, fn) local before = on_player[name] on_player[name] = before and function(...) before(...) fn(...) end or fn end,
+	call = function(method, id, slot, metadata, was)
+		assert(method == "inventory.setMetadata" and id == "player:E1")
+		local item = box[slot]
+		if not item or (item.metadata and item.metadata.armour) ~= was.armour then return nil, "not_enough_items" end
+		item.metadata = metadata moved()
+		return true
+	end,
 	registerItem = function(name, def) defs[name] = def end, registerUsableItem = function(name, fn) uses[name] = fn end,
 	removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = nothing }
 LOAD()
@@ -175,6 +184,53 @@ case("bought: the thing, the money and the look together, or nothing", function(
 	shop({ hat = 25 }, function(look) look.hat = hats[3] end) still()
 	assert(#box == 1 and meta.look.hat == hats[2] and money.bank == 3, "for nothing")
 	heard["xel_character:leave"](7)
+end)
+
+local vest = "bulletproof_vest"
+local function wears() return meta.worn and meta.worn.armour end
+local function put(i) local item = table.clone(box[i]) item.slot = i uses[vest](eve, item) still() end
+local function told() for i = #sent, 1, -1 do if sent[i][1] == "xel_character:armour" then return sent[i][2], sent[i][3] end end return nil, nil end
+case("the vest: on over their clothes, off again, and it keeps what it has", function()
+	start({ jacket = pieces("jacket")[1] }, { { name = vest } })
+	heard["xel_character:hello"](7, true, true) still()
+	assert(select(2, told()) == 0, "armour for nothing")
+	put(1)
+	local id = wears()
+	assert(id and box[1].metadata.id == id and box[1].metadata.armour == 50)
+	assert(meta.look.jacket and not meta.look.vest, "the look kept has changed")
+	local shown = nil
+	for _, m in sent do if m[1] == "xel_character:wear" then shown = m[3] end end
+	assert(shown.vest == Config.vest.m.plain and not shown.jacket, "not seen")
+	local a, b = told()
+	assert(a == id and b == 50)
+	heard["xel_character:hit"](7, id, 20) still()
+	assert(box[1].metadata.armour == 20)
+	heard["xel_character:hit"](7, id, 45) still()
+	assert(box[1].metadata.armour == 20, "mended")
+	put(1)
+	assert(not wears() and told() == nil and select(2, told()) == 0)
+	put(1)
+	assert(wears() == id and select(2, told()) == 20)
+	assert(provided.armour(7, 10) == true and sent[#sent][4] == 10)
+	heard["xel_character:hit"](7, id, 0) still()
+	assert(#box == 0 and not wears() and select(2, told()) == 0, "worn out and still there")
+	assert(provided.armour(7, 10) == false)
+end)
+
+case("the vest: one at a time, gone with the pockets, and nonsense changes nothing", function()
+	start({}, { { name = vest }, { name = vest } })
+	heard["xel_character:hello"](7, true, true) still()
+	put(1)
+	local first = wears()
+	put(2)
+	assert(wears() and wears() ~= first)
+	put(1)
+	assert(wears() == first)
+	for _, n in { -1, 0 / 0, 2.5, "3" } do heard["xel_character:hit"](7, first, n) still() end
+	heard["xel_character:hit"](7, "somebody else's", 1) heard["xel_character:hit"](7, nil, 1) still()
+	assert(box[1].metadata.armour == 50)
+	table.remove(box, 1) moved() still()
+	assert(not wears() and select(2, told()) == 0 and #box == 1)
 end)
 
 print(`{passed} passed, {failed} failed`)

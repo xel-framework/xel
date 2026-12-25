@@ -106,7 +106,7 @@ Then the item is gone and the dose acts:
 
 | | What it does |
 |---|---|
-| At once | Health and armour (`heal`, `armour`). Armour only goes on armour they wear, and never above `use.maxArmour` |
+| At once | Health and armour (`heal`, `armour`). Armour only goes on armour they wear, and never above `use.maxArmour`. With [`xel_character`](xel_character.md#the-bulletproof-vest): on their bulletproof vest, for a while |
 | While it lasts | Health back each second (`regen`), the screen's colour (`filter`), how fast they tire (`stamina`), their walking pace |
 | After | Meth has a crash: it takes health back for a minute |
 | Toxicity | Each dose leaves some. It goes down with time. Another product soon after counts half as much again. They are told when it gets high; higher, it takes health; at `lethal`, an overdose: they go down as from any death, and the core's going down, the ambulance and `/revive` work as usual. Down, it starts again from nothing |

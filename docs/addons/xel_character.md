@@ -52,8 +52,9 @@ Weight, muscle, shoulders, chest, belly, arms, forearms, bottom, thighs and calv
 
 The **Gear** tab has vests, belts with their pouches, badges, [backpacks](#backpacks) and diving tanks. The **Teeth** tab has teeth and grillz.
 
-- **They are for looks.** A badge gives no rights, a diving tank gives no air. A vest is the exception: the game may count it as armour
-  (50 points with the one tried), full again each time the clothes are put on.
+- **They are for looks.** A badge gives no rights, a diving tank gives no air, and a vest chosen here stops nothing: armour is what the
+  [bulletproof vest](#the-bulletproof-vest) has. With [`vest = false`](#settings) the game counts most of these vests as armour (50 points), full again
+  each time the clothes are put on.
 - What the police wear (every badge, their vests and holsters) isn't offered: nobody can dress up as an officer.
   [`/uniform`](#uniform) has it, for the uniform of a job. With [`police = true`](#settings) anyone may choose it.
 - Badges, most belts, most grillz and some diving tanks belong to [one of the street people](#clothes-of-the-street-people): they are there with
@@ -121,6 +122,19 @@ eight seconds.
 - **Style** says which one it is: its number among the pictures of the screen, then its colour.
 
 Vests, belts, badges, backpacks and the clothes themselves are only chosen on the screens. [`accessories = false`](#settings) keeps the rest that way too.
+
+## The bulletproof vest
+
+An item, `bulletproof_vest`: use it to put it on, use it again to take it off. It is the only armour there is.
+
+- It is sold in the [gun shop](xel_shops.md), and police on duty take one at their [armoury](xel_jobs.md).
+- What it still stops is written in it, and shown as **Protection**: 50 for a new one. Each hit takes from it, and at 0 it is gone. Taking it off and on
+  again, a change of clothes, a uniform, a death or a restart neither mend it nor take from it.
+- It is worn over the clothes, and over a uniform; the police on duty have one of their own. A jacket is off while it is on, and back after.
+- Out of the pockets, given or taken, it is no longer worn, and it keeps what it has.
+- A dose of [`xel_grow`](xel_grow.md) that gives armour adds to it for a while. That goes first, and isn't kept.
+- What a hit took is said by the player's own game, as their health is. The server only ever takes less for an answer.
+- It needs a platform with `armour.get` and `armour.set`. Without them the vest is only seen.
 
 ## The clothes shop
 
@@ -250,6 +264,11 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `accessories` | boolean | `true` | Hats, glasses, masks, jewellery, watches and gloves are [things in the pockets](#accessories-in-the-pockets). `false`: only chosen on the screens |
+| `vest.points` | number | `50` | What a new [bulletproof vest](#the-bulletproof-vest) stops, in the game's points; the game holds 50 at most. `vest = false`: no such item, and the game's own armour is left alone |
+| `vest.m.plain` | string | `"63eebfa8"` | The piece seen on a man who wears it |
+| `vest.m.law` | string | `"7e14276e"` | The same for a man of the police, on duty |
+| `vest.f.plain` | string | `"aa9decef"` | The piece seen on a woman who wears it |
+| `vest.f.law` | string | `"4336720c"` | The same for a woman of the police, on duty |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
 | `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
 | `bags` | list | see the file | The bag that hangs from each pair of [straps](#backpacks): `straps` (their pieces, for men and women), `model` (the object), `bone`, `offset` (metres: `x` up, `y` forward, `z` to the left) and `rotation` (degrees; on builds 198 and 199 the game takes them as radians, so use numbers that are the same angle in both, such as `6.4`, `12.7`, `19.2`, `89.5` or `179`). `{}`: only the straps |
@@ -276,6 +295,12 @@ tops go under a belt, and what comes through what.
 An accessory is an item named `wear_` and its part (`wear_hat`, `wear_glasses`, `wear_neck`...), with the hash of its piece in the metadata `piece`.
 It is worn when that piece is in `look`: change `look`, not the item. The metadata `asItems` of a character says for which parts they have been given
 the things they wore.
+
+A `bulletproof_vest` that was worn once has `{id, armour}` in its metadata: its own number, and what it still stops. The metadata `worn` of a character
+names the one that is on: `worn.armour` is its `id`.
+
+`call("xel_character", "armour", source, points)` gives armour for a while to somebody whose vest still stops something: `true`, `false` when they wear
+none, `nil` where this resource doesn't look after armour.
 
 The metadata `plainClothes` is `true` for someone who took their uniform off.
 

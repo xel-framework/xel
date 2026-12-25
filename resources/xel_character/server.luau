@@ -73,6 +73,15 @@ local function uniform_of(player)
 	return uniform_for(player.job.name, sex_of(player), player.job.grade.level)
 end
 
+-- The bulletproof vest they have on (vest.luau), over whatever else they wear.
+local function vest_of(player): string?
+	local worn = Vest.enabled and player:getMeta("worn")
+	return type(worn) == "table" and type(worn[Vest.part]) == "string" and worn[Vest.part] or nil
+end
+local function vested(player, look)
+	return vest_of(player) and Vest.over(sex_of(player), look, player.job.type == "law" and player.job.onDuty == true) or look
+end
+
 local wearing = {} -- player number -> the uniform they were last given
 local backs = {} -- player number -> the bag they wear
 local fronts = {} -- player number -> our own badge, over what covers the game's
@@ -117,21 +126,29 @@ local function take_off(source: number, what: string?)
 		end
 	end
 end
--- `look`: as it is kept. In uniform when there is one to wear, and who has to be near for it.
+-- `look`: as it is kept. As they are seen: in uniform when there is one to wear, with their vest on. Then who has to be near for
+-- it, and our badge.
+local function seen_as(player, look): (any, string?, any)
+	local sex, uniform = sex_of(player), uniform_of(player)
+	if uniform and uniform.parts then
+		look = Pieces.checked(sex, Pieces.dress(look, uniform.parts), Config.drop)
+	elseif uniform then
+		return vested(player, Pieces.uniform(look, uniform.pieces)), uniform.donor, nil
+	end
+	local badge
+	look, badge = pinned(sex, vested(player, look))
+	return look, nil, badge
+end
+-- The same for a body about to be made.
 local function dressed(player, look): (any, string?)
 	local uniform = uniform_of(player)
 	wearing[player.source] = uniform
-	if uniform and uniform.parts then
-		look = Pieces.checked(sex_of(player), Pieces.dress(look, uniform.parts), Config.drop)
-	end
-	backs[player.source] = not (uniform and uniform.pieces) and look.bag or nil
 	take_off(player.source)
-	making[player.source], again[player.source], fronts[player.source] = now() + 30, nil, nil
-	if not uniform or uniform.parts then
-		look, fronts[player.source] = pinned(sex_of(player), look)
-		return look
-	end
-	return Pieces.uniform(look, uniform.pieces), uniform.donor
+	making[player.source], again[player.source] = now() + 30, nil
+	local shown, donor, badge = seen_as(player, look)
+	backs[player.source] = not (uniform and uniform.pieces) and shown.bag or nil
+	fronts[player.source] = badge
+	return shown, donor
 end
 
 local function wear(player)
@@ -185,11 +202,12 @@ local function fit(player)
 	local look = player:getMeta("look")
 	if not player.source or not look or not ours(player) then
 		return
-	elseif not light[player.source] or now() < (making[player.source] or 0) or uniform_of(player) then
+	elseif not light[player.source] or now() < (making[player.source] or 0) or uniform_of(player) ~= wearing[player.source] then
 		return wear(player)
 	end
 	local sex = sex_of(player)
-	local shown = pinned(sex, Pieces.checked(sex, look, FREE))
+	local shown, _, badge = seen_as(player, Pieces.checked(sex, look, FREE))
+	fronts[player.source] = badge
 	net.emit(player.source, "xel_character:fit", sex, shown)
 end
 net.on("xel_character:unfit", function(source)
@@ -199,15 +217,48 @@ net.on("xel_character:unfit", function(source)
 	end
 end)
 
+-- Tells their game what armour they have: what their vest still stops, or none. The one that has left their pockets is off.
+local guard = {} -- player number -> {id, left} as their game was told; {}: none
+local function protect(player, box)
+	local source, id = player.source, vest_of(player)
+	if not Vest.enabled or not source or not player:getMeta("look") then
+		return
+	end
+	local item = id and Vest.find(box, id)
+	if id and not item then
+		local worn = table.clone(player:getMeta("worn"))
+		worn[Vest.part] = nil
+		if player:setMeta("worn", worn) then
+			if player.metadata.isDead then
+				late[source] = true
+			else
+				fit(player)
+			end
+		end
+		id = nil
+	end
+	local left = item and Vest.left(item) or 0
+	local told = guard[source]
+	if not told or told.id ~= id or told.left ~= left then
+		guard[source] = { id = id, left = left }
+		net.emit(source, "xel_character:armour", id, left)
+	end
+end
+
 -- What has left their pockets comes off. Asked for at each change of the pockets, and looked at once, when they are still.
 local turn = {} -- player number -> counts the changes: an answer from before the last one is an old one
 local function review(player, mine: number)
 	local source = player.source
-	if not source or choosing[source] or not player:getMeta("look") or not ours(player) or not hand_over(player) then
+	if not source or choosing[source] or not player:getMeta("look") or not ours(player) then
 		return
 	end
+	local handed = Wardrobe.enabled and hand_over(player)
 	local box = player:getInventory()
 	if not box or turn[source] ~= mine or choosing[source] or player.source ~= source then
+		return
+	end
+	protect(player, box)
+	if not handed then
 		return
 	end
 	local left = Wardrobe.left(player:getMeta("look"), Wardrobe.owned(box))
@@ -221,7 +272,7 @@ local function review(player, mine: number)
 end
 local function look_through(player)
 	local source = player.source
-	if not Wardrobe.enabled or not source then
+	if not (Wardrobe.enabled or Vest.enabled) or not source then
 		return
 	end
 	local mine = (turn[source] or 0) + 1
@@ -283,10 +334,98 @@ for _, part in Wardrobe.enabled and Wardrobe.parts or {} do
 	end)
 end
 
+-- The bulletproof vest: one at a time, on or off.
+if Vest.enabled then
+	XEL.registerItem(Vest.item, {
+		label = function() return say("armour") end,
+		description = function() return say("armourAbout") end,
+		weight = 2500,
+		stack = false,
+		wear = Vest.part,
+	})
+	XEL.registerUsableItem(Vest.item, function(player, item)
+		local source, look = player.source, player:getMeta("look")
+		if not source then
+			return
+		elseif not look or not ours(player) then
+			return player:notify(say("notOurs"), "info")
+		elseif choosing[source] then
+			return player:notify(say("wearBusy"), "warning")
+		elseif player.metadata.isDead then
+			return
+		end
+		-- Its number, from the first time it is put on.
+		local was = item.metadata
+		local id = type(was) == "table" and type(was.id) == "string" and was.id or nil
+		if not id then
+			id = string.format("%06x%06x", math.random(0, 0xffffff), math.random(0, 0xffffff))
+			local ok = XEL.call("inventory.setMetadata", "player:" .. player.citizenid, item.slot, { id = id, armour = Vest.points }, was or {})
+			if not ok then
+				return player:notify(say("failed"), "error")
+			end
+		end
+		if player.source ~= source or choosing[source] then
+			return
+		end
+		local worn = player:getMeta("worn")
+		worn = type(worn) == "table" and table.clone(worn) or {}
+		worn[Vest.part] = worn[Vest.part] ~= id and id or nil
+		if not player:setMeta("worn", worn) then
+			return player:notify(say("failed"), "error")
+		end
+		fit(player)
+		look_through(player) -- their game is told what it still stops
+	end)
+
+	-- It stopped something. Their own game says so, as it does for their health: it can only be less than it was.
+	local hurting = {} -- player number -> true: one after the other
+	net.on("xel_character:hit", function(source, id, left)
+		local player = XEL.getPlayer(source)
+		if not player or type(id) ~= "string" or type(left) ~= "number" or left ~= left or left < 0 or left ~= math.floor(left) or hurting[source] then
+			return
+		end
+		hurting[source] = true
+		XEL.thread(function()
+			local box = player:getInventory()
+			local item = box and Vest.find(box, id)
+			local before = item and Vest.left(item)
+			if item and left < before then
+				if guard[source] and guard[source].id == id then
+					guard[source].left = left
+				end
+				local after = table.clone(item.metadata)
+				after.armour = left
+				local ok = XEL.call("inventory.setMetadata", "player:" .. player.citizenid, item.slot, after, item.metadata)
+				if ok and left <= 0 and player:exchange({ take = { { name = Vest.item, count = 1, slot = item.slot, metadata = after } } }) then
+					player:notify(say("armourGone"), "warning")
+				end
+			end
+			hurting[source] = nil
+		end)
+	end)
+end
+
+-- For scripts: armour for a while, on a vest that still stops something. It isn't kept. Whether they wear one; nil where this
+-- resource doesn't look after armour.
+provide("armour", function(source, points)
+	local player = XEL.getPlayer(source)
+	if not Vest.enabled or not player or not player:getMeta("look") or not ours(player) then
+		return nil
+	end
+	local on = guard[source]
+	if not on or not on.id or on.left <= 0 or type(points) ~= "number" or points ~= points or points <= 0 then
+		return false
+	end
+	net.emit(source, "xel_character:armour", nil, 0, math.min(points, 1000))
+	return true
+end)
+
 -- On or off duty, or another job: only when that changes what they wear. Their game listens to nothing while the screen is open.
 local function change(player)
 	if player.source and not choosing[player.source] and uniform_of(player) ~= wearing[player.source] then
 		wear(player)
+	elseif player.source and vest_of(player) and not choosing[player.source] then
+		fit(player) -- the police have a vest of their own
 	end
 end
 XEL.on("jobChanged", function(player)
@@ -726,7 +865,7 @@ end
 
 -- Their game stands in the city, and can or can't do this.
 net.on("xel_character:hello", function(source, can, fits)
-	able[source], light[source] = can == true, fits == true or nil
+	able[source], light[source], guard[source] = can == true, fits == true or nil, nil
 	local player = XEL.getPlayer(source)
 	if player and XEL.cooldown(source, "look", 1) then
 		XEL.thread(begin, player)
@@ -734,11 +873,11 @@ net.on("xel_character:hello", function(source, can, fits)
 	end
 end)
 XEL.on("playerUnloaded", function(_, _, source)
-	choosing[source], wearing[source], backs[source], fronts[source], late[source] = nil, nil, nil, nil, nil
+	choosing[source], wearing[source], backs[source], fronts[source], late[source], guard[source] = nil, nil, nil, nil, nil, nil
 	shut(source)
 end)
 on("player_left", function(p)
-	able[p.id], choosing[p.id], wearing[p.id], backs[p.id], hung[p.id], making[p.id], again[p.id], fronts[p.id], late[p.id], turn[p.id], light[p.id] = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+	able[p.id], choosing[p.id], wearing[p.id], backs[p.id], hung[p.id], making[p.id], again[p.id], fronts[p.id], late[p.id], turn[p.id], light[p.id], guard[p.id] = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
 end)
 
 XEL.registerCommand("face", {
