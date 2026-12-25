@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The page "Transactions" of the game's own cash machines shows the character's last movements, in words, with their date, where the platform
+  lets a script change it (`atm.movements`). It showed the save's. The machine and its screen stay the game's.
 - No robbery without a bag: whoever has none is told to buy one, nothing begins, and the game no longer hangs one on their back. What is taken goes
   into the bag first, then the pockets, and a fence buys from both. `Config.bag = false` in `xel_robbery` keeps it as it was.
 - The notes of a till and the jewels of a jeweller can be taken again: the game's "pick up", which the core switches off for weapons on the
