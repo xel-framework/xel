@@ -353,6 +353,69 @@ for _, part in Wardrobe.enabled and Wardrobe.parts or {} do
 	end)
 end
 
+-- Clothes folded into one thing (outfits.luau). Folding them leaves the simple ones on; using the thing puts it on, and what they
+-- wore takes its place. The thing and the look change in one go, or neither does.
+if Outfits.enabled then
+	-- `item`: the one to put on, or nil to fold what they wear.
+	local function change_clothes(player, item, name: string?)
+		local source, look = player.source, player:getMeta("look")
+		if not source or player.metadata.isDead then
+			return
+		elseif not look or not ours(player) then
+			return player:notify(say("notOurs"), "info")
+		elseif choosing[source] or now() < (making[source] or 0) or not XEL.cooldown(source, "outfit", 3) then
+			return player:notify(say("wearBusy"), "warning")
+		end
+		local sex = sex_of(player)
+		look = Pieces.checked(sex, look, FREE)
+		local new
+		if item then
+			new = Outfits.worn(sex, look, item.metadata)
+		else
+			new = Outfits.plain(sex, look)
+		end
+		if not new then
+			return player:notify(say(if item then "wearNo" else "foldNothing"), "info")
+		end
+		local called = name or player:getMeta("outfitName") or say("outfit")
+		local ok, why = player:exchange({
+			take = item and { { name = Outfits.item, count = 1, slot = item.slot, metadata = item.metadata } } or nil,
+			give = { Outfits.folded(sex, look, called) },
+			meta = { look = new, outfitName = item and item.metadata.name or nil },
+		})
+		if not ok then
+			return player:notify(say((why == "no_room" or why == "too_heavy") and "wearRoom" or "failed"), "warning")
+		end
+		if not item and player:getMeta("outfitName") then
+			player:setMeta("outfitName", nil)
+		end
+		if uniform_of(player) then
+			player:notify(say("wearUnder"), "info")
+		else
+			wear(player)
+			player:notify(say(if item then "outfitOn" else "folded", { name = item and item.metadata.name or called }), "success")
+		end
+	end
+
+	XEL.registerItem(Outfits.item, {
+		label = function() return say("outfitItem") end,
+		description = function() return say("outfitAbout") end,
+		weight = 1200,
+		stack = false,
+	})
+	XEL.registerUsableItem(Outfits.item, change_clothes)
+	XEL.registerAction("fold", { label = function() return say("fold") end, everyone = true, order = 60 }, function(player)
+		change_clothes(player)
+	end)
+	XEL.registerCommand("fold", {
+		help = function() return say("foldCommand") end,
+		playersOnly = true,
+		args = { { name = "name", type = "text", optional = true } },
+	}, function(ctx, args)
+		change_clothes(ctx.player, nil, args.name and XEL.cleanText(args.name, 1, 30) or nil)
+	end)
+end
+
 -- The bulletproof vest: one at a time, on or off.
 if Vest.enabled then
 	XEL.registerItem(Vest.item, {
