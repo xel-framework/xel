@@ -147,6 +147,7 @@ local function send_init(source: number, s)
 		ui = s.ui,
 		customize = Core.ui.allowed(),
 		hudShift = Config.hudShift,
+		hudWithGame = Config.hudWithGame,
 		drive = Config.speedometer,
 		death = Config.death.enabled,
 		blips = Config.blips,

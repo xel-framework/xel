@@ -94,6 +94,17 @@ case("the HUD key shows everything while it is held", function()
 	eq(HOST.page[#HOST.page].peek, false)
 end)
 
+case("the game's own HUD comes: all of ours with it, and gone with it", function()
+	hud = { visible = function() return HOST.theirs end }
+	HOST.theirs = true
+	HOST.frame()
+	eq(HOST.page[#HOST.page].along, true)
+	HOST.theirs = nil -- a game that can't say
+	HOST.frame()
+	eq(HOST.page[#HOST.page].along, false)
+	hud = nil
+end)
+
 case("places: prompt in reach, for my job only, key sends it, marks on the map", function()
 	HOST.server("xel:client:places", {
 		{ id = 1, type = "bank", label = "Bank", prompt = "Open the bank", x = 100, y = 50, z = 10, radius = 2, blip = true },
