@@ -125,6 +125,7 @@ get wrong most often.
 | [`xel_jobcenter`](docs/addons/xel_jobcenter.md) | Take a public job, or apply to the companies people run |
 | [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_gunparts`](docs/addons/xel_gunparts.md) | Suppressors, lights and sights on the gun in one's hand, drawn by the game itself |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_carry`](docs/addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
