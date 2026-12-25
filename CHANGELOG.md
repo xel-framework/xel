@@ -6,6 +6,8 @@
   into the bag first, then the pockets, and a fence buys from both. `Config.bag = false` in `xel_robbery` keeps it as it was.
 - The notes of a till and the jewels of a jeweller can be taken again: the game's "pick up", which the core switches off for weapons on the
   ground, took that away too.
+- What the game gives in a robbed shop is paid in dirty money by default (`native.money` in `xel_robbery` was off). The notes of a bank stay marked
+  bills, an item a fence buys. A configuration of your own keeps what it says.
 - For scripts: `player:stow` and `player:getBag`, and `bag = true` in `player:exchange`.
 - Owned vehicles lock for real: **L**, `/lock` or the actions menu, for whoever has a key, within 12 metres. Locked, nobody gets in and the boot
   stays shut; asked for from inside, it locks once everybody is out. A lockpick opens the doors first, then the ignition. `doors.enabled = false` in `xel_keys` keeps it as it was.

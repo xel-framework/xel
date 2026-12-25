@@ -4,7 +4,7 @@ Robberies are **the game's own**, in its shops: a player threatens the clerk wit
 bundles of notes, as the game lets them. XEL adds two things. The police on duty get the alarm through
 [the dispatch of `xel_jobs`](xel_jobs.md#alerts-the-dispatch): a zone that flashes on their map, and a question answered
 with a key that sets their GPS route there (a robbery XEL refuses raises none). And the cash the game gives the robber
-there becomes **dirty money** ([`native.money`](#a-robbery-of-the-games-step-by-step), off by default). The game's own cash is taken
+there becomes **dirty money** ([`native.money`](#a-robbery-of-the-games-step-by-step)). The game's own cash is taken
 back, so that it is never money twice.
 
 XEL's own scripted hold-ups (a Hold up prompt, registers, cases, safes and vaults as points of XEL's, banks with a crew)
@@ -62,10 +62,9 @@ cash stays the game's, hidden.
 Where the game's cash is the character's ([`money.game`](../xel_core/configuration/main.md#money)), step 3 is left out: the core puts
 back what the game gives, and only what the server itself hears (`shop_robbery`) is paid.
 
-**`native.money` is off by default, and step 3 does nothing until you turn it on.** A player's game can lie about the
+**`native.money` is on by default. `false`: step 3 pays nothing.** On a server without `shop_robbery` a player's game can lie about the
 cash, and about the robbery: the server knows where the player stands, not whether they rob anyone there. With
-`native.anywhere`, a changed game could be paid for robberies in an empty field: one an hour (`native.elsewhere`), and more beside the city's shops. What holds it back
-when you turn `native.money` on: police on duty, a gun of theirs in hand, `native.max` for one robbery, and
+`native.anywhere`, a changed game could be paid for robberies in an empty field: one an hour (`native.elsewhere`), and more beside the city's shops. What holds it back: police on duty, a gun of theirs in hand, `native.max` for one robbery, and
 `native.perHour` for one character, kept through restarts. Set both to what you can live with. With `native.anywhere =
 false` it also takes a `robbery` place or a shop of `xel_shops` nearby, with its cooldown. At most `native.reports`
 claims in 10 seconds are heard from one player.
@@ -204,7 +203,7 @@ Every refusal is said to the player who tried. If nothing at all is said, go dow
 
 A robbery of the game's: no clerk or nothing told at all, look at `block_shops = false` and `ambient = true` in
 `server.toml` ([above](#what-the-server-needs)). The alarm but no bills: the server's build is p11.202 or older, or
-`native.money` is off, as it is by default. A refusal is in the table below. For XEL's own hold-ups:
+`native.money` was turned off. A refusal is in the table below. For XEL's own hold-ups:
 
 1. **Is `holdups = true`?** Then, **is there anything to hold up?** `/place list` must show `shop` places whose `stock`
    is `general` (or none set), or `robbery` places. Shops of other stocks (`guns`, `hardware`) are not robbed unless
@@ -259,7 +258,7 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.elsewhere` | number | `3600` | With `anywhere`: seconds before a character can begin another robbery away from every shop of the city (`shops.luau`). 0: no wait |
 | `native.anywhere` | boolean | `true` | A robbery of the game's far from any place is one of XEL's at that shop, of `native.kind`. `false`: only at places |
 | `native.kind` | string | `"store"` | The kind of those: its police, alarm, cooldown, zone |
-| `native.money` | boolean | `false` | The cash the game gives in its robbery becomes dirty money (the platform after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
+| `native.money` | boolean | `true` | The cash the game gives in its robbery becomes dirty money (the platform after p11.202). [What it trusts](#a-robbery-of-the-games-step-by-step) |
 | `native.pay` | string | `"dirty"` | `"dirty"`: dirty money. `"item"`: `native.item`, one for each dollar |
 | `native.payBank` | string | `"item"` | The same in one of the game's banks, whose notes the game itself calls marked bills |
 | `native.item` | string | `"markedbills"` | The item of the marked bills |

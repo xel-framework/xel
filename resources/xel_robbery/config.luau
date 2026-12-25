@@ -51,10 +51,10 @@ Config = {
 		-- With `anywhere`: seconds before the same character can begin another one away from every shop of the city
 		-- (shops.luau). A changed game can tell of a robbery in an empty field, only to send the police there. 0: no wait
 		elsewhere = 3600,
-		-- true: the cash the game gives there becomes dirty money (the platform after p11.202). Off: the amount, and that there
-		-- is a shop at all, are only what the player's own game says, and a changed game can say anything. `max` and
-		-- `perHour` are then all that holds it back.
-		money = false,
+		-- The cash the game gives there becomes dirty money (the platform after p11.202). On a server without `shop_robbery`,
+		-- the amount, and that there is a shop at all, are only what the player's own game says, and a changed game can say
+		-- anything: `max` and `perHour` are then all that holds it back. false: nothing is paid for it.
+		money = true,
 		pay = "dirty", -- "dirty": dirty money. "item": the `item` below, one for each dollar, that a fence buys
 		payBank = "item", -- the same for a bank's: the game itself calls the notes in its drawers marked bills
 		item = "markedbills",
