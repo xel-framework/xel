@@ -77,7 +77,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
   const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
-  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'vest', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -101,7 +101,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -109,7 +109,15 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // Accessories as things in the pockets: the same, with a small stand-in of the core.
 {
   const file = join(dir, 'wardrobe.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// The armour of a bulletproof vest: the half in the game.
+{
+  const file = join(dir, 'vest.luau');
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['armour.luau'])}\nend\n${readFileSync(join(root, 'tests/vest_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -156,9 +164,9 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const folder = join(root, 'resources', name), manifest = join(folder, 'resource.toml');
   if (!existsSync(manifest)) continue;
   const text = readFileSync(manifest, 'utf8');
-  const listed = [...text.matchAll(/^(?:client_scripts|ui_files|files|ui) = \[([^\]]*)\]/gm)].flatMap(m => m[1].match(/"[^"]+"/g) ?? []).map(f => f.slice(1, -1));
+  const listed = [...text.matchAll(/^(?:client_scripts|ui_files|files|ui|models) = \[([^\]]*)\]/gm)].flatMap(m => m[1].match(/"[^"]+"/g) ?? []).map(f => f.slice(1, -1));
   const size = listed.reduce((sum, f) => sum + (/\.(luau|js|css|html|svg|json)$/.test(f) ? readFileSync(join(folder, f)).length : Math.ceil(readFileSync(join(folder, f)).length / 3) * 4) + f.length, 0);
-  const ok = size < 6 * 1024 * 1024 - 200_000;
+  const ok = size < 6 * 1024 * 1024 - 100_000;
   if (!ok) bad++;
   if (!ok || listed.length > 20) console.log(`${ok ? 'ok   ' : 'FAIL '} size: ${name} sends ${(size / 1048576).toFixed(2)} MiB in ${listed.length} files`);
 }

@@ -152,11 +152,17 @@ end
 
 -- Whether they have it on. A thing to wear says which part of a look it is (`wear`), and its own data which piece: the look
 -- kept with the character is what they wear, so nothing has to be written in the thing, and it is worn in nobody else's pockets.
+-- One that has a number of its own (`id`) instead is worn when the character's `worn` names it for that part.
 local function worn(inv, item): boolean
 	local def = definition(item.name)
-	local look = def and def.wear and inv.owner and inv.owner.metadata.look
-	local piece = type(item.metadata) == "table" and item.metadata.piece
+	local owner = def and def.wear and inv.owner
+	if not owner or type(item.metadata) ~= "table" then
+		return false
+	end
+	local look, on_ = owner.metadata.look, owner.metadata.worn
+	local piece, id = item.metadata.piece, item.metadata.id
 	return type(look) == "table" and type(piece) == "string" and look[def.wear] == piece
+		or type(on_) == "table" and type(id) == "string" and on_[def.wear] == id
 end
 
 -- As the page and other resources read it.
@@ -892,9 +898,10 @@ function Inventory.transfer(from, to, name: any, count: any)
 	end)
 end
 
-function Inventory.setMetadata(inv, slot, metadata)
+-- `was`: only a thing that still has that.
+function Inventory.setMetadata(inv, slot, metadata, was)
 	local item = type(slot) == "number" and inv.items[slot]
-	if not item then
+	if not item or was ~= nil and not Core.same(item.metadata or {}, was) then
 		return nil, "not_enough_items"
 	end
 	if not good_metadata(metadata) then

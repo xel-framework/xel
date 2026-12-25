@@ -182,6 +182,7 @@ Config.stock = {
 			{ name = "launcher_hat", price = 65000, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "speargun_bullhead", price = 900, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "stungun_shocker", price = 1200, max = 1, licence = "weapon", group = "other" },
+			{ name = "bulletproof_vest", price = 250, max = 1, group = "other" }, -- of xel_character: not shown without it
 			{ name = "ammo_pistol", price = 3, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_revolver", price = 4, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_smg", price = 4, max = 250, licence = "weapon", group = "rounds" },

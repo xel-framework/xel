@@ -685,6 +685,34 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+-- A blow takes a hat or glasses off, for good: the server has to know, and they are back in the pockets.
+do
+	local body, had, missed = nil, {}, {}
+	local function riding(): boolean -- the game may take a hat off in there, and gives it back
+		return type(seat) == "table" and type(seat.current) == "function" and seat.current() ~= nil
+	end
+	if can and type(skin.pieces) == "function" then
+		set_interval(1000, function()
+			local was = dressed
+			if was ~= body then
+				body, had, missed = was, {}, {}
+			end
+			if not was or was.look.uniform1 or was.fitting or editing or making or skin.made() == "making" or riding() then
+				missed = {}
+				return
+			end
+			local part = Fit.lost(was.look, had, missed)
+			if part then
+				net.emit("xel_character:lost", part, was.look[part])
+			end
+		end)
+	end
+end
+
+Armour.busy = function(): boolean
+	return editing ~= nil or making or dressed ~= nil and dressed.fitting == true
+end
+
 -- An accessory on or off, on the body they have. Not that way: the server has them made again.
 net.on("xel_character:fit", function(sex, look)
 	if not can or editing or not Looks[sex] then
@@ -692,7 +720,7 @@ net.on("xel_character:fit", function(sex, look)
 	end
 	XEL.thread(function()
 		local was = dressed
-		if was and was.sex == sex and not was.look.uniform1 and skin.made() ~= "making" then
+		if was and was.sex == sex and skin.made() ~= "making" then
 			was.goal = look
 			if was.fitting then
 				return -- one after the other: half of one change under another would leave a piece on
