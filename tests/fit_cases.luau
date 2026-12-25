@@ -117,4 +117,20 @@ case("a platform that takes nothing off: on that way, off with a new body", func
 	skin.take_off = take_off
 end)
 
+case("what a blow took off is told once, and only what was seen on them", function()
+	local look = start({ hat = hats[1], glasses = glasses[1] })
+	local had, missed = {}, {}
+	worn[glasses[1]] = nil -- never came
+	for _ = 1, 3 do assert(Fit.lost(look, had, missed) == nil) end
+	worn[hats[1]] = nil
+	assert(Fit.lost(look, had, missed) == nil, "at once")
+	assert(Fit.lost(look, had, missed) == "hat")
+	assert(Fit.lost(look, had, missed) == nil, "twice")
+	look = start({ hat = hats[1] })
+	had, missed = {}, {}
+	Fit.lost(look, had, missed)
+	table.clear(worn) -- a body that can't be read
+	for _ = 1, 3 do assert(Fit.lost(look, had, missed) == nil) end
+end)
+
 print(`{passed} passed, {failed} failed`)
