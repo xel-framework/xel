@@ -640,6 +640,31 @@ case("the game's own pickup and hand-over are switched off where the platform ca
 	HOST.server("xel:client:init", INIT)
 end)
 
+case("one action of a preset given back to a script, for as long as one needs it", function()
+	local held = {}
+	interaction = {
+		list = function() return { pickup = { "35bf351f", "cbea2bf0" }, rob = { "aaaaaaaa" } } end,
+		block = function(name, on, opts) assert(opts.claim == "xel") held[name] = on return true end,
+	}
+	local free = HOST.provided.freeAction
+	local settings = table.clone(INIT)
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	eq(held.pickup, true)
+	eq(free("a", "cbea2bf0", true), true) eq(held.cbea2bf0, false, "given back")
+	free("b", "cbea2bf0", true)
+	free("a", "cbea2bf0", false)
+	eq(held.cbea2bf0, false, "another still needs it")
+	emit("resource_stopped", "b")
+	eq(held.cbea2bf0, true, "off again: the last one stopped")
+	free("a", "aaaaaaaa", true)
+	eq(held.aaaaaaaa, nil, "not one the server switched off")
+	free("a", "aaaaaaaa", false)
+	eq(free("a", "pickup", true), false, "one action, never a whole preset") eq(free(nil, "cbea2bf0", true), false)
+	HOST.server("xel:client:init", INIT)
+	interaction = nil
+end)
+
 case("the game's buttons the server hides: asked of the platform where it can, nothing elsewhere", function()
 	local asked
 	interaction = { hide_prompts = function(list) asked = list return true end }

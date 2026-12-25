@@ -34,6 +34,10 @@ Config = {
 	-- Places of xel_shops robbed as one of the kinds below, by what they sell (their `stock`). {} for none.
 	shops = { general = "store" },
 
+	-- true: nobody robs anything without a bag (an item that `holds` things, as xel_core's duffelbag). What is taken goes
+	-- into it, then into the pockets.
+	bag = true,
+
 	start = 8, -- metres from the clerk (or the point) to hold a place up; XEL's prompt shows that far too
 	reach = 2, -- metres from a register, a case, a safe to work on it
 	pause = 1, -- seconds between two things one player does
@@ -47,10 +51,10 @@ Config = {
 		-- With `anywhere`: seconds before the same character can begin another one away from every shop of the city
 		-- (shops.luau). A changed game can tell of a robbery in an empty field, only to send the police there. 0: no wait
 		elsewhere = 3600,
-		-- true: the cash the game gives there becomes dirty money (the platform after p11.202). Off: the amount, and that there
-		-- is a shop at all, are only what the player's own game says, and a changed game can say anything. `max` and
-		-- `perHour` are then all that holds it back.
-		money = false,
+		-- The cash the game gives there becomes dirty money (the platform after p11.202). On a server without `shop_robbery`,
+		-- the amount, and that there is a shop at all, are only what the player's own game says, and a changed game can say
+		-- anything: `max` and `perHour` are then all that holds it back. false: nothing is paid for it.
+		money = true,
 		pay = "dirty", -- "dirty": dirty money. "item": the `item` below, one for each dollar, that a fence buys
 		payBank = "item", -- the same for a bank's: the game itself calls the notes in its drawers marked bills
 		item = "markedbills",
@@ -62,7 +66,7 @@ Config = {
 		bundle = { 60, 140 },
 		register = { 0, 0 },
 		-- The same servers tell what else was taken: in one of the game's jewellers that is jewels, and they come into the
-		-- pockets. Not only the player's game says so: the server knows where the city's jewellers are (`Jewellers` in
+		-- bag, then the pockets. Not only the player's game says so: the server knows where the city's jewellers are (`Jewellers` in
 		-- shops.luau) and where the robber stands. Whatever `money` says. false: jewels are worth what notes are
 		things = true,
 		-- What one thing taken is, by the kind of shop it was in, or by its own model (in hex, as the platform tells it), which
@@ -182,6 +186,7 @@ Config.text = {
 		isPolice = "Not while on duty.",
 		busy = "Someone is already robbing it.",
 		cooldown = "There is nothing to take here yet. Come back in {minutes} min.",
+		needBag = "You need a bag to rob a place. Shops sell them.",
 		noPolice = "Too quiet: not enough police on duty ({have} of {count} needed).",
 		noCrew = "You need {count} people for this.",
 		tooFar = "Too far away.",
@@ -248,6 +253,7 @@ Config.text = {
 		isPolice = "Pas en service.",
 		busy = "Quelqu'un le braque déjà.",
 		cooldown = "Il n'y a rien à prendre ici pour l'instant. Revenez dans {minutes} min.",
+		needBag = "Il faut un sac pour braquer. Il s'achète en magasin.",
 		noPolice = "Trop calme : pas assez de police en service ({have} sur {count}).",
 		noCrew = "Il faut être {count} pour ça.",
 		tooFar = "Trop loin.",

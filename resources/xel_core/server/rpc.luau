@@ -85,6 +85,25 @@ end)
 Methods["item.remove"] = with_character(function(_, c, name, count, slot)
 	return Core.inventory.remove(c.inventory, name, count, slot)
 end)
+-- Waits. The bag a character carries (nil: none), and whether they are still there after the wait.
+local function bag_of(c)
+	local bag = Core.inventory.carried(c.inventory)
+	return bag, Core.characters.acquire(c.citizenid) == c
+end
+Methods["item.stow"] = with_character(function(_, c, name, count)
+	local bag, there = bag_of(c)
+	if not there then
+		return nil, "not_found"
+	end
+	return Core.inventory.stow(if bag then { bag, c.inventory } else { c.inventory }, name, count)
+end)
+Methods["bag.get"] = with_character(function(_, c)
+	local bag = Core.inventory.carried(c.inventory)
+	if not bag then
+		return nil, "not_found"
+	end
+	return Core.inventory.public(bag)
+end)
 Methods["item.canCarry"] = with_character(function(_, c, name, count)
 	return Core.inventory.canCarry(c.inventory, name, count)
 end)
@@ -210,7 +229,7 @@ end)
 
 -- Several changes to one character, all or nothing: things out and in, money, what is kept
 -- with them, a company's part. All of it is checked first, then nothing can refuse.
--- deal = {take?, give?, money?, account?, meta?, society?}
+-- deal = {take?, give?, bag?, money?, account?, meta?, society?}
 Methods["exchange"] = with_character(function(from, c, deal, reason)
 	if type(deal) ~= "table" then
 		return nil, "invalid_amount"
@@ -225,6 +244,14 @@ Methods["exchange"] = with_character(function(from, c, deal, reason)
 				return nil, "invalid_amount"
 			end
 		end
+	end
+	-- The only wait: everything below is checked and done in one go.
+	local bag, there = nil, true
+	if deal.bag then
+		bag, there = bag_of(c)
+	end
+	if not there then
+		return nil, "not_found"
 	end
 	local money, account = deal.money or 0, deal.account or "cash"
 	if money ~= 0 then
@@ -260,7 +287,7 @@ Methods["exchange"] = with_character(function(from, c, deal, reason)
 	end
 	return Core.db.atomic(function()
 		if #takes + #gives > 0 then
-			local ok, why = Core.inventory.exchange(c.inventory, takes, gives)
+			local ok, why = Core.inventory.exchange(c.inventory, takes, gives, bag)
 			if not ok then
 				return nil, why
 			end

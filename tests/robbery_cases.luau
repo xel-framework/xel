@@ -10,7 +10,7 @@ local function eq(a, b, what)
 	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
 end
 local prompt, pressed, task = false, false, nil
-function call(to, name, owner, value)
+function call(to, name, owner, value, ...)
 	if to ~= "xel_core" then return nil end
 	if name == "prompt" then
 		prompt = value
@@ -19,6 +19,12 @@ function call(to, name, owner, value)
 		return p
 	elseif name == "task" then
 		task = value
+		return true
+	elseif name == "freeAction" then
+		local list = HOST.free or {}
+		HOST.free = list
+		list[value] = (...) or nil
+		HOST.freed = if list.fcf9e410 and list.cbea2bf0 then "both" elseif next(list) then "one" else nil
 		return true
 	end
 end
@@ -29,6 +35,17 @@ local taken_back = {}
 if ACTS then
 	wallet = { add = function(bucket, delta) table.insert(taken_back, { bucket, delta }) return 0 end }
 end
+
+-- The shop's interior, the game's control behind its buttons, and what the game keeps on them.
+local inside, shut, kept_items = nil, {}, {}
+world = world or {}
+world.interior = function() return inside and { id = inside } or nil end
+input = input or {}
+input.block = function(control, on_, claim) assert(claim == "bag", "claim") shut[control] = on_ or nil return true end
+items = { list = function() return table.clone(kept_items) end, remove = function(id)
+	for i, row in kept_items do if row.id == id then table.remove(kept_items, i) return true end end
+	return false
+end }
 
 LOAD()
 emit("resource_started", "xel_robbery")
@@ -235,6 +252,71 @@ case("the alarm on the police's map, until it is over", function()
 	eq(#HOST.marks, 1) eq(HOST.marks[1].icon, "blip_cash_robbery")
 	HOST.wait(5)
 	eq(#HOST.marks, 0)
+end)
+
+-- `bag`: no bag, no robbery.
+local ROOM, INTERACT = 15105, 0xF2BB78BB
+local function pockets(list)
+	HOST.server("xel:client:load", { source = 7, citizenid = "A", job = { name = "unemployed", onDuty = false }, items = list, money = {}, metadata = {} },
+		{ config = { interaction = MENUS and "menus" or "native", markers = { enabled = true, kind = "cylinder", scale = 1 } }, jobs = {}, gangs = {},
+			items = { duffelbag = { name = "duffelbag", label = "Bag", holds = { slots = 40, maxWeight = 50000 } } }, groups = {} })
+end
+local function robbed_shop() HOST.server("sixm:robbery", "site", me().id, 10, 0, 10, 0, ROOM) end
+local SHOP = { id = -5, label = "Shop", text = "Take it", left = 0, count = 0, spots = {}, zone = { x = 10, y = 0, z = 10, radius = 20 } }
+
+case("without a bag: the game's button is off in the shop they rob, and the bag the game hangs on them goes", function()
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = true, takeBack = true, grace = 20, bag = true })
+	HOST.pos = { x = 10, y = 0, z = 10 }
+	pockets({})
+	inside = ROOM
+	HOST.wait(1.1)
+	eq(shut[INTERACT], nil, "nobody robs yet")
+	robbed_shop()
+	HOST.wait(1.1)
+	eq(shut[INTERACT], true, "robbed, no bag") eq(HOST.freed, nil, "nothing to take")
+	kept_items = { { id = 1, slot = "2a0de6f6" }, { id = 2, slot = "e2f17c38" } }
+	HOST.wait(1.1)
+	eq(#kept_items, 1, "the game's bag") eq(kept_items[1].id, 2, "and only that")
+	inside = 99
+	HOST.wait(1.1)
+	eq(shut[INTERACT], nil, "another interior")
+	inside = ROOM
+	HOST.wait(1.1)
+	eq(shut[INTERACT], true, "back in it")
+	inside = nil
+	HOST.wait(1.1)
+	eq(shut[INTERACT], nil, "outside")
+end)
+
+case("with a bag: the button stays, and taking is given back only while the server has the robbery", function()
+	pockets({ duffelbag = 1 })
+	inside = ROOM
+	robbed_shop()
+	HOST.wait(1.1)
+	eq(shut[INTERACT], nil, "the button") eq(HOST.freed, nil, "not taken by the server yet")
+	HOST.server("xel_robbery:state", SHOP)
+	HOST.wait(1.1)
+	eq(HOST.freed, "both", "taking")
+	kept_items = { { id = 3, slot = "42ed18b0" } }
+	HOST.wait(1.1)
+	eq(#kept_items, 0, "the game's own bag, beside ours")
+	HOST.server("xel_robbery:state", false)
+	HOST.wait(1.1)
+	eq(HOST.freed, nil, "over")
+end)
+
+case("`bag = false`: no bag asked for, and the game's stays", function()
+	HOST.server("xel_robbery:config", { start = 8, reach = 2, holdUp = "Hold up", holdups = true, money = true, takeBack = true, grace = 20, bag = false })
+	pockets({})
+	robbed_shop()
+	kept_items = { { id = 4, slot = "2a0de6f6" } }
+	HOST.server("xel_robbery:state", SHOP)
+	HOST.wait(1.1)
+	eq(shut[INTERACT], nil, "the button") eq(HOST.freed, "both", "taking") eq(#kept_items, 1, "the game's bag")
+	HOST.server("xel_robbery:state", false)
+	inside = nil
+	HOST.wait(1.1)
+	eq(HOST.freed, nil, "over")
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)
