@@ -72,6 +72,10 @@ Config.text = {
 		youRemoved = "The staff took your ad down.",
 		already = "That ad is gone already.",
 		notAllowed = "You are not allowed to do that.",
+		phoneCount = "{count} at the moment",
+		phoneNew = "Place an ad ({price})",
+		phoneNewFree = "Place an ad",
+		phoneText = "What it says",
 	},
 	fr = {
 		helpAd = "Une petite annonce, à tout le monde, pour {price} : /ad Vélo rouge à vendre",
@@ -111,5 +115,9 @@ Config.text = {
 		youRemoved = "L'équipe a retiré votre annonce.",
 		already = "Cette annonce n'y est déjà plus.",
 		notAllowed = "Vous n'avez pas le droit de faire ça.",
+		phoneCount = "{count} en ce moment",
+		phoneNew = "Passer une annonce ({price})",
+		phoneNewFree = "Passer une annonce",
+		phoneText = "Ce qu'elle dit",
 	},
 }
