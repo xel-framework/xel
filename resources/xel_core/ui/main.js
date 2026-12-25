@@ -943,6 +943,16 @@ const UI = (() => {
     nextNote();
   }
 
+  // Beside an open menu, over the free middle of the inventory. They move out of the way of what opens, and stay there until the last
+  // one has gone: from one menu to the next, they would jump there and back.
+  const beside = ['inventory', 'menu'].map((id) => document.getElementById(id));
+  function place() {
+    const by = beside.find((el) => !el.hidden);
+    if (by) notes.dataset.beside = by.id;
+    else if (!notes.childElementCount) delete notes.dataset.beside;
+  }
+  for (const el of beside) new MutationObserver(place).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+
   // Three at once, the newest at the bottom. The rest wait their turn.
   function nextNote() {
     while (waiting.length && onScreen.length < 3) {
@@ -963,7 +973,7 @@ const UI = (() => {
     note.timer = setTimeout(() => {
       onScreen.splice(onScreen.indexOf(note), 1);
       note.el.dataset.leaving = '';
-      setTimeout(() => { note.el.remove(); nextNote(); }, 180);
+      setTimeout(() => { note.el.remove(); place(); nextNote(); }, 180);
     }, note.ms);
   }
 

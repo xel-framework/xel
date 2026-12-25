@@ -564,8 +564,8 @@ body:has(.screen:not([hidden])) #labels { visibility: hidden; }
   pointer-events: none;
 }
 /* Beside an open menu, and over the free middle of the inventory, rather than on top of them. */
-body:has(#menu:not([hidden])) #notes { left: calc(var(--u) * 34 + var(--safe) + 27rem); }
-body:has(#inventory:not([hidden])) #notes { left: 50%; translate: -50% 0; bottom: auto; top: 8rem; }
+#notes[data-beside="menu"] { left: calc(var(--u) * 34 + var(--safe) + 27rem); }
+#notes[data-beside="inventory"] { left: 50%; translate: -50% 0; bottom: auto; top: 8rem; }
 .note {
   display: flex;
   align-items: center;

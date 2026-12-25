@@ -373,6 +373,26 @@ try {
     console.log(`FAIL the character screen's pictures: ${e.message}`);
   }
   cases.push([]);
+  try {
+    await open('characters');
+    const left = async () => { await sleep(80); return page('document.getElementById("notes").getBoundingClientRect().left'); };
+    const say = (m) => page(`(postMessage(${JSON.stringify(m)}, '*'), 0)`);
+    const menu = (on) => page(`(document.getElementById('menu').hidden = ${!on}, 0)`);
+    const home = await left();
+    await say({ action: 'notify', text: 'One', ms: 1000 });
+    await menu(true);
+    const moved = await left();
+    if (!(moved > home)) throw new Error('not out of the way of the menu');
+    await menu(false);
+    if (await left() !== moved) throw new Error('jumped back while it could still be read');
+    await sleep(1400);
+    if (await left() !== home) throw new Error('not back once it was gone');
+    console.log('ok    a notice beside a menu stays where it is when the menu closes');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL  a notice beside a menu: ${e.message}`);
+  }
+  cases.push([]);
   // The pages of other resources with a controller: the platform says which button, client.luau hands it on as { pad }.
   const other = async (path) => {
     await send('Page.enable');
