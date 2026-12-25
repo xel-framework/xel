@@ -36,7 +36,7 @@ h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.12; margin-bottom: 1.5
 .answers { display: grid; gap: .875rem; }
 .answer { display: flex; align-items: center; gap: 1.125rem; min-height: 4.25rem; width: 100%; padding: .625rem 1.25rem .625rem .75rem; border-radius: .625rem; background: #fff; box-shadow: inset 0 0 0 .125rem #c6cccf; font-size: 1.5625rem; transition: transform .1s; }
 .answer b { display: grid; place-items: center; flex: none; width: 2.875rem; height: 2.875rem; border-radius: .5rem; background: var(--green); color: #fff; font-size: 1.625rem; }
-.answer:not([disabled]):hover, .answer:focus-visible { box-shadow: inset 0 0 0 .1875rem var(--green); transform: translateX(.375rem); outline: none; }
+.answer:not([disabled]):hover, .answer:focus { box-shadow: inset 0 0 0 .1875rem var(--green); transform: translateX(.375rem); outline: none; }
 .answer[disabled] { cursor: default; }
 .told .answer { opacity: .45; }
 .told .answer.good { opacity: 1; background: var(--good); color: #fff; box-shadow: none; }

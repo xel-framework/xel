@@ -132,7 +132,7 @@ await test('two ropes for one person: one ties, the other is kept', async () => 
   const two = await start(cop, 'Bob');
   await cop.told(/busy with/, two);
   await bar(ann, from); await tiedUp(bob);
-  same(ropes(ann) * 10 + ropes(cop), 41, 'ropes');
+  await until('one rope of hers gone, and only that', () => ropes(ann) * 10 + ropes(cop) === 41);
 });
 
 await test('the police free someone from a rope', async () => {

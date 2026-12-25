@@ -393,6 +393,56 @@ try {
     console.log(`FAIL  a notice beside a menu: ${e.message}`);
   }
   cases.push([]);
+  // The pages of other resources with a controller: the platform says which button, client.luau hands it on as { pad }.
+  const other = async (path) => {
+    await send('Page.enable');
+    await send('Page.navigate', { url: String(pathToFileURL(join(root, 'resources', path))) });
+    for (let i = 0; i < 50 && !(await page(`document.readyState === 'complete' && location.href.includes(${JSON.stringify(path)})`).catch(() => false)); i++) await sleep(100);
+    await page(`(window.posts = [], window.GetParentResourceName = () => 'x', window.fetch = (url, o) => { posts.push([url.split('/').pop(), JSON.parse(o?.body || '{}')]); return Promise.resolve({ json: () => ({}) }); }, 0)`);
+  };
+  const say = async (m) => { await page(`(postMessage(${JSON.stringify(m)}, '*'), 0)`); await sleep(60); };
+  const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+  for (const [name, run] of [
+    ['the theory test: down twice and A gives the second answer, B at the end leaves', async () => {
+      await other('xel_school/ui/index.html');
+      await say({ question: { id: 9, n: 1, count: 3, text: 'What now?', answers: ['Stop', 'Go', 'Wait'], words: {} } });
+      await say({ pad: 'a' });
+      eq(await page('document.querySelectorAll(".answer:disabled").length'), 0, 'A with nothing chosen');
+      await say({ pad: 'down' }); await say({ pad: 'down' }); await say({ pad: 'a' });
+      eq(await page('posts'), [['answer', { id: 9, at: 2 }]], 'answered');
+      await say({ result: { right: 3, count: 3, passed: true, wrong: [], words: {} } }); await say({ pad: 'b' });
+      eq(await page('posts.at(-1)[0]'), 'leave', 'B at the end');
+    }],
+    ['the papers: left and right turn them, B puts them back; those someone holds out take no button', async () => {
+      await other('xel_id/ui/index.html');
+      const card = { name: 'Ann Lee', fields: [], papers: [{ title: 'Driving' }, { title: 'Weapons' }] };
+      await say({ card, mine: false }); await say({ pad: 'b' });
+      eq(await page('posts'), [], 'held out by someone');
+      await say({ card, mine: true });
+      const first = await page('document.getElementById("cards").textContent');
+      await say({ pad: 'right' });
+      if (await page('document.getElementById("cards").textContent') === first) throw new Error('not turned');
+      await say({ pad: 'left' });
+      eq(await page('document.getElementById("cards").textContent'), first, 'and back');
+      await say({ pad: 'b' });
+      eq(await page('posts.map(p => p[0])'), ['close'], 'B');
+    }],
+    ['the casino: the caps on the buttons are those of what they hold', async () => {
+      await other('xel_casino/ui/index.html');
+      await say({ open: { game: 'slots', id: 1, title: 'Slots', words: {}, rows: [], setup: { bets: [1, 5], symbols: [], reels: [] } } });
+      const caps = () => page('[...document.querySelectorAll(".act kbd")].filter(k => !k.hidden).map(k => k.textContent)');
+      const before = await caps();
+      if (!before.length) throw new Error('no caps at all');
+      await say({ pad: 'left' });
+      const now = await caps();
+      if (now.some((c) => before.includes(c))) throw new Error(`${JSON.stringify(before)} then ${JSON.stringify(now)}`);
+      await key('ArrowDown');
+      eq(await caps(), before, 'back on the keyboard');
+    }],
+  ]) {
+    try { await run(); console.log(`ok    with a controller, ${name}`); } catch (e) { failed++; console.log(`FAIL  with a controller, ${name}: ${e.message}`); }
+    cases.push([]);
+  }
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {

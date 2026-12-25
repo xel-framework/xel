@@ -203,13 +203,14 @@ Actions done to nobody, or to someone in a vehicle, have no button: they are rea
 
 ### `hidePrompts`
 
-Type: list. Default: `{ "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "clothes", "weapon_locker" }`.
+Type: list. Default: `{ "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "gun_finishes", "clothes", "weapon_locker" }`.
 
 The game's own buttons that nobody sees or can press. Needs a build of the platform with `interaction.hide_prompts`; on another they stay.
 
 | Name | The button |
 |---|---|
 | `"tactical_rifles"`, `"assault_rifles"`, `"hunting_rifles"`, `"sniper_rifles"` | Those racks of the game's gun shops |
+| `"gun_finishes"` | The glass cases of the gun shops, with one gun in a finish of its own at up to three times the price. In the pockets it is the plain gun: the finish isn't kept |
 | `"clothes"` | The garments in the game's clothes shops and gun shops, with their changing rooms. A character made here can't wear them: `xel_clothing` sells its own there |
 | `"weapon_locker"` | The game's weapon lockers, such as the green one of the gun shops, which know nothing of the pockets, with the inventory key shown in front of them |
 

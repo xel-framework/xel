@@ -3,6 +3,8 @@
 ## Unreleased
 
 - A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
+- The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
+  holds one, no longer the keyboard's key.
 - Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
   eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
   `config/meals.luau` says which is which, and the least each costs: a payment for an apple doesn't pay for a beer. The coffee machine of the
@@ -10,6 +12,8 @@
   `energydrink`, `beer`; some are in the general store.
 - A menu of the game's with one line that is only there to read, as a garage with none of your vehicles, is a notice now. It showed an empty list.
 - A crew of `xel_farm` is told how to join without the name of a key: it said E, and the game's own button is another one.
+- The glass cases of the game's gun shops, with a gun in a finish of its own, are hidden by default (`gun_finishes` in `hidePrompts`): people
+  paid up to $5,930 and got the plain gun. A configuration with its own list adds the name to it.
 - One step back from the menu of an action, as "Give or remove a licence" on a person, is the list it was chosen in, on its row. It closed everything.
 - The city's clothes shops have a place for `/place`, "The city's shops", in the middle of the clothes and as wide as the shop: "Try clothes on" is in
   front of the player wherever they stand. They were at the door, and nothing showed inside. The console says at the start when the game's own buttons
