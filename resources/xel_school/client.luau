@@ -101,6 +101,26 @@ if can_page then
 			SetNuiFocus(false, false)
 		end
 	end)
+	-- A controller, on a build that says its buttons: the game doesn't get them meanwhile.
+	local PAD = { "a", "b", "up", "down", "left", "right" }
+	on("tick", function()
+		if open and type(input) == "table" and type(input.pad_pressed) == "function" then
+			for _, name in PAD do
+				if input.pad_pressed(name) then
+					SendNUIMessage({ pad = name })
+				end
+			end
+		end
+	end)
+	local kept = false
+	set_interval(100, function()
+		if kept ~= open and type(input) == "table" and type(input.hide_pad) == "function" then
+			kept = open
+			for _, name in PAD do
+				pcall(input.hide_pad, name, kept)
+			end
+		end
+	end)
 	-- Lost to the console or to another window while they answer.
 	set_interval(700, function()
 		if open and type(IsNuiFocused) == "function" and not IsNuiFocused() and not (type(input.overlay_busy) == "function" and input.overlay_busy()) then
