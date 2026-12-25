@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The bank's list of movements says what the game's own shops, pumps and cash machines took in the language of the server. It showed `the game: shop`.
 - A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
 - The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
   holds one, no longer the keyboard's key.
