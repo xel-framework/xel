@@ -19,7 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'cuffs', 'bills',
-  'jail', 'taxi', 'rope', 'guns', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
+  'jail', 'taxi', 'rope', 'guns', 'gunparts', 'garage', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
   'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry', 'meals'];
 // What is safe when nothing says better.
