@@ -87,8 +87,8 @@ off, and a bag of the game's is taken off at once. It ends the moment they carry
 
 What is taken goes into the bag first, then the pockets, and a fence buys from both. Whoever takes the bag has what is in it.
 
-`xel_core` switches the game's "pick up" off (`weapons.gameActions`), and with it the one that takes notes and jewels. During a robbery the
-server accepted, `xel_robbery` gives that one back to the robber, and only that one.
+`xel_core` switches the game's "pick up" off (`weapons.gameActions`), and with it the two that take the notes of a till and jewels. During a
+robbery the server accepted, `xel_robbery` gives those two back to the robber, and only those.
 
 `Config.bag = false`: a robbery needs no bag, and the game's own stays on their back.
 

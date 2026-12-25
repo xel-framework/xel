@@ -178,10 +178,10 @@ end)
 -- takes something there. So in the shop they rob, and there only, its button on tills and notes is gone until they have a
 -- bag. Should something be taken all the same (a glass case broken before anybody was threatened), the game's bag goes
 -- as it comes.
--- With one, during a robbery the server took, the game's action that takes things in a shop is given back: the core keeps it
+-- With one, during a robbery the server took, the game's actions that take things in a shop are given back: the core keeps them
 -- off with "pickup" (`weapons.gameActions`). What is taken goes into our bag: the entry the game keeps of it goes too.
 local INTERACT = 0xF2BB78BB -- the game's control behind that button
-local TAKE = "cbea2bf0" -- the game's action that takes notes and jewels
+local TAKE = { "fcf9e410", "cbea2bf0" } -- the game's actions that take the notes of a till, and jewels
 local BAG_PLACES = { ["2a0de6f6"] = true, ["42ed18b0"] = true } -- where the game puts a bag of its own on somebody
 local can_block = type(input) == "table" and type(input.block) == "function"
 local can_look = type(world) == "table" and type(world.interior) == "function"
@@ -215,8 +215,12 @@ set_interval(500, function()
 	hold_back(inside ~= nil and not ready and (robbed[inside] or 0) >= now())
 	local take = inside ~= nil and ready and state ~= nil
 	-- Said again while it lasts: a core that restarts has forgotten it.
-	if (take or taking) and pcall(call, "xel_core", "freeAction", "xel_robbery", TAKE, take) then
-		taking = take
+	if take or taking then
+		local done = true
+		for _, action in TAKE do
+			done = pcall(call, "xel_core", "freeAction", "xel_robbery", action, take) and done
+		end
+		taking = take or not done
 	end
 	if inside and settings.bag and can_empty then
 		local ok, list = pcall(items.list, 0)

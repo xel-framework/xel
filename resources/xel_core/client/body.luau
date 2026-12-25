@@ -1218,7 +1218,7 @@ end)
 -- the hand. A name this platform build doesn't know raises: it is left out, said once in the F9 console.
 local game_blocked = {}
 -- One action of those given back for a while, by a script that needs it: its id -> {[resource] = true}. "pickup" is five
--- actions, and one of them also takes what a robbed shop has (xel_robbery).
+-- actions, and two of them also take what a robbed shop has (xel_robbery).
 local freed = {}
 local function free(id: string, on_: boolean)
 	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(interaction.list) ~= "function" then

@@ -21,7 +21,10 @@ function call(to, name, owner, value, ...)
 		task = value
 		return true
 	elseif name == "freeAction" then
-		HOST.freed = if select("#", ...) > 0 and (...) then value else nil
+		local list = HOST.free or {}
+		HOST.free = list
+		list[value] = (...) or nil
+		HOST.freed = if list.fcf9e410 and list.cbea2bf0 then "both" elseif next(list) then "one" else nil
 		return true
 	end
 end
@@ -293,7 +296,7 @@ case("with a bag: the button stays, and taking is given back only while the serv
 	eq(shut[INTERACT], nil, "the button") eq(HOST.freed, nil, "not taken by the server yet")
 	HOST.server("xel_robbery:state", SHOP)
 	HOST.wait(1.1)
-	eq(HOST.freed, "cbea2bf0", "taking")
+	eq(HOST.freed, "both", "taking")
 	kept_items = { { id = 3, slot = "42ed18b0" } }
 	HOST.wait(1.1)
 	eq(#kept_items, 0, "the game's own bag, beside ours")
@@ -309,7 +312,7 @@ case("`bag = false`: no bag asked for, and the game's stays", function()
 	kept_items = { { id = 4, slot = "2a0de6f6" } }
 	HOST.server("xel_robbery:state", SHOP)
 	HOST.wait(1.1)
-	eq(shut[INTERACT], nil, "the button") eq(HOST.freed, "cbea2bf0", "taking") eq(#kept_items, 1, "the game's bag")
+	eq(shut[INTERACT], nil, "the button") eq(HOST.freed, "both", "taking") eq(#kept_items, 1, "the game's bag")
 	HOST.server("xel_robbery:state", false)
 	inside = nil
 	HOST.wait(1.1)
