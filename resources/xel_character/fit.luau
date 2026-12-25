@@ -1,10 +1,10 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- One accessory put on or taken off a body that stays: at once, and what hangs on them, their health and their camera are left
+-- One accessory, or a vest, put on or taken off a body that stays: at once, and what hangs on them, their health and their camera are left
 -- alone. Making the whole person again does all that too, at most every eight seconds.
 
 Fit = {}
 
-local PARTS = { hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, gloves = true }
+local PARTS = { hat = true, glasses = true, mask = true, neck = true, piercing = true, watch = true, bracelet = true, ring = true, gloves = true, vest = true }
 Fit.able = type(skin) == "table" and type(skin.outfit) == "function" and type(skin.outfit_done) == "function"
 local takes_off = Fit.able and type(skin.take_off) == "function"
 

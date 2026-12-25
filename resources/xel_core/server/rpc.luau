@@ -158,12 +158,12 @@ Methods["inventory.remove"] = function(_, id, name, count, slot)
 	end
 	return Core.inventory.remove(inv, name, count, slot)
 end
-Methods["inventory.setMetadata"] = function(_, id, slot, metadata)
+Methods["inventory.setMetadata"] = function(_, id, slot, metadata, was)
 	local inv, why = any_inventory(id)
 	if not inv then
 		return nil, why
 	end
-	return Core.inventory.setMetadata(inv, slot, metadata)
+	return Core.inventory.setMetadata(inv, slot, metadata, was)
 end
 Methods["inventory.clear"] = function(_, id)
 	local inv, why = any_inventory(id)

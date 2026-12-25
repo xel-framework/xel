@@ -141,6 +141,7 @@ const DEFAULT_STRINGS = {
   "meta_citizenid": "Citizen ID",
   "meta_serial": "Serial number",
   "meta_style": "Style",
+  "meta_armour": "Protection",
   "meta_plate": "Plate",
   "meta_purity": "Purity (%)",
   "meta_effects": "Effects",

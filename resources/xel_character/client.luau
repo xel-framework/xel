@@ -685,6 +685,10 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+Armour.busy = function(): boolean
+	return editing ~= nil or making or dressed ~= nil and dressed.fitting == true
+end
+
 -- An accessory on or off, on the body they have. Not that way: the server has them made again.
 net.on("xel_character:fit", function(sex, look)
 	if not can or editing or not Looks[sex] then
@@ -692,7 +696,7 @@ net.on("xel_character:fit", function(sex, look)
 	end
 	XEL.thread(function()
 		local was = dressed
-		if was and was.sex == sex and not was.look.uniform1 and skin.made() ~= "making" then
+		if was and was.sex == sex and skin.made() ~= "making" then
 			was.goal = look
 			if was.fitting then
 				return -- one after the other: half of one change under another would leave a piece on
