@@ -121,6 +121,19 @@ pcall(call, "xel_core", "closeNotice", "my_question")
 The notice with that tag leaves the screen, or is dropped if it was still waiting its turn. Nothing happens if it is
 already gone, or with an older `xel_core` (`pcall` keeps your script going).
 
+## One of the game's actions, for a while
+
+`weapons.gameActions` switches some of the game's own interactions off, each a preset of several actions. A client script that needs one of them
+for a moment asks for it, and says when it is done:
+
+```lua
+pcall(call, "xel_core", "freeAction", "my_resource", "cbea2bf0", true)
+pcall(call, "xel_core", "freeAction", "my_resource", "cbea2bf0", false)
+```
+
+The action is its id, 8 hex digits, never a preset. It stays given back as long as one resource needs it; a resource that stops needs it no more.
+`false`: what was asked isn't an id.
+
 ## Blips of your own in the Map tab
 
 A client script that puts blips on the map with the platform's `map.marks` can let players choose them in [the Map

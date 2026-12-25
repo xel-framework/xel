@@ -79,11 +79,24 @@ The game doesn't say how much a bundle of notes held: each is worth `native.bund
 `native.register`. Once the server has told of one robbery, the players' own cash claims are no longer paid, so nothing
 is paid twice. On a server without `shop_robbery` nothing changes.
 
+## The bag
+
+Nobody robs without a bag: any item with `holds`, as the `duffelbag` the shops sell. Without one they are told to buy one, no robbery
+begins and nothing is paid. The game would go on and hang a bag of its own on their back, so in the shop they rob its button on tills and jewels is
+off, and a bag of the game's is taken off at once. It ends the moment they carry one.
+
+What is taken goes into the bag first, then the pockets, and a fence buys from both. Whoever takes the bag has what is in it.
+
+`xel_core` switches the game's "pick up" off (`weapons.gameActions`), and with it the one that takes notes and jewels. During a robbery the
+server accepted, `xel_robbery` gives that one back to the robber, and only that one.
+
+`Config.bag = false`: a robbery needs no bag, and the game's own stays on their back.
+
 ## Jewels
 
 Where the server tells of the game's robberies (`shop_robbery`, build 198 and after), what is taken in one of the game's **jewellers** comes into the
-robber's pockets as `robbery_jewels`: one for each thing emptied (a tray at a small jeweller, up to seven in one case at a grand one), up to `native.maxThings` for the whole robbery. A
-[fence](#places) buys them. With full pockets, what doesn't fit stays behind, and they are told.
+robber's bag as `robbery_jewels`: one for each thing emptied (a tray at a small jeweller, up to seven in one case at a grand one), up to `native.maxThings` for the whole robbery. A
+[fence](#places) buys them. With bag and pockets full, what doesn't fit stays behind, and they are told.
 
 This works whatever `native.money` says. Money in an empty field is only what a player's game says; here the server itself knows where the
 city's jewellers are (`Jewellers` in `shops.luau`, from the game's map) and that the robber stands there, with a gun of theirs and the police told.
@@ -118,7 +131,7 @@ and XEL pays nothing for it either way.
 The cash of a till is plain cash: it is paid straight to the dirty money account. A bank's notes are marked, as the game
 itself calls them: they are paid in marked bills (`native.payBank`). A bank is one of the city's (`Banks` in `shops.luau`),
 or a `robbery` place of the kind `bank`. For the shops, with `native.pay = "item"` it is paid
-in marked bills too. With no room in the pockets, it is dirty money either way.
+in marked bills too. With no room in the bag nor the pockets, it is dirty money either way.
 
 `markedbills`, one for each dollar, 1 gram each. A `fence` buys them for dirty money (`Config.fence.markedbills`, 1 by
 default: one dollar of dirty money for each). Another resource can take them as it likes (`player:removeItem`), for a
@@ -240,6 +253,7 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `shops.general` | string | `"store"` | Shops that sell `general` are held up as stores |
 | `start` | number | `8` | Metres from the clerk or the point to hold it up. XEL's prompt **Hold up** shows that far too. A robbery of the game's begins from further: `native.reach` |
 | `reach` | number | `2` | Metres from a spot to work it |
+| `bag` | boolean | `true` | No robbery without a [bag](#the-bag) |
 | `pause` | number | `1` | Seconds between two things one player does |
 | `native.reach` | number | `15` | Metres from a `robbery` place or a shop within which a robbery of the game's is that place's |
 | `native.elsewhere` | number | `3600` | With `anywhere`: seconds before a character can begin another robbery away from every shop of the city (`shops.luau`). 0: no wait |
@@ -256,7 +270,7 @@ A robbery of the game's: no clerk or nothing told at all, look at `block_shops =
 | `native.reports` | number | `10` | Claims of cash one player's game may make in 10 seconds |
 | `native.bundle` | list | `{ 60, 140 }` | With `shop_robbery` and `native.money`: dollars for each bundle of notes taken, `{least, most}`. `{ 0, 0 }`: nothing |
 | `native.register` | list | `{ 0, 0 }` | With `shop_robbery` and `native.money`: dollars for each register emptied |
-| `native.things` | boolean | `true` | With `shop_robbery`: what is taken at a jeweller is [jewels, in the pockets](#jewels). `false`: worth what notes are |
+| `native.things` | boolean | `true` | With `shop_robbery`: what is taken at a jeweller is [jewels](#jewels). `false`: worth what notes are |
 | `native.takes` | table | | What a thing taken is, by kind of shop or by its model in hex, which goes first: `{name, count = {least, most}}`, `"money"` or `false` |
 | `native.takes.jewellery.name` | string | `"robbery_jewels"` | The item for each thing taken at a jeweller |
 | `native.takes.jewellery.count` | list | `{ 1, 1 }` | How many, `{least, most}` |
@@ -297,7 +311,7 @@ Config.kinds = {
 |---|---|
 | `ms` | How long the bar takes |
 | `dirty` | `{least, most}` dirty money |
-| `items` | `{ { name, count = { least, most } } }`: things, in the pockets. With no room, nothing is given and the spot stays to do |
+| `items` | `{ { name, count = { least, most } } }`: things, in the bag, then the pockets. With no room, nothing is given and the spot stays to do |
 | `item` | An item needed for it. `use = true`: it is used up |
 | `after` | A kind of spot to finish first |
 | `opens` | Seconds after it is done before what is `after` it can be reached |

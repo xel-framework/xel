@@ -130,7 +130,8 @@ end)
 -- check, and a refusal says why). Once for a site, and again every 15 s while it lasts: police may have come on duty.
 local site_told, site_at = nil, -100
 local robbing = nil -- where ours robs one of the game's shops: {x, y, z, till}
-net.on("sixm:robbery", function(kind, robber, x, y, z)
+local robbed = {} -- the same by the shop's interior, as two next to each other can go on at once: its id -> until when
+net.on("sixm:robbery", function(kind, robber, x, y, z, _, room)
 	local self = me()
 	if kind ~= "site" or not self or robber ~= self.id or not settings then
 		return
@@ -139,6 +140,9 @@ net.on("sixm:robbery", function(kind, robber, x, y, z)
 		return
 	end
 	robbing = { x = x, y = y, z = z, till = now() + math.clamp(tonumber(settings.grace) or 20, 1, 120) }
+	if type(room) == "number" then
+		robbed[room] = robbing.till
+	end
 	if state then
 		return
 	end
@@ -167,6 +171,59 @@ on("money_changed", function(after, before)
 	net.emit("xel_robbery:took", gain, robbing.x, robbing.y, robbing.z)
 	if settings.takeBack and type(wallet) == "table" and type(wallet.add) == "function" then
 		pcall(wallet.add, "cash", -gain)
+	end
+end)
+
+-- No bag, no robbery (`bag`): the server says so, but the game's own goes on, and it hangs a bag of its own on whoever
+-- takes something there. So in the shop they rob, and there only, its button on tills and notes is gone until they have a
+-- bag. Should something be taken all the same (a glass case broken before anybody was threatened), the game's bag goes
+-- as it comes.
+-- With one, during a robbery the server took, the game's action that takes things in a shop is given back: the core keeps it
+-- off with "pickup" (`weapons.gameActions`). What is taken goes into our bag: the entry the game keeps of it goes too.
+local INTERACT = 0xF2BB78BB -- the game's control behind that button
+local TAKE = "cbea2bf0" -- the game's action that takes notes and jewels
+local BAG_PLACES = { ["2a0de6f6"] = true, ["42ed18b0"] = true } -- where the game puts a bag of its own on somebody
+local can_block = type(input) == "table" and type(input.block) == "function"
+local can_look = type(world) == "table" and type(world.interior) == "function"
+local can_empty = type(items) == "table" and type(items.list) == "function" and type(items.remove) == "function"
+
+local function has_bag(): boolean
+	for name, count in XEL.player and XEL.player.items or {} do
+		local def = XEL.shared.items[name]
+		if def and def.holds and count ~= 0 then
+			return true
+		end
+	end
+	return false
+end
+
+local shut = false
+local function hold_back(on_: boolean)
+	if can_block and on_ ~= shut and pcall(input.block, INTERACT, on_, "bag") then
+		shut = on_
+	end
+end
+
+local taking = false
+set_interval(500, function()
+	local inside = nil
+	if can_look and settings and XEL.isLoaded() then
+		local ok, room = pcall(world.interior)
+		inside = ok and type(room) == "table" and room.id or nil
+	end
+	local ready = settings ~= nil and (not settings.bag or has_bag())
+	hold_back(inside ~= nil and not ready and (robbed[inside] or 0) >= now())
+	local take = inside ~= nil and ready and state ~= nil
+	if take ~= taking and pcall(call, "xel_core", "freeAction", "xel_robbery", TAKE, take) then
+		taking = take
+	end
+	if inside and settings.bag and can_empty then
+		local ok, list = pcall(items.list, 0)
+		for _, row in ok and type(list) == "table" and list or {} do
+			if BAG_PLACES[row.slot] then
+				pcall(items.remove, row.id)
+			end
+		end
 	end
 end)
 

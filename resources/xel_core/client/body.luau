@@ -1217,6 +1217,46 @@ end)
 -- over. Only a platform build after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
 -- the hand. A name this platform build doesn't know raises: it is left out, said once in the F9 console.
 local game_blocked = {}
+-- One action of those given back for a while, by a script that needs it: its id -> {[resource] = true}. "pickup" is five
+-- actions, and one of them also takes what a robbed shop has (xel_robbery).
+local freed = {}
+local function free(id: string, on_: boolean)
+	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(interaction.list) ~= "function" then
+		return
+	end
+	local ok, presets = pcall(interaction.list)
+	for name in game_blocked do
+		if name == id or (ok and type(presets) == "table" and type(presets[name]) == "table" and table.find(presets[name], id)) then
+			pcall(interaction.block, id, not on_, { claim = "xel" })
+			return
+		end
+	end
+end
+-- call("xel_core", "freeAction", "my_resource", "cbea2bf0", true), and false when it is done.
+provide("freeAction", function(owner, id, on_)
+	if type(owner) ~= "string" or type(id) ~= "string" or not string.match(id, "^%x%x%x%x%x%x%x%x$") then
+		return false
+	end
+	local had = freed[id] ~= nil
+	local by = freed[id] or {}
+	by[owner] = on_ and true or nil
+	freed[id] = next(by) and by or nil
+	if had ~= (freed[id] ~= nil) then
+		free(id, not had)
+	end
+	return true
+end)
+on("resource_stopped", function(name)
+	for id, by in table.clone(freed) do
+		if by[name] then
+			by[name] = nil
+			if not next(by) then
+				freed[id] = nil
+				free(id, false)
+			end
+		end
+	end
+end)
 net.on("xel:client:init", function(message)
 	local list = type(message) == "table" and message.gameActions
 	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(list) ~= "table" then
@@ -1243,6 +1283,9 @@ net.on("xel:client:init", function(message)
 				print(`XEL: the game's own "{name}" can't be switched off here: {why}`)
 			end
 		end
+	end
+	for id in freed do
+		free(id, true)
 	end
 end)
 

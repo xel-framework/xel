@@ -549,14 +549,73 @@ function Inventory.remove(inv, name, count, slot)
 	return ok, why
 end
 
+-- The most of `count` of an item that `inv` takes now.
+local function most(inv, name: string, count: number, metadata): number
+	local least, top = 0, count
+	while least < top do
+		local n = (least + top + 1) // 2
+		if plan(inv, name, n, metadata) then
+			least = n
+		else
+			top = n - 1
+		end
+	end
+	return least
+end
+
+-- As much of `count` of an item as fits, into the first of `into` that has room, then the next (a bag, then the
+-- pockets). How many went in.
+function Inventory.stow(into, name, count)
+	local n = good_count(count)
+	if not n or not definition(name) then
+		return nil, if n then "unknown_item" else "invalid_amount"
+	end
+	local left = n
+	for _, inv in into do
+		local part = most(inv, name, left)
+		if part > 0 then
+			place(inv, name, plan(inv, name, part))
+			changed(inv)
+			left -= part
+		end
+		if left == 0 then
+			break
+		end
+	end
+	return n - left
+end
+
 -- Some things out and others in, all or nothing: what leaves makes room for what comes.
 -- takes = {{name, count, slot?, metadata?}}, gives = {{name, count, metadata?}}.
-function Inventory.exchange(inv, takes, gives)
-	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), owner = inv.owner, inBag = inv.inBag }
+-- `bag`: what is in the bag they carry counts too. Things come out of it first and go into it first, then the pockets.
+-- A `slot` is always one of the pockets.
+function Inventory.exchange(inv, takes, gives, bag)
+	local function copy(of)
+		return { slots = of.slots, maxWeight = of.maxWeight, items = Core.copy(of.items), owner = of.owner, inBag = of.inBag }
+	end
 	for _, entry in takes do
-		local ok, why = pull(trial, entry.name, entry.count, entry.slot, entry.metadata)
-		if not ok then
-			return nil, why
+		if holds(entry.name) then
+			bag = nil -- the bag itself goes: nothing is put into it
+		end
+	end
+	if bag and bag.frozen then
+		bag = nil -- it can't be saved
+	end
+	local trial, inside = copy(inv), bag and copy(bag)
+	for _, entry in takes do
+		local count = entry.count
+		if inside and not entry.slot and good_count(count) and type(entry.name) == "string" then
+			local there = math.min(count, Inventory.count(inside, entry.name))
+			if there > 0 then
+				pull(inside, entry.name, there)
+				count -= there
+			end
+		end
+		if count ~= 0 then
+			local ok, why = pull(trial, entry.name, count, entry.slot, entry.metadata)
+			if not ok then
+				return nil, why
+			end
 		end
 	end
 	for _, entry in gives do
@@ -571,17 +630,25 @@ function Inventory.exchange(inv, takes, gives)
 		if metadata and next(metadata) == nil then
 			metadata = nil
 		end
-		local steps, why = plan(trial, entry.name, n, metadata)
-		if not steps then
-			return nil, why
+		local part = if inside and definition(entry.name) then most(inside, entry.name, n, metadata) else 0
+		if part > 0 then
+			place(inside, entry.name, plan(inside, entry.name, part, metadata))
 		end
-		place(trial, entry.name, steps)
+		if part < n then
+			local steps, why = plan(trial, entry.name, n - part, metadata)
+			if not steps then
+				return nil, why
+			end
+			place(trial, entry.name, steps)
+		end
 	end
-	inv.items = trial.items
-	for _, item in inv.items do
-		settle(inv, item)
+	for of, now_ in if bag then { [inv] = trial, [bag] = inside } else { [inv] = trial } do
+		of.items = now_.items
+		for _, item in of.items do
+			settle(of, item)
+		end
+		changed(of)
 	end
-	changed(inv)
 	return true
 end
 
@@ -931,6 +998,14 @@ function Inventory.contents(item)
 		return nil, "not_found"
 	end
 	return Inventory.acquire(IN_BAG .. item.uid, { label = definition(item.name).label, slots = h.slots, maxWeight = h.maxWeight })
+end
+
+-- Waits. What is in the bag somebody carries, or nil: none, or it left them meanwhile.
+function Inventory.carried(inv)
+	local bag = Inventory.bag(inv)
+	local inside = bag and Inventory.contents(bag)
+	local still = inside and Inventory.bag(inv)
+	return if still and still.uid == bag.uid then inside else nil
 end
 
 -- It is no more: whoever looked at it goes on with their own pockets.

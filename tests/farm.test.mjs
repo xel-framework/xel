@@ -30,6 +30,28 @@ await test('exchange: all of a deal or nothing of it', async () => {
   await s.run('t_society taxi', /t_society: 7/);
 });
 
+await test('exchange and stow with the bag on their back: into it first, then the pockets, and out of both', async () => {
+  const run = async (name, ...w) => (await s.run(`${name} ${bob.id} ${w.join(' ')}`, new RegExp(`${name}: (.*)`)))[1].trim();
+  const deal = d => run('t_deal', JSON.stringify(d));
+  same(await run('t_bag', 'fish'), 'not_found', 'no bag');
+  same(await run('t_stow', 'fish', 2), '2 nil', 'without a bag, the pockets');
+  await until('it', () => has(bob, 'fish') === 2);
+  await run('t_give', 'duffelbag', 1);
+  same(await deal({ give: [{ name: 'fish', count: 3 }], bag: true }), 'true nil', 'into the bag');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 2], 'bag and pockets');
+  same(await run('t_stow', 'fish', 1), '1 nil', 'stowed');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'bag and pockets');
+  same(await deal({ take: [{ name: 'fish', count: 5 }] }), 'nil not_enough_items', 'the bag only counts when asked for');
+  same(await deal({ take: [{ name: 'fish', count: 7 }], bag: true }), 'nil not_enough_items', 'more than both');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'nothing moved');
+  same(await deal({ take: [{ name: 'fish', count: 6 }], money: 1, bag: true }), 'true nil', 'out of both');
+  await until('it', () => has(bob, 'fish') === 0);
+  same(await run('t_bag', 'fish'), '0', 'the bag');
+  await deal({ money: -1 });
+  await run('t_take', 'duffelbag', 1);
+  await until('it', () => has(bob, 'duffelbag') === 0 && cash(bob) === 500);
+});
+
 await test('only staff open /farm', async () => {
   const from = bob.events.length;
   bob.say('/farm');

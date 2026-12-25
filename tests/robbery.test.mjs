@@ -13,6 +13,7 @@ const s = new Server({
     // Short bars, the alarm at once, a vault door of two seconds, one police officer is enough everywhere.
     // XEL's own hold-ups on (off by default), and the game's robberies only at places, until a test turns that on.
     'xel_robbery/config.luau': t => t + `
+Config.bag = false
 Config.holdups = true
 Config.native.anywhere = false
 Config.native.money = true
@@ -41,7 +42,7 @@ writeFileSync(s.dir + '/resources/zz_bridge/resource.toml', 'server_scripts = ["
 writeFileSync(s.dir + '/resources/zz_bridge/bridge.luau', 'net.on("t_native", function(source, ...) print("bridge", call("xel_robbery", "nativeRobbery", source, ...)) end)\n');
 await s.start();
 const SHOP = [0, 0, 10], SHOP2 = [0, 300, 10], JEWEL = [100, 0, 10], CASE1 = [102, 0, 10], CASE2 = [104, 0, 10];
-const BANK = [200, 0, 10], VAULT = [203, 0, 10], CASH = [206, 0, 10], FENCE = [300, 0, 10], AWAY = [0, 60, 10];
+const BANK = [200, 0, 10], VAULT = [203, 0, 10], CASH = [206, 0, 10], FENCE = [300, 0, 10], BAGSHOP = [0, 2400, 10], AWAY = [0, 60, 10];
 
 const go = async (p, at) => { p.move(at); await sleep(150); };
 const hold = async (p, w) => { p.order({ do: 'hold', weapon: w }); await sleep(150); };
@@ -754,6 +755,69 @@ await test('a fence buys the jewels and the marked bills for dirty money', async
   await until('sold', () => count(rob, 'robbery_jewels') === 0);
   await until('sold the bills', () => bills(rob) === 0);
   await until('paid', () => dirty(rob) === before + jewels * 180 + notes);
+});
+
+// Last: with the bag a robbery takes by default. What is in it, as the page shows it.
+const room = async p => {
+  const from = p.events.length;
+  p.emit('xel:inv:open');
+  await sleep(500);
+  const sum = side => Object.values(side?.items ?? {}).reduce((n, i) => (n[i.name] = (n[i.name] ?? 0) + i.count, n), {});
+  const inside = sum(p.inventory?.other);
+  p.emit('xel:inv:close');
+  return inside;
+};
+await test('no bag, no robbery: they are told to buy one, and nothing taken there is paid', async () => {
+  appendFileSync(s.dir + '/resources/xel_robbery/config.luau', '\nConfig.bag = true\nConfig.native.money = true\nConfig.native.anywhere = false\nConfig.native.pay = "item"\nConfig.native.max = 2000\nConfig.native.perHour = 0\n');
+  await s.run('restart xel_robbery', /xel_robbery/);
+  await sleep(2500);
+  await go(ann, BAGSHOP);
+  const mark = ann.events.length;
+  ann.say('/place add robbery corner9 Bag shop');
+  await ann.told(/^place \d+:/, mark);
+  await go(ann, [0, -900, 10]);
+  if (!cop.data.job.onDuty) { cop.say('/duty'); await until('on duty', () => cop.data.job.onDuty); }
+  await go(rob, BAGSHOP);
+  await hold(rob, PISTOL);
+  await sleep(2100);
+  const before = bills(rob), from = rob.events.length, copFrom = cop.events.length;
+  rob.emit('t_native', 'start', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2]);
+  await rob.told(/^You need a bag to rob a place\. Shops sell them\.$/, from);
+  rob.emit('t_native', 'loot', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2], 300);
+  await sleep(800);
+  same(bills(rob), before, 'bills');
+  if (cop.notices(copFrom).some(t => /Alarm/.test(t))) throw new Error('the police were told');
+});
+
+await test('with a bag: what they take goes into it, then the pockets, and a fence buys from both', async () => {
+  await s.run(`giveitem ${rob.id} duffelbag 1`, /duffelbag|Duffel/i);
+  await sleep(1200); // one try a second; the refusal goes with the bag, no restart needed
+  const before = bills(rob), from = rob.events.length;
+  rob.emit('t_native', 'start', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2]);
+  await rob.told(/Hold-up: /, from);
+  rob.emit('t_native', 'loot', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2], 700);
+  await rob.told(/700/, from);
+  same(bills(rob), before, 'bills in the pockets');
+  same((await room(rob)).markedbills, 700, 'bills in the bag');
+  await s.run(`giveitem ${rob.id} markedbills 40`);
+  const dirtyBefore = dirty(rob);
+  await go(rob, FENCE);
+  rob.ui = {};
+  rob.emit('xel:place:use', fence);
+  await rob.fill({});
+  await until('paid for both', () => dirty(rob) === dirtyBefore + before + 740);
+  same(bills(rob), 0, 'bills left in the pockets');
+  same((await room(rob)).markedbills ?? 0, 0, 'bills left in the bag');
+});
+
+await test('a bag taken off them in the middle: nothing more is paid, and they are told once', async () => {
+  await go(rob, BAGSHOP);
+  const from = rob.events.length, dirtyBefore = dirty(rob);
+  await s.run(`removeitem ${rob.id} duffelbag 1`);
+  await until('no bag', () => count(rob, 'duffelbag') === 0);
+  for (let i = 0; i < 2; i++) { rob.emit('t_native', 'loot', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2], 100); await sleep(500); }
+  same(bills(rob) + dirty(rob), dirtyBefore, 'money');
+  same(rob.notices(from).filter(t => /need a bag/.test(t)).length, 1, 'said');
 });
 
 await test('nothing went wrong on the server', async () => {
