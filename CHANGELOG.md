@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- "The city's shops" no longer puts down a barber in a farm yard and a tattooist by a river, 20 and 30 metres up in the air: the game's map has an icon
+  there and no shop. Those already put down are removed with `/place`.
 - The bank's list of movements says what the game's own shops, pumps and cash machines took in the language of the server. It showed `the game: shop`.
 - A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
 - The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
