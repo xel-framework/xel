@@ -24,6 +24,7 @@ local PROMPTS = {
 	assault_rifles = { "5e35092a" },
 	hunting_rifles = { "6b2ba932" },
 	sniper_rifles = { "e74a1d30" },
+	gun_finishes = { "81832aea" },
 	weapon_locker = { "06389a90", "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01", "type:e7298c29" },
 }
 -- A garment's button has the garment's name, no id: those go by where they are, in the city's shops that sell some.
