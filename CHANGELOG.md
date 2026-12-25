@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Hats, glasses, masks, jewellery, watches and gloves are things in the inventory: use one to put it on or take it off, give it, drop it, take it from
+  somebody. What leaves the pockets is no longer worn. Characters from before get the things for what they wear. `accessories = false` in
+  `xel_character` keeps it as it was. For scripts: `wear` in an item, and `worn` in what `player:getInventory` says.
 - The page "Transactions" of the game's own cash machines shows the character's last movements, in words, with their date, where the platform
   lets a script change it (`atm.movements`). It showed the save's. The machine and its screen stay the game's.
 - No robbery without a bag: whoever has none is told to buy one, nothing begins, and the game no longer hangs one on their back. What is taken goes

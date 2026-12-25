@@ -102,6 +102,26 @@ the server hangs on the back, seen by everyone near: which one goes with which s
   behind them: they stand still for it, and dragging moves the camera round them. In the other parts they stand as usual, without it.
 - It needs a platform with `props.attach` and `prop.place`. Without them only the straps are worn.
 
+## Accessories in the pockets
+
+Hats, glasses, masks, necklaces, piercings, watches, bracelets, rings and gloves are things in the inventory, one a slot.
+
+Putting one on or taking it off is immediate: only that piece changes. Taking off alone needs a platform with `skin.take_off`, putting on one with
+`skin.outfit`. Without them, and for a piece only one of the street people has, the whole person is made again, which takes longer: at most every
+eight seconds.
+
+- What is worn is marked **Worn**. Using it takes it off, using it again puts it on, and another of the same kind takes its place.
+- It is given, dropped, put in a boot and taken like anything else. Once it has left the pockets it is no longer worn, and it isn't worn by whoever
+  gets it until they use it. Things put in a bag count as gone from the pockets.
+- A [clothes shop](#the-clothes-shop) gives the thing with the look, on. With no room left in the pockets nothing is bought and nothing is paid.
+- Characters from before get the things for what they wear, once. With full pockets nothing changes for them until there is room.
+- A piece made for a man doesn't go on a woman, nor the other way round: **That doesn't go on you**.
+- In uniform, a hat and gloves are put on under it, and show when the uniform is off.
+- After a death they stay on, with `death.loseItems` too.
+- **Style** says which one it is: its number among the pictures of the screen, then its colour.
+
+Vests, belts, badges, backpacks and the clothes themselves are only chosen on the screens. [`accessories = false`](#settings) keeps the rest that way too.
+
 ## The clothes shop
 
 Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) gets this screen, with the clothes and extras only. The prices are the shop's, and what is new is paid at the end. Who leaves without paying has their own clothes back.
@@ -229,6 +249,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.m.pieces` | list | see the file | What a man wears on duty in the job `ambulance`, 24 pieces at most |
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
+| `accessories` | boolean | `true` | Hats, glasses, masks, jewellery, watches and gloves are [things in the pockets](#accessories-in-the-pockets). `false`: only chosen on the screens |
 | `street` | boolean | `false` | `true`: also the [clothes of the street people](#clothes-of-the-street-people). The other players see them only with a platform that takes their owners |
 | `police` | boolean | `false` | `true`: anyone may choose [what the police wear](#vests-belts-badges-diving-tanks-and-teeth): badges, their vests and holsters. `false`: only `/uniform` has it. Someone who wore a police vest from the clothes of the street people loses it |
 | `bags` | list | see the file | The bag that hangs from each pair of [straps](#backpacks): `straps` (their pieces, for men and women), `model` (the object), `bone`, `offset` (metres: `x` up, `y` forward, `z` to the left) and `rotation` (degrees; on builds 198 and 199 the game takes them as radians, so use numbers that are the same angle in both, such as `6.4`, `12.7`, `19.2`, `89.5` or `179`). `{}`: only the straps |
@@ -251,6 +272,10 @@ end)
 The pieces are in `resources/xel_character/looks.luau`, those of the street people in `street_m.luau` and `street_f.luau`. Teeth, vests, belts,
 badges and diving tanks are in `gear.luau`, which `tools/gear.mjs` writes. What it doesn't know of is in `kit.luau`, by hand: the backpacks, which
 tops go under a belt, and what comes through what.
+
+An accessory is an item named `wear_` and its part (`wear_hat`, `wear_glasses`, `wear_neck`...), with the hash of its piece in the metadata `piece`.
+It is worn when that piece is in `look`: change `look`, not the item. The metadata `asItems` of a character says for which parts they have been given
+the things they wore.
 
 The metadata `plainClothes` is `true` for someone who took their uniform off.
 

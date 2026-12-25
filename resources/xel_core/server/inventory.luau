@@ -150,6 +150,15 @@ function Inventory.totals(inv)
 	return out
 end
 
+-- Whether they have it on. A thing to wear says which part of a look it is (`wear`), and its own data which piece: the look
+-- kept with the character is what they wear, so nothing has to be written in the thing, and it is worn in nobody else's pockets.
+local function worn(inv, item): boolean
+	local def = definition(item.name)
+	local look = def and def.wear and inv.owner and inv.owner.metadata.look
+	local piece = type(item.metadata) == "table" and item.metadata.piece
+	return type(look) == "table" and type(piece) == "string" and look[def.wear] == piece
+end
+
 -- As the page and other resources read it.
 function Inventory.public(inv)
 	local list = {}
@@ -164,6 +173,8 @@ function Inventory.public(inv)
 			description = def and def.description or nil,
 			usable = def ~= nil and def.usable,
 			drawn = def ~= nil and def.weapon ~= nil and Core.weapons.out(inv.owner, def.weapon) or nil,
+			wear = def and def.wear or nil,
+			worn = worn(inv, item) or nil,
 			metadata = item.metadata,
 		})
 	end
@@ -174,8 +185,13 @@ function Inventory.public(inv)
 	local owner = inv.owner
 	local sess = owner and owner.source and Core.sessions[owner.source]
 	local chosen = sess and sess.drawnSlot or {}
-	local seen = {}
+	local seen, on = {}, {}
 	for _, item in list do
+		-- Two of the same piece: one is on.
+		if item.worn then
+			item.worn = not on[item.wear] or nil
+			on[item.wear] = true
+		end
 		local def = item.drawn and definition(item.name)
 		local weapon = def and def.weapon
 		if weapon then
@@ -212,7 +228,7 @@ local function for_page(metadata)
 				shown_keys[name] = true
 			end
 		end
-		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity", "effects" } do
+		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity", "effects", "style" } do
 			shown_keys[name] = true
 		end
 	end
@@ -893,8 +909,13 @@ function Inventory.setMetadata(inv, slot, metadata)
 	return true
 end
 
-function Inventory.clear(inv)
-	table.clear(inv.items)
+-- `but_worn`: what they have on stays.
+function Inventory.clear(inv, but_worn: boolean?)
+	for slot, item in table.clone(inv.items) do
+		if not (but_worn and worn(inv, item)) then
+			inv.items[slot] = nil
+		end
+	end
 	changed(inv)
 	return true
 end

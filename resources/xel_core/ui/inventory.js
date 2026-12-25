@@ -65,7 +65,7 @@
     h('span', { class: 'name' }, text(item.label) || text(item.name)),
     ...(n > 1 ? [h('span', { class: 'count' }, UI.count(n))] : [])];
   // An item in the hand: under the pointer, or over the slot it would go to.
-  const badge = (item) => (item.drawn ? h('span', { class: 'drawn' }, t('inventory_drawn')) : null);
+  const badge = (item) => (item.drawn || item.worn ? h('span', { class: 'drawn' }, t(item.worn ? 'inventory_worn' : 'inventory_drawn')) : null);
   const lifted = (item, n) => h('span', { class: 'tile lifted', 'data-kind': itemKind(item) }, contents(item, n));
 
   function drawTray(side) {
@@ -85,7 +85,7 @@
     tray.slots.forEach((button, i) => {
       const item = itemAt(side, i + 1);
       const left = item && carry?.side === side && carry.slot === i + 1 ? item.count - carry.count : item?.count;
-      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}` : '';
+      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}|${item.worn}` : '';
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
       button.replaceChildren(...(item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
@@ -157,7 +157,7 @@
     }
     return {
       main: [
-        item.usable ? ['use', t(item.held ? 'inventory_put_away' : 'inventory_use'), 'check', use] : null,
+        item.usable ? ['use', t(item.held ? 'inventory_put_away' : item.worn ? 'inventory_take_off' : item.wear ? 'inventory_put_on' : 'inventory_use'), 'check', use] : null,
         ['give', t('inventory_give'), 'people', () => openPanel('give', 1)],
         data.drop ? ['drop', t('inventory_drop'), 'parcel', () => (item.count > 1 ? openPanel('drop', item.count) : drop(1))] : null,
         ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),

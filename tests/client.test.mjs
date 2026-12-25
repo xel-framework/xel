@@ -27,7 +27,7 @@ const example = `function EXAMPLE(SetNuiFocus, IsNuiFocused, SendNUIMessage, Reg
 for (const [head, cases, resource, only, settings, extra = ''] of [
   ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['', 'dev_panel_cases.luau', 'xel_dev'],
-  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'sheets.luau', 'pieces.luau']],
+  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'sheets.luau', 'pieces.luau', 'fit.luau']],
   ['', 'scene_cases.luau', 'xel_core'], ['NEWER = true', 'scene_cases.luau', 'xel_core'],
   ['', 'wreck_cases.luau', 'xel_core'],
   ['', 'street_cases.luau', 'xel_character'], ['NEWER = true', 'street_cases.luau', 'xel_character'],
@@ -77,7 +77,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
   const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
-  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -101,7 +101,23 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// Accessories as things in the pockets: the same, with a small stand-in of the core.
+{
+  const file = join(dir, 'wardrobe.luau');
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
+// One accessory on or off a body that stays.
+{
+  const file = join(dir, 'fit.luau');
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'fit.luau'])}\nend\n${readFileSync(join(root, 'tests/fit_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
