@@ -13,6 +13,7 @@ local Defaults = {
 	theme = {
 	},
 	hud = "auto",
+	hudWithGame = true,
 	hudShift = 0,
 	ui = { customize = true },
 	speedometer = {

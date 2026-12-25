@@ -171,7 +171,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | action | Fields |
 |---|---|
 | `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`), `customize?` (false: no edit mode), `ui?` (what this player chose, below). It may come again at any time: what is open stays open. |
-| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key) |
+| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key), `along` (true while the game's own HUD shows: the same, without the player's number) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
