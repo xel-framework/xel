@@ -66,6 +66,17 @@ local function on_screen()
 	if math.sqrt((a.x - c.x) ^ 2 + (a.y - c.y) ^ 2) > CLOSE then
 		return nil
 	end
+	-- The one that follows them comes as close when a wall pushes it, and so does the one that wanders about someone idle.
+	-- Both look at the player; on the screen the player is behind it, and the machine before it.
+	local turn = math.rad(tonumber(c.heading) or 0)
+	local function before(at): number
+		return -math.sin(turn) * (at.x - c.x) + math.cos(turn) * (at.y - c.y)
+	end
+	local self = me()
+	local mine = self and player(self.id)
+	if not mine or not mine.pos or before(mine.pos) > 0 or before(a) < 0 then
+		return nil
+	end
 	if not open and math.abs(c.x - was.x) + math.abs(c.y - was.y) + math.abs(c.z - was.z) > STILL then
 		return nil -- on its way there
 	end

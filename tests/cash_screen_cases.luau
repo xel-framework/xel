@@ -3,8 +3,11 @@
 local clock, looks, page, heard, started, answer = 0, {}, {}, {}, nil, nil
 local held, theirs, busy, asked = false, false, false, 0
 local MACHINE = { x = 10, y = 10, z = 1 }
-local eye = { x = 10, y = 7.5, z = 1.5 }
+local stood = { x = 10, y = 9, z = 1 }
+local eye = { x = 10, y = 7.5, z = 1.5, heading = 0 }
 
+function me() return { id = 1 } end
+function player() return { pos = stood } end
 function now() return clock end
 function set_interval(ms, fn) table.insert(looks, { every = ms / 1000, at = 0, fn = fn }) end
 function on() end
@@ -13,7 +16,7 @@ function SetNuiFocus(keys) held, theirs = keys, false end
 function IsNuiFocused() return held and not theirs end
 function RegisterNUICallback(name, fn) heard[name] = fn end
 atm = { near = function() return MACHINE end }
-camera = { get = function() return { x = eye.x, y = eye.y, z = eye.z } end }
+camera = { get = function() return { x = eye.x, y = eye.y, z = eye.z, heading = eye.heading } end }
 input = { overlay_busy = function() return busy end }
 Config = { screen = true }
 XEL = {}
@@ -64,6 +67,20 @@ case("on the screen: ours, once, with the keys; gone with the camera", function(
 	walk(7.5)
 	is(said(), "close", "closed")
 	is(held, false, "the keys after")
+end)
+case("the camera pushed against the machine by a wall, the player before it: the game's", function()
+	stood.y = 11
+	walk(9.7)
+	is(said(), "", "the machine between the two")
+	stood.y = 9 eye.heading = 180
+	wait(1)
+	is(said(), "", "its back to the machine")
+	is(held, false, "the keys")
+	eye.heading = 10
+	wait(1)
+	is(said(), "wait open", "on the screen")
+	eye.heading = 0
+	walk(7.5) said()
 end)
 case("they leave: the keys are the game's at once, and it doesn't open again under them", function()
 	walk(9.7) said()
