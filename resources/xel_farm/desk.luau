@@ -69,12 +69,6 @@ local function show_again(id: string)
 	end
 end
 
--- The key of places, as players see it on their prompt.
-local function key_name(): string
-	local keys = XEL.shared.config.keys
-	return (type(keys) == "table" and type(keys.interact) == "string" and keys.interact ~= "" and keys.interact or "e"):upper()
-end
-
 local function clock(seconds: number): string
 	seconds = math.max(0, math.ceil(seconds))
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
@@ -105,7 +99,7 @@ local function lobby(round, place)
 	end
 	local choice = leader:menu({
 		title = Say("crewTitle", { job = job.label }),
-		subtitle = Say("crewHelp", { key = key_name(), job = job.label, name = round.name, time = clock(left) }),
+		subtitle = Say("crewHelp", { job = job.label, name = round.name, time = clock(left) }),
 		items = items,
 		near = place,
 		back = false,
@@ -141,7 +135,7 @@ local function start_crew(player, place, job)
 	-- Only those who could join: the others would come for nothing.
 	for _, other in XEL.nearbyPlayers(player.source, Config.crewCall) do
 		if not Rounds.of[other.citizenid] and Rounds.allowed(other, job) and Rounds.wait(other, job) == 0 then
-			other:notify(Say("crewCall", { name = player.fullname, job = job.label, key = key_name(), time = clock(Config.crewWait) }), "info", 15000)
+			other:notify(Say("crewCall", { name = player.fullname, job = job.label, time = clock(Config.crewWait) }), "info", 15000)
 		end
 	end
 	show_again(job.id)

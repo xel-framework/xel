@@ -406,6 +406,11 @@ local function ask(kind: string, id: any, def, as_text)
 	if type(id) ~= "string" or type(def) ~= "table" then
 		return
 	end
+	local none = kind == "menu" and Page.works and GameMenu.only(def)
+	if none then
+		Page.notify({ text = none, type = "info" })
+		return net.emit("xel:ui:result", id, false)
+	end
 	local game = kind == "menu" and GameMenu.fits(def) -- the game's own list needs no page
 	if not Page.works and not game then
 		if Page.given_up then

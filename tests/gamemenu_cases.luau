@@ -126,14 +126,14 @@ if GAME and not OFF then
 		eq(list, nil, "closed by the server")
 	end)
 
-	case("the page has what its script didn't give the game, 13 rows, one that holds the player, and one with nothing to choose", function()
+	case("the page has what its script didn't give the game, 13 rows, one that holds the player, and one with nothing to choose but more than a word to read", function()
 		local thirteen = {}
 		for i = 1, 13 do thirteen[i] = { label = tostring(i) } end
 		for i, def in {
 			{ title = "x", items = { { label = "a" } } },
 			{ title = "x", game = true, items = thirteen },
 			{ title = "x", game = true, hold = true, items = { { label = "a" } } },
-			{ title = "x", game = true, items = { { label = "a", disabled = true } } },
+			{ title = "x", game = true, items = { { label = "a", disabled = true }, { label = "b", disabled = true } } },
 		} do
 			ask("q" .. i, def)
 			eq(list, nil, "a list for " .. i)
@@ -141,6 +141,15 @@ if GAME and not OFF then
 		end
 		HOST.route("menuClose", { id = "q4" })
 		HOST.wait(0.5)
+	end)
+
+	case("one line, only to read: a notice, and it is answered at once", function()
+		local n = HOST.count("xel:ui:result")
+		ask("none", { title = "Garage", game = true, items = { { label = "None is here", disabled = true } } })
+		local id, value = told()
+		eq(id, "none") eq(value, false) eq(HOST.count("xel:ui:result"), n + 1, "answered twice")
+		eq(list, nil, "a list") eq(on_page("none"), false, "a page")
+		eq(HOST.shown("notify").text, "None is here")
 	end)
 
 	case("those that can't be chosen are left out, a row may have shorter words, and the answer is the row of the menu", function()

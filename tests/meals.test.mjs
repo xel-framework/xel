@@ -3,7 +3,7 @@
 // says what client/meals.luau would. `node tests/meals.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const APPLE = '4406fed0', CHIPS = '52e1f510', OTHER_CHIPS = 'f488ea4b';
+const APPLE = '4406fed0', CHIPS = '52e1f510', OTHER_CHIPS = 'f488ea4b', BEER = '9a754a3d', MACHINE_COFFEE = 'f6f998e4';
 const s = await new Server({ ours: ['xel_core'], config: `Config.money.game = true
 Config.start.money = { cash = 500, bank = 0, dirty = 0 }
 if register_command then
@@ -109,6 +109,25 @@ await test('another brand comes out as itself; eaten at once it stays out of the
   from = ann.events.length; ann.emit('wallet:game', -3, 0, 'Game'); ann.emit('xel:meal:taken', CHIPS);
   await until('asked', () => put(from).length === 1); ann.emit('xel:body:consumed', 'food'); ann.emit('xel:meal:away');
   await sleep(400); if (count('chips')) throw new Error('eaten and kept');
+});
+
+await test('less than the thing costs doesn\'t pay for it, and still pays for a cheaper one', async () => {
+  await sleep(500); const from = ann.events.length; ann.emit('xel:meal:done');
+  ann.emit('wallet:game', -1, 0, 'Game'); ann.emit('xel:meal:taken', BEER); await sleep(3600);
+  if (put(from).length || count('beer')) throw new Error('a beer for $1');
+  ann.emit('xel:meal:taken', APPLE); await until('put away', () => put(from)[0] === APPLE);
+  const had = count('apple'); ann.emit('xel:meal:away'); await until('the apple', () => count('apple') === had + 1);
+});
+
+await test('the coffee machine: the game takes no money, so it is taken here, drunk on the spot or not', async () => {
+  ann.emit('xel:meal:done'); let cash = ann.data.money.cash, from = ann.events.length;
+  ann.emit('xel:meal:taken', MACHINE_COFFEE); await until('paid', () => ann.data.money.cash === cash - 3);
+  await until('put away', () => put(from)[0] === MACHINE_COFFEE); ann.emit('xel:meal:away');
+  await until('the coffee', () => count('coffee') === 1);
+  const [, thing, way] = await hold('coffee'); if (thing !== MACHINE_COFFEE || way !== 'cup') throw new Error(`${thing} ${way}`);
+  ann.emit('xel:meal:done'); cash = ann.data.money.cash;
+  ann.emit('xel:meal:taken', MACHINE_COFFEE); ann.emit('xel:body:consumed', 'drink');
+  await until('paid too', () => ann.data.money.cash === cash - 3);
 });
 
 await test('no word of complaint', async () => { if (s.errors().length) throw new Error(s.errors().join('\n      ')); });

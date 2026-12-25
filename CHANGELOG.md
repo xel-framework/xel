@@ -4,8 +4,11 @@
 
 - Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
   eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
-  `config/meals.luau` says which is which. New items: `apple`, `donut`, `empanada`, `proteinbar`, `chocolate`, `chips`, `hotdog`, `soda`,
+  `config/meals.luau` says which is which, and the least each costs: a payment for an apple doesn't pay for a beer. The coffee machine of the
+  shops, whose price the game shows and never takes, is paid too. New items: `apple`, `donut`, `empanada`, `proteinbar`, `chocolate`, `chips`, `hotdog`, `soda`,
   `energydrink`, `beer`; some are in the general store.
+- A menu of the game's with one line that is only there to read, as a garage with none of your vehicles, is a notice now. It showed an empty list.
+- A crew of `xel_farm` is told how to join without the name of a key: it said E, and the game's own button is another one.
 - One step back from the menu of an action, as "Give or remove a licence" on a person, is the list it was chosen in, on its row. It closed everything.
 - The city's clothes shops have a place for `/place`, "The city's shops", in the middle of the clothes and as wide as the shop: "Try clothes on" is in
   front of the player wherever they stand. They were at the door, and nothing showed inside. The console says at the start when the game's own buttons
