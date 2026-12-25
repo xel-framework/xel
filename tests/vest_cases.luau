@@ -46,6 +46,8 @@ case("off, on again, and a new body: none of it is a hit", function()
 	start("a", 40)
 	Armour.busy = function() return true end
 	has, most = 0, 0 run()
+	has, most = 50, 50 run(1)
+	assert(has == 40, "more while they dress")
 	Armour.busy = function() return false end
 	has, most = 50, 50 run()
 	assert(has == 40 and #sent == 0)
