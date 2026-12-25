@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
 - Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
   eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
   `config/meals.luau` says which is which, and the least each costs: a payment for an apple doesn't pay for a beer. The coffee machine of the
