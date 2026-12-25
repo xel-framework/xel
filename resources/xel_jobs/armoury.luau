@@ -180,7 +180,9 @@ local function open(player, place)
 		if sorted and not group then
 			local sorts = {}
 			for _, g in groups do
-				table.insert(sorts, { label = Jobs.name("armouryGroups", g), right = tostring(counts[g]), value = g })
+				local label = Jobs.name("armouryGroups", g)
+				-- `short`: no number in the game's own list, which leaves out what they carry enough of.
+				table.insert(sorts, { label = label, short = label, right = tostring(counts[g]), value = g })
 			end
 			group = player:menu({ title = place.label, subtitle = say("armouryHelp"), items = sorts, game = true })
 			if not group or not allowed(player, place, stock) then
