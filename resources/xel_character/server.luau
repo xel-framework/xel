@@ -404,7 +404,7 @@ if Outfits.enabled then
 		stack = false,
 	})
 	XEL.registerUsableItem(Outfits.item, change_clothes)
-	XEL.registerAction("fold", { label = function() return say("fold") end, everyone = true, order = 60 }, function(player)
+	XEL.registerAction("fold", { label = function() return say("fold") end, icon = "shirt", everyone = true, order = 60 }, function(player)
 		change_clothes(player)
 	end)
 	XEL.registerCommand("fold", {
