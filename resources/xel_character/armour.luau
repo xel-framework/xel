@@ -22,6 +22,9 @@ local function look()
 	local now_, most = armour.get()
 	if type(now_) ~= "number" or type(most) ~= "number" or Armour.busy() or (type(skin) == "table" and type(skin.made) == "function" and skin.made() == "making") then
 		sure, low, gone = false, 0, 0
+		if type(now_) == "number" and type(most) == "number" and most > 0 and now_ > math.min(left + extra, most) + 0.6 then
+			armour.set(math.min(left + extra, most)) -- not even while they dress
+		end
 		return
 	elseif most <= 0 and sure and id then
 		gone += 1 -- the game itself takes a vest off that stopped its last bullet, on the dead too
