@@ -126,7 +126,9 @@ end)
 on("tick", function()
 	if Page.settings then
 		local key = Page.settings.keys.hud
-		Page.hud({ peek = XEL.player ~= nil and key ~= nil and key ~= "" and input.down(key) })
+		-- Theirs is up: the player asked for a look, or the game had something to show.
+		local theirs = Page.settings.hudWithGame ~= false and type(hud) == "table" and type(hud.visible) == "function" and hud.visible() == true
+		Page.hud({ peek = XEL.player ~= nil and key ~= nil and key ~= "" and input.down(key), along = XEL.player ~= nil and theirs })
 	end
 end)
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Money, job and needs come and go with the game's own HUD: one press of the game's key shows it all. `hudWithGame = false` keeps them on XEL's key.
 - The clothes page no longer shows two **Leave** buttons while nothing is changed.
 - The police armoury asks for a sort first (equipment, weapons, rounds): the game's own list takes 12 lines and it had 15. Your own list: add
   `group` to its items.

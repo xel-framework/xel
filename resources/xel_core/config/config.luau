@@ -32,6 +32,7 @@ Config = {
 	-- thirst under its bars. "auto": each shows when it changes or runs low, and all of
 	-- them while the key below is held. "always": all the time. "off": never.
 	hud = "auto",
+	hudWithGame = true, -- with "auto": all of it also comes and goes with the game's own HUD, on the game's key for that
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
 	-- Players may arrange their own screen with /ui, or the gear of their pockets: where the inventory and the parts of

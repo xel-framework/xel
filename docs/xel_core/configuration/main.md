@@ -148,6 +148,9 @@ when they change.
 | `"always"` | All the time |
 | `"off"` | Never |
 
+`hudWithGame` (boolean, `true`): with `"auto"`, all of them also come and go with the game's own HUD: one press of the game's key for it
+shows its map, its bars and ours together. It needs a platform with `hud.visible`. `false`: only the key `keys.hud`.
+
 `hudShift` (number, `0`) moves the money down, in pixels of a 1080-line screen. Use it if the game's own money
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
