@@ -85,16 +85,18 @@
   };
   addEventListener('message', (e) => {
     const m = e.data;
+    if (m && m.pad) return void press({ left: 'ArrowLeft', right: 'ArrowRight', a: 'Enter', b: 'Escape' }[m.pad]);
     if (!m || typeof m !== 'object' || !('card' in m)) return;
     shown = m.card && typeof m.card === 'object' ? m : null; front = 0; draw();
   });
-  addEventListener('keydown', (e) => {
-    if (!shown || !shown.mine) return;
+  function press(k) {
+    if (!shown || !shown.mine) return false;
     const n = shown.card.papers.length;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { front = (front + (e.key === 'ArrowRight' ? 1 : n - 1)) % n; draw(); }
-    else if (e.key === 'Escape' || e.key === 'Enter' || e.key === 'Backspace') post('close');
-    else return;
-    e.preventDefault();
-  });
+    if (k === 'ArrowRight' || k === 'ArrowLeft') { front = (front + (k === 'ArrowRight' ? 1 : n - 1)) % n; draw(); }
+    else if (k === 'Escape' || k === 'Enter' || k === 'Backspace') post('close');
+    else return false;
+    return true;
+  }
+  addEventListener('keydown', (e) => { if (press(e.key)) e.preventDefault(); });
   post('ready');
 })();

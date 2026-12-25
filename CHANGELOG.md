@@ -4,6 +4,9 @@
 
 - New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
   that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory.
+- A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
+- The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
+  holds one, no longer the keyboard's key.
 - Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
   eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
   `config/meals.luau` says which is which, and the least each costs: a payment for an apple doesn't pay for a beer. The coffee machine of the
