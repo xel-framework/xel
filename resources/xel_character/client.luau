@@ -685,6 +685,10 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+Armour.busy = function(): boolean
+	return editing ~= nil or making or dressed ~= nil and dressed.fitting == true
+end
+
 -- An accessory on or off, on the body they have. Not that way: the server has them made again.
 net.on("xel_character:fit", function(sex, look)
 	if not can or editing or not Looks[sex] then

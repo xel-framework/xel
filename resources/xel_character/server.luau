@@ -373,6 +373,10 @@ if Vest.enabled then
 		if not player:setMeta("worn", worn) then
 			return player:notify(say("failed"), "error")
 		end
+		if not worn[Vest.part] then
+			guard[source] = { left = 0 }
+			net.emit(source, "xel_character:armour", nil, 0) -- before it goes: else it would seem shot to pieces
+		end
 		fit(player)
 		look_through(player) -- their game is told what it still stops
 	end)
