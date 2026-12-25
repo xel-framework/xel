@@ -317,9 +317,11 @@ await test('the armoury: so much in some hours, whoever leaves, restarts or chan
   const shut = () => { ann.emit('xel:ui:result', ann.ui.id, false); ann.ui = {}; };
   // Out of the police's: one step back to the sorts, then out.
   const out = async () => {
-    const police = ann.data.job.name === 'police';
+    if (ann.ui.def.title === 'Equipment') {
+      const sorts = (await ann.back('Equipment')).def.items.map(i => i.label).join();
+      if (sorts !== 'Equipment,Weapons,Rounds') throw new Error('the sorts: ' + sorts);
+    }
     shut();
-    if (police) { await until('the sorts', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Weapons')); shut(); }
   };
   const take = async () => {
     await open();
