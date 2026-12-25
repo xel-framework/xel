@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Aim to act: with empty hands, the mouse's right button on a person, a car or a thing shows what can be done to it, where the platform can.
+  `aimToAct = false` leaves Left Alt alone.
 - Food and drink are the game's own, where the platform can put them in the hand: using a protein bar takes it out, and the game's keys
   eat it, bite by bite. What is paid at a shelf of the game's goes to the pockets and comes out as the same thing, with `money.game`.
   `config/meals.luau` says which is which, and the least each costs: a payment for an apple doesn't pay for a beer. The coffee machine of the

@@ -111,6 +111,7 @@ local Defaults = {
 		worldPickupMax = 5,
 	},
 	interaction = "native",
+	aimToAct = true,
 	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "clothes", "weapon_locker" },
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	pad = { inventory = "rb+down", interact = "right" },

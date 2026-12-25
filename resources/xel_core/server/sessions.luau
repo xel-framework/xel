@@ -153,6 +153,7 @@ local function send_init(source: number, s)
 		markers = Config.markers,
 		interaction = Core.interaction.native() and "native" or "menus",
 		gameMenus = Core.interaction.native(),
+		aim = Core.interaction.native() and Config.aimToAct ~= false,
 		people = Core.interaction.native(),
 		gameActions = Config.weapons.gameActions,
 		hidePrompts = Core.interaction.hidden(),

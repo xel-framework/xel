@@ -61,6 +61,13 @@ them (a gesture that gives nothing). The first stays the game's. The second says
 
 The second prompt needs a platform with `interaction.body_search`; elsewhere XEL's own button is on them as on anyone.
 
+### Aiming to act
+
+On a platform with `target.with_aim`, the mouse's right button does what the targeting key does while the player's hands are
+empty: aim at a car, a cash machine or a zone, and its actions are there; let go and they are gone. A person aimed at has one
+line, "Interact", which opens the menu above. With a weapon in hand the button aims, as ever.
+[`aimToAct = false`](configuration/main.md#interaction) leaves the key alone.
+
 The menu needs a build of the platform with the button and the list (after build 198); elsewhere the
 targeting keeps the players. Where the platform has a button of its own on players, turn that one off, or there are two.
 
