@@ -202,9 +202,10 @@ Config = {
 	aimToAct = true,
 
 	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they
-	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "clothes": the
+	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "gun_finishes": their
+	-- cases with a gun in a finish of its own, which costs up to three times as much and comes to the pockets as the plain gun. "clothes": the
 	-- garments in the clothes shops and the gun shops. "weapon_locker": the game's lockers, which know nothing of the pockets. Any other by the id of its words, 8 hex digits, or "type:" and 8 hex digits for a hint the game draws by itself. {} for none.
-	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "clothes", "weapon_locker" },
+	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "gun_finishes", "clothes", "weapon_locker" },
 
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.

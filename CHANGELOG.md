@@ -11,6 +11,8 @@
   `energydrink`, `beer`; some are in the general store.
 - A menu of the game's with one line that is only there to read, as a garage with none of your vehicles, is a notice now. It showed an empty list.
 - A crew of `xel_farm` is told how to join without the name of a key: it said E, and the game's own button is another one.
+- The glass cases of the game's gun shops, with a gun in a finish of its own, are hidden by default (`gun_finishes` in `hidePrompts`): people
+  paid up to $5,930 and got the plain gun. A configuration with its own list adds the name to it.
 - One step back from the menu of an action, as "Give or remove a licence" on a person, is the list it was chosen in, on its row. It closed everything.
 - The city's clothes shops have a place for `/place`, "The city's shops", in the middle of the clothes and as wide as the shop: "Try clothes on" is in
   front of the player wherever they stand. They were at the door, and nothing showed inside. The console says at the start when the game's own buttons
