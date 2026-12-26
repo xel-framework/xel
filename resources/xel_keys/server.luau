@@ -189,6 +189,9 @@ XEL.on("vehicleEntered", function(player, v)
 	end
 end)
 
+-- Left in the street, or there again after a restart: whoever they belong to may not be here.
+on("xel:vehicleParked", learn)
+
 -- After a restart of this resource, those already out are known by their owners.
 XEL.on("playerLoaded", function(player)
 	for _, v in player:getVehicles() or {} do

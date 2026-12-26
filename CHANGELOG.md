@@ -3,6 +3,12 @@
 ## Unreleased
 
 - The character screen, and the clothes shops that use it, can be used with a controller. It looks the same.
+- Up to 400 more marks on a player's map, where the platform's `map.blips` has `tint`: the staff's blips, the places and the city's shops of `xel_landmarks`
+  no longer stop at 100 each. `blips.max` is 400 now. For scripts: `call("xel_core", "moreBlips", ...)`.
+- A vehicle stays in the street when its driver leaves the server, with its doors locked, through restarts too: `vehicles.onLeave = "street"`, the new
+  default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
+  `"garage"` keeps it as it was.
+- One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.

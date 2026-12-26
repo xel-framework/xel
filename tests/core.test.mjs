@@ -1157,12 +1157,14 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 1', citizenid, '3d45e1e69ec09232', 'Tulip', '1', 'stored', 0 FROM xel_characters LIMIT 1;
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 2', citizenid, '3d45e1e69ec09232', 'Tulip', 'south', 'stored', 0 FROM xel_characters LIMIT 1;
         DROP TABLE xel_zones;
+        ALTER TABLE xel_vehicles DROP COLUMN place;
         UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
       db.close();
       await t.start();
       await t.line(/now at schema 5/);
       await t.line(/now at schema 6/);
       await t.line(/now at schema 7/);
+      await t.line(/now at schema 8/);
       await t.line(/XEL .* ready/);
       const disk = await t.disk();
       // Delivery points are garages, none removed. One with an unrelated garage's name (names are counters) gets the
