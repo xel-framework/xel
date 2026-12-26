@@ -29,7 +29,7 @@ if TARGET then
 			HOST.targets[id] = nil
 			return was
 		end,
-		with_aim = function(on_) HOST.aim = on_ return true end,
+		with_aim = function(on_, kinds) HOST.aim, HOST.aimed = on_, kinds return true end,
 	}
 end
 
@@ -94,23 +94,25 @@ if TARGET and not MENUS then
 		eq(HOST.targets[id_of("Check the ATM")].model, "12a9c71ef5a236f6", "model")
 	end)
 
-	case("aiming: the mouse's button is the key; one line on a person opens the list of the button on them", function()
+	case("aiming: the mouse's button is the key on the server's people alone", function()
 		eq(HOST.aim, true, "with a character")
-		eq(id_of("Interact"), nil, "without that list: the actions themselves")
+		eq(table.concat(HOST.aimed, ","), "npc", "players keep the game's button, things the key")
+		local list = table.clone(LIST)
+		table.insert(list, { id = "t:talk", label = "Talk", kind = "npc", npc = 4, everyone = true, reach = 3 })
 		ui.prompt = ui.prompt or function() end
 		Page.settings.people, Page.settings.gameMenus = true, true
-		HOST.server("xel:client:actions", LIST)
-		eq(shown(), "Check the ATM,Interact", "with it")
-		local id, before = id_of("Interact"), HOST.count("xel:target")
-		emit("target_selected", id, { kind = "player", player = 9 })
-		eq(HOST.last("xel:person")[1], 9, "who")
-		eq(HOST.count("xel:target"), before, "no action picked")
+		HOST.server("xel:client:actions", list)
+		eq(shown(), "Check the ATM,Talk", "no line on players")
+		local id = id_of("Talk")
+		eq(HOST.targets[id].npc, 4, "on that person")
+		emit("target_selected", id, { kind = "npc", npc = 4, x = 1, y = 2, z = 3 })
+		eq(HOST.last("xel:target")[1], "t:talk", "the action") eq(HOST.last("xel:target")[2].npc, 4, "on whom")
 		HOST.server("xel:client:update", "metadata", { cuffed = true })
-		eq(check(id, { kind = "player", player = 9 }), false, "in handcuffs")
+		eq(check(id, { kind = "npc", npc = 4 }), false, "in handcuffs")
 		HOST.server("xel:client:update", "metadata", { hunger = 80, thirst = 50 })
 		Page.settings.aim = false
-		HOST.server("xel:client:actions", LIST)
-		eq(HOST.aim, false, "switched off") eq(shown(), "Check the ATM", "the line gone")
+		HOST.server("xel:client:actions", list)
+		eq(HOST.aim, false, "switched off") eq(shown(), "Check the ATM,Talk", "the key still has them")
 		Page.settings.people, Page.settings.gameMenus, Page.settings.aim = nil, nil, true
 		HOST.server("xel:client:actions", LIST)
 		eq(shown(), "Check the ATM,Handcuff", "as before")

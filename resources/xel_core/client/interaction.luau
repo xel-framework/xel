@@ -58,22 +58,12 @@ local function add(a)
 	end
 end
 
--- The mouse's right button with empty hands does as the targeting key (Config.aimToAct), on a build that can. A person has
--- one line there, which opens the list of the game's button on them (client/people.luau): the same rules, said once.
-local PERSON = 3 -- metres, as the server's
-local aimed = nil -- the platform's id of that line
+-- The mouse's right button with empty hands does as the targeting key on the server's people (Config.aimToAct), on a build
+-- that can. On them only: players have the game's button (client/people.luau), and the key does the rest.
+local AIMED = { "npc" }
 local function aim(on_: boolean)
-	if type(target) ~= "table" or type(target.with_aim) ~= "function" then
-		return
-	end
-	target.with_aim(on_)
-	local wants = on_ and People.on()
-	if wants and aimed == nil then
-		local ok, given = pcall(target.add, { kind = "player", label = Page.word("person", "Interact"), distance = PERSON })
-		aimed = ok and given or nil
-	elseif not wants and aimed ~= nil then
-		pcall(target.remove, aimed)
-		aimed = nil
+	if type(target) == "table" and type(target.with_aim) == "function" then
+		target.with_aim(on_, AIMED)
 	end
 end
 
@@ -132,7 +122,7 @@ end)
 
 -- Down or in handcuffs: nothing to pick. The server refuses it anyway.
 on("target_check", function(id)
-	if (ours[id] ~= nil or (aimed ~= nil and id == aimed)) and (Body.down or (XEL.player ~= nil and XEL.player.metadata.cuffed)) then
+	if ours[id] ~= nil and (Body.down or (XEL.player ~= nil and XEL.player.metadata.cuffed)) then
 		return false
 	end
 	return nil
@@ -140,12 +130,7 @@ end)
 
 on("target_selected", function(id, what)
 	local action = ours[id]
-	if type(what) ~= "table" then
-		return
-	elseif aimed ~= nil and id == aimed then
-		net.emit("xel:person", what.player)
-		return
-	elseif action == nil then
+	if action == nil or type(what) ~= "table" then
 		return
 	end
 	-- Only what the server may look at: it takes nothing else from here as true.

@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Aim to act: with empty hands, the mouse's right button on a person, a car or a thing shows what can be done to it, where the platform can.
-  `aimToAct = false` leaves Left Alt alone.
+- Aim to act: with empty hands, the mouse's right button on one of the server's people (`target = "npc"`) shows what can be done with them, where
+  the platform can. Players keep the game's button. `aimToAct = false` leaves Left Alt alone.
 - A small shirt in the head of the inventory opens a line with a place for each thing one wears. Drag a thing there to put it on, drag it back to take it off.
 - The zone of a police alert is a disc on the map that flashes red and blue, the game's own, on a platform that has areas. Any resource can draw its own with `areas`.
 - New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with

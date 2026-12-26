@@ -205,7 +205,7 @@ Config = {
 	-- "menus": XEL's own menus and prompts for everything, with F5 and F6 (`keys` below), and nothing of the game's.
 	interaction = "native",
 	-- With "native", on a platform build that can (`target.with_aim`): the right button of the mouse with empty hands does what the
-	-- targeting key does. Aim at a person, a car or a thing: what can be done to it. false: the key only.
+	-- targeting key does, on the server's people (`npc.create`) that have an action. false: the key only.
 	aimToAct = true,
 
 	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they

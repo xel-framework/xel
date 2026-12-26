@@ -63,9 +63,10 @@ The second prompt needs a platform with `interaction.body_search`; elsewhere XEL
 
 ### Aiming to act
 
-On a platform with `target.with_aim`, the mouse's right button does what the targeting key does while the player's hands are
-empty: aim at a car, a cash machine or a zone, and its actions are there; let go and they are gone. A person aimed at has one
-line, "Interact", which opens the menu above. With a weapon in hand the button aims, as ever.
+On a platform whose `target.with_aim` takes kinds, the mouse's right button does what the targeting key does while the player's
+hands are empty, on the people the server puts in the world (`npc.create`) and that have an action (`target = "npc"`): aim at
+one and the list is there; let go and it is gone. Players are not part of it, as they have the button above, nor are the
+passers-by of the game. Cars, objects and zones keep the key. With a weapon in hand the button aims, as ever.
 [`aimToAct = false`](configuration/main.md#interaction) leaves the key alone.
 
 The menu needs a build of the platform with the button and the list (after build 198); elsewhere the

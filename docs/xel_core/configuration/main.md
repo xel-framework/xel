@@ -199,8 +199,8 @@ What `"native"` brings:
 - **The menus whose script asks for it** ([`game = true`](../interface.md#in-the-games-own-list)) are the game's list: petrol, whom to carry, a bag on
   the ground, whom to lend keys to, the ID card.
 
-- **Aiming** (`aimToAct`, `true` unless set): on builds that can, the mouse's right button with empty hands does what Left Alt does. A person aimed at
-  has one line, "Interact". `aimToAct = false` leaves Left Alt alone.
+- **Aiming** (`aimToAct`, `true` unless set): on builds that can, the mouse's right button with empty hands does what Left Alt does, on
+  [the server's people](../interaction.md#aiming-to-act) only. `aimToAct = false` leaves Left Alt alone.
 
 The other menus, such as the vehicles of a dealership, are XEL's page in any case.
 
