@@ -42,6 +42,9 @@
   them by the menu of `/place` any more.
 - A type of place can be `retired`: `/place` offers it only while the server has some.
 - `brought` in `xel_shops`: other resources can put things on the shelves of a shop while they run.
+- Drugs can be sold to the people of the street: aim at a passer-by with empty hands and a product in the pockets, and **Sell** is beside the game's own
+  buttons. They take one to three, once each, for dirty money; some want none, and some of those call the police. `Config.street` in `xel_grow`.
+  Only where the platform has a button for the person aimed at.
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
   (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
   every other container open in it too, with the bag beside them. The wheel can be used with a controller.

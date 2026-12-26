@@ -336,6 +336,24 @@ Config.buyer = {
 	prices = { weed = 30, coke = 90, meth = 70, ecstasy = 50 },
 }
 
+-- Selling to the game's own people in the street: aim at one with empty hands and a product in the pockets, and "Sell" is beside
+-- the game's own buttons. Needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows. The price is the
+-- buyer's (above), times `price`. The server can't see these people, who are each game's own: what bounds the sales is
+-- counted on the character and on the place.
+Config.street = {
+	on = true,
+	price = 1.2, -- times what the buyer pays: one at a time in the open is more work
+	most = 3, -- how many one of them takes, at most
+	refuse = 30, -- percent of them who want none
+	call = 40, -- percent of those who refuse, who call the police (needs xel_jobs, and somebody on duty)
+	ms = 2500, -- the bar
+	reach = 3, -- metres
+	perHour = 30, -- people one character may ask in an hour, whatever they answer; kept through restarts
+	-- No more than `most` sales within `radius` metres in `minutes`, whoever sells: then one has to move on.
+	area = { radius = 40, most = 6, minutes = 10 },
+	alert = { radius = 60, seconds = 180, icon = "blip_wanted_star_fill", colour = "red", jobs = { "law" } },
+}
+
 -- Taking the products, from the inventory. The use and the effects come from #46 by BlackPhantomm (xel_drugs).
 -- A dose fills a bar, then the item is gone and it acts for a while: health and armour at once, health back each
 -- second, the screen's colour, stamina and walking pace; some end with a crash. Every dose leaves toxicity, which goes
@@ -527,6 +545,18 @@ Config.text = {
 		nothing = "Come back with something to sell.",
 		lower = "The price has just gone down. Look again.",
 		saleReason = "A sale",
+		-- To passers-by
+		streetSell = "Sell",
+		streetOffer = "Making an offer",
+		streetSold = "{count} × {item} sold for {price}.",
+		streetNo = "Not interested.",
+		streetCalls = "Not interested. They are taking out their phone...",
+		streetTired = "Too many deals around here. Move on.",
+		streetHour = "That's enough for now. Lie low for a while.",
+		streetGone = "They have walked away.",
+		streetPlace = "a street deal",
+		streetAlert = "Someone called: drugs are being sold, near the place marked on your map.",
+		streetLabel = "Drug deal",
 		-- /grow
 		mine = "Your plants and tables",
 		none = "You have none.",
@@ -712,6 +742,17 @@ Config.text = {
 		nothing = "Revenez avec quelque chose à vendre.",
 		lower = "Le prix vient de baisser. Regardez de nouveau.",
 		saleReason = "Une vente",
+		streetSell = "Vendre",
+		streetOffer = "Vous proposez",
+		streetSold = "{count} × {item} vendu pour {price}.",
+		streetNo = "Pas intéressé.",
+		streetCalls = "Pas intéressé. Cette personne sort son téléphone...",
+		streetTired = "Trop de ventes par ici. Changez de coin.",
+		streetHour = "Ça suffit pour l'instant. Faites-vous oublier un moment.",
+		streetGone = "Cette personne est partie.",
+		streetPlace = "une vente de rue",
+		streetAlert = "Un témoin a appelé : on vend de la drogue près du lieu marqué sur votre carte.",
+		streetLabel = "Vente de drogue",
 		mine = "Vos plants et vos tables",
 		none = "Vous n'en avez aucun.",
 		away = "à {distance} m",
