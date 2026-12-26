@@ -402,6 +402,7 @@ if Outfits.enabled then
 		description = function() return say("outfitAbout") end,
 		weight = 1200,
 		stack = false,
+		wear = "clothes",
 	})
 	XEL.registerUsableItem(Outfits.item, change_clothes)
 	XEL.registerAction("fold", { label = function() return say("fold") end, icon = "shirt", everyone = true, order = 60 }, function(player)

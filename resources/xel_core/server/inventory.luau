@@ -1060,6 +1060,27 @@ local function near(source: number): ({ { id: number, name: string } }, string)
 	return list, table.concat(ids, ",")
 end
 
+-- Where things are worn, for the outfit tab: every part some item is worn as, in the order of a body. "clothes" is all the
+-- others at once: an outfit put on as a whole, taken off by the action "fold" of the resource that has it.
+local BODY = { "hat", "glasses", "mask", "piercing", "neck", "watch", "bracelet", "ring", "gloves", "vest" }
+local function wear_parts(c)
+	local found, out = {}, {}
+	for _, def in Core.shared.items do
+		if def.wear and (not found[def.wear] or def.name < found[def.wear].name) then
+			found[def.wear] = def
+		end
+	end
+	for part, def in found do
+		if part ~= "clothes" or Core.jobmenu.named(c, "fold") then
+			table.insert(out, { part = part, label = def.label, item = def.name, at = if part == "clothes" then 1000 else table.find(BODY, part) or 100 })
+		end
+	end
+	table.sort(out, function(a, b)
+		return if a.at ~= b.at then a.at < b.at else a.part < b.part
+	end)
+	return #out > 0 and out or nil
+end
+
 -- What the player has on screen: their pockets, and `other` beside them. Sent once for all that changes at the
 -- same moment: a thing moved from one to the other changes both.
 local soon = {}
@@ -1083,6 +1104,7 @@ function Inventory.show(source: number)
 			carried = s.looking.carried ~= nil or nil, -- `other` is the bag they wear
 			nearby = people,
 			drop = Core.drops.enabled() or nil,
+			wear = wear_parts(s.character),
 		})
 	end)
 end
@@ -1264,7 +1286,7 @@ end
 
 -- More in a second than anyone's hands do. The platform drops the rest before it costs anything.
 if type(net.limit) == "function" then
-	for name, count in { open = 5, close = 10, move = 20, use = 5, give = 5, destroy = 10, drop = 5 } do
+	for name, count in { open = 5, close = 10, move = 20, use = 5, fold = 5, give = 5, destroy = 10, drop = 5 } do
 		net.limit("xel:inv:" .. name, count, 1000)
 	end
 	on("net_limited", function(source, name)
@@ -1453,6 +1475,15 @@ local function use_item(source: number, s, c, slot: number, item, use)
 	end
 	emit("xel:itemUsed", source, { name = item.name, slot = slot, count = item.count, metadata = item.metadata })
 end
+
+-- The clothes taken off in the outfit tab.
+net.on("xel:inv:fold", function(source)
+	local s, c = session(source)
+	local a = s and XEL.cooldown(source, "use", 0.5) and Core.jobmenu.named(c, "fold")
+	if a and Core.jobmenu.able(c) then
+		emit("xel:jobAction", source, a.resource, a.name, nil, nil)
+	end
+end)
 
 net.on("xel:inv:use", function(source, slot)
 	local s, c = session(source)

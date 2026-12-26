@@ -145,7 +145,7 @@ const ITEM_WORDS = [
   [/ring|jewel|necklace|wear_neck|bracelet|piercing|diamond|chain|^gem/, 'ring', 'jewels'],
   [/gold_?bar|bullion|ingot/, 'ore', 'goldbar'],
   [/chip/, 'cash', 'chip'],
-  [/shirt|vest|armou?r|jacket|clothes/, 'shirt'],
+  [/shirt|vest|armou?r|jacket|clothes|outfit/, 'shirt'],
   [/ore|iron|steel|scrap|metal|gold|copper|stone|coal/, 'ore'],
   [/rope|tape|wire|cable/, 'rope'],
   [/mask/, 'mask'],

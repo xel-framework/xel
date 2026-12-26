@@ -11,7 +11,8 @@
   // Tiles in a row, as the layout of main.css has them.
   const columns = () => (document.documentElement.dataset.layout === 'belt' ? 10 : 5);
 
-  let data = null; // {player, other, nearby, drop}
+  let data = null; // {player, other, nearby, drop, box, worn}: `other` is the one of the two on show, the open container or what they wear
+  let tab = 'box'; // which one that is: box, worn
   const trays = {}; // side -> {el, grid, slots, ...}
   let details = null;
   let at = { side: 'player', slot: 1 }; // the chosen slot
@@ -41,20 +42,41 @@
       slots: [],
       drawn: [],
     };
+    // Two boxes for one place: the open container and what they wear.
+    tray.tabs = side === 'other' && data.box && data.worn ? h('div', { class: 'tabs', role: 'tablist' }, ['box', 'worn'].map((name) => h('button', {
+      class: 'tabname', role: 'tab', tabindex: -1, 'data-tab': name, onclick: () => turn(name) }, text(data[name].label)))) : null;
     tray.gauge = h('div', { class: 'track', 'aria-hidden': 'true' }, tray.fill);
     // The gear: for the mouse. With the keys there is /ui.
     const gear = side === 'player' && UI.custom?.allowed
       ? h('button', { class: 'cog', tabindex: -1, title: t('edit_open'), 'aria-label': t('edit_open'), onclick: () => UI.post('editOpen', { scene: 'inventory' }) }, icon('gear')) : null;
     tray.el = h('section', { class: 'tray panel', 'data-side': side },
-      h('header', {}, tray.title, tray.used, gear, tray.gauge), tray.grid);
+      h('header', {}, tray.tabs ?? tray.title, tray.used, gear, tray.gauge), tray.grid);
     return tray;
+  }
+
+  // The other box in the same place. Nothing asked of the server: it has sent both.
+  function turn(name) {
+    if (tab === name || !data[name] || pending) return;
+    tab = name;
+    data.other = data[tab];
+    endDrag();
+    if (carry?.side === 'other') carry = null;
+    panel = '';
+    error = '';
+    if (at.side === 'other') at = { side: 'other', slot: 1 };
+    const old = trays.other.el;
+    trays.other = buildTray('other');
+    old.replaceWith(trays.other.el);
+    drawAll();
+    focusSlot();
+    fitNames(true);
   }
 
   function buildSlot(side, slot) {
     const button = h('button', { class: 'tile empty', 'data-side': side, 'data-slot': slot });
     button.addEventListener('focus', () => pick(side, slot));
     button.addEventListener('click', (e) => onSlotClick(e, side, slot));
-    button.addEventListener('dblclick', () => { if (side === 'player') use(); });
+    button.addEventListener('dblclick', () => { if (side === 'player') use(); else if (data.other?.worn) takeOff(at.slot); });
     button.addEventListener('contextmenu', (e) => { e.preventDefault(); pick(side, slot); focusActions(); });
     button.addEventListener('pointerdown', (e) => onGrab(e, side, slot));
     return button;
@@ -72,7 +94,10 @@
     const tray = trays[side];
     const box = inv(side);
     tray.title.textContent = text(box.label) || t('inventory_title');
-    tray.used.textContent = t('inventory_weight', { used: UI.weight(box.weight), max: UI.weight(box.maxWeight) });
+    tray.el.toggleAttribute('data-worn', !!box.worn);
+    for (const button of tray.tabs?.children ?? []) button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+    tray.used.textContent = box.worn ? '' : t('inventory_weight', { used: UI.weight(box.weight), max: UI.weight(box.maxWeight) });
+    tray.gauge.hidden = !!box.worn;
     const load = box.maxWeight > 0 ? Math.min(1, box.weight / box.maxWeight) : 0;
     tray.fill.style.width = `${load * 100}%`;
     tray.gauge.dataset.level = load >= 0.98 ? 'full' : load >= 0.85 ? 'high' : 'fine';
@@ -85,15 +110,17 @@
     tray.slots.forEach((button, i) => {
       const item = itemAt(side, i + 1);
       const left = item && carry?.side === side && carry.slot === i + 1 ? item.count - carry.count : item?.count;
-      const key = item ? `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}|${item.worn}` : '';
+      const place = box.worn ? text(box.places[i].label) : '';
+      const key = !item ? place : `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}|${item.worn}`;
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
-      button.replaceChildren(...(item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
+      button.replaceChildren(...(item ? [...contents(item, left), box.worn ? null : badge(item)].filter(Boolean)
+        : place ? [h('span', { class: 'name place' }, place)] : []));
       button.classList.toggle('empty', !item);
       if (item) button.dataset.kind = itemKind(item);
       else delete button.dataset.kind;
       tray.unfit = true;
-      button.setAttribute('aria-label', item ? `${text(item.label)}, ${item.count}` : t('inventory_slot_empty'));
+      button.setAttribute('aria-label', item ? `${text(item.label)}, ${item.count}` : place ? `${place}, ${t('inventory_slot_empty')}` : t('inventory_slot_empty'));
       button.toggleAttribute('data-gone', left === 0);
     });
   }
@@ -150,6 +177,7 @@
     const item = chosen();
     if (!item) return { main: [], minor: [] };
     const there = data[otherSide(at.side)];
+    if (at.side === 'other' && data.other.worn) return { main: [['send', t('inventory_take_off'), 'check', () => takeOff(at.slot)]], minor: [] };
     const move = ['secondary', t('inventory_move'), 'move', pickUp];
     const split = item.count > 1 ? ['split', t('inventory_split'), 'split', () => openPanel('split', Math.floor(item.count / 2))] : null;
     if (at.side === 'other') {
@@ -162,7 +190,7 @@
         data.drop ? ['drop', t('inventory_drop'), 'parcel', () => (item.count > 1 ? openPanel('drop', item.count) : drop(1))] : null,
         ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),
       minor: [
-        there ? ['send', t('inventory_put_in', { label: text(there.label) }), 'send', () => send(item.count)] : null,
+        there && !there.worn ? ['send', t('inventory_put_in', { label: text(there.label) }), 'send', () => send(item.count)] : null,
         move, split].filter(Boolean),
     };
   }
@@ -246,7 +274,7 @@
         inside: [stepper(item.count - 1), free ? null : h('p', { class: 'say' }, t('inventory_no_room', { label: text(inv(at.side).label) }))],
         buttons: [
           button('primary', words((n) => t('inventory_split_do', { n })), splitOff, !free),
-          there ? button('', words((n) => (at.side === 'player'
+          there && !there.worn ? button('', words((n) => (at.side === 'player'
             ? t('inventory_put_in_n', { n, label: text(there.label) }) : t('inventory_take_n', { n }))), () => send(amount)) : null],
       };
     }
@@ -367,8 +395,28 @@
     request('inventoryDrop', { slot, count: n });
   }
 
+  // What they wear: a thing put there is put on, wherever it is let go of, and one taken from there is taken off. The server
+  // knows both as using it.
+  function putOn(slot) {
+    const item = itemAt('player', slot);
+    if (item?.worn) return;
+    if (item?.wear && data.worn.places.some((p) => p.part === item.wear)) request('inventoryUse', { slot });
+    else { error = t('inventory_no_wear', { label: text(item?.label) }); drawDetails(); }
+  }
+  function takeOff(place) {
+    const item = itemAt('other', place);
+    if (!item) return;
+    if (item.whole) request('inventoryFold', {});
+    else request('inventoryUse', { slot: item.from });
+  }
+
   function move(from, to, n, follow) {
     if (from.side === to.side && from.slot === to.slot) return;
+    if (data.other?.worn && (from.side === 'other' || to.side === 'other')) {
+      if (from.side === 'player') putOn(from.slot);
+      else if (to.side === 'player') takeOff(from.slot);
+      return;
+    }
     request('inventoryMove', { from: from.side, fromSlot: from.slot, to: to.side, toSlot: to.slot, count: n },
       () => { if (follow) { asked = { side: from.side, slot: from.slot }; at = { side: to.side, slot: to.slot }; } });
   }
@@ -385,6 +433,7 @@
     const item = itemAt(from.side, from.slot);
     const side = otherSide(from.side);
     if (!item || !data[side]) return;
+    if (data.other.worn) { move({ ...from }, { side, slot: 0 }, n, false); return; }
     if (freeSlot(side) || inv(side).items.some((i) => i.name === item.name)) move({ ...from }, { side, slot: 0 }, n, false);
     else { error = t('inventory_no_room', { label: text(inv(side).label) }); drawDetails(); }
   }
@@ -517,6 +566,11 @@
       return true;
     }
     const onSlot = el?.dataset.slot !== undefined;
+    // From one box to the other in the same place: the keys that turn pages, where a menu has tabs.
+    if ((act === 'page_up' || act === 'page_down') && data.box && data.worn && at.side === 'other' && onSlot && !carry) {
+      turn(tab === 'worn' ? 'box' : 'worn');
+      return true;
+    }
     if (act === 'tertiary') { if (onSlot && !carry) use(); return true; }
     if (act === 'secondary') {
       if (!onSlot) return UI.input === 'pad';
@@ -684,6 +738,19 @@
     };
   }
 
+  // What they wear, as a box: a slot for each place, with the thing of the pockets that is there. Their clothes are always there,
+  // and leave as one thing.
+  function wornBox(player, wear) {
+    const places = list(wear).filter((p) => p && typeof p === 'object');
+    if (!places.length) return null;
+    const items = places.map((p, i) => {
+      if (p.part === 'clothes') return { name: text(p.item), label: t('inventory_clothes'), description: t('inventory_clothes_text'), kind: undefined, slot: i + 1, count: 1, weight: 0, whole: true };
+      const item = player.items.find((x) => x.worn && x.wear === p.part);
+      return item && { ...item, slot: i + 1, from: item.slot, count: 1 };
+    }).filter(Boolean);
+    return { id: 'worn', label: t('inventory_outfit'), slots: places.length, weight: 0, maxWeight: 0, worn: true, places, items };
+  }
+
   // While the player arranges their screen: what is really open, or something to look at, with a container in any case.
   const thing = (slot, name, count = 1) => ({ slot, name, label: t('edit_sample_item'), count, weight: 500 * count });
   const example = (name, label, slots) => ({ id: name, label, slots, weight: 4000, maxWeight: 30000, items: [thing(1, 'phone'), thing(2, 'water', 3), thing(3, 'bread', 2), thing(7, 'medkit')] });
@@ -709,13 +776,16 @@
     if (!message.open) { if (layer.open) hide(); return; }
     const player = read(message.player);
     if (!player) return;
-    const other = read(message.other);
-    const fresh = !layer.open || String(data?.other?.id) !== String(other?.id) || !!data?.other !== !!other;
+    const box = read(message.other);
+    const worn = wornBox(player, message.wear);
+    const fresh = !layer.open || String(data?.box?.id) !== String(box?.id) || !!data?.box !== !!box || !!data?.worn !== !!worn;
+    if (fresh) tab = box || !worn ? 'box' : 'worn';
+    const other = tab === 'worn' ? worn : box;
     if (!layer.open) typing = false;
     free = message.free === true;
     root.toggleAttribute('data-free', free);
     const before = chosen();
-    data = { player, other, nearby: list(message.nearby), drop: message.drop === true };
+    data = { player, other, box, worn, nearby: list(message.nearby), drop: message.drop === true };
     if (fresh) {
       endDrag();
       carry = null;

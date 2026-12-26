@@ -88,7 +88,17 @@
 
   const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
     onDuty: true, gang: '', cash: 3146, bank: 15150, dirty: 0, hunger: 64, thirst: 38 });
-  const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby, drop: true });
+  const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby, drop: true, ...(wear ? { wear } : {}) });
+  // The outfit tab: &wear, or ?demo=outfit.
+  const wear = new URLSearchParams(location.search).has('wear') || new URLSearchParams(location.search).get('demo') === 'outfit' ? [
+    ['hat', 'Hat'], ['glasses', 'Glasses'], ['mask', 'Mask'], ['piercing', 'Piercing'], ['neck', 'Necklace'], ['watch', 'Watch'], ['bracelet', 'Bracelet'],
+    ['ring', 'Ring'], ['gloves', 'Gloves'], ['vest', 'Bulletproof vest'], ['clothes', 'Folded outfit']].map(([part, label]) => (
+    { part, label, item: part === 'vest' ? 'bulletproof_vest' : part === 'clothes' ? 'outfit' : `wear_${part}` })) : null;
+  if (wear) {
+    const thing = (slot, part, label, worn) => ({ slot, name: `wear_${part}`, label, count: 1, weight: 90, description: 'Use it to put it on or take it off.', usable: true, wear: part, worn });
+    player.items.push(thing(14, 'hat', 'Hat', true), thing(15, 'watch', 'Watch', true), thing(16, 'glasses', 'Glasses', false),
+      { slot: 17, name: 'outfit', label: 'Folded outfit', count: 1, weight: 1200, usable: true, wear: 'clothes' });
+  }
   const showCharacters = (list) => {
     send({ action: 'characters', open: true, max: 4, canDelete: true, list, models });
     if (!new URLSearchParams(location.search).has('own')) send({ action: 'characterState', ready: true, wait: 0, outfits: true });
@@ -140,6 +150,7 @@
     characters() { showCharacters(people); },
     create() { showCharacters({}); },
     inventory() { showInventory(true); },
+    outfit() { showInventory(false); },
     pockets() { showInventory(false); },
     edit() { hud(); send({ action: 'hud', health: 82 }); send({ action: 'edit', open: true, scene: query.get('scene') ?? 'inventory', map: BLIP_KINDS }); },
     menu() {
@@ -221,7 +232,16 @@
 
   const ANSWERS = {
     inventoryMove(body) { const error = moveItem(body); if (!error) showInventory(current !== 'pockets'); return error; },
-    inventoryUse(body) { return take(body.slot, 1); },
+    inventoryUse(body) {
+      const it = player.items.find((i) => i.slot === body.slot);
+      if (!it?.wear || it.wear === 'clothes') return take(body.slot, 1);
+      const on = !it.worn;
+      for (const i of player.items) if (i.wear === it.wear) i.worn = false;
+      it.worn = on;
+      showInventory(current !== 'outfit');
+      return null;
+    },
+    inventoryFold() { player.items.push({ slot: 20, name: 'outfit', label: 'Folded outfit', count: 1, weight: 1200, usable: true, wear: 'clothes' }); showInventory(current !== 'outfit'); return null; },
     inventoryGive(body) { return take(body.slot, body.count); },
     editOpen(body) { setTimeout(() => send({ action: 'edit', open: true, scene: body.scene, map: BLIP_KINDS }), 50); },
     editSave(body) { window.demo.ui = body.ui; },

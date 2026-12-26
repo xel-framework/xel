@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The inventory has an outfit tab: a place for each thing one wears. Drag a thing there to put it on, drag it back to take it off.
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.

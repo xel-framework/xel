@@ -26,6 +26,15 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
+## The outfit tab
+
+A second box shows what they wear: one place each for the hat, the glasses, the mask, the piercing, the necklace, the watch, the bracelet, the
+ring, the gloves and the bulletproof vest, and one for their clothes. Dragging a thing there puts it on, dragging it back to the
+pockets takes it off. Their clothes come off as one [folded outfit](../addons/xel_character.md#folded-outfits). With a boot, a stash or a bag
+open, that comes first and the outfit is a second tab in its place; with a controller, the shoulder buttons turn from one to the other.
+
+The places are those of the items with a [`wear`](configuration/items.md): no such item, no tab.
+
 ## On the ground
 
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
