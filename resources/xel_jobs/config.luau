@@ -136,7 +136,7 @@ Config = {
 			clear = "code4", -- what one on duty types there to end the alert for everybody; "": no such command
 			clearReach = 60, -- metres from the place, at least; a wider zone is its own reach
 			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
-			ring = 8, -- points that draw the zone's edge on the map (the platform has no filled circle yet)
+			ring = 8, -- points that draw the zone's edge on a platform that has no areas of the map; elsewhere it is a disc
 			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
 			blink = 0.5, -- seconds on, then as long off, while it flashes
 			-- true on a platform build whose map.marks take `flash`: the game blinks the marks itself, and no list is

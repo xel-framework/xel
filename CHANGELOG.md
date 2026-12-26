@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The zone of a police alert is a disc on the map that flashes red and blue, the game's own, on a platform that has areas. Any resource can draw its own with `areas`.
 - New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
   that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory. The others see them where
   the platform puts them on their copy of the gun.

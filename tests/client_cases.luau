@@ -228,6 +228,28 @@ case("places all over a big map: as many as the server allows, and the nearest 1
 	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
 end)
 
+case("areas: discs on a platform that has them, said again or forgotten; nothing lost on one that hasn't", function()
+	local zone = { { x = 10, y = 20, z = 3, radius = 80, label = "Witness", flashing = true } }
+	eq(HOST.provided.areas("my_police", zone), nil, "no second list at all")
+	HOST.blips = nil
+	map.blips = function(l)
+		if TINT and l and l[1] and l[1].radius == 0 then error("a blip's radius is 1 to 5000 metres") end
+		HOST.blips = l
+		return true
+	end
+	local done = HOST.provided.areas("my_police", zone)
+	if not TINT then
+		eq(done, nil, "no areas there") eq(HOST.blips, nil, "the try is taken off")
+	else
+		eq(done, true) eq(#HOST.blips, 1) eq(HOST.blips[1].radius, 80) eq(HOST.blips[1].style, "1c86eeff")
+		zone[1].flashing = false
+		HOST.provided.areas("my_police", zone) eq(HOST.blips[1].style, "6d6be4b8", "still")
+		eq(HOST.provided.areas("my_police", { "rubbish" }), nil) eq(#HOST.blips, 1)
+		HOST.provided.areas("my_police", {}) eq(HOST.blips, nil, "taken off")
+	end
+	map.blips = nil
+end)
+
 case("more than the first list takes: the rest on the second one, with their icon and colour", function()
 	-- TINT: a platform whose second list has every colour refuses one that is no hash.
 	map.blips = function(l)
