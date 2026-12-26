@@ -128,6 +128,7 @@ on pockets too (`"player:<citizen id>"`).
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
 | `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
+| `XEL.call("item.paid", citizenid, name, metadata, least)` | `true`: what the player has just paid in the game's own shops (20 seconds, with `money.game`) is now one of this item. `nil` and `not_paid` when nothing was, or less than `least`; when it can't be added, the reason, and the money is back |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 
 ```lua

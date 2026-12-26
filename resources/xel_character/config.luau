@@ -46,6 +46,10 @@ Config = {
 	-- false: they are only chosen on the screens.
 	accessories = true,
 
+	-- true: what the game's own stores sell of these comes to the pockets as the thing, at the game's price, where the platform can
+	-- and with `money.game` in xel_core. false: those stores don't show them, as on any other server.
+	racks = true,
+
 	-- The bulletproof vest, an item: all there is of armour. `points`: what a new one stops, in the game's points; it is written in
 	-- the vest, goes down with each hit, and at 0 the vest is gone. A vest from the clothes screens stops nothing. `m`, `f`: the
 	-- piece one sees on a man and a woman, and the one of the police (`law`) on duty. false: no such item, and the game gives
@@ -105,6 +109,7 @@ Config.text = {
 		wearAbout = "Use it to put it on or take it off.", wearNo = "That doesn't go on you.", wearBlank = "There is nothing to wear in this one.",
 		wearUnder = "You will see it when you are out of uniform.", wearRoom = "Your pockets are full. Make some room first.", wearBusy = "Finish what you are doing first.",
 		armour = "Bulletproof vest", armourAbout = "Use it to put it on or take it off. It stops bullets until it is worn out.", armourGone = "Your bulletproof vest is worn out.",
+		pocketed = "Bought, and in your pockets: {what}.",
 		lost = "Knocked off you, and back in your pockets: {what}.",
 		outfitItem = "Folded outfit", outfitAbout = "Use it to put it on. What you wear takes its place.", outfitOn = "You put on: {name}.",
 		fold = "Fold my clothes", folded = "Folded and in your pockets: {name}.", foldNothing = "You only wear the simplest clothes.",
@@ -129,6 +134,7 @@ Config.text = {
 		wearAbout = "Utilise-le pour le mettre ou l'enlever.", wearNo = "Ça ne te va pas.", wearBlank = "Il n'y a rien à porter là-dedans.",
 		wearUnder = "Tu le verras quand tu ne seras plus en uniforme.", wearRoom = "Tes poches sont pleines. Fais d'abord de la place.", wearBusy = "Finis d'abord ce que tu fais.",
 		armour = "Gilet pare-balles", armourAbout = "Utilise-le pour le mettre ou l'enlever. Il arrête les balles jusqu'à être usé.", armourGone = "Ton gilet pare-balles est usé.",
+		pocketed = "Acheté, et dans tes poches : {what}.",
 		lost = "Tombé sous le coup, et remis dans tes poches : {what}.",
 		outfitItem = "Tenue pliée", outfitAbout = "Utilise-la pour la mettre. Ce que tu portes prend sa place.", outfitOn = "Tu as mis : {name}.",
 		fold = "Plier mes vêtements", folded = "Plié et dans tes poches : {name}.", foldNothing = "Tu ne portes que les vêtements les plus simples.",

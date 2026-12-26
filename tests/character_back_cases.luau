@@ -53,7 +53,7 @@ function anna:notify() end
 function anna:getInventory() return { items = {} } end
 function anna:exchange(deal) for key, value in deal.meta do meta[key] = value end return true end
 local online = { anna }
-XEL = { shared = { items = { duffel = { holds = 5 }, water = {} }, jobs = {} }, language = function() return "en" end, getPlayers = function() return online end,
+XEL = { shared = { config = {}, items = { duffel = { holds = 5 }, water = {} }, jobs = {} }, language = function() return "en" end, getPlayers = function() return online end,
 	getPlayer = function(id) return id == 7 and online[1] or nil end, cooldown = function() return true end, thread = function(fn, ...) fn(...) end,
 	on = function(name, fn) on_player[name] = fn end, registerItem = nothing, registerUsableItem = nothing, removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = nothing }
 LOAD()

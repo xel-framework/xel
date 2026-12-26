@@ -834,7 +834,7 @@ net.on("xel_character:leave", function(source)
 	local c, player = choosing[source], XEL.getPlayer(source)
 	if c and player and player:getMeta("look") then
 		choosing[source] = nil
-		shut(source)
+		shut(source, "same")
 		change(player)
 		look_through(player)
 	end
@@ -950,6 +950,48 @@ local function begin(player)
 	end
 end
 
+-- What they bought on a page of the game's own stores: their game says what is new there, and it is worth nothing without the
+-- payment, which the core knows. The price may be told later than the thing.
+local racks = Wardrobe.enabled and Config.racks ~= false
+local LEAST = 2 -- the cheapest of them, in the game's own dollars
+local buying = {} -- player number -> how many are looked at now
+net.on("xel_character:bought", function(source, piece)
+	local player = XEL.getPlayer(source)
+	if not racks or not player or (buying[source] or 0) >= 5 or not player:getMeta("look") or not ours(player) then
+		return
+	end
+	local sex = sex_of(player)
+	local part = Wardrobe.part(sex, piece)
+	if not part or FREE[piece] then
+		return
+	end
+	buying[source] = (buying[source] or 0) + 1
+	XEL.thread(function()
+		local thing = Wardrobe.thing(sex, part, piece)
+		local ok, why
+		for try = 1, 3 do
+			ok, why = XEL.call("item.paid", player.citizenid, thing.name, thing.metadata, LEAST)
+			if ok or why ~= "not_paid" or try == 3 then
+				break
+			end
+			XEL.wait(1500)
+			if player.source ~= source then
+				break
+			end
+		end
+		buying[source] = buying[source] and buying[source] > 1 and buying[source] - 1 or nil
+		if player.source ~= source or not ok and why == "not_paid" then
+			return
+		end
+		net.emit(source, "xel_character:kept", piece) -- the game's own goes: it can be bought again
+		if ok then
+			player:notify(say("pocketed", { what = say(part) }), "success")
+		else
+			player:notify(say("wearRoom"), "warning")
+		end
+	end)
+end)
+
 -- Their game stands in the city, and can or can't do this.
 net.on("xel_character:hello", function(source, can, fits)
 	able[source], light[source], guard[source] = can == true, fits == true or nil, nil
@@ -957,6 +999,9 @@ net.on("xel_character:hello", function(source, can, fits)
 	if player and XEL.cooldown(source, "look", 1) then
 		XEL.thread(begin, player)
 		look_through(player)
+	end
+	if player and racks and XEL.shared.config.gameMoney then
+		net.emit(source, "xel_character:racks", FREE)
 	end
 end)
 XEL.on("playerUnloaded", function(_, _, source)

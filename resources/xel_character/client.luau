@@ -18,32 +18,6 @@ local making = false
 local whole = false -- the core has made them, and nothing is left to do. "whole": with the clothes of the street people too
 
 ---------------------------------------------------------------------------
--- The racks of the game's own stores
----------------------------------------------------------------------------
-
--- What a store of the game sells of glasses and the like isn't in the look kept here: paid for, and gone at the next change of
--- clothes. Its page also shows these people without a face at times. So it doesn't sell them, where the platform can hide them. The clothes themselves are left alone:
--- there are more of them than one resource may hide.
-local RACKS = { "glasses", "hat", "mask", "neck", "piercing", "watch", "bracelet", "ring", "vest" }
-local MOST = 4096
-if can and type(shop) == "table" and type(shop.hide) == "function" then
-	local items, seen = {}, {}
-	for _, part in RACKS do
-		for _, sex in { "m", "f" } do
-			for _, option in Looks[sex].parts[part] or {} do
-				for item in option:gmatch("%x+") do
-					if #item == 8 and not seen[item] and #items < MOST then
-						seen[item] = true
-						table.insert(items, item)
-					end
-				end
-			end
-		end
-	end
-	pcall(shop.hide, items)
-end
-
----------------------------------------------------------------------------
 -- Making the person
 ---------------------------------------------------------------------------
 
@@ -662,10 +636,11 @@ net.on("xel_character:open", function(m)
 		if not at then
 			return
 		end
+		local was = dressed
 		dressed, brings = nil, can_bring()
 		Pieces.street = m.street == true
 		local from, room = free_side(at, heading or 0, m.sex)
-		editing = { sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, round = 0, room = room, gone = {}, pins = m.pins == true, away = m.words.away, loose = m.words.beltTop, over = m.words.beltOver }
+		editing = { was = was, sex = m.sex, look = m.look, first = table.clone(m.look), at = at, view = "face", zoom = 1, yaw = from, from = from, round = 0, room = room, gone = {}, pins = m.pins == true, away = m.words.away, loose = m.words.beltTop, over = m.words.beltOver }
 		look_at_them()
 		SetNuiPersistent(true)
 		local tabs, names = catalogue(m.sex, m.words, m.prices)
@@ -685,10 +660,14 @@ net.on("xel_character:note", function(text)
 	end
 end)
 
+-- `sex`: "same" when they leave without a change, and are who they were.
 net.on("xel_character:close", function(sex, look, donor)
+	local was = editing and editing.was
 	close(sex ~= nil and look ~= nil)
 	if sex and look then
 		become(sex, look, donor)
+	elseif sex == "same" then
+		dressed = dressed or was
 	elseif not sex then
 		dressed = nil
 	end
@@ -733,6 +712,11 @@ end
 
 Armour.busy = function(): boolean
 	return editing ~= nil or making or dressed ~= nil and dressed.fitting == true
+end
+
+-- Nobody stands in, and nothing changes: racks.luau may have the list of people.
+Racks.who = function(): any
+	return can and dressed and not editing and not making and not dressed.fitting and not stood and #near == 0 and skin.made() ~= "making" and dressed or nil
 end
 
 -- An accessory on or off, on the body they have. Not that way: the server has them made again.

@@ -30,6 +30,24 @@ function Wardrobe.style(sex: string, part: string, piece: string): string?
 	return nil
 end
 
+-- Which of these parts a piece is of, for this body; nil for anything else.
+local parts_of = {}
+function Wardrobe.part(sex: string, piece: any): string?
+	local all = parts_of[sex]
+	if not all then
+		all = {}
+		parts_of[sex] = all
+		for _, part in Wardrobe.parts do
+			for _, option in Looks[sex].parts[part] or {} do
+				for hash in (type(option) == "table" and option[1] or option):gmatch("%x+") do
+					all[hash] = all[hash] or part
+				end
+			end
+		end
+	end
+	return type(piece) == "string" and all[piece] or nil
+end
+
 function Wardrobe.thing(sex: string, part: string, piece: string)
 	return { name = Wardrobe.name(part), count = 1, metadata = { piece = piece, style = Wardrobe.style(sex, part, piece) } }
 end

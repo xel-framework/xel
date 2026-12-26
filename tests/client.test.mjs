@@ -126,6 +126,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The racks of the game's own stores: the half in the game.
+{
+  const file = join(dir, 'racks.luau');
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'pieces.luau', 'racks.luau'])}\nend\n${readFileSync(join(root, 'tests/racks_cases.luau'), 'utf8')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // One accessory on or off a body that stays.
 {
   const file = join(dir, 'fit.luau');

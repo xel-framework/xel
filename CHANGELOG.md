@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Glasses, hats, masks and jewellery bought at the racks of the game's own stores come to the pockets, at the game's price, with `money.game` and
+  where the platform can. `racks = false` in `xel_character` keeps them out of those stores, as before. For scripts: `XEL.call("item.paid", ...)`.
 - Aim at a passer-by with empty hands to greet or taunt them, with the game's own buttons, where the platform says whom one aims at. Never on a
   player. It needs `block_lockon = false` under `[empty_world_parts]` in `server.toml`; `passersBy = false` leaves it out.
 - Aim to act: with empty hands, the mouse's right button on one of the server's people (`target = "npc"`) shows what can be done with them, where
@@ -25,6 +27,7 @@
   default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
   `"garage"` keeps it as it was.
 - One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
+- After leaving the character screen without a change, a hat knocked off is noticed again, and the next accessory doesn't remake the whole body.
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.
