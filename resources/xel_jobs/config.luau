@@ -143,6 +143,19 @@ Config = {
 			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
 			buildFlash = false,
 		},
+		-- Crimes the game's own people see, as in the game: not everybody calls, and stopping the one who calls stops
+		-- the call. Needs a platform with the `crime` event, and in server.toml `wanted = true`, `max_wanted = 1` and
+		-- `cops = false` (no officers of the game's). Without them nothing is ever reported.
+		crimes = {
+			on = true,
+			heard = false, -- shots nobody saw too
+			jobs = { "law" }, -- job types told; nobody of them on duty: nothing
+			pause = 60, -- seconds between two alerts about the same player
+			apart = 150, -- metres: with an alert this near under way, no second one
+			radius = 80, -- metres of the zone; the place is somewhere in it
+			seconds = 240, -- how long it stays on their map
+			icon = "blip_wanted_star_fill", colour = "red",
+		},
 	},
 }
 
@@ -354,6 +367,10 @@ Config.text = {
 		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
 		alertNo = "Declined.",
 		alertGone = "That alert is over.",
+		crimeSeen = "Someone called: a crime, near the place marked on your map.",
+		crimeHeard = "Shots heard near the place marked on your map.",
+		crimePlace = "the place marked",
+		crimeLabel = "Witness",
 		alertOther = "{name} responds to {place}.",
 		helpClear = "End the alert where you are: nothing left to do there",
 		clearNone = "There is no alert here.",
@@ -551,6 +568,10 @@ Config.text = {
 		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
 		alertNo = "Refusé.",
 		alertGone = "Cette alerte est terminée.",
+		crimeSeen = "Un témoin a appelé : un crime près du lieu marqué sur votre carte.",
+		crimeHeard = "Des coups de feu entendus près du lieu marqué sur votre carte.",
+		crimePlace = "le lieu marqué",
+		crimeLabel = "Témoin",
 		alertOther = "{name} intervient : {place}.",
 		helpClear = "Clore l'alerte là où vous êtes : plus rien à faire sur place",
 		clearNone = "Aucune alerte ici.",

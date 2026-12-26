@@ -179,6 +179,12 @@ local function bare(icon: string): boolean
 	end
 	return false
 end
+-- For the marks other resources give the map: one on a pin takes `colour`, one without `icon_colour`, never both.
+if type(provide) == "function" then
+	provide("blipHasPin", function(icon)
+		return type(icon) == "string" and not bare(icon)
+	end)
+end
 
 -- That list takes the game's own hashes: its icon by name, and as `tint` the style that gives a mark its colour. A platform
 -- without `tint` has no colours there, and an empty world takes that list off with the game's icons: the first list alone, then.

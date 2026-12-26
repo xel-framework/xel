@@ -176,6 +176,9 @@ local function draw_all(marks)
 end
 ```
 
+`call("xel_core", "blipHasPin", icon)` says whether the game draws that icon on a pin: such a mark takes its colour as
+`colour`, one without a pin as `icon_colour`. A mark given both is refused.
+
 ## A tab of your own in /ui
 
 A client script can put its own settings in `/ui`, as a tab beside Inventory, HUD and Map: `xel_chat` does, for the size
