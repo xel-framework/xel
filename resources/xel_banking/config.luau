@@ -71,6 +71,7 @@ Config.text = {
 			["the game: petrol"] = "Petrol",
 			["the game: ATM"] = "Cash machine",
 			["the game: gun given back"] = "Gun shop, refund",
+			["the game: no room"] = "Shop, refund",
 			unspecified = "Other",
 		},
 		-- Why the core said no.
@@ -128,6 +129,7 @@ Config.text = {
 			["the game: petrol"] = "Essence",
 			["the game: ATM"] = "Distributeur",
 			["the game: gun given back"] = "Armurerie, remboursement",
+			["the game: no room"] = "Magasin, remboursement",
 			unspecified = "Autre",
 		},
 		reasons = {

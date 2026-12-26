@@ -24,7 +24,9 @@ if register_command then
 		print("has " .. n)
 	end)
 	register_command("t_paid", function(_, w)
-		print("paid", XEL.call("item.paid", Core.sessions[tonumber(w[1])].character.citizenid, w[2], { piece = w[3] }, tonumber(w[4])))
+		XEL.thread(function()
+			print("paid", XEL.call("item.paid", Core.sessions[tonumber(w[1])].character.citizenid, w[2], { piece = w[3] }, tonumber(w[4])))
+		end)
 	end)
 	register_command("t_fill", function(_, w)
 		local inv, n = Core.sessions[tonumber(w[1])].character.inventory, 0
@@ -136,19 +138,19 @@ await test('a gun of a counter: taken off, and its price back, once, whichever i
 });
 
 await test('another resource turns what was just paid into its thing, once; no room, and the money is back', async () => {
-  const paid = (least, piece = 'x') => `t_paid ${ann.id} bread ${piece} ${least}`;
+  const paid = (least, piece = 'x') => `t_paid ${ann.id} bandage ${piece} ${least}`;
   await s.run(`addmoney ${ann.id} cash 100`, /cash/);
   const { cash, bank } = ann.data.money;
   await s.run(paid(0, 'free'), /paid\s+nil\s+not_paid/);
   await game(-5, 0); await s.run(paid(20), /paid\s+nil\s+not_paid/); // too little for it: it stays for something else
   await s.run(paid(5), /paid\s+true/); await s.run(paid(5), /paid\s+nil\s+not_paid/);
-  await s.run(`t_has ${ann.id} bread`, /has 1/); await has(cash - 5, bank, 'paid once');
+  await s.run(`t_has ${ann.id} bandage`, /has 1/); await has(cash - 5, bank, 'paid once');
   await game(-10, 0, 'Fuel'); await s.run(paid(1), /not_paid/); // petrol buys nothing
   await s.run(`t_paid ${ann.id} nothing_like_it x 1`, /unknown_item/);
   await s.run(`t_fill ${ann.id}`, /filled [1-9]/);
   await game(-30, 0); await s.run(paid(5, 'full'), /paid\s+nil\s+(no_room|too_heavy)/);
   await has(cash - 15, bank, 'the money is back'); await s.run(paid(5, 'full'), /not_paid/);
-  await s.run(`t_empty ${ann.id}`, /emptied/); await s.run(`t_clear ${ann.id} bread`, /cleared\s+true/);
+  await s.run(`t_empty ${ann.id}`, /emptied/); await s.run(`t_clear ${ann.id} bandage`, /cleared\s+true/);
   await s.run(`setmoney ${ann.id} cash ${cash - 100}`, /cash/); await has(cash - 100, bank, 'as before');
 });
 
@@ -294,7 +296,7 @@ await test('the journal says what it was, in our words', async () => {
   const { all, close } = await s.disk();
   const reasons = new Set(all(`SELECT DISTINCT reason FROM xel_transactions WHERE source = 'game'`).map(r => r.reason));
   close();
-  if ([...reasons].sort().join() !== 'the game: ATM,the game: gun given back,the game: petrol,the game: shop') throw new Error([...reasons].join());
+  if ([...reasons].sort().join() !== 'the game: ATM,the game: gun given back,the game: no room,the game: petrol,the game: shop') throw new Error([...reasons].join());
 });
 
 await test('no script error', async () => { if (s.errors().length) throw new Error(s.errors().join('\n')); });
