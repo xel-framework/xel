@@ -117,6 +117,10 @@ local STEPS = {
 			shape TEXT NOT NULL,
 			created_at INTEGER NOT NULL)]],
 	},
+	-- Where a vehicle left in the street stands (vehicles.luau).
+	{
+		"ALTER TABLE xel_vehicles ADD COLUMN place TEXT",
+	},
 }
 
 -- Rows of a query, before the database is ready for anything else. Waits.

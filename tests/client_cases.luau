@@ -228,6 +228,53 @@ case("places all over a big map: as many as the server allows, and the nearest 1
 	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
 end)
 
+case("more than the first list takes: the rest on the second one, with their icon and colour", function()
+	-- TINT: a platform whose second list has every colour refuses one that is no hash.
+	map.blips = function(l)
+		if TINT and l and l[1].tint == "none" then error("not a hash") end
+		HOST.blips = l
+		return true
+	end
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 400, style = "icon", listed = true }
+	HOST.server("xel:client:init", settings)
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	local list = {}
+	for id = 1, 450 do
+		list[id] = { id = id, type = "fuel", label = "F" .. id, prompt = "x", x = id * 10, y = 0, z = 10, radius = 1, blip = true,
+			icon = if id % 2 == 0 then "blip_store_gun" else "0x7FEC961B", colour = id % 2 == 0 and "red" or nil }
+	end
+	HOST.server("xel:client:places", list) HOST.wait(2.5)
+	eq(#HOST.marks, 100, "the first list") eq(HOST.marks[1].label, "F1") eq(HOST.marks[1].at, nil)
+	if not TINT then
+		eq(HOST.blips, nil, "no colours there: the first list alone") eq(HOST.provided.moreBlips("my_shops", {}), nil)
+	else
+	eq(#HOST.blips, 300, "the second")
+	local by = {}
+	for _, b in HOST.blips do by[b.label] = b end
+	eq(by.F202.tint, "93efb87c") eq(by.F202.sprite, "66db6f9d") eq(by.F202.style, "b10e6543") eq(by.F201.tint, nil) eq(by.F201.sprite, "7fec961b")
+	eq(by.F1, nil, "nothing twice")
+	-- Another resource's share goes on the same list, and it draws the others itself.
+	local theirs = {}
+	for i = 1, 150 do theirs[i] = { x = i, y = 5, z = 5, label = "T" .. i, icon = "blip_store_gun", colour = i > 120 and "yellow" or "white", far = i } end
+	local mine = HOST.provided.moreBlips("my_shops", theirs)
+	eq(#mine, 100) eq(#HOST.blips, 350, "both") eq(mine[1], 1)
+	eq(HOST.provided.moreBlips("my_shops", { "rubbish" }), nil)
+	local rows = {}
+	for i, m in theirs do rows[i] = `{m.x}|{m.y}|{m.z}|{m.far}|{m.icon}|{m.colour}|{m.label}` end
+	eq(#HOST.provided.moreBlips("my_shops", rows), 100, "as texts") eq(#HOST.blips, 350)
+	HOST.provided.moreBlips("my_shops", table.move(theirs, 1, 100, 1, {})) eq(#HOST.blips, 300, "taken back")
+	HOST.provided.moreBlips("my_shops", theirs) HOST.wait(75) eq(#HOST.blips, 300, "one that has stopped is forgotten")
+	end
+	HOST.server("xel:client:places", table.move(list, 1, 50, 1, {})) HOST.wait(2.5)
+	eq(#HOST.marks, 50) eq(HOST.blips, nil, "taken off")
+	map.blips = function() return false end
+	HOST.server("xel:client:places", list) HOST.wait(4.5)
+	eq(#HOST.marks, 100, "refused: the first alone, as many as it took before") eq(HOST.blips, nil)
+	map.blips = nil
+	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
+end)
+
 case("the game's own icons: off the map with blips.game = false alone, kept off, and back when it changes", function()
 	local asked = {}
 	local function init(game)

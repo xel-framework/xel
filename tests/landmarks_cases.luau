@@ -10,7 +10,12 @@ local function eq(a, b, what)
 	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
 end
 local offered, answer = nil, nil
+local core = nil -- its second list, when it has one
 function call(to, name, owner, title, list)
+	if name == "moreBlips" then
+		assert(to == "xel_core" and owner == "xel_landmarks")
+		return core and core(title)
+	end
 	assert(to == "xel_core" and name == "blipKinds" and owner == "xel_landmarks", name)
 	offered = { title = title, list = list }
 	return answer
@@ -152,6 +157,19 @@ case("more than the server allows: the nearest ones, without asking again and ag
 	map.marks = function(list) sent += 1 return marks(list) end
 	HOST.wait(10)
 	eq(sent, 0, "sent though nothing changed")
+	-- A core that draws the rest: ours are those it leaves, asked for once.
+	local asked = 0
+	core = function(list)
+		asked += 1
+		eq(#list, total) assert(list[1]:match("^%-?[%d.]+|%-?[%d.]+|5|%d+|blip_[%w_]+|%a+|.+$"), list[1])
+		local mine = {}
+		for i = 1, 40 do mine[i] = i * 2 end
+		return mine
+	end
+	HOST.wait(35)
+	eq(#HOST.marks, 40, "those it leaves") assert(asked >= 1 and asked <= 2, asked)
+	core = nil
+	HOST.wait(35) eq(#HOST.marks, 100, "it has stopped")
 	map.marks, HOST.marks_max = marks, nil
 	choose({})
 end)
