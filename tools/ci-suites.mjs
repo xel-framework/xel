@@ -19,7 +19,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'cuffs', 'bills',
-  'jail', 'taxi', 'rope', 'guns', 'garage', 'street', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
+  'jail', 'taxi', 'rope', 'guns', 'gunparts', 'garage', 'street', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
   'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry', 'meals'];
 // What is safe when nothing says better.
@@ -51,6 +51,7 @@ export const RESOURCES = {
   xel_garage: ['garage', 'street', 'core', 'dealer', 'fleet'],
   xel_ground: ['core', 'ground'],
   xel_grow: ['grow', 'lab', 'grow_use'],
+  xel_gunparts: ['gunparts'],
   xel_id: ['id'],
   xel_jail: ['jail'],
   xel_jobcenter: ['jobcenter'],
@@ -60,6 +61,7 @@ export const RESOURCES = {
   xel_landmarks: ['core'],
   xel_loading: ['core'],
   xel_mechanic: ['mechanic'],
+  xel_phone: ['ads', 'garage', 'taxi', 'dispatch'],
   xel_radio: ['radio'],
   xel_repair: ['repair', 'mechanic'],
   xel_report: ['report'],

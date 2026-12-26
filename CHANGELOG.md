@@ -3,6 +3,11 @@
 ## Unreleased
 
 - The zone of a police alert is a disc on the map that flashes red and blue, the game's own, on a platform that has areas. Any resource can draw its own with `areas`.
+- New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
+  that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory. The others see them where
+  the platform puts them on their copy of the gun.
+- New: `xel_phone`, four apps in the game's own phone: emergency calls, a taxi, one's vehicles with the route to their garage, and small ads.
+  A script adds its own by answering one callback.
 - 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:
   `shops.tattoo.tattooface` is its price. Their pictures are in a new resource, `xel_tattoos`: without it, the screen shows an icon for them.
 - Pictures for the clothes of the street people (`street = true` in `xel_character`), in a new resource, `xel_streetwear`.

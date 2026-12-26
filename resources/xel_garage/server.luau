@@ -544,3 +544,49 @@ XEL.thread(function()
 		print(`{#old} place(s) of type "dealerdelivery" in config/places.luau: write "garage" instead`)
 	end
 end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone): their vehicles, and the way to the garage each one is in
+---------------------------------------------------------------------------
+
+-- Nothing of where one that is out stands: it may have been stolen.
+local function phone_home(player)
+	local list, known = player:getVehicles() or {}, garages() or {}
+	local rows = {}
+	for _, v in list do
+		table.insert(rows, { text = `{v.label} {v.plate}: {whereabouts(v, known)}`, go = if v.state == "out" then nil else tostring(v.id) })
+	end
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = if #list == 0 then say("phoneNone") else say("phoneCount", { count = #list }),
+		first = { text = say("phoneNearest"), go = "nearest" },
+		list = say("phoneList"),
+		rows = #rows > 0 and rows or { say("phoneNone") },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	local to
+	if type(go) == "string" and XEL.cooldown(player.source, "phone", 0.5) then
+		local at, known = player:position(), garages() or {}
+		if go == "nearest" then
+			to = at and nearest(at, known)
+		else
+			local v = find(player, tonumber(go))
+			if v and v.state == "impound" then
+				to = at and (XEL.nearest(XEL.getPlaces("impound") or {}, at))
+			elseif v and v.state == "stored" then
+				to = known[v.garage]
+			end
+		end
+		if not to and player.source then
+			player:notify(say("phoneNowhere"), "warning") -- its place was taken away, or there is none at all
+		end
+	end
+	local screen = if player.source then phone_home(player) else nil
+	if screen and to then
+		screen.route = { x = to.x, y = to.y, z = to.z }
+	end
+	return screen
+end)
