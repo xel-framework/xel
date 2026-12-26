@@ -182,6 +182,25 @@ await test('a bad alert: nil and why, nobody told', async () => {
   same(m[1], 'nil x, y and z must be numbers', 'answer');
 });
 
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: a theft to the police only, their own words to both, and not how many are on duty', async () => {
+  const home = await phone(bob, 'xel_jobs');
+  same(home.name, 'Emergency', 'the app');
+  if (/\d/.test(home.under)) throw new Error(home.under);
+  const [c, d] = [cop.events.length, doc.events.length];
+  await phone(bob, 'xel_jobs', home.rows.find(r => r.text === 'A theft').go);
+  await cop.told(/A theft/, c);
+  await sleep(300);
+  if (doc.notices(d).some(n => /A theft/.test(JSON.stringify(n)))) throw new Error('the ambulance was told too');
+  await phone(kim, 'xel_jobs', 'other');
+  await until('the form', () => kim.ui.kind === 'dialog');
+  await kim.fill({ text: 'A boat on fire' });
+  await Promise.all([cop.told(/A boat on fire/, c), doc.told(/A boat on fire/, d)]);
+  for (const junk of [7, {}, '0', '99', 'x']) if (!(await phone(off, 'xel_jobs', junk))?.name) throw new Error(`no answer to ${JSON.stringify(junk)}`);
+});
+
 await test('a crime the people saw: the police on duty are told, about where, once; a stopped call, a word that is none and shots nobody saw: nothing', async () => {
   await sleep(400);
   const maps = () => lastMap(cop).filter(x => x.label === 'Witness');

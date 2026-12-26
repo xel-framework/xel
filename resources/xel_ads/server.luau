@@ -147,14 +147,10 @@ end
 
 local TEXT = { { name = "text", type = "text", max = Config.length * 4 } }
 
-XEL.registerCommand("ad", {
-	help = function() return say(Config.price > 0 and "helpAd" or "helpAdFree", { price = XEL.money(Config.price) }) end,
-	playersOnly = true,
-	args = TEXT,
-}, function(ctx, args)
-	local player = ctx.player
+-- An ad of their own, paid by them.
+local function place(player, words: string)
 	local them = record(player.source)
-	local text = them and able(player) and clean(player, args.text)
+	local text = them and able(player) and clean(player, words)
 	local release = text and reserve(player, "player:" .. them.key)
 	if not text or not release then
 		return
@@ -182,6 +178,14 @@ XEL.registerCommand("ad", {
 	end
 	publish(player, player.fullname, text)
 	player:notify(say(paid and "sentPaid" or "sent", { price = XEL.money(Config.price) }), "success")
+end
+
+XEL.registerCommand("ad", {
+	help = function() return say(Config.price > 0 and "helpAd" or "helpAdFree", { price = XEL.money(Config.price) }) end,
+	playersOnly = true,
+	args = TEXT,
+}, function(ctx, args)
+	place(ctx.player, args.text)
 end)
 
 XEL.registerCommand("advert", {
@@ -307,4 +311,53 @@ XEL.registerCommand("ads", { help = function() return say("helpAds") end, player
 		end
 		ad = player:menu({ title = say("title"), items = items })
 	until not ad or not here(player) or look(player, ad)
+end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone)
+---------------------------------------------------------------------------
+
+local function phone_home()
+	local rows = {}
+	for i = #ads, 1, -1 do
+		table.insert(rows, { text = `{ads[i].name}: {ads[i].text}`, go = `ad:{ads[i].id}` })
+	end
+	return {
+		name = say("title"),
+		head = say("title"),
+		under = if #ads == 0 then say("none") else say("phoneCount", { count = #ads }),
+		first = { text = say(Config.price > 0 and "phoneNew" or "phoneNewFree", { price = XEL.money(Config.price) }), go = "new" },
+		list = say("helpAds"),
+		rows = #rows > 0 and rows or { say("none") },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	if type(go) == "string" and XEL.cooldown(player.source, "phone", 0.3) then
+		if go == "new" then
+			XEL.thread(function() -- the form stays while they write: the phone isn't kept waiting
+				local form = player:input({ title = say("phoneNewFree"), fields = { { name = "text", label = say("phoneText"), type = "text", max = Config.length, required = true } } })
+				if form and here(player) then
+					place(player, tostring(form.text))
+				end
+			end)
+			return phone_home()
+		end
+		local id, what = tonumber(go:match("^%a+:(%d+)$")), go:match("^(%a+):")
+		for _, ad in ads do
+			if ad.id ~= id then
+				continue
+			elseif what == "remove" then
+				remove(player, ad)
+				return phone_home()
+			end
+			local source = number_of(ad)
+			local rows = { `{ad.name}, {age(ad)}`, ad.text, source and say("reach", { source = source }) or say("away") }
+			if ad.citizenid == player.citizenid or is_staff(player) then
+				table.insert(rows, { text = say("remove"), go = `remove:{ad.id}` })
+			end
+			return { deep = true, rows = rows }
+		end
+	end
+	return phone_home()
 end)

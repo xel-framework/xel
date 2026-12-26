@@ -61,6 +61,7 @@ export const RESOURCES = {
   xel_landmarks: ['core'],
   xel_loading: ['core'],
   xel_mechanic: ['mechanic'],
+  xel_phone: ['ads', 'garage', 'taxi', 'dispatch'],
   xel_radio: ['radio'],
   xel_repair: ['repair', 'mechanic'],
   xel_report: ['report'],
