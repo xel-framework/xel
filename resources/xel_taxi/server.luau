@@ -531,8 +531,8 @@ end
 -- /taxi
 ---------------------------------------------------------------------------
 
-XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, playersOnly = true }, function(ctx)
-	local player = ctx.player
+-- Calls one; on a ride already, what there is to do about it.
+local function call_taxi(player)
 	local ride = ride_of("customer", player.citizenid)
 	if ride then
 		if ride.state == "due" then
@@ -570,6 +570,10 @@ XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, play
 	rides[ride.id] = ride
 	player:notify(say("called"), "success", 8000)
 	announce(ride)
+end
+
+XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, playersOnly = true }, function(ctx)
+	call_taxi(ctx.player)
 end)
 
 ---------------------------------------------------------------------------
@@ -679,4 +683,34 @@ end)
 
 on("player_left", function(p)
 	blind[p.id] = nil
+end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone): what /taxi does
+---------------------------------------------------------------------------
+
+local function phone_home(player)
+	local ride = ride_of("customer", player.citizenid)
+	local state, act = "phoneNone", "phoneCall"
+	if ride then
+		state = ({ waiting = "phoneWaiting", coming = "phoneComing", riding = "phoneRiding", due = "phoneDue" })[ride.state]
+		act = if ride.state == "due" then "phonePay" elseif ride.state == "riding" then "phonePrice" else "phoneCancel"
+	end
+	local line = say(state, { name = ride and ride.driverName or "" })
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = line,
+		first = { text = say(act), go = "taxi" },
+		list = say("phoneRide"),
+		rows = { line, { text = say(act), go = "taxi" } },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	if go == "taxi" and XEL.cooldown(player.source, "phone", 0.5) then
+		XEL.thread(call_taxi, player) -- it may ask them something: the phone isn't kept waiting
+		XEL.wait(200)
+	end
+	return if player.source then phone_home(player) else nil
 end)

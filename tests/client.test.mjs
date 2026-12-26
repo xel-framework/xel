@@ -40,6 +40,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'phone_cases.luau', 'xel_banking'], ['OLD = true', 'phone_cases.luau', 'xel_banking'],
   ['', 'machine_cases.luau', 'xel_banking'], ['OLD = true', 'machine_cases.luau', 'xel_banking'],
   ['', 'bills_phone_cases.luau', 'xel_bills'], ['OLD = true', 'bills_phone_cases.luau', 'xel_bills'],
+  ['', 'phone_apps_cases.luau', 'xel_phone'], ['OLD = true', 'phone_apps_cases.luau', 'xel_phone'],
   ['', 'decor_cases.luau', 'xel_decor'],
   ['', 'screen_cases.luau', 'xel_core', undefined, '', example],
   ['', 'farm_cases.luau', 'xel_farm'],

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: `xel_phone`, four apps in the game's own phone: emergency calls, a taxi, one's vehicles with the route to their garage, and small ads.
+  A script adds its own by answering one callback.
 - 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:
   `shops.tattoo.tattooface` is its price. Their pictures are in a new resource, `xel_tattoos`: without it, the screen shows an icon for them.
 - Pictures for the clothes of the street people (`street = true` in `xel_character`), in a new resource, `xel_streetwear`.
