@@ -226,8 +226,8 @@ read who said so.
 Other resources raise alerts for the jobs on duty, as a police dispatch does: the alarm of a robbery
 ([`xel_robbery`](xel_robbery.md)) is one. Each officer on duty in those jobs:
 
-- sees it on the map and the minimap: its icon, and a ring of points around it for the zone (`alerts.radius` metres,
-  `alerts.ring` points), which **flashes** for the first `alerts.flash` seconds;
+- sees it on the map and the minimap: its icon, and its zone as the game draws its police's, a disc of `alerts.radius` metres that
+  **flashes** red and blue for the first `alerts.flash` seconds, then stays, in dark red;
 - reads it in a notice and in the chat: *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no*;
 - answers with a key, within `alerts.ask` seconds. **Y**: their GPS route goes there, and the others on duty read
   *Ann Dale responds to Grove St. shop.* **N**: put away. No answer: put away too.
@@ -243,9 +243,9 @@ What needs which build of the platform:
 
 | Part | Platform |
 |---|---|
-| The icon, the ring, the flashing, the notice, the keys | p11.202 and later. The flashing is XEL's: its marks are put on and off the map twice a second |
+| The icon, the notice, the keys | p11.202 and later |
 | The GPS route | `map.waypoint` (p11.202). On a build without it they are told to follow the zone |
-| A filled circle for the zone | None yet: the platform's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
+| The zone as a disc | A build whose `map.blips` takes `radius`. On one without it a ring of `alerts.ring` points stands in for it, and XEL puts its marks on and off the map to make them flash |
 | The game blinking the marks itself | A platform build whose `map.marks` take `flash` (no released build yet). Set `alerts.buildFlash = true` there |
 
 On a build before map icons (195), a plain mark at the place, without the ring.

@@ -13,9 +13,10 @@ end
 -- A menu of XEL's open, as the core says (`menuOpen`).
 local menu_open = false
 local closed = {} -- the tags of the notices taken off the screen (`closeNotice`)
-function call(to, name, arg)
+function call(to, name, arg, more)
 	if to == "xel_core" and name == "closeNotice" then table.insert(closed, arg) return true end
 	if to == "xel_core" and name == "blipHasPin" then return not arg:find("^blip_cash") end
+	if to == "xel_core" and name == "areas" and HOST.discs then HOST.areas = more return true end
 	if to == "xel_core" and name == "menuOpen" then return menu_open end
 	return nil
 end
@@ -39,6 +40,18 @@ HOST.server("xel:client:load", { source = 7, citizenid = "A", job = { name = "po
 local SETTINGS = { ring = 8, blink = 0.5, build = false }
 local ALERT = { id = 1, x = 100, y = 200, z = 10, label = "Hold-up", icon = "blip_cash_robbery", colour = "red", radius = 60, seconds = 30, flash = 4 }
 local function count_marks() return HOST.marks and #HOST.marks or 0 end
+
+case("a platform with areas of the map: a disc that flashes, then stays, and the icon is always there", function()
+	HOST.discs = true
+	HOST.server("xel_jobs:alerts", { ALERT }, SETTINGS)
+	HOST.wait(0.2)
+	eq(#HOST.areas, 1) eq(HOST.areas[1].radius, 60) eq(HOST.areas[1].flashing, true)
+	for _ = 1, 20 do HOST.wait(0.1) eq(count_marks(), 1, "the icon alone, lit") end
+	HOST.wait(3) eq(HOST.areas[1].flashing, false, "after its time")
+	HOST.server("xel_jobs:alerts", {}, SETTINGS) HOST.wait(0.2)
+	eq(#HOST.areas, 0, "over") eq(count_marks(), 0)
+	HOST.discs = nil
+end)
 
 case("a new alert: its icon and a ring of points for the zone, that flash on and off", function()
 	HOST.server("xel_jobs:alerts", { ALERT }, SETTINGS)
