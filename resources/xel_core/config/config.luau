@@ -214,7 +214,7 @@ Config = {
 	pad = { inventory = "rb+down", interact = "right" },
 
 	-- Places marked on the map, the nearest first: `max` of them. The blips staff make in /admin all go in first,
-	-- then these, 400 in all on a platform that has `map.blips`. An older one takes 100 from each resource, or
+	-- then these, 400 in all on a platform whose `map.blips` has `tint`. Another takes 100 from each resource, or
 	-- `map_marks_per_resource` in server.toml, and the farthest are cut. The 12 nearest also have a row in the list
 	-- beside the map (`listed`). style: "icon", the game's own icon for each kind of place
 	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.

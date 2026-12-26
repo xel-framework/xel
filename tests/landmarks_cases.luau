@@ -161,7 +161,7 @@ case("more than the server allows: the nearest ones, without asking again and ag
 	local asked = 0
 	core = function(list)
 		asked += 1
-		eq(#list, total) assert(type(list[1].far) == "number")
+		eq(#list, total) assert(list[1]:match("^%-?[%d.]+|%-?[%d.]+|5|%d+|blip_[%w_]+|%a+|.+$"), list[1])
 		local mine = {}
 		for i = 1, 40 do mine[i] = i * 2 end
 		return mine

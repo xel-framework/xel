@@ -27,10 +27,8 @@ Staff put marks on the map from `/admin`, under **Blips**: choose a family, then
 it can take, then the name on the map and who sees it, everyone or one job. The blip goes where you stand.
 
 - They show on the **whole map**, wherever the player is. They do nothing else: no key, no mark on the ground.
-- 400 marks are on a player's map at once, on a platform that has `map.blips`; 100 on one that doesn't. Blips come first,
+- 400 marks are on a player's map at once, on a platform whose `map.blips` has `tint`; 100 on one that doesn't. Blips come first,
   nearest first, then the places near the player, as many as [`blips.max`](configuration/main.md#blips).
-- A mark never changes its look: where the platform can't give `map.blips` a colour, those that have one stay among the first
-  100, the nearest first, and the white, blue and pink ones go over it.
 - Each one can be changed from its line: name and who sees it, icon, colour, moved where you stand, or removed.
 - Who may: those who may use [`/place`](commands.md#place). They are places of the type `blip`, so `/place set` works on
   them too.

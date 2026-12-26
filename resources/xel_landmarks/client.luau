@@ -98,7 +98,11 @@ local function share(all)
 	local key, t = table.concat(lines, "|"), now()
 	local walked = at and (not asked.at or math.abs(at.x - asked.at.x) + math.abs(at.y - asked.at.y) > 60)
 	if key ~= asked.key or walked or t - asked.when > 30 then
-		asked = { key = key, at = at, when = t, mine = call("xel_core", "moreBlips", "xel_landmarks", all) }
+		local rows = {}
+		for i, m in all do
+			rows[i] = `{m.x}|{m.y}|{m.z}|{math.floor(m.far)}|{m.icon}|{m.colour}|{m.label}`
+		end
+		asked = { key = key, at = at, when = t, mine = call("xel_core", "moreBlips", "xel_landmarks", rows) }
 	end
 	if type(asked.mine) ~= "table" then
 		return cut(all)

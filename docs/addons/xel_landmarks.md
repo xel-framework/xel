@@ -54,8 +54,8 @@ lists every part, and what else comes with an empty world. XEL's [ready-to-play 
 
 ## How many at once
 
-About 170 show by default. The platform takes 100 marks from one resource; where it has `map.blips`, `xel_core` draws the others that
-can keep their look. On one without it a player sees the 100 nearest, which change as they
+About 170 show by default. The platform takes 100 marks from one resource; where its `map.blips` has `tint`, `xel_core` draws the others
+in the same look. On one without it a player sees the 100 nearest, which change as they
 move. For all of them there, in `server.toml` (a game takes 500 in all, so
 leave some to the places of `/place`):
 

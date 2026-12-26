@@ -154,8 +154,8 @@ end)
 -- scripts choose one (it doesn't yet on build 192: a plain point then).
 local SURE = 100 -- the marks one resource may have, unless server.toml says more (map_marks_per_resource)
 local shown, icons, most = "", true, math.huge
--- What is over that, ours and what other resources bring (moreBlips), goes to the platform's other list (map.blips), which has 400 at once and no rows beside the map. It is one
--- resource's at a time: ours.
+-- What is over that, ours and what other resources bring (moreBlips), goes to the platform's other list (map.blips), which has 400
+-- at once and no rows beside the map. It is one resource's at a time: ours.
 local ROOM = 400
 local refused = false
 
@@ -180,9 +180,8 @@ local function bare(icon: string): boolean
 	return false
 end
 
--- That list takes the game's own hashes: its icon by name, and the styles that give a mark its colour. Only some of these make a
--- mark by themselves (AS_STYLE); the others go over it, as `tint`, on a platform that has it. Without it those stay on the first
--- list, before the white ones: a mark never changes its look.
+-- That list takes the game's own hashes: its icon by name, and as `tint` the style that gives a mark its colour. A platform
+-- without `tint` has no colours there, and an empty world takes that list off with the game's icons: the first list alone, then.
 local STYLE = "b10e6543"
 local PIN_STYLES = {
 	black = "bb360971", blue = "c277c3a0", green = "7cb769ab", pink = "589cbab2", purple = "1eb0123a", red = "93efb87c",
@@ -192,7 +191,6 @@ local BARE_STYLES = {
 	white = "2f8dc236", blue = "76743d16", green = "8ed59b22", grey = "07d256f7", pink = "20d2d6ca", purple = "55ac73f2",
 	red = "50f499ff", teal = "8884f563", yellow = "4ccdb7e8",
 }
-local AS_STYLE = { [PIN_STYLES.blue] = true, [PIN_STYLES.pink] = true, [BARE_STYLES.purple] = true, [BARE_STYLES.yellow] = true }
 local function hash_of(icon: string): string
 	if icon:match("^0[xX]%x+$") then
 		return icon:sub(3):lower()
@@ -208,31 +206,17 @@ local function hash_of(icon: string): string
 	return string.format("%08x", bit32.band(h + bit32.lshift(h, 15), 0xffffffff))
 end
 local function as_blip(m)
-	local tint = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour]
-	local own = tint ~= nil and AS_STYLE[tint] == true
 	return {
-		x = m.x, y = m.y, z = m.z, label = m.label, sprite = hash_of(m.icon),
-		style = if own then tint else STYLE, tint = if own then nil else tint,
+		x = m.x, y = m.y, z = m.z, label = m.label, sprite = hash_of(m.icon), style = STYLE,
+		tint = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour],
 	}
-end
-
--- Whether the platform has `tint`: it refuses one that is no hash.
-local tints: boolean? = nil
-local function same_look(m): boolean
-	local tint = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour]
-	if tint == nil or AS_STYLE[tint] or m.colour == "white" then
-		return true
-	elseif tints == nil then
-		tints = not pcall(map.blips, { { x = 0, y = 0, z = 0, label = "", tint = "none" } })
-	end
-	return tints == true
 end
 
 -- What the first list has, as places in `marks`, and what the second one has. Each mark says how far it is, `far`.
 local function shared(marks): ({ number }, { any })
 	local order, first, second = {}, {}, {}
 	for i, m in marks do
-		order[i] = { i = i, m = m, far = m.far, rank = if m.listed or not m.icon then 1 elseif same_look(m) then 3 else 2 }
+		order[i] = { i = i, m = m, far = m.far, rank = if m.listed or not m.icon then 1 else 2 }
 	end
 	table.sort(order, function(a, b)
 		return if a.rank ~= b.rank then a.rank < b.rank elseif a.far ~= b.far then a.far < b.far else a.i < b.i
@@ -240,7 +224,7 @@ local function shared(marks): ({ number }, { any })
 	for n, o in order do
 		if n <= SURE then
 			table.insert(first, o.i)
-		elseif o.rank == 3 then
+		elseif o.m.icon then
 			table.insert(second, as_blip(o.m))
 		end
 	end
@@ -273,17 +257,31 @@ local function draw_second(): boolean
 	local called, done = pcall(map.blips, if #list > 0 then list else nil)
 	return called and done ~= false
 end
+local tints: boolean? = nil -- it refuses a tint that is no hash, where it has them
 local function has_second(): boolean
-	return not refused and type(map) == "table" and type(map.blips) == "function"
+	if refused or type(map) ~= "table" or type(map.blips) ~= "function" then
+		return false
+	elseif tints == nil then
+		tints = not pcall(map.blips, { { x = 0, y = 0, z = 0, label = "", tint = "none" } })
+		if not tints then
+			pcall(map.blips, nil)
+		end
+	end
+	return tints == true
 end
 if type(provide) == "function" then
-	-- marks: as for map.marks, with `far`, metres from the player. Which of them the caller has to draw itself, or nil: all.
+	-- marks: as for map.marks, with `far`, metres from the player; or each as one text, "x|y|z|far|icon|colour|label", as a call
+	-- passes 4096 values at most. Which of them the caller has to draw itself, or nil: all.
 	provide("moreBlips", function(owner, marks)
 		if type(owner) ~= "string" or type(marks) ~= "table" or not has_second() or not Page.settings then
 			return nil
 		end
 		local list = {}
 		for i, m in ipairs(marks) do
+			if type(m) == "string" then
+				local x, y, z, far, icon, colour, label = m:match("^([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|([^|]*)|(.*)$")
+				m = { x = tonumber(x), y = tonumber(y), z = tonumber(z), far = tonumber(far), label = label, icon = if icon ~= "" then icon else nil, colour = if colour ~= "" then colour else nil }
+			end
 			if type(m) ~= "table" or type(m.x) ~= "number" or type(m.y) ~= "number" or type(m.far) ~= "number" or type(m.label) ~= "string"
 				or m.icon ~= nil and type(m.icon) ~= "string" or i > 2000 then
 				return nil

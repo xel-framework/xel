@@ -161,11 +161,12 @@ end)
 
 The platform takes 100 marks from one resource. With more, let `xel_core` draw the rest on the platform's second list, which it has
 for everybody: give it all of them, with `far`, metres from the player, and draw those it leaves you. Say them again every half
-minute, as it forgets them after 70 seconds.
+minute, as it forgets them after 70 seconds. A call passes 4096 values, so over 400 marks or so give each as one text:
+`"x|y|z|far|icon|colour|label"`.
 
 ```lua
 local function draw_all(marks)
-	-- Places in `marks`, 100 at most. Nil: it draws none, on an older platform.
+	-- Places in `marks`, 100 at most. Nil: it draws none, on a platform without `tint`.
 	local mine = call("xel_core", "moreBlips", "my_shops", marks)
 	local list = {}
 	for i = 1, if mine then #mine else math.min(#marks, 100) do

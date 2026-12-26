@@ -246,27 +246,26 @@ case("more than the first list takes: the rest on the second one, with their ico
 	end
 	HOST.server("xel:client:places", list) HOST.wait(2.5)
 	eq(#HOST.marks, 100, "the first list") eq(HOST.marks[1].label, "F1") eq(HOST.marks[1].at, nil)
-	eq(#HOST.blips, if TINT then 300 else 194, "the second: red ones only where they stay red")
+	if not TINT then
+		eq(HOST.blips, nil, "no colours there: the first list alone") eq(HOST.provided.moreBlips("my_shops", {}), nil)
+	else
+	eq(#HOST.blips, 300, "the second")
 	local by = {}
 	for _, b in HOST.blips do by[b.label] = b end
-	local red = 0
-	for _, m in HOST.marks do red += m.colour == "red" and 1 or 0 end
-	if TINT then
-		eq(red, 50, "the nearest of all") eq(by.F202.tint, "93efb87c") eq(by.F202.sprite, "66db6f9d") eq(by.F202.style, "b10e6543")
-	else
-		eq(red, 94, "those with a colour first") eq(by.F202, nil) eq(by.F13.sprite, "7fec961b")
-	end
-	eq(by.F201.tint, nil)
+	eq(by.F202.tint, "93efb87c") eq(by.F202.sprite, "66db6f9d") eq(by.F202.style, "b10e6543") eq(by.F201.tint, nil) eq(by.F201.sprite, "7fec961b")
+	eq(by.F1, nil, "nothing twice")
 	-- Another resource's share goes on the same list, and it draws the others itself.
 	local theirs = {}
 	for i = 1, 150 do theirs[i] = { x = i, y = 5, z = 5, label = "T" .. i, icon = "blip_store_gun", colour = i > 120 and "yellow" or "white", far = i } end
-	local before = #HOST.blips
 	local mine = HOST.provided.moreBlips("my_shops", theirs)
-	eq(#mine, 100) eq(#HOST.blips, before + 50, "both") eq(mine[1], if TINT then 1 else 121)
+	eq(#mine, 100) eq(#HOST.blips, 350, "both") eq(mine[1], 1)
 	eq(HOST.provided.moreBlips("my_shops", { "rubbish" }), nil)
-	HOST.provided.moreBlips("my_shops", table.move(theirs, 1, 100, 1, {})) eq(#HOST.blips, before, "taken back")
-	HOST.provided.moreBlips("my_shops", theirs) HOST.wait(75) eq(#HOST.blips, before, "one that has stopped is forgotten")
-	eq(by.F1, nil, "nothing twice")
+	local rows = {}
+	for i, m in theirs do rows[i] = `{m.x}|{m.y}|{m.z}|{m.far}|{m.icon}|{m.colour}|{m.label}` end
+	eq(#HOST.provided.moreBlips("my_shops", rows), 100, "as texts") eq(#HOST.blips, 350)
+	HOST.provided.moreBlips("my_shops", table.move(theirs, 1, 100, 1, {})) eq(#HOST.blips, 300, "taken back")
+	HOST.provided.moreBlips("my_shops", theirs) HOST.wait(75) eq(#HOST.blips, 300, "one that has stopped is forgotten")
+	end
 	HOST.server("xel:client:places", table.move(list, 1, 50, 1, {})) HOST.wait(2.5)
 	eq(#HOST.marks, 50) eq(HOST.blips, nil, "taken off")
 	map.blips = function() return false end
