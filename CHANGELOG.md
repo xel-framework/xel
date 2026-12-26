@@ -78,8 +78,8 @@
 - Behind somebody with a bag, the button on them is there again: "Pull the bag off" took its place, and nothing else could be done to them.
   Taking the bag is in their list, with the rest.
 - `interaction` is one choice now. `"native"`: the game's button on players and places, its list and its targeting, and no menu on F5 and F6.
-  `"menus"`: XEL's own menus for everything. The settings `gameMenus` and `people = true` are gone; the second never worked, as the list of
-  shop staff has the same name. Turn off the platform's own button on players in `server.toml`: `gestures = false`.
+  `"menus"`: XEL's own menus for everything. On players the button opens one list: give money, carry, and what
+  your job adds ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)). Turn off the platform's own button on players in `server.toml`: `gestures = false`.
 - Refuelling at the game's own pumps no longer closes the game with some cars, and fills every car: `xel_fuel` does it behind the game's
   own menu, at the game's price.
 - One weapon is out at a time (`weapons.wheel = false`, the default): using another puts the first back in the pockets, and clicking the one
@@ -91,7 +91,7 @@
 - With `money.game`, the game's gun shops ask the prices of `xel_shops`, where the platform can set them. They asked the game's own.
 - `/putin` seats the person next to the driver in a two-seater, no more on the boot, where the platform can tell the seats of a vehicle.
 - `xel_character`: the game's gun shops no longer sell their body armour. A character made here paid $250 and got nothing: neither the vest nor its
-  armour. The vests of the clothes shop do give armour, 50 points; the page of the docs said that they stop no bullet.
+  armour. A vest that stops bullets is an item now, see above.
 - A click in the inventory is no blow any more. Right beside someone, it took hold of them and hit them. `/freeze`, handcuffs and being down keep that blow away too.
 - The key of the inventory closes it after a click in it, too. It opened again at once.
 - A choice in the game's own list is always the row in sight, where the platform can say which one the game has lit.
@@ -103,8 +103,8 @@
   open in the game's own list.
 - `xel_shops`: what a shop sells is in the game's own list. One of a thing is paid with a key, in cash or by the bank; "Take several" asks how
   many. With more than 12 things, a shop asks which sort first: `group` on its lines, as the general store now has.
-- `xel_banking`: one prompt at a cash machine. Where the game's own moves the character's money, XEL's isn't shown over it.
-  `atmLimit` doesn't apply there.
+- `xel_banking`: the city's own cash machines work. Where the game's screen moves the character's money, it is used as it is, and `atmLimit`
+  doesn't apply; where it can't, the same machine opens XEL's menu (`gameAtms`). One prompt, never both.
 - `xel_robbery`: any gun of the server holds a place up. Only the ES9 pistol and the Laird 350 did; with another, the clerk was afraid but nothing
   taken was paid. `guns = false` keeps to the list of `weapons`.
 - In French, the duffel bag, the ammunition and three jobs had kept their English names.
@@ -136,9 +136,6 @@
 - In the game's own shops, the clerk is the game's: XEL no longer stands a second one at the same counter, on a platform that says who is
   there (after build 198). The game's robberies need theirs. For scripts: `counter = true` in a
   [place type](docs/xel_core/places.md#registerplacetype).
-- New, off unless set: `Config.people = true` puts the game's button on the player in front of you. It opens one list: give money, carry, and
-  one row for what your job adds. On someone who lies there it is the game's own second prompt that does it
-  ([the menu on a person](docs/xel_core/interaction.md#the-menu-on-a-person)).
 - For scripts: [`XEL.changeGameMenu`](docs/xel_core/client/functions.md#changegamemenu) takes a row out of a menu the game itself opens, gives it
   other words, or adds one, on a platform that can. A petrol station's, for now: `xel_fuel` takes Repair out of it.
 - `xel_carry`: the game itself carries the player over the shoulder, on a platform that can (`Config.shoulder`).
@@ -205,7 +202,7 @@
 - `xel_bills`: an app in the game's own phone. Bills are paid from it, and those who write bills write and cancel them there
   ([`phoneApp`](docs/addons/xel_bills.md#the-app-in-the-games-phone)). With `empty_world` on, it needs `block_phone = false` in `server.toml`.
 - `xel_character`: vests, belts and pouches, badges, diving tanks, teeth and grillz on the character screen and in the clothes shop
-  ([`gear`](docs/addons/xel_character.md#vests-belts-badges-diving-tanks-and-teeth)). They are only for looks: a vest stops no bullet and a badge
+  ([`gear`](docs/addons/xel_character.md#vests-belts-badges-diving-tanks-and-teeth)). They are only for looks: these vests stop no bullet and a badge
   gives no rights. What the police wear is for `/uniform` only, unless `police = true`; that now goes for the police vests among the clothes
   of the street people too. A uniform takes the place of vest, belt, badge and diving tank.
 - `xel_character`: six [backpacks](docs/addons/xel_character.md#backpacks), which everyone sees on the back ([`bags`](docs/addons/xel_character.md#settings)), more vests, and
@@ -236,8 +233,6 @@
   ([`blips`](docs/xel_core/configuration/main.md#blips)). Until now only the nearest ones showed, and the other side of the map was empty.
 - Fixed, `xel_character`: a man without a beard had one in the other players' games. He says so now, and they see his own face.
 - `xel_chat`: Tab after a command that doesn't exist no longer stops on a script error.
-- `xel_banking`: the game's own cash machines open XEL's menu by default (`gameAtms`). Keep the game's own switched off
-  (`block_atms = true` in `server.toml`, which `empty_world` does by itself).
 - The game's own food and drink fill hunger and thirst (`needs.game`), once the platform tells of it (after build 198).
 - The console says when a newer XEL is out, and which resources an update left behind (`/xel` too). The platform must allow it: two lines
   in `server.toml`, which the console gives. Nothing about the server is sent. `updates = false` turns it off
@@ -266,15 +261,14 @@
 - `xel_shops`: three more kinds of shop, `electronics`, `pawn` and `jewellery`, and three things to buy as a present: earrings,
   a gold chain and a diamond ring. A server that changed its `config.luau` keeps its own lists.
 - `xel_character`: about 16,700 more clothes, swimwear and underwear among them, which only the game's street people have, on the character screen and in the
-  clothes shop. Off unless `Config.street = true`: they have no pictures yet, and
-  [the other players don't see them](docs/addons/xel_character.md#clothes-of-the-street-people).
+  clothes shop. Off unless `Config.street = true`. The other players only see them where the platform can show them
+  ([Clothes of the street people](docs/addons/xel_character.md#clothes-of-the-street-people)).
 - `xel_character`: the street people who have the clothes on the page are brought while the player looks, not once a piece is
   chosen, and stay until the screen closes. The game is only waited for when a piece is chosen sooner than that.
 - `xel_clothing`, `xel_character`: six women's clothes that the game takes and doesn't draw are no longer for sale: four leggings, a
   jumpsuit and a boiler suit left their owner in underwear. So is a pair of trousers that showed a hole at the hips. Who wears
   one has plain trousers instead at the next change of clothes.
-- `xel_robbery` hears the game's own shop robberies from the platform's server itself, where it has `shop_robbery`
- , after p11.202): a start goes the way of the robber's game's signal (every check, the police
+- `xel_robbery` hears the game's own shop robberies from the platform's server itself, where it has `shop_robbery`: a start goes the way of the robber's game's signal (every check, the police
   dispatch). With `native.money` on, each bundle of notes taken pays marked bills (`native.bundle`, `native.register`), up to
   `native.max` and `native.perHour`; off, as it comes, nothing. Once the server tells, the players' own cash claims are no
   longer paid, so nothing is paid twice. `new Server({ ambient: true })` starts a test server with the game's people on.
@@ -325,7 +319,7 @@
   one used is now (else the first).
 - Another resource can draw the inventory: `call("xel_core", "inventoryScreen", "my_inventory")` in the player's game.
   What is in it, and every rule about it, stays XEL's. When that resource stops, XEL's own inventory is back by itself.
-- New resource, `xel_decor`, for platform p11.202: map icons from the owner's own PNG pictures, and objects around a place
+- New resource, `xel_decor`, for platform build 197 and later: map icons from the owner's own PNG pictures, and objects around a place
   from map files. Both are chosen in `/place`: **Map icon**, then **Your own pictures**, and the new line **Decor**
   (`/place set <number> decor stall`). A paw and a music note, a shop counter, a market stall, an office desk and a workshop
   come with it. `node tools/model.mjs <name>` gives the number of an object of the game, as a map file wants it.

@@ -66,6 +66,7 @@ else
 		eq(open({ kind = "player", player = 9, dead = false }), false, "a player, right after")
 		eq(open({ kind = "person", dead = true }), false, "dead") eq(open({ kind = "placed", dead = false }), false, "one of the server's")
 		eq(open(PASSER), true, "again")
+		eq(open({ kind = "animal", dead = false }), true, "a dog")
 	end)
 	case("not with a weapon, in handcuffs, or switched off", function()
 		held = "362c337e" eq(open(PASSER), false, "a gun") held = "5595784f"
