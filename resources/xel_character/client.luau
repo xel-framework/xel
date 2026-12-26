@@ -608,6 +608,17 @@ local function catalogue(sex: string, words, prices)
 			sheets[part] = own
 		end
 	end
+	-- Those of what only the street people have are in xel_streetwear, the same way.
+	local worn = Pieces.street and type(call) == "function" and call("xel_streetwear", "sheets", sex)
+	for part, more in type(worn) == "table" and worn or {} do
+		local usual = Looks[sex].parts[part]
+		if usual and more.count == Pieces.rare(sex, part) then
+			local own = sheets[part] and table.clone(sheets[part]) or { src = "", cols = 1, rows = 1, count = 0 }
+			own.more = { src = `#{sex}_{part}`, cols = more.cols, rows = more.rows, count = more.count, gaps = more.gaps, from = #usual }
+			sheets = table.clone(sheets)
+			sheets[part] = own
+		end
+	end
 	for _, tab in Pieces.tabs do
 		local parts = {}
 		for _, part in (not tab.only or tab.only == sex) and tab.parts or {} do
@@ -847,14 +858,15 @@ if can then
 		look_at_them()
 		follow()
 	end)
-	-- A sheet of xel_tattoos, in pieces: a message to the page has room for one.
+	-- A sheet of xel_tattoos, or of xel_streetwear ("m_hat"), in pieces: a message to the page has room for one.
 	local PIECE = 28000
 	hear("picture", function(_, data)
 		local part = data.part
+		local from_whom = type(part) == "string" and part:match("^[mf]_") and "xel_streetwear" or "xel_tattoos"
 		XEL.thread(function()
 			local from, size, refused = 1, 1, 0
 			while from <= size and refused < 100 do
-				local piece, all = call("xel_tattoos", "picture", part, from, PIECE)
+				local piece, all = call(from_whom, "picture", part, from, PIECE)
 				if type(piece) ~= "string" or type(all) ~= "number" then
 					return
 				end

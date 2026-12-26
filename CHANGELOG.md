@@ -4,6 +4,7 @@
 
 - 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:
   `shops.tattoo.tattooface` is its price. Their pictures are in a new resource, `xel_tattoos`: without it, the screen shows an icon for them.
+- Pictures for the clothes of the street people (`street = true` in `xel_character`), in a new resource, `xel_streetwear`.
 - Crimes the game's own people see: when one of them calls and nobody stops them, the police on duty get an alert about where it was. Only on a
   platform with the `crime` event, with `wanted = true`, `max_wanted = 1` and `cops = false` in `server.toml`. `dispatch.crimes` in `xel_jobs`.
 - The character screen, and the clothes shops that use it, can be used with a controller. It looks the same.

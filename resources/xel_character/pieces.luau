@@ -274,6 +274,13 @@ local function street_of(sex: string, part: string)
 	return gear[part] and gear or type(Street) == "table" and Street[sex] or nil
 end
 
+-- How many styles of a part only they have: each is a line.
+function Pieces.rare(sex: string, part: string): number
+	local from = part ~= "donors" and street_of(sex, part)
+	local _, lines = (from and type(from[part]) == "string" and from[part] or ""):gsub("[^\n]+", "")
+	return lines
+end
+
 -- Where a piece is in the text of its part. A state is written the same way, after a ":".
 local function find_street(sex: string, part: string, hash: any): (number?, string)
 	local from = street_of(sex, part)
