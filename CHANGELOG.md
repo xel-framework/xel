@@ -4,6 +4,8 @@
 
 - Up to 400 more marks on a player's map, where the platform's `map.blips` has `tint`: the staff's blips, the places and the city's shops of `xel_landmarks`
   no longer stop at 100 each. `blips.max` is 400 now. For scripts: `call("xel_core", "moreBlips", ...)`.
+- Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
+  takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.
 - A bulletproof vest is an item, and the only armour there is: sold in the gun shop, handed out at the police armoury. What it still stops is written in
   it, goes down with each hit and is never mended; at 0 it is gone. Vests chosen among the clothes, and a change of clothes, no longer give armour.
