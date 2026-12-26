@@ -250,6 +250,23 @@ What needs which build of the platform:
 
 On a build before map icons (195), a plain mark at the place, without the ring.
 
+### Crimes people see
+
+The game's own people see crimes: some call the police, some don't, and stopping the one who calls stops the call. When a
+call goes through, those on duty get an [alert](#alerts-the-dispatch) about where it was, not who did it. Nobody on duty:
+nothing. An officer on duty is never reported, and there is no second alert near one under way, such as a robbery's.
+
+It needs a platform with the `crime` event (no released build yet) and three lines in `server.toml`:
+
+```toml
+wanted = true
+max_wanted = 1
+cops = false
+```
+
+The game only thinks about crimes while it may give a star; `cops = false` keeps its own officers away, and XEL takes the
+star off once the police know. Without the event or these lines, no crime is ever reported.
+
 ## Places
 
 | Type | What players do there |
@@ -330,6 +347,14 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `dispatch.alerts.flash` | number | `60` | Seconds an alert flashes from when it is raised. `0`: never |
 | `dispatch.alerts.blink` | number | `0.5` | Seconds on, then as long off, while it flashes |
 | `dispatch.alerts.buildFlash` | boolean | `false` | `true` on a platform build whose `map.marks` take `flash`: the game blinks the marks. Elsewhere leave it `false`, or nothing blinks |
+| `dispatch.crimes.on` | boolean | `true` | Whether [crimes people see](#crimes-people-see) raise an alert |
+| `dispatch.crimes.heard` | boolean | `false` | Shots nobody saw too |
+| `dispatch.crimes.jobs` | list | `{ "law" }` | Types of jobs told |
+| `dispatch.crimes.pause` | number | `60` | Seconds between two alerts about the same player |
+| `dispatch.crimes.apart` | number | `150` | Metres from an alert under way within which there is no second one |
+| `dispatch.crimes.radius` | number | `80` | Metres of the zone. The place is somewhere in it |
+| `dispatch.crimes.seconds` | number | `240` | How long it stays on their map |
+| `dispatch.crimes.icon`, `dispatch.crimes.colour` | string | | Its mark: a [map icon](../xel_core/blips.md) and a colour |
 | `Config.text` | table | | Every text players read, by language |
 
 ### armouries

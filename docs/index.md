@@ -35,6 +35,8 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_emotes`](addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_tattoos`](addons/xel_tattoos.md) | The pictures of more tattoos, for the character screen |
+| [`xel_streetwear`](addons/xel_streetwear.md) | The pictures of the street people's clothes, for the character screen |
 | [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |

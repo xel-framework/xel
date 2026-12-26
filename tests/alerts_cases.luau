@@ -15,6 +15,7 @@ local menu_open = false
 local closed = {} -- the tags of the notices taken off the screen (`closeNotice`)
 function call(to, name, arg)
 	if to == "xel_core" and name == "closeNotice" then table.insert(closed, arg) return true end
+	if to == "xel_core" and name == "blipHasPin" then return not arg:find("^blip_cash") end
 	if to == "xel_core" and name == "menuOpen" then return menu_open end
 	return nil
 end
@@ -52,7 +53,7 @@ case("a new alert: its icon and a ring of points for the zone, that flash on and
 	for _, m in HOST.marks or {} do if m.icon then centre = m end end
 	HOST.wait(0.5)
 	for _, m in HOST.marks do if m.icon then centre = m end end
-	eq(centre and centre.colour, "red", "the icon's pin")
+	eq(centre and centre.icon_colour, "red", "an icon without a pin") eq(centre.colour, nil, "both are refused")
 	-- The points are on the edge of the zone.
 	for _, m in HOST.marks do
 		if not m.icon then
@@ -195,6 +196,19 @@ case("the question's notice is taken off the screen when it is over, however it 
 	HOST.busy = false
 	eq(#closed, before, "kept while typing")
 	HOST.server("xel_jobs:offer", false)
+end)
+
+case("a crime the game's people saw: only the word goes to the server, and the star goes once the police know", function()
+	local cleared = 0
+	wanted = { clear = function() cleared += 1 return true end }
+	local before = #HOST.sent
+	emit("crime", { stage = "calling", x = 1, y = 2, z = 3 })
+	eq(cleared, 0)
+	emit("crime", { stage = "reported", x = 1, y = 2, z = 3 })
+	eq(cleared, 1, "the star")
+	emit("crime", nil) emit("crime", { stage = 5 })
+	eq(#HOST.sent, before + 2, "words sent")
+	eq(HOST.sent[#HOST.sent].args[1], "reported")
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

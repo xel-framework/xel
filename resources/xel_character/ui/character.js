@@ -10,8 +10,10 @@
 //                 {action: 'note', text}   said above the button, for a few seconds
 //                 {action: 'close'}
 //                 {action: 'pad', name}   a controller's button: a b x lb rb up down left right
+//                 {action: 'picture', part, from, size, piece}   a piece of the sheet '#part' (AVIF, base64), from character `from` on
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
 // From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on, light, bare, side, part}   before {on}   done {look}
+//                 picture {part}   the sheet '#part' is wanted
 //
 // catalogue: [{id, label, icon, focus, light, bare, parts: [{id, label, kind, none, side, options}]}]
 //   bare: shown without hat, mask and glasses
@@ -22,6 +24,8 @@
 //   a word on the tile (the text mark_<mark>), but not while it is worn in one of these colours.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
 //   picture with all its thumbnails, and then each option {at}: which one is its own, from 0. {wall}: where its wall is.
+//   {more: {src, cols, rows, from}}: a second one, for the options from number `from` on.
+//   A src '#part' is no file: the page asks for it, once, and shows icons until it is there.
 // look: {part id: option id}; a part left out wears nothing.
 'use strict';
 
@@ -116,7 +120,9 @@
     const size = `${cols * 100}% ${rows * 100}%`;
     const place = `${cols > 1 ? (at % cols) / (cols - 1) * 100 : 0}% ${rows > 1 ? Math.floor(at / cols) / (rows - 1) * 100 : 0}%`;
     const url = (file) => `url("${encodeURI(String(file))}")`;
-    Object.assign(el.style, { backgroundImage: url(src), backgroundSize: size, backgroundPosition: place });
+    Object.assign(el.style, { backgroundSize: size, backgroundPosition: place });
+    if (src.startsWith('#')) el.classList.add(`sheet-${src.slice(1)}`); // one rule for all of them: the picture is in it
+    else el.style.backgroundImage = url(src);
     // The pictures are purple. For gray ones the colour is taken out of the wall: `wall` is a small picture of where it is;
     // without one, what is purple is the wall.
     if (gray && wall) {
@@ -126,12 +132,33 @@
     } else if (gray) el.classList.add('keyed');
     return el;
   }
+  // The sheet an option's picture is on, and its place there: `more` goes on where the first one ends.
+  const paged = (sheet, at) => (sheet.more && at >= sheet.more.from ? [sheet.more, at - sheet.more.from] : [sheet, at]);
   // What came after the pictures were taken has none yet, nor have the gaps.
-  const pictured = (part, o) => Boolean(part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at));
+  const pictured = (part, o) => {
+    if (!part.sheet || !Number.isInteger(o?.at)) return false;
+    const [sheet, at] = paged(part.sheet, o.at);
+    return at < (sheet.count ?? Infinity) && !sheet.gaps?.includes(at) && here(sheet.src);
+  };
+  const sent = {}; // the sheets asked for, by part: the text so far, true once it is all there
+  function here(src) {
+    if (!src.startsWith('#')) return true;
+    const part = src.slice(1);
+    if (!(part in sent)) { sent[part] = ''; tell('picture', { part }); }
+    return sent[part] === true;
+  }
+  function arrive({ part, from, size, piece: text }) {
+    if (typeof sent[part] !== 'string' || !/^\w+$/.test(part) || !/^[\w+/=]+$/.test(text) || from !== sent[part].length + 1) return;
+    sent[part] += text;
+    if (sent[part].length < size) return;
+    document.head.append(h('style', {}, `.sheet-${part} { background-image: url("data:image/avif;base64,${sent[part]}"); }`));
+    sent[part] = true;
+    if (open && tab?.sheet?.more?.src === `#${part}`) { const top = $('scroll').scrollTop; fill(null); $('scroll').scrollTop = top; }
+  }
   const tile = (part, o) => marked(part, o, choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
     if (part.common !== undefined) b.addEventListener('pointerenter', () => seen(o, 80));
-    if (pictured(part, o)) b.append(piece(part.sheet, o.at));
+    if (pictured(part, o)) b.append(piece(...paged(part.sheet, o.at)));
     else if (o?.thumb) b.append(h('img', { src: o.thumb, alt: '', loading: 'lazy', draggable: 'false', onerror: (e) => e.target.replaceWith(icon(cat.icon)) }));
     else b.append(icon(o ? cat.icon : 'none'));
     b.append(h('span', { class: 'name' }, o ? label(part, o) : t('none')));
@@ -271,7 +298,7 @@
       if (c.short) { const n = c.parts.filter((p) => look[p.id] !== undefined).length; return [line(c.label, n ? String(n) : t('none'), null, () => show(c))]; }
       return mains(c).filter((p) => p.kind !== 'steps').map((p) => {
         const o = option(p), col = colour(c, p);
-        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(p.sheet, o.at) : null);
+        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(...paged(p.sheet, o.at)) : null);
       });
     }));
     $('chosen').classList.toggle('long', $('chosen').children.length > 16);
@@ -424,6 +451,7 @@
     if (!m || typeof m !== 'object') return;
     if (m.action === 'open') start(m);
     else if (m.action === 'note' && open) note(m.text);
+    else if (m.action === 'picture') arrive(m);
     else if (m.action === 'pad' && open) button(m.name);
     else if (m.action === 'stock') for (const [part, text] of Object.entries(m.parts)) stock[part] = part in stock ? `${stock[part]}|${text}` : text;
     else if (m.action === 'close') { open = false; before(false); $('creator').hidden = true; }
