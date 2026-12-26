@@ -23,6 +23,9 @@ end
 local emit_was = net.emit
 net.emit = function(name, ...) if name:sub(1, 9) == "xel_grow:" then table.insert(sent, { name, ... }) else emit_was(name, ...) end end
 local time = 1000
+local room = false
+world = world or {}
+world.interior = function() return room end
 now = function() return time end
 me = function() return { id = 7 } end
 player = function() return { pos = { x = 0, y = 0, z = 10 } } end
@@ -48,6 +51,8 @@ else
 	case("on a passer-by within reach, and on nobody else", function()
 		eq(look(person(1)), "Sell") eq(look(nil), nil, "nobody") eq(look(person(4)), nil, "too far")
 		eq(look(person(1, { kind = "player" })), nil, "a player") eq(look(person(1, { kind = "placed" })), nil, "the server's") eq(look(person(1, { dead = true })), nil, "dead") eq(look(person(1, { kind = "animal" })), nil, "a pigeon")
+		eq(look(person(1, { lying = true })), nil, "passed out")
+		room = { id = 5 } time += 1 eq(look(person(1)), nil, "in a shop") room = false eq(look(person(1)), nil, "asked twice a second") time += 1 eq(look(person(1)), "Sell", "outside again")
 	end)
 	case("only with something to sell, empty hands, up and free", function()
 		XEL.player.items = { water = 1 } eq(look(person(1)), nil, "nothing to sell") XEL.player.items = { coke = 1 }

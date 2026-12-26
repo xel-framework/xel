@@ -4,6 +4,7 @@
 
 local able = type(peds) == "table" and type(peds.focus) == "function" and type(ui) == "table" and type(ui.aim_prompt) == "function"
 	and type(ui.aim_prompt_pressed) == "function" and type(weapon) == "table" and type(weapon.current) == "function"
+local can_look = type(world) == "table" and type(world.interior) == "function"
 local BARE = "5595784f"
 local FORGET = 900 -- seconds
 local PACE, FAR = 1.5, 40 -- metres a second one of them may have walked on, and at most
@@ -52,13 +53,24 @@ local function known(f)
 	return nil
 end
 
+-- In a shop, a home: whoever works or lives there is no passer-by.
+local inside, looked = false, -1
+local function indoors(): boolean
+	if can_look and now() - looked >= 0.5 then
+		looked = now()
+		local okay, room = pcall(world.interior)
+		inside = okay and type(room) == "table"
+	end
+	return inside
+end
+
 local function customer()
 	local p = XEL.player
 	if not terms or not p or type(p.items) ~= "table" or p.metadata.isDead or p.metadata.cuffed or not stocked() or weapon.current() ~= BARE then
 		return nil
 	end
 	local ok, f = pcall(peds.focus)
-	if not ok or type(f) ~= "table" or f.kind ~= "person" or f.dead then
+	if not ok or type(f) ~= "table" or f.kind ~= "person" or f.dead or f.lying or indoors() then
 		return nil
 	end
 	local a = known(f)

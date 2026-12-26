@@ -110,8 +110,9 @@ game's own buttons, on F. After a short bar the passer-by answers:
 Each passer-by is asked once. The game gives its people no name, so this goes by their looks and where they were: one
 who went away and came back may be asked again. What really bounds the sales is counted by the server: `perHour` people
 asked for each character, refusals too, and `area.most` sales around one place, whoever sells. The police on duty can't
-sell. Shop clerks are the game's own people as well, and can be asked. On a beggar who asks for money, the game's own
-"Give" has the key and **Sell** isn't there. Animals are left alone.
+sell. Nobody is asked indoors, so shop clerks are left alone. On a beggar who asks for money, the game's own
+"Give" has the key and **Sell** isn't there. Animals are left alone, and so is someone lying on the ground
+where the platform tells.
 
 It needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows and the rest is the same. For the
 game's own buttons beside it, `block_lockon = false` under `[empty_world_parts]` in `server.toml`.
