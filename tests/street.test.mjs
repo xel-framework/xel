@@ -42,6 +42,9 @@ await test('its driver leaves: it stands there, locked, and is still theirs when
   const from = ann.events.length;
   await ann.select();
   await ann.told(/still where you left it/, from);
+  await sleep(3500);
+  if (ann.events.slice(from).some(e => e.name === 'xel_garage:mine' && e.args[0]?.length)) throw new Error('a mark on the one they stand at');
+  ann.move([60, 0, 10]);
   const mark = await ann.next('xel_garage:mine', a => a[0]?.length === 1, 8000, from);
   if (mark.args[0][0].label !== 'Tulip') throw new Error(JSON.stringify(mark.args));
   if ((await car_of(first)).object !== v.object) throw new Error('another one');
