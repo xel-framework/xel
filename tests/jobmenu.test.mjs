@@ -34,7 +34,7 @@ go("t_all_on", function()
 	end)
 	return "on"
 end)
--- The outfit tab: its places are the parts items are worn as; the clothes come off by the action "fold".
+-- What they wear: its places are the parts items are worn as; the clothes come off by the action "fold".
 XEL.registerItem("t_hat", { label = "Cap", wear = "hat" })
 XEL.registerItem("t_set", { label = "Folded set", wear = "clothes" })
 go("t_fold_on", function()
@@ -655,7 +655,7 @@ await test('no script error', async () => {
   if (s.lines.some(l => /t_bad ran/.test(l))) throw new Error('a line without a label');
 });
 
-await test('the outfit tab: a place for each part an item is worn as, and the clothes folded by the action of that name', async () => {
+await test('what they wear: a place for each part an item is worn as, and the clothes folded by the action of that name', async () => {
   const lou = await play(s, 'lou', [900, 0, 10]);
   const wear = async () => {
     lou.inventory = null;

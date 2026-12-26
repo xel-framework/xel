@@ -1060,7 +1060,7 @@ local function near(source: number): ({ { id: number, name: string } }, string)
 	return list, table.concat(ids, ",")
 end
 
--- Where things are worn, for the outfit tab: every part some item is worn as, in the order of a body. "clothes" is all the
+-- Where things are worn, for the line of what they wear: every part some item is worn as, in the order of a body. "clothes" is all the
 -- others at once: an outfit put on as a whole, taken off by the action "fold" of the resource that has it.
 local BODY = { "hat", "glasses", "mask", "piercing", "neck", "watch", "bracelet", "ring", "gloves", "vest" }
 local function wear_parts(c)
@@ -1476,7 +1476,7 @@ local function use_item(source: number, s, c, slot: number, item, use)
 	emit("xel:itemUsed", source, { name = item.name, slot = slot, count = item.count, metadata = item.metadata })
 end
 
--- The clothes taken off in the outfit tab.
+-- The clothes taken off in the line of what they wear.
 net.on("xel:inv:fold", function(source)
 	local s, c = session(source)
 	local a = s and XEL.cooldown(source, "use", 0.5) and Core.jobmenu.named(c, "fold")

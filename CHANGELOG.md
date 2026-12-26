@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The inventory has an outfit tab: a place for each thing one wears. Drag a thing there to put it on, drag it back to take it off.
+- A small shirt in the head of the inventory opens a line with a place for each thing one wears. Drag a thing there to put it on, drag it back to take it off.
 - 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:
   `shops.tattoo.tattooface` is its price. Their pictures are in a new resource, `xel_tattoos`: without it, the screen shows an icon for them.
 - Pictures for the clothes of the street people (`street = true` in `xel_character`), in a new resource, `xel_streetwear`.

@@ -79,7 +79,7 @@ what a player with a gamepad gets.
 
 `view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
 an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, metadata? }`. `carried`: `other` is the bag they
-wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: the [outfit tab](../inventory.md#the-outfit-tab), `{ part, label, item }`
+wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
 for each place, where an item whose `wear` is that `part` goes. It comes again, whole, after
 every change.
 

@@ -80,6 +80,7 @@ const ICONS = {
 // What an item's name says it is: [words, glyph, drawing]. Without a drawing of its own, an item gets the
 // one named like its glyph, if there is one. First match wins, so the narrow words come first.
 const ITEM_WORDS = [
+  [/(^|_)vest|armou?r/, 'shirt', 'vest'], // before the bullets: a bulletproof vest
   [/ammo_shotgun|shotgun_?shell|\bshells?\b/, 'ammo', 'shells'],
   [/ammo_(rocket|launcher)|rocket/, 'ammo', 'rocket'],
   [/ammo|bullet|shell|round|magazine|clip/, 'ammo'],
@@ -142,10 +143,13 @@ const ITEM_WORDS = [
   [/lighter|match/, 'flame'],
   [/cigar|smoke|joint/, 'smoke'],
   [/watch/, 'ring', 'watch'],
-  [/ring|jewel|necklace|wear_neck|bracelet|piercing|diamond|chain|^gem/, 'ring', 'jewels'],
+  [/necklace|wear_neck/, 'ring', 'necklace'],
+  [/bracelet/, 'ring', 'bracelet'],
+  [/piercing/, 'ring', 'piercing'],
+  [/ring|jewel|diamond|chain|^gem/, 'ring', 'jewels'],
   [/gold_?bar|bullion|ingot/, 'ore', 'goldbar'],
   [/chip/, 'cash', 'chip'],
-  [/shirt|vest|armou?r|jacket|clothes|outfit/, 'shirt'],
+  [/shirt|jacket|clothes|outfit/, 'shirt'],
   [/ore|iron|steel|scrap|metal|gold|copper|stone|coal/, 'ore'],
   [/rope|tape|wire|cable/, 'rope'],
   [/mask/, 'mask'],
@@ -223,6 +227,10 @@ const ART = {
   hat: [['#8a5a3a', 'M6.500 15.500C6.500 8 7.500 5 9.500 5c1 0 1.500.7 2.500.7S13.500 5 14.500 5c2 0 3 3 3 10.500z'], ['#a9744c', 'M6.500 15.500C6.500 8 7.500 5 9.500 5c-1 3-1.300 6-1.200 10.500z'], ['#3d2a1e', 'M6.700 12.300h10.600l.2 3.200h-11z'], ['#8a5a3a', 'M1.500 15.500c2.500 1 6 1.500 10.500 1.500s8-.5 10.500-1.500c-.5 2.500-5 4-10.500 4s-10-1.500-10.500-4z'], ['#6b4229', 'M3.500 17.700c2 1.100 5 1.800 8.500 1.800s6.500-.7 8.500-1.800c-2.400.7-5.200 1-8.500 1s-6.100-.3-8.500-1z']],
   glasses: [['#252838', 'M1.500 8h9l1.500 1 1.500-1h9v2h-1c0 4-1.500 6-4 6s-4-2-4.200-5h-2.600C10.500 14 9 16 6.500 16s-4-2-4-6h-1z'], ['#4f8ad0', 'M3.700 9.300h5.900c0 3.300-1.100 5.400-3.100 5.400s-2.800-2-2.800-5.400zM14.400 9.300h5.900c0 3.400-.8 5.400-2.800 5.400s-3.100-2.100-3.100-5.400z'], ['#a9d0f5', 'M4.300 9.800h2.600l-1.800 3.300c-.5-.8-.8-1.900-.8-3.300zM15 9.800h2.600l-1.800 3.300c-.5-.8-.8-1.900-.8-3.300z']],
   gloves: [['#4a5263', 'M6 21v-5L3.500 11.500 5 10l2.500 2.500V4.500h2.200V10h.8V2.500h2.200V10h.8V3h2.200v7h.8V5h2v9.500L16.500 18v3z'], ['#6c768b', 'M7.500 4.500h1V13h-1zM10.500 2.500h1V11h-1zM13.500 3h1v8h-1z'], ['#d8423f', 'M6 18.500h10.500V21H6z']],
+  vest: [['#3d4c63', 'M6.5 3H10c.4 1.7 3.6 1.7 4 0h3.5v5c0 1.6.9 2.6 2.3 3v9.8H4.2V11c1.4-.4 2.3-1.4 2.3-3z'], ['#5d7190', 'M8.3 8.6h7.4v2H8.3z'], ['#28334a', 'M6.8 13h4.2v4.8H6.8zM13 13h4.2v4.8H13z']],
+  necklace: [['#e9bd4a', 'M3.5 2.5c0 7.6 3.2 12.4 8.5 12.4s8.5-4.8 8.5-12.4h-2.1c0 6.4-2.5 10.4-6.4 10.4S5.6 8.9 5.6 2.5z'], ['#7fd4f5', 'M12 13.6l3.3 3.5-3.3 4.4-3.3-4.4z'], ['#d8f3fd', 'M12 13.6v3.5H8.7z']],
+  bracelet: [['#e9bd4a', 'M12 5.5c5.6 0 10 2.8 10 6.3s-4.4 6.7-10 6.7S2 15.3 2 11.8s4.4-6.3 10-6.3zM12 8c-4.2 0-7.3 1.6-7.3 3.4s3.1 3.3 7.3 3.3 7.3-1.5 7.3-3.3S16.2 8 12 8z'], ['#c8952f', 'M2 11.8c0 3.9 4.4 6.7 10 6.7s10-2.8 10-6.7c-.8 2.7-4.9 4.7-10 4.7s-9.2-2-10-4.7z'], ['#7fd4f5', 'M10.3 14.6h3.4v3.6h-3.4z']],
+  piercing: [['#9aa7b8', 'M6.3 8.1l1.8-1.8 9.6 9.6-1.8 1.8z'], ['#dfe7f0', 'M6 2.4a3.6 3.6 0 1 1-.01 0zM18 14.4a3.6 3.6 0 1 1-.01 0z']],
   jewels: [['#e9bd4a', 'M12 8.6a6.6 6.6 0 1 1-.01 0zM12 10.8a4.4 4.4 0 1 0 .01 0z'], ['#c8952f', 'M18.6 15.2a6.6 6.6 0 0 1-12.8 1.6c3.7 1.8 9.6 1.4 12.8-1.6zM9.4 6.3h5.2l-1 2.6h-3.2z'], ['#7fd4f5', 'M9.3 2.1h5.4l1.6 2.3L12 8 7.7 4.4z'], ['#d8f3fd', 'M9.3 2.1h2.4l.3 2.3H7.7z']],
   sack: [['#d9c79a', 'M6 4.4c2-1 10-1 12 0l1.5 15.1c.2 1.4-1 2.5-2.4 2.5H6.9c-1.4 0-2.6-1.1-2.4-2.5z'], ['#bfae86', 'M15.5 3.9c1 .1 1.9.3 2.5.5l1.5 15.1c.2 1.4-1 2.5-2.4 2.5h-1.6z'], ['#8a5a3a', 'M7.4 4.5h9.2v1.7H7.4z'], ['#4f9c42', 'M8 10h8v6.2H8z'], ['#e3f4e0', 'M12 11.1c1.7 0 2.5 1 2.5 2.5-1.7 0-2.5-.8-2.5-2.5zM11.6 13h.8v2.2h-.8z']],
   bomb: [['#c9ced8', 'M13.5 3.8h4.2l2.3 7-1.7.6-1.9-5.4h-2.9z'], ['#e8c04a', 'M6.8 2a2.7 2.7 0 0 1 2.6 2h1.2v1.4H9.4A2.7 2.7 0 1 1 6.8 2zM6.8 3.5a1.2 1.2 0 1 0 .01 0z'], ['#7c8494', 'M9.4 3.6h5.2v4.6H9.4z'], ['#5e7f45', 'M12 7.6a7.2 7.2 0 1 1-.01 0z'], ['#47633a', 'M19 13a7.2 7.2 0 0 1-12.7 6.2c5 1.6 10.5-.7 12.7-6.2z'], ['#86a968', 'M7 12.2a5.5 5.5 0 0 1 3.3-3c-.1 1.9-1.3 3-3.3 3z']],
@@ -235,7 +243,7 @@ const KINDS = {
   drink: ['water', 'coffee', 'beer'],
   care: ['bandage', 'medkit', 'pills'],
   weapon: ['gun', 'rifle', 'knife', 'club', 'ammo', 'bomb', 'hammer', 'crowbar', 'revolver', 'smg', 'shotgun', 'sniper', 'launcher', 'taser', 'shells', 'rocket'],
-  gear: ['rod', 'phone', 'radio', 'light', 'binoculars', 'tool', 'toolbox', 'pick', 'rope', 'cuffs', 'fuel', 'mask', 'shirt', 'duffel', 'hat', 'glasses', 'gloves', 'watch', 'jewels'],
+  gear: ['rod', 'phone', 'radio', 'light', 'binoculars', 'tool', 'toolbox', 'pick', 'rope', 'cuffs', 'fuel', 'mask', 'shirt', 'duffel', 'hat', 'glasses', 'gloves', 'watch', 'jewels', 'vest', 'necklace', 'bracelet', 'piercing'],
 };
 
 const itemWords = (name) => ITEM_WORDS.find(([words]) => words.test(String(name ?? '').toLowerCase())) ?? [];

@@ -19,7 +19,7 @@ Put lines like these at the end of the file, or write the same thing inside the 
 | `description` | string | | A line in the inventory |
 | `holds` | table | none | `{ slots = 20, maxWeight = 25000 }` makes it a [bag](../inventory.md#bags) |
 | `stack` | boolean | `true` | `false`: one per slot, for things with their own history |
-| `wear` | string | none | The part of a look it is worn as, such as `hat`: it is marked **Worn** while the look of its owner has the piece in its metadata `piece`. A script puts it on ([`xel_character`](../../addons/xel_character.md#accessories-in-the-pockets)). It gets a place in the [outfit tab](../inventory.md#the-outfit-tab). `clothes`: everything they wear at once, taken off by an action named `fold` |
+| `wear` | string | none | The part of a look it is worn as, such as `hat`: it is marked **Worn** while the look of its owner has the piece in its metadata `piece`. A script puts it on ([`xel_character`](../../addons/xel_character.md#accessories-in-the-pockets)). It gets a place in the [line of what they wear](../inventory.md#what-they-wear). `clothes`: everything they wear at once, taken off by an action named `fold` |
 | `use` | table | | What happens when a player uses it. Without it, nothing, unless a script handles it |
 
 | In `use` | Type | What it does |

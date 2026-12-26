@@ -26,14 +26,16 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
-## The outfit tab
+## What they wear
 
-A second box shows what they wear: one place each for the hat, the glasses, the mask, the piercing, the necklace, the watch, the bracelet, the
-ring, the gloves and the bulletproof vest, and one for their clothes. Dragging a thing there puts it on, dragging it back to the
-pockets takes it off. Their clothes come off as one [folded outfit](../addons/xel_character.md#folded-outfits). With a boot, a stash or a bag
-open, that comes first and the outfit is a second tab in its place; with a controller, the shoulder buttons turn from one to the other.
+A small shirt in the head of the pockets opens one line of places: the hat, the glasses, the mask, the piercing, the necklace, the
+watch, the bracelet, the ring, the gloves and the bulletproof vest, and one for their clothes. What isn't worn shows faintly. Dragging a
+thing there puts it on, dragging it back to the pockets takes it off. Their clothes come off as one
+[folded outfit](../addons/xel_character.md#folded-outfits). It is closed at first and stays as they left it, and it is always with the
+pockets, whether a bag, a boot or a stash is open or not. Without the mouse, page up (or the left shoulder button) from the first row
+opens it and page down closes it.
 
-The places are those of the items with a [`wear`](configuration/items.md): no such item, no tab.
+The places are those of the items with a [`wear`](configuration/items.md): no such item, no shirt.
 
 ## On the ground
 

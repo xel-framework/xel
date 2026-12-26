@@ -89,7 +89,7 @@
   const hud = () => send({ action: 'hud', visible: true, peek: false, id: 12, fullname: 'Rosa Delgado', job: 'Paramedic', grade: 'Field supervisor',
     onDuty: true, gang: '', cash: 3146, bank: 15150, dirty: 0, hunger: 64, thirst: 38 });
   const showInventory = (other) => send({ action: 'inventory', open: true, player: weigh(player), ...(other ? { other: weigh(trunk) } : {}), nearby, drop: true, ...(wear ? { wear } : {}) });
-  // The outfit tab: &wear, or ?demo=outfit.
+  // What they wear: &wear, or ?demo=outfit.
   const wear = new URLSearchParams(location.search).has('wear') || new URLSearchParams(location.search).get('demo') === 'outfit' ? [
     ['hat', 'Hat'], ['glasses', 'Glasses'], ['mask', 'Mask'], ['piercing', 'Piercing'], ['neck', 'Necklace'], ['watch', 'Watch'], ['bracelet', 'Bracelet'],
     ['ring', 'Ring'], ['gloves', 'Gloves'], ['vest', 'Bulletproof vest'], ['clothes', 'Folded outfit']].map(([part, label]) => (
