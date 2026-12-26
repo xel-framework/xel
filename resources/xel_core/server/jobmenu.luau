@@ -192,6 +192,16 @@ function Jobmenu.allowed(c)
 	return sorted(list)
 end
 
+-- The first action of that name they may do, whichever resource has it.
+function Jobmenu.named(c, name: string)
+	for _, line in Jobmenu.allowed(c) do
+		if line.action.name == name then
+			return line.action
+		end
+	end
+	return nil
+end
+
 -- Whether the action can be done now: an action of a job only on duty, one of everyone always.
 function Jobmenu.ready(c, a): boolean
 	return a.everyone or c.job.onDuty

@@ -34,6 +34,13 @@ go("t_all_on", function()
 	end)
 	return "on"
 end)
+-- What they wear: its places are the parts items are worn as; the clothes come off by the action "fold".
+XEL.registerItem("t_hat", { label = "Cap", wear = "hat" })
+XEL.registerItem("t_set", { label = "Folded set", wear = "clothes" })
+go("t_fold_on", function()
+	XEL.registerAction("fold", { label = "Fold", everyone = true }, function(p) print("t_fold: " .. p.fullname) end)
+	return "on"
+end)
 go("t_all_off", function() XEL.removeAction("t_all") return "off" end)
 -- Who someone hangs on, as the platform says it.
 go("t_onto", function(w) local to, mode = attached_to(tonumber(w[1])) return to and to .. " " .. mode or "nobody" end)
@@ -646,6 +653,27 @@ await test('no script error', async () => {
   const errors = s.errors().filter(l => !/t_bad/.test(l));
   if (errors.length) throw new Error(errors.join('\n      '));
   if (s.lines.some(l => /t_bad ran/.test(l))) throw new Error('a line without a label');
+});
+
+await test('what they wear: a place for each part an item is worn as, and the clothes folded by the action of that name', async () => {
+  const lou = await play(s, 'lou', [900, 0, 10]);
+  const wear = async () => {
+    lou.inventory = null;
+    lou.emit('xel:inv:open');
+    const seen = await until('the inventory', () => lou.inventory);
+    lou.emit('xel:inv:close');
+    await sleep(600);
+    return seen.wear.map(p => [p.part, p.item]);
+  };
+  const before = await wear();
+  if (!before.some(p => p[0] === 'hat')) throw new Error(JSON.stringify(before));
+  if (before.some(p => p[0] === 'clothes')) throw new Error('clothes though nothing folds them');
+  lou.emit('xel:inv:fold'); // nothing to do it
+  await s.run('t_fold_on', /on/);
+  await sleep(600);
+  same((await wear()).at(-1), ['clothes', 't_set'], 'last');
+  lou.emit('xel:inv:fold');
+  await s.line(/t_fold: /);
 });
 
 await s.remove();

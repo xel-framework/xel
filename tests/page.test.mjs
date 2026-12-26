@@ -202,6 +202,72 @@ try {
     console.log(`FAIL its own files measured: ${e.message}`);
   }
   cases.push([]);
+  // The outfit line: what is dragged there is put on, what is dragged from there is taken off.
+  try {
+    const start = async (screen) => {
+      await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=${screen}&clean` });
+      for (let i = 0; i < 50 && !(await page(`!!document.querySelector('.tray[data-side="player"] .tile')`).catch(() => false)); i++) await sleep(100);
+    };
+    const middle = (selector) => page(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? undefined : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    const drag = async (from, to) => {
+      const a = await middle(from);
+      const b = await middle(to);
+      await mouse('mousePressed', ...a);
+      for (const k of [0.3, 0.7, 1]) await mouse('mouseMoved', a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+      await mouse('mouseReleased', ...b);
+      await sleep(120);
+    };
+    const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    const posts = () => page(`window.demo.posts.filter(([route]) => /^inventory(Use|Fold|Move|Drop)$/.test(route))`);
+    const mine = (slot) => `.tile[data-side="player"][data-slot="${slot}"]`;
+    const place = (slot) => `.worn [data-slot="${slot}"]`;
+    const click = async (selector) => { const [x, y] = await middle(selector); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(120); };
+    const shown = () => page(`!!document.querySelector('.worn') && document.querySelector('.worn').getClientRects().length > 0`);
+    const full = () => page(`[...document.querySelectorAll('.worn .tile:not(.empty)')].map((e) => Number(e.dataset.slot))`);
+    await start('outfit');
+    same(await shown(), false, 'closed until asked for');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-0.png`, data, 'base64'); }
+    await click('.shirt');
+    same(await shown(), true, 'opened by the shirt');
+    same(await full(), [1, 6, 11], 'a hat, a watch and their clothes');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-1.png`, data, 'base64'); }
+    await drag(mine(16), place(5));
+    same(await posts(), [['inventoryUse', { slot: 16 }]], 'glasses put on, wherever they are let go of');
+    same(await full(), [1, 2, 6, 11], 'in their own place');
+    await drag(place(1), mine(25));
+    same((await posts()).at(-1), ['inventoryUse', { slot: 14 }], 'the hat taken off');
+    same(await full(), [2, 6, 11], 'its place is empty');
+    await drag(mine(3), place(1));
+    same((await posts()).length, 2, 'water is not worn');
+    same(await page(`!!document.querySelector('.details .error')`), true, 'and it says so');
+    await drag(place(11), mine(25));
+    same((await posts()).at(-1), ['inventoryFold', {}], 'the clothes folded');
+    await click('.shirt');
+    same(await shown(), false, 'closed by the shirt');
+    await start('inventory&wear');
+    await click('.shirt');
+    same(await page(`[!!document.querySelector('.tray[data-side="player"] .worn'), !!document.querySelector('.tray[data-side="other"] .worn')]`), [true, false], 'with the pockets, whatever else is open');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-2.png`, data, 'base64'); }
+    same(await full(), [1, 6, 11], 'a hat, a watch and their clothes there too');
+    // Without the mouse: up from the pockets into the line, page down closes it.
+    const key = async (name) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name }); await sleep(80); };
+    await page(`document.querySelector('.tile[data-side="player"][data-slot="1"]').focus()`);
+    await key('ArrowUp');
+    same(await page(`[document.activeElement.dataset.side, document.activeElement.dataset.slot]`), ['worn', '1'], 'up from the first row');
+    await key('ArrowDown');
+    same(await page(`document.activeElement.dataset.side`), 'player', 'and down again');
+    await key('PageUp');
+    await key('PageDown');
+    same(await shown(), false, 'closed by page down');
+    await start('inventory');
+    same(await page(`document.querySelectorAll('.shirt, .worn').length`), 0, 'no shirt where nothing is worn');
+    console.log('ok   the outfit line: put on, taken off, folded, refused');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the outfit line: ${e.message}`);
+  }
+  cases.push([]);
   // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
   try {
     await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });
