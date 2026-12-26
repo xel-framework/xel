@@ -31,6 +31,7 @@ Other players can harvest someone else's ripe plant. The police seize plants and
 | Harvest | Ripe, it says **Harvest the plant**. Buds come out, with a purity |
 | Dry | Use the drying table from the pockets: it goes down in front of them. At it, **Lay out** buds; some minutes later, **Take** the weed. The weed has the purity of the buds |
 | Sell | At the buyer: each stack, or everything. The price goes with the purity, and with the effects |
+| Sell in the street | Aim at a passer-by with empty hands: **Sell**. See [below](#selling-to-passers-by) |
 
 `/grow` lists their plants and tables, with how each is doing and how far it is.
 
@@ -94,6 +95,24 @@ everything again.
 The camping stove always has XEL's prompt ("Use the stove"), not the game's. Seen in the game: its model is so small
 that the game's prompt showed only with the camera close, and its key did nothing. A station with `gamePrompt = false`
 gets the same.
+
+## Selling to passers-by
+
+With a product in the pockets and empty hands, a player who aims at one of the game's own people has **Sell** beside the
+game's own buttons, on F. After a short bar the passer-by answers:
+
+- They take one to three of a product the player carries, for `price` times what the buyer pays, in dirty money. Each
+  one sold also brings the buyer's price down, as a sale there does.
+- Or they want none. Some of those call the police: with `xel_jobs` started, those on duty get an alert for about that
+  place, with its disc on the map.
+
+Each passer-by is asked once. The game gives its people no name, so this goes by their looks and where they were: one
+who went away and came back may be asked again. What really bounds the sales is counted by the server: `perHour` people
+asked for each character, refusals too, and `area.most` sales around one place, whoever sells. The police on duty can't
+sell. Shop clerks are the game's own people as well, and can be asked.
+
+It needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows and the rest is the same. For the
+game's own buttons beside it, `block_lockon = false` under `[empty_world_parts]` in `server.toml`.
 
 ## Taking the products
 
@@ -176,6 +195,9 @@ that somebody did, not who. Only the owner waters, lays out, packs a table up, o
   the character's data. If the server stops in between, the receipt says at the next start whether it happened: the
   object follows it. Nothing is given twice, and nothing is lost.
 
+- A sale in the street: the player's own place, the product, how many, the price and the answer are the server's. It
+  can't see the passer-by, who is each game's own, so a changed game can make one up: the two limits above hold anyway.
+
 ## Places
 
 | Type | What players do there |
@@ -226,6 +248,13 @@ the new numbers from then on.
 | `Config.gestures` | table | | The game's gestures meanwhile, `{dictionary, clip}`: `plant`, `water`, `harvest`, `station`; `smoke` and `swallow` for doses |
 | `Config.supplier`: `account`, `items` | table | `"cash"` | What the supplier sells, `{name, price}`, and how it is paid |
 | `Config.buyer`: `prices`, `floor` | table | `{weed = 30}`, `30` | What the buyer pays for one at 100 % purity. At 0 % it pays `floor` percent of it |
+| `Config.street`: `on` | boolean | `true` | Selling to passers-by |
+| `Config.street`: `price`, `most` | number | `1.2`, `3` | Times what the buyer pays, and how many one of them takes at most |
+| `Config.street`: `refuse`, `call` | number | `30`, `40` | Percent who want none, and percent of those who call the police |
+| `Config.street`: `ms`, `reach` | number | `2500`, `3` | The bar's length, and how close, in metres |
+| `Config.street`: `perHour` | number | `30` | Passers-by one character may ask in an hour, through restarts too |
+| `Config.street`: `area` | table | 40 m, 6, 10 min | No more than `most` sales within `radius` metres in `minutes` |
+| `Config.street`: `alert` | table | | The alert: `radius` and `seconds` of the disc, `icon`, `colour`, and the types of `jobs` told |
 | `Config.recipes` | table | | What benches and stoves cook. See below |
 | `Config.steps` | list | | The lines of a step, in the order of the menu: `stir`, `heat`, `cool`, `filter`, `press` |
 | `Config.lab` | table | | `window` minutes a step stays open, purity lost to a `wrong` line or a `missed` step, the `lowest` it falls to, `ms` of a step's bar |

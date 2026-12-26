@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Drugs can be sold to the people of the street: aim at a passer-by with empty hands and a product in the pockets, and **Sell** is beside the game's own
+  buttons. They take one to three, once each, for dirty money; some want none, and some of those call the police. `Config.street` in `xel_grow`.
+  Only where the platform has a button for the person aimed at.
 - Aim at a passer-by with empty hands to greet or taunt them, with the game's own buttons, where the platform says whom one aims at. Never on a
   player. It needs `block_lockon = false` under `[empty_world_parts]` in `server.toml`; `passersBy = false` leaves it out.
 - Aim to act: with empty hands, the mouse's right button on one of the server's people (`target = "npc"`) shows what can be done with them, where
