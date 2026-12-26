@@ -2,6 +2,9 @@
 
 The character screen: a face, a skin tone, hair, eyebrows, a beard, a body, tattoos, an outfit, and hats, glasses, watches, jewellery, vests, belts, backpacks, diving tanks and teeth, chosen with the mouse from pictures. The person stands beside it and changes as one chooses.
 
+With a controller, on a platform that says its buttons to scripts: the arrows or the left stick go from one thing to the next, **A** chooses, **B** goes back to
+the categories, **LB** and **RB** change category, **X** undoes, and the right stick turns the person and comes closer.
+
 ::: warning Needs a version of the platform that can make people
 It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no released build of the platform has yet. Until then the look **Your own face** is hidden from players and the rest of XEL works as before.
 :::
