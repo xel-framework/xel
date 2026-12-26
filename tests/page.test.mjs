@@ -319,6 +319,42 @@ try {
     console.log(`FAIL the character screen: ${e.message}`);
   }
   cases.push([]);
+  // The character screen with a controller: the arrows go to the nearest button, A chooses, a row of steps is put on along the way.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href + '?demo' });
+    await sleep(900);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    const pad = async (...names) => { for (const name of names) await page(`window.postMessage({ action: 'pad', name: '${name}' }, '*'), 0`), await sleep(40); };
+    const at = () => page(`(() => { const e = document.querySelector('.under'); return e.closest('#rail') ? 'rail ' + e.dataset.id : e.closest('.steps') ? 'step ' + e.closest('.measure').firstChild.textContent + ' ' + e.dataset.id : e.closest('#scroll') ? 'tile ' + e.title : e.closest('#sheet') ? 'sheet ' + (e.id || e.textContent) : e.tagName; })()`);
+    const look = () => page(`window.told.filter((t) => t.name === 'change').at(-1)?.body.look`);
+    const is = async (want, what) => { const now = await at(); if (now !== want) throw new Error(`${what}: ${now} instead of ${want}`); };
+    const before = await page(`getComputedStyle(document.querySelector('#scroll .tile')).outlineStyle`);
+    if (before !== 'none') throw new Error('a mark without a controller');
+    await pad('right'); await is('tile 5', 'the first press shows the one that is worn');
+    await pad('right'); await is('tile 6', 'right');
+    if (await page(`getComputedStyle(document.querySelector('.under')).outlineStyle`) !== 'solid') throw new Error('it is not seen');
+    await pad('a'); if ((await look()).face !== 'o5') throw new Error(`A: ${JSON.stringify(await look())}`);
+    await pad('x'); if ((await look()).face !== 'o4') throw new Error('X does not undo');
+    await pad('b'); await is('rail face', 'B');
+    await pad('down', 'down'); await is('rail hair', 'down in the categories');
+    await pad('a'); await is('tile 3', 'into a category');
+    await pad('rb', 'rb'); await is('step Weight o3', 'RB twice: the body');
+    await pad('right'); await is('step Weight o4', 'along a row');
+    if ((await look()).weight !== 'o4') throw new Error('not put on');
+    await pad('down'); await is('step Muscle o4', 'the next row, where it is');
+    await pad('lb'); await is('tile 6', 'LB: the beard');
+    for (let i = 0; i < 14; i++) await pad('right');
+    if (!(await at()).startsWith('sheet')) throw new Error(`the sheet can't be reached: ${await at()}`);
+    for (let i = 0; i < 40; i++) await pad('down');
+    await is('sheet done', 'the last button');
+    await page(`window.dispatchEvent(new PointerEvent('pointermove')), 0`);
+    if (await page(`'pad' in document.documentElement.dataset`)) throw new Error('the mouse leaves the mark');
+    console.log('ok   the character screen with a controller: arrows, A, B, X, the shoulder buttons, rows of steps, down to Done');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen with a controller: ${e.message}`);
+  }
+  cases.push([]);
   // Badges: all of them belong to street people (common 0), and a server that keeps the police's for itself sends blanks.
   try {
     await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href });
@@ -367,6 +403,23 @@ try {
     const wall = 'url("sheets/walls/m_top.webp")', purple = await opened(), gray = await opened('gray');
     if (purple !== JSON.stringify([[['', false, false], ['', false, false]], [['', false, false]], '2 / 2', 2])) throw new Error(`purple: ${purple}`);
     if (gray !== JSON.stringify([[[wall, true, false], [wall, true, false]], [['', false, true]], '2 / 2', 2])) throw new Error(`gray: ${gray}`);
+    // A second sheet goes on where the first one ends, up to what it has. '#part' is none of the page's files: it asks for it, once.
+    await page(`window.asked = [], window.addEventListener('told', (e) => e.detail.name === 'picture' && window.asked.push(e.detail.body.part)), 0`);
+    await says({ action: 'stock', parts: { tattooneck: 'ccccccc1|ccccccc2|ccccccc3|ccccccc4' } });
+    await says({ action: 'open', look: { tattooneck: 'ccccccc3' }, catalogue: [{ id: 'tattoos', label: 'Tattoos', icon: 'tattoo', parts: [
+      { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8, count: 2, more: { src: '#m_tattooneck', cols: 10, rows: 2, count: 1, from: 2 } } }] }] });
+    await sleep(200);
+    const four = () => page(`JSON.stringify([...document.querySelectorAll('#scroll .tile')].map((x) => x.querySelector('.thumb')).map((x) => x && [getComputedStyle(x).backgroundImage.replace(/^.*?(\\w+)\\.webp.*$/, '$1'), x.style.backgroundPosition]))`);
+    const own = [['m_tattooneck', '0% 0%'], ['m_tattooneck', '11.1111% 0%']], before = await four();
+    if (before !== JSON.stringify([...own, null, null])) throw new Error(`before the second sheet: ${before}`);
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' }); // out of turn: left aside
+    await says({ action: 'picture', part: 'm_tattooneck', from: 1, size: 8, piece: 'AAAA' });
+    if (await four() !== before) throw new Error('half a sheet is shown');
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' });
+    await sleep(50);
+    const both = await four(), asked = await page(`JSON.stringify(window.asked)`);
+    if (both !== JSON.stringify([...own, ['url("data:image/avif;base64,AAAABBBB")', '0% 0%'], null])) throw new Error(`two sheets: ${both}`);
+    if (asked !== '["m_tattooneck"]') throw new Error(`asked for: ${asked}`);
     console.log('ok   the character screen: purple and gray pictures, which one of how many, and a picture of what is chosen');
   } catch (e) {
     failed++;

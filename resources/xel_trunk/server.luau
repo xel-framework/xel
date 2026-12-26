@@ -186,7 +186,7 @@ local function refused(player, object: number, v): string?
 	end
 	local has = key(player, object)
 	if v then
-		-- Nobody can lock a car of XEL's yet: an owned vehicle is shut to whoever has no key.
+		-- Locked or not, an owned vehicle's boot is shut to whoever has no key.
 		return if v.citizenid == player.citizenid or has == true then nil else "locked"
 	end
 	return if has == false or (has == nil and locked(object)) then "locked" else nil

@@ -49,26 +49,28 @@ Config = {
 	-- limit: in `hours` hours, one character gets at most `times` times the `max` of each thing (a line's own `limit`: that
 	-- many instead). Without a limit, one could take, put away and take again for ever. limit = false: no limit. Left
 	-- out: 12 hours and 3 times for a job of type "law", no limit for the others.
+	-- group: a name of Config.text.armouryGroups. A list of more than 12 things asks for that first, as the game's own takes 12.
 	armouries = {
 		police = {
 			job = "police",
 			limit = { hours = 12, times = 3 },
 			items = {
-				{ name = "handcuffs", grade = 0, max = 2 },
-				{ name = "radio", grade = 0, max = 1 },
-				{ name = "flashlight", grade = 0, max = 1 },
-				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
-				{ name = "bandage", grade = 0, max = 5 },
-				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what the platform can't put in a hand yet isn't shown
-				{ name = "pistol", grade = 1, max = 1 },
-				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
-				{ name = "flashbang", grade = 2, max = 2 },
-				{ name = "shotgun_moreland", grade = 2, max = 1 },
-				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
-				{ name = "rifle_556", grade = 3, max = 1 },
-				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
-				{ name = "rifle", grade = 3, max = 1 },
-				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
+				{ name = "handcuffs", grade = 0, max = 2, group = "gear" },
+				{ name = "radio", grade = 0, max = 1, group = "gear" },
+				{ name = "flashlight", grade = 0, max = 1, group = "gear" },
+				{ name = "evidencebag", grade = 0, max = 20, count = 5, group = "gear" },
+				{ name = "bandage", grade = 0, max = 5, group = "gear" },
+				{ name = "bulletproof_vest", grade = 0, max = 1, group = "gear" }, -- of xel_character: not shown without it
+				{ name = "stungun_shocker", grade = 0, max = 1, group = "weapons" }, -- what the platform can't put in a hand yet isn't shown
+				{ name = "pistol", grade = 1, max = 1, group = "weapons" },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30, group = "rounds" },
+				{ name = "flashbang", grade = 2, max = 2, group = "weapons" },
+				{ name = "shotgun_moreland", grade = 2, max = 1, group = "weapons" },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10, group = "rounds" },
+				{ name = "rifle_556", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60, group = "rounds" },
+				{ name = "rifle", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10, group = "rounds" },
 			},
 		},
 		ambulance = {
@@ -140,6 +142,19 @@ Config = {
 			-- true on a platform build whose map.marks take `flash`: the game blinks the marks itself, and no list is
 			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
 			buildFlash = false,
+		},
+		-- Crimes the game's own people see, as in the game: not everybody calls, and stopping the one who calls stops
+		-- the call. Needs a platform with the `crime` event, and in server.toml `wanted = true`, `max_wanted = 1` and
+		-- `cops = false` (no officers of the game's). Without them nothing is ever reported.
+		crimes = {
+			on = true,
+			heard = false, -- shots nobody saw too
+			jobs = { "law" }, -- job types told; nobody of them on duty: nothing
+			pause = 60, -- seconds between two alerts about the same player
+			apart = 150, -- metres: with an alert this near under way, no second one
+			radius = 80, -- metres of the zone; the place is somewhere in it
+			seconds = 240, -- how long it stays on their map
+			icon = "blip_wanted_star_fill", colour = "red",
 		},
 	},
 }
@@ -255,6 +270,7 @@ Config.text = {
 
 		-- Armoury
 		armoury = "Armoury",
+		armouryGroups = { gear = "Equipment", weapons = "Weapons", rounds = "Rounds", other = "Others" },
 		armouryPrompt = "Get your equipment",
 		armouryHelp = "For people on duty",
 		armouryEmpty = "There is nothing here for you.",
@@ -360,6 +376,10 @@ Config.text = {
 		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
 		alertNo = "Declined.",
 		alertGone = "That alert is over.",
+		crimeSeen = "Someone called: a crime, near the place marked on your map.",
+		crimeHeard = "Shots heard near the place marked on your map.",
+		crimePlace = "the place marked",
+		crimeLabel = "Witness",
 		alertOther = "{name} responds to {place}.",
 		helpClear = "End the alert where you are: nothing left to do there",
 		clearNone = "There is no alert here.",
@@ -465,6 +485,7 @@ Config.text = {
 		licences = { weapon = "armes", driver = "conduite", bike = "moto", truck = "camion" },
 
 		armoury = "Armurerie",
+		armouryGroups = { gear = "Équipement", weapons = "Armes", rounds = "Munitions", other = "Autres" },
 		armouryPrompt = "Prendre votre équipement",
 		armouryHelp = "Pour les personnes en service",
 		armouryEmpty = "Il n'y a rien ici pour vous.",
@@ -565,6 +586,10 @@ Config.text = {
 		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
 		alertNo = "Refusé.",
 		alertGone = "Cette alerte est terminée.",
+		crimeSeen = "Un témoin a appelé : un crime près du lieu marqué sur votre carte.",
+		crimeHeard = "Des coups de feu entendus près du lieu marqué sur votre carte.",
+		crimePlace = "le lieu marqué",
+		crimeLabel = "Témoin",
 		alertOther = "{name} intervient : {place}.",
 		helpClear = "Clore l'alerte là où vous êtes : plus rien à faire sur place",
 		clearNone = "Aucune alerte ici.",

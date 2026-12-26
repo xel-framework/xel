@@ -389,7 +389,7 @@ end)
 For the `icon` of a menu row: `parcel`, `water`, `drop`, `food`, `bread`, `coffee`, `beer`, `phone`, `radio`,
 `card`, `id`, `key`, `cash`, `bank`, `bandage`, `medkit`, `pills`, `pick`, `tool`, `toolbox`, `gun`,
 `knife`, `ammo`, `bag`, `paper`, `fuel`, `fish`, `fruit`, `smoke`, `ring`, `shirt`, `leaf`, `ore`, `rope`,
-`mask`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
+`mask`, `hat`, `glasses`, `gloves`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
 `home`, `shop`, `gear`, `heart`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
 `search`, `left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
 

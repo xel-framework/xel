@@ -579,6 +579,23 @@ await test('a face of one\'s own: chosen once, checked by the server, worn again
   const again = await done({ ...shaved, hair: kept.hair });
   if (again.hair !== kept.hair) throw new Error('no hair');
   await until('the hair is paid, not the shave', () => wealth() === left - 40);
+  // A hat bought is a thing in the pockets, worn; used, it comes off and goes on; dropped, it is gone from the head. Full pockets buy nothing.
+  {
+    const hats = women.match(/\n\t\t\that = \{([\s\S]*?)\n\t\t\t\}|\that = \{([^}]*)\}/).slice(1).find(Boolean).match(/[0-9a-f]{8}/g);
+    const hat = hats.find(h => h !== eve.data.metadata.look.hat), thing = () => eve.inventory?.player.items.find(i => i.name === 'wear_hat');
+    const look = async () => { eve.emit('xel:inv:close'); await sleep(600); eve.inventory = null; eve.emit('xel:inv:open'); return until('the pockets', () => eve.inventory?.player); };
+    const before = eve.data.metadata.look, rich = wealth();
+    await go(eve, 'clothes'); await shop(); from = eve.events.length; await done({ ...before, hat });
+    await until('the hat', () => eve.data.metadata.look.hat === hat && eve.data.items.wear_hat === 1);
+    if (wealth() >= rich) throw new Error('a hat for nothing');
+    await look(); if (!thing()?.worn || thing().wear !== 'hat' || thing().metadata?.piece) throw new Error(JSON.stringify(thing()));
+    eve.emit('xel:inv:use', thing().slot); await until('off', () => !eve.data.metadata.look.hat && thing() && !thing().worn);
+    await sleep(700); eve.emit('xel:inv:use', thing().slot); await until('on', () => eve.data.metadata.look.hat === hat && thing().worn);
+    await sleep(700); eve.move([650, 0, 10]); await sleep(300); eve.emit('xel:inv:drop', thing().slot, 1); await until('gone from the head', () => !eve.data.metadata.look.hat && !eve.data.items.wear_hat);
+    eve.emit('xel:inv:close');
+    if (JSON.stringify({ ...before, hat: 0 }) !== JSON.stringify({ ...eve.data.metadata.look, hat: 0 }) && Object.keys(before).some(k => k !== 'hat' && before[k] !== eve.data.metadata.look[k])) throw new Error('something else came off');
+    await sleep(1100);
+  }
   // On duty they wear the uniform over their own clothes, off duty their own: what is kept never changes.
   const own = eve.data.metadata.look, clothes = async () => { const [, look, donor] = (await eve.next('xel_character:wear', () => true, 5000, from)).args; return { ...look, donor }; };
   from = eve.events.length;
@@ -826,7 +843,7 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await use(cop, 'duty');
   await until('on duty', () => cop.data.job.onDuty === true);
   await go(cop, 'armoury'); await use(cop, 'armoury');
-  await cop.choose('Handcuffs');
+  await cop.choose('^Equipment$'); await cop.choose('Handcuffs');
   await until('handcuffs', () => cop.data.items.handcuffs >= 1);
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };

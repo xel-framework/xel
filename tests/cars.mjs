@@ -100,6 +100,7 @@ export function engine(resources, cases) {
   if (!luau) return console.log('      LUAU is not set: the client script was not run.');
   const host = `
 XEL = { changeGameMenu = function() end }
+Config = { doors = { enabled = false } }
 local hold, driving = nil, true
 local R = {}
 local function load(name, run)

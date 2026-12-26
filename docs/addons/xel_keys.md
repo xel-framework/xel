@@ -1,8 +1,9 @@
 # xel_keys
 
-Keys for owned vehicles. Anyone can still get in: the doors don't lock yet. But without a key the engine stays off.
+Keys for owned vehicles. A key locks and opens the doors, and starts the engine: without one it stays off.
 
 - The owner always has a key.
+- **L** locks the vehicle, or opens it.
 - `/keys` lends one to someone close by, and takes it back.
 - A lockpick can do without, with some luck.
 
@@ -22,6 +23,26 @@ Their vehicles that are out. Choose one to lend a key to somebody next to you, o
 
 **Who may:** everyone, for their own vehicles
 
+### /lock
+
+```text
+/lock
+```
+
+Locks the vehicle, or opens it: the one they sit in, else the nearest they have a key for, within 12 metres. The same as the key **L**
+and as **Lock or open the vehicle** in the actions menu.
+
+**Who may:** everyone with a key. The jobs that start any vehicle, from beside it
+
+## Locked doors
+
+Locked, nobody gets in, in anyone's game, and the boot stays shut. Asked for with somebody inside, a vehicle locks once everybody is out: while
+someone sits in it, anybody can still get in. A vehicle comes out of its garage
+open, and is locked again by whoever wants it so. [Service vehicles](xel_jobs.md#service-vehicles) lock too, for whoever took them and
+their colleagues on duty. Cars of the street and cars that staff bring with `/car` have no key, so they don't lock.
+
+It needs a platform with `car_lock` (build 197 or later): elsewhere the key does nothing.
+
 ## Lent keys
 
 A key is for one outing of a vehicle. It ends when:
@@ -33,8 +54,8 @@ A key is for one outing of a vehicle. It ends when:
 
 ## Lockpicks
 
-Use the item `lockpick` at the wheel of a vehicle you have no key for. A bar fills. Then the ignition gives way or it doesn't,
-and the lockpick may break. If it worked, that person can start the vehicle until it is stored.
+Use the item `lockpick` beside a locked vehicle to open its doors, then at the wheel of a vehicle you have no key for. A bar fills. Then it gives way or it doesn't,
+and the lockpick may break. If the ignition did, that person can start the vehicle until it is stored.
 
 Each try may reach the police on duty: what vehicle, its plate, how far and in which direction. The owner isn't told that somebody
 forced it.
@@ -51,7 +72,11 @@ No shop sells lockpicks until you add them to a list of [`xel_shops`](xel_shops.
 | `locale` | string | `nil` | `nil`: the language of `xel_core`. Or one of `Config.text` |
 | `command` | string | `"keys"` | The name of the command |
 | `reach` | number | `5` | Metres between two people when a key is lent |
-| `jobs.law`, `jobs.mechanic` | boolean | `true` | Types of jobs that can start any vehicle while on duty. `false`: they need a key too. Add a line for another type |
+| `doors.enabled` | boolean | `true` | Doors that lock. `false`: anyone gets in |
+| `doors.command` | string | `"lock"` | The name of its command |
+| `doors.key` | string | `"l"` | The key for it. `""`: none |
+| `doors.reach` | number | `12` | Metres from the vehicle |
+| `jobs.law`, `jobs.mechanic` | boolean | `true` | Types of jobs that can start any vehicle while on duty, and open its doors from beside it. `false`: they need a key too. Add a line for another type |
 | `lockpick.ms` | number | `12000` | How long a try takes, in thousandths of a second |
 | `lockpick.chance` | number | `35` | Percent: the ignition gives way |
 | `lockpick.breaks` | number | `40` | Percent: the lockpick is gone, whether it worked or not |
@@ -71,6 +96,8 @@ No shop sells lockpicks until you add them to a list of [`xel_shops`](xel_shops.
 - After a restart of `xel_keys` alone, a vehicle whose owner isn't connected is free until somebody gets in again.
 
 ## For scripts
+
+The server event `xel_keys:doors` says who locked or opened what: `on("xel_keys:doors", function(source, car, locked) ... end)`.
 
 Each time a try rings, the server event `xel_keys:alarm` says who and which vehicle. Use it for a dispatch of your own, and set
 `lockpick.tells` to `""`:

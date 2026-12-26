@@ -9,6 +9,7 @@ Config = {
 	-- A vehicle left somewhere, sunk or wrecked still counts as out. The impound
 	-- fetches it for this price, if nobody sits in it. nil: it doesn't.
 	towFee = 750,
+	onMap = true, -- each player's own vehicles that are out have a mark on their map, for them alone. false: none
 	pause = 3, -- seconds between two vehicles brought out by the same player
 	-- Every spot of a garage taken: "front" brings the vehicle out in front of the player, "refuse" tells them to wait.
 	whenFull = "front",
@@ -44,6 +45,7 @@ Config.text = {
 		impoundHelp = "Pay the fee to get it back",
 		nothingImpounded = "We have nothing of yours",
 		tow = "Out. We can fetch it",
+		stillThere = "{label} is still where you left it. It is on your map.",
 		free = "Free",
 		inUse = "Somebody is in it.",
 		payTitle = "{label}: {fee}",
@@ -110,6 +112,7 @@ Config.text = {
 		impoundHelp = "Payez les frais pour le récupérer",
 		nothingImpounded = "Nous n'avons rien à vous",
 		tow = "Sorti. Nous pouvons aller le chercher",
+		stillThere = "{label} est toujours là où vous l'avez laissé. C'est sur votre carte.",
 		free = "Gratuit",
 		inUse = "Quelqu'un est dedans.",
 		payTitle = "{label} : {fee}",

@@ -247,6 +247,20 @@ local function able(p): boolean
 		and not p.metadata.isDead and not p.metadata.cuffed
 end
 
+-- Whether they have what a robbery takes (`bag`): any item that `holds` things, on their back.
+local function has_bag(p): boolean
+	if Config.bag == false then
+		return true
+	end
+	for name in p.items or {} do
+		local def = XEL.shared.items[name]
+		if def and def.holds and p:hasItem(name) then
+			return true
+		end
+	end
+	return false
+end
+
 local BARE = tonumber("5595784f", 16) -- what the platform says of an empty hand
 
 -- A gun of theirs in their hand, as their game says it: the item in the pockets and its weapon in the hand. Else the
@@ -312,6 +326,7 @@ local active = {} -- place id -> robbery
 -- goes on without us, so it stays refused while it lasts (the site is heard again within REFUSED seconds), and nothing
 -- taken there is paid, even if the reason goes away meanwhile (police come on duty).
 local refused = {}
+local bagless = {} -- the same mark -> it was for want of a bag
 local REFUSED = 30
 local recent = {} -- place id -> a robbery over less than `native.grace` seconds ago: the game's money may come late
 local alerts = {} -- {id, x, y, z, label, till}
@@ -493,6 +508,9 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 		return
 	end
 	local mark = `{p.source}:{id}`
+	if bagless[mark] and has_bag(p) then
+		refused[mark], bagless[mark] = nil, nil -- they went and got one
+	end
 	if site and refused[mark] and now() - refused[mark] < REFUSED then
 		refused[mark] = now()
 		return
@@ -502,6 +520,10 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 			return refuse(p, key, values, quiet)
 		end
 		refused[mark] = now()
+		if key == "needBag" then
+			bagless[mark] = true -- nothing can be taken there without one: no need to say what it is worth
+			return p:notify(say(key), "error", 10000)
+		end
 		p:notify(say(key, values) .. " " .. say("worthless"), "error", 10000)
 	end
 	if not loaded then
@@ -515,6 +537,8 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 		return no("notHere", nil)
 	elseif not able(p) then
 		return no("notAble", nil)
+	elseif not has_bag(p) and (Config.lawCanRob or not is_police(p)) then
+		return no("needBag", nil)
 	end
 	local r = active[id]
 	if r then
@@ -552,7 +576,7 @@ local function start(p, id: number, quiet: boolean?, site: boolean?)
 	local crew = {}
 	local n = 0
 	for _, other in XEL.getPlayers() do
-		if able(other) and other:isNear(t.place, def.zone) and not (is_police(other) and not Config.lawCanRob) then
+		if able(other) and has_bag(other) and other:isNear(t.place, def.zone) and not (is_police(other) and not Config.lawCanRob) then
 			crew[other.source] = true
 			n += 1
 		end
@@ -625,6 +649,8 @@ local function act(p, spot_id: number)
 	end
 	if is_police(p) and not Config.lawCanRob then
 		return refuse(p, "isPolice")
+	elseif not has_bag(p) then
+		return refuse(p, "needBag")
 	end
 	if not in_zone(p, r) or not p:isNear(spot, Config.reach + 1) then
 		return refuse(p, "tooFar")
@@ -669,7 +695,7 @@ local function act(p, spot_id: number)
 			table.insert(give, { name = it.name, count = n })
 		end
 	end
-	local deal = { give = give }
+	local deal = { give = give, bag = true }
 	if money > 0 then
 		deal.money, deal.account = money, "dirty"
 	end
@@ -753,7 +779,7 @@ set_interval(1000, function()
 		end
 		for mark, at in refused do
 			if now() - at > REFUSED + Config.native.grace then
-				refused[mark] = nil
+				refused[mark], bagless[mark] = nil, nil
 			end
 		end
 		for i = #alerts, 1, -1 do
@@ -807,8 +833,13 @@ if next(Config.fence) then
 		group = "robbery",
 	}, function(p, place)
 		local take, total = {}, 0
+		local inside = {} -- in the bag they carry
+		local bag = p:getBag()
+		for _, item in bag and bag.items or {} do
+			inside[item.name] = (inside[item.name] or 0) + item.count
+		end
 		for name, price in Config.fence do
-			local n = p:itemCount(name)
+			local n = p:itemCount(name) + (inside[name] or 0)
 			if n > 0 then
 				table.insert(take, { name = name, count = n })
 				total += n * price
@@ -820,7 +851,7 @@ if next(Config.fence) then
 		if not p:confirm(say("fenceTitle"), say("fenceSell", { money = XEL.money(total) })) or not p:isNear(place, place.radius + 3) then
 			return
 		end
-		local ok, reason = p:exchange({ take = take, money = total, account = "dirty" }, "Fence")
+		local ok, reason = p:exchange({ take = take, bag = true, money = total, account = "dirty" }, "Fence")
 		if not ok then
 			local reasons = texts().reasons or {}
 			return p:notify(say("failed", { reason = reasons[reason] or reason }), "error")
@@ -916,7 +947,8 @@ local function site_target(site): number?
 end
 
 -- Pays `n` taken in the game's own robbery `r` to `p`: dirty money or marked bills (`native.pay`, `native.payBank`), never more than `native.max` for
--- one robbery and `native.perHour` for one character. No room in the pockets: dirty money, so that nothing is lost.
+-- one robbery and `native.perHour` for one character. Bills go into the bag, then the pockets. No room in either: dirty
+-- money, so that nothing is lost.
 local function pay(p, r, n: number)
 	local citizen, left = p.citizenid, left_for(p.citizenid)
 	if left <= 0 and not r.enough then
@@ -932,18 +964,27 @@ local function pay(p, r, n: number)
 	local why = "Robbery: " .. r.place.label
 	local how = if is_one(r, "bank", Banks) then Config.native.payBank or "item" else Config.native.pay
 	local bills = how == "item" and XEL.shared.items[Config.native.item] ~= nil
-	if bills and p:addItem(Config.native.item, amount) then
-		return p:notify(say("bills", { money = XEL.money(amount) }), "success")
+	local left_over = amount
+	if bills then
+		local put = p:stow(Config.native.item, amount) or 0
+		if put > 0 then
+			p:notify(say("bills", { money = XEL.money(put) }), "success")
+		end
+		left_over -= put
+		if left_over <= 0 then
+			return
+		end
 	end
-	if p:addMoney("dirty", amount, why) then
-		return p:notify(say(if bills then "billsNoRoom" else "billsDirty", { money = XEL.money(amount) }), if bills then "warning" else "success")
+	if p:addMoney("dirty", left_over, why) then
+		return p:notify(say(if bills then "billsNoRoom" else "billsDirty", { money = XEL.money(left_over) }), if bills then "warning" else "success")
 	end
-	r.native -= amount
-	count_paid(citizen, -amount)
+	r.native -= left_over
+	count_paid(citizen, -left_over)
 end
 
 -- Gives `n` of an item taken in the game's own robbery `r` to `p`: up to `native.maxThings` for the robbery, and what a fence
--- pays for them counts in `native.perHour` as money does. What finds no room in the pockets stays behind.
+-- pays for them counts in `native.perHour` as money does. They go into the bag, then the pockets; what finds no room in
+-- either stays behind.
 local function give(p, r, name: string, n: number)
 	local citizen, price = p.citizenid, tonumber(Config.fence[name]) or 0
 	local most = math.min(n, (tonumber(Config.native.maxThings) or 0) - (r.things or 0))
@@ -959,10 +1000,7 @@ local function give(p, r, name: string, n: number)
 	end
 	r.things = (r.things or 0) + most -- counted before the wait, as money is
 	count_paid(citizen, most * price)
-	local had = most
-	while had > 0 and not p:addItem(name, had) do
-		had -= 1
-	end
+	local had = p:stow(name, most) or 0
 	r.things -= most - had
 	count_paid(citizen, (had - most) * price)
 	if had > 0 then
@@ -1102,6 +1140,14 @@ local function native(source: number, kind: string, site, amount: any, things: a
 	end
 	if XEL.getPlayer(source) ~= p or p.metadata.cuffed or p.metadata.isDead then
 		return
+	elseif not has_bag(p) then
+		-- They began with one, and it is gone: taken off them, or put down.
+		r.bagless = r.bagless or {}
+		if not r.bagless[source] then
+			r.bagless[source] = true
+			p:notify(say("needBag"), "error")
+		end
+		return
 	elseif things then
 		loot(p, r, things)
 	else
@@ -1200,6 +1246,7 @@ local function welcome(p)
 		money = Config.native.money and not XEL.shared.config.gameMoney,
 		takeBack = Config.native.takeBack, -- and taken back from the game's wallet (wallet.add)
 		grace = Config.native.grace,
+		bag = Config.bag ~= false, -- no robbery without a bag: nothing is taken there with empty shoulders
 	})
 	net.emit(p.source, "xel_robbery:places", for_clients())
 	send_alerts(p.source)

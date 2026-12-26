@@ -16,6 +16,16 @@ local function number(v): number?
 	return n and n == n and math.abs(n) < 100000 and n or nil
 end
 
+-- An icon on a pin and one without take their colour under different names.
+local pins = {}
+local function has_pin(icon: string): boolean
+	if pins[icon] == nil then
+		local ok, pin = pcall(call, "xel_core", "blipHasPin", icon)
+		pins[icon] = not (ok and pin == false)
+	end
+	return pins[icon]
+end
+
 net.on("xel_jobs:alerts", function(list, settings)
 	if type(settings) == "table" then
 		look = {
@@ -70,7 +80,11 @@ local function marks(step: number)
 			add({ x = a.x, y = a.y, z = a.z, kind = "after", label = a.label })
 			continue
 		end
-		add({ x = a.x, y = a.y, z = a.z, kind = "place", label = a.label, icon = a.icon, colour = a.icon and a.colour or nil })
+		local m = { x = a.x, y = a.y, z = a.z, kind = "place", label = a.label, icon = a.icon }
+		if a.icon and a.colour then
+			m[if has_pin(a.icon) then "colour" else "icon_colour"] = a.colour
+		end
+		add(m)
 		if step == 1 and a.radius > 0 then
 			for i = 1, look.ring do
 				local turn = (i - 1) / look.ring * 2 * math.pi

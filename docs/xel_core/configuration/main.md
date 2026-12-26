@@ -148,6 +148,9 @@ when they change.
 | `"always"` | All the time |
 | `"off"` | Never |
 
+`hudWithGame` (boolean, `true`): with `"auto"`, all of them also come and go with the game's own HUD: one press of the game's key for it
+shows its map, its bars and ours together. It needs a platform with `hud.visible`. `false`: only the key `keys.hud`.
+
 `hudShift` (number, `0`) moves the money down, in pixels of a 1080-line screen. Use it if the game's own money
 shows in the same place on your server. Each player can also move their whole HUD in from the edges with
 [`/hudzone`](../commands.md#hudzone), to match the safe zone they set in the game.
@@ -243,11 +246,12 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
 | `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of the platform |
 | `blips.game` | boolean | `true` | `false`: the game's own icons come off the map, where the platform has it (`map.hide_game_icons`). All of them or none: its shops, and its gangs and strangers too. XEL's stay. A server with `empty_world` hides them already, unless its `hide_map_icons` is off. See [Two icons at one shop](../blips.md#two-icons-at-one-shop) |
-| `blips.max` | number | `70` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 100 at most in all, or `map_marks_per_resource` in `server.toml`. Fewer when the platform takes fewer: 20 before build 194 |
+| `blips.max` | number | `400` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 400 at most in all on a platform whose `map.blips` has `tint`. Another takes 100, or `map_marks_per_resource` in `server.toml`, and 20 before build 194 |
 
-The platform takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
-blips and the places: 70 places leave room for 30 blips before the farthest places are cut. XEL's other resources
-draw their own marks, from their own 100:
+`xel_core` puts the staff's blips and the places on the map: the first 100 as the platform's marks, the rest with `map.blips`,
+which shows the 400 nearest of one resource at a time. A resource of yours that calls `map.blips` takes the place of
+these: give yours to [`moreBlips`](../client/functions.md#blips-of-your-own-in-the-map-tab) instead. The platform takes 100 marks from each resource, 500 from all together; XEL's other resources draw theirs from
+their own 100:
 
 | Resource | Marks | When |
 |---|---|---|
@@ -256,7 +260,7 @@ draw their own marks, from their own 100:
 | [`xel_school`](../../addons/xel_school.md) | 1 | The next point of a driving test |
 | [`xel_taxi`](../../addons/xel_taxi.md) | 1 | Where the driver goes |
 
-With many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
+On a platform without `map.blips`, with many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
 
 ### markers
 
@@ -373,7 +377,7 @@ Players are warned below 20, and at zero.
 | `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes the platform gets people up by itself |
 | `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
 | `death.account` | string | `"bank"` | Where it is taken |
-| `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets. Being rescued doesn't |
+| `death.loseItems` | boolean | `false` | `true`: giving up empties their pockets, but for what they wear. Being rescued doesn't |
 | `death.rejoinDead` | boolean | `true` | Someone who leaves while down comes back down, and the wait starts again. `false`: they come back on their feet |
 | `death.carry` | boolean | `true` | Anyone may pick up someone who is down and carry them on their shoulders, with the game's own key and gestures. `false`: nobody can |
 
@@ -464,10 +468,12 @@ Things in slots that no longer exist are kept too: players can take them out, an
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 letters, digits and spaces: the platform can then draw it on the vehicle |
-| `vehicles.onLeave` | string | `"garage"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it: `"garage"` or `"impound"`. A restart of the server counts too |
+| `vehicles.onLeave` | string | `"street"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it. `"street"`: [nowhere](../vehicles.md#left-in-the-street). `"garage"` or `"impound"`: there, and a restart of the server counts too |
+| `vehicles.street.max` | number | `1` | How many vehicles each person may leave in the street. One more, and the one left longest ago goes back to its garage |
+| `vehicles.street.hours` | number | `48` | Nobody has sat in it for so many hours: it goes to the impound. `nil`: never |
 | `vehicles.impoundFee` | number | `500` | What the impound asks, unless a script says otherwise |
 
-Each person can have one vehicle out at a time. That is the platform's rule, not a setting.
+Each person can take one vehicle out at a time, beside those they left in the street. That is the platform's rule, not a setting.
 
 ### weapons
 
@@ -479,7 +485,7 @@ Each person can have one vehicle out at a time. That is the platform's rule, not
 | `weapons.strip` | boolean | `true` | A weapon in the hand that no item in the pockets backs is taken off at once, out of the game's weapon wheel too where the game lets it: one taken from a person the player fought (a police officer's gun), one off the ground, one the game or the platform's `/weapon` handed out. Each time it is picked again it goes again, and the player reads "Only weapons in your pockets can be used here". With the wheel on or off. XEL's own weapons stay: those in the pockets, a thrown one for two minutes, and the spare it hands over for a moment to empty a hand. A weapon only seen in the wheel, never picked, can't be seen by the server: it goes the first time it comes to the hand. `false`: only the damage of such a weapon is cancelled (`enforce`, and `blockUnknown` for one with no item at all) |
 | `weapons.keep` | list | `{}` | Hashes, as `player(id).weapon` gives them (`"1b06d571"`), of things the game holds like a weapon that `strip` never takes off. Empty unless something of the game's own is taken that shouldn't be |
 | `weapons.loose` | boolean | `false` | `true`: a thing the game holds like a weapon that this server has no item for at all, such as a bottle, stays in the hand, to swing or throw; `strip` leaves it. The server can't tell a bottle from a gun it doesn't know, so bullets and explosions of anything without an item never hurt anyone while this is on. It isn't an item: it can't be put in the pockets or given. A weapon on the [list](weapons.md) with no item in the pockets still goes. The first time each one is held, its number is said in the server's console (50 of them at most), so that it can be given an item. Not checked in the game yet |
-| `weapons.gameActions` | list | `{ "pickup", "hand_over_weapon" }` | The game's own interactions switched off in every player's game, so that a weapon isn't picked up in the first place: names of the platform's `interaction.block` presets. Only on a platform build that has `interaction.block` (after build 196); on build 196 nothing is switched off and `strip` does the work. A name that the platform doesn't know is left out, said once in the player's F9 console. `{}` for none. Not checked in the game yet: the platform itself says which of the game's two values means off is not proven |
+| `weapons.gameActions` | list | `{ "pickup", "hand_over_weapon" }` | The game's own interactions switched off in every player's game, so that a weapon isn't picked up in the first place: names of the platform's `interaction.block` presets. Only on a platform build that has `interaction.block` (after build 196); on build 196 nothing is switched off and `strip` does the work. A name that the platform doesn't know is left out, said once in the player's F9 console. `{}` for none. `pickup` also stops the notes and jewels of a robbed shop: `xel_robbery` gives those back [during a robbery](../../addons/xel_robbery.md#the-bag) |
 | `weapons.thrownMinutes` | number | `10` | The game lets a player throw a melee weapon held in the hand (aim to show its arc, attack to throw), and drops one as another weapon comes to the hand; it then lies on the ground as the game's own. With `weapons.wheel`, one that leaves the hand without XEL putting it away leaves the pockets, and its item waits: the thrower who picks the game's one up gets it back, wherever it went (also at once, while XEL is still making sure it left); someone else gets it within 50 m of where it left the hand (the item moves, it is never two). One pick-up each; any other copy picked up leaves the hand again (`strip`). Put away before anyone picks it up, it doesn't come back. This setting is how long the item waits. After that it lies where it went as an XEL pile (`inventory.drop`), for its usual minutes; with drops off, or no room for another pile, the item is gone. Kept in memory: a restart of the core loses the ones waiting |
 | `weapons.worldPickup` | text | `"xel"` | What a weapon of the game picked up in the world becomes: one lying in the map, dropped by someone the game moves. `"xel"`: only weapons that are items count; such a one is taken off at once (`strip`), but for a melee weapon a player threw, which comes back with its item (`thrownMinutes`). `"melee"`: as `"xel"`, and a melee one (bat, crowbar, golf club, machete, sledgehammer...) becomes an item in the pockets of whoever picked it up, with a serial of its own, marked as in the hand. `"all"`: guns too (config/guns.luau); its rounds are the game's, unless the character already has a count for that kind of rounds, which wins. Throwables never. Seen by the server once their game says the weapon is in the hand with no item behind it. Pockets full, or over `worldPickupMax`: taken off, and the player is told why. Each one is in the staff log (/admin, Server, Staff log) and the server's console |
 | `weapons.worldPickupMax` | number | `5` | With `worldPickup` `"melee"` or `"all"`: at most so many weapons of the world made items for one character in 10 minutes; more are taken off. Kept in memory |

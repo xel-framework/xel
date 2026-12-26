@@ -16,6 +16,7 @@ store = { get = function(k) return kept[k] end, set = function(k, v) kept[k] = v
 net = { on = function(n, f) heard[n] = f end, emit = function(to, n, ...) sent[n] = { to = to, ... } end }
 on = function() end
 now = os.clock
+set_timeout = function() end
 provide = function(n, f) provided[n] = f end
 local people = {}
 XEL = {
@@ -26,7 +27,7 @@ XEL = {
 	thread = function(f, ...) f(...) end,
 	cooldown = function() return true end,
 	registerCommand = function(n, _, f) commands[n] = f end,
-	registerAction = function() end, removeAction = function() end, registerPlaceType = function() end,
+	registerItem = function() end, registerUsableItem = function() end, registerAction = function() end, removeAction = function() end, registerPlaceType = function() end,
 	shared = { jobs = { police = { grades = { { level = 0 } } }, unemployed = { grades = { { level = 0 } } } } },
 }
 local function person(source, sex, job)
@@ -39,6 +40,13 @@ local function person(source, sex, job)
 	function p:removeMoney(_, n) if self.money < n then return false end self.money -= n return true end
 	function p:addMoney(_, n) self.money += n return true end
 	function p:notify(text) self.told = text end
+	function p:getInventory() return { items = {} } end
+	function p:exchange(deal)
+		if self.money + (deal.money or 0) < 0 then return nil, "not_enough_money" end
+		self.money += deal.money or 0
+		for k, v in deal.meta do meta[k] = v end
+		return true
+	end
 	people[source] = p
 	return p
 end
