@@ -204,6 +204,9 @@ Config = {
 	-- For a server whose platform has its own button on players turned off (gestures = false in server.toml): else there are two.
 	-- "menus": XEL's own menus and prompts for everything, with F5 and F6 (`keys` below), and nothing of the game's.
 	interaction = "native",
+	-- With "native", on a platform build that can (`target.with_aim`): the right button of the mouse with empty hands does what the
+	-- targeting key does, on the server's people (`npc.create`) that have an action. false: the key only.
+	aimToAct = true,
 
 	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they
 	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "gun_finishes": their

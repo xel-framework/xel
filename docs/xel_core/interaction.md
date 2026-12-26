@@ -61,6 +61,14 @@ them (a gesture that gives nothing). The first stays the game's. The second says
 
 The second prompt needs a platform with `interaction.body_search`; elsewhere XEL's own button is on them as on anyone.
 
+### Aiming to act
+
+On a platform whose `target.with_aim` takes kinds, the mouse's right button does what the targeting key does while the player's
+hands are empty, on the people the server puts in the world (`npc.create`) and that have an action (`target = "npc"`): aim at
+one and the list is there; let go and it is gone. Players are not part of it, as they have the button above, nor are the
+passers-by of the game. Cars, objects and zones keep the key. With a weapon in hand the button aims, as ever.
+[`aimToAct = false`](configuration/main.md#interaction) leaves the key alone.
+
 The menu needs a build of the platform with the button and the list (after build 198); elsewhere the
 targeting keeps the players. Where the platform has a button of its own on players, turn that one off, or there are two.
 

@@ -29,6 +29,7 @@ if TARGET then
 			HOST.targets[id] = nil
 			return was
 		end,
+		with_aim = function(on_, kinds) HOST.aim, HOST.aimed = on_, kinds return true end,
 	}
 end
 
@@ -81,7 +82,7 @@ end
 
 LOAD()
 emit("resource_started", "xel_core")
-HOST.server("xel:client:init", { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" }, pad = {}, theme = {}, death = true, blips = { enabled = true, max = 3 }, interaction = MENUS and "menus" or "native" })
+HOST.server("xel:client:init", { locale = {}, currency = "$", keys = { inventory = "f2", interact = "e", hud = "z", cancel = "x" }, pad = {}, theme = {}, death = true, blips = { enabled = true, max = 3 }, interaction = MENUS and "menus" or "native", aim = not MENUS })
 HOST.server("xel:client:load", ME, { jobs = {}, gangs = {}, items = {}, groups = {}, config = { currency = "$" } })
 HOST.server("xel:client:actions", LIST)
 
@@ -91,6 +92,30 @@ if TARGET and not MENUS then
 		eq(HOST.targets[id_of("Handcuff")].kind, "player", "kind")
 		eq(HOST.targets[id_of("Handcuff")].distance, 3, "reach")
 		eq(HOST.targets[id_of("Check the ATM")].model, "12a9c71ef5a236f6", "model")
+	end)
+
+	case("aiming: the mouse's button is the key on the server's people alone", function()
+		eq(HOST.aim, true, "with a character")
+		eq(table.concat(HOST.aimed, ","), "npc", "players keep the game's button, things the key")
+		local list = table.clone(LIST)
+		table.insert(list, { id = "t:talk", label = "Talk", kind = "npc", npc = 4, everyone = true, reach = 3 })
+		ui.prompt = ui.prompt or function() end
+		Page.settings.people, Page.settings.gameMenus = true, true
+		HOST.server("xel:client:actions", list)
+		eq(shown(), "Check the ATM,Talk", "no line on players")
+		local id = id_of("Talk")
+		eq(HOST.targets[id].npc, 4, "on that person")
+		emit("target_selected", id, { kind = "npc", npc = 4, x = 1, y = 2, z = 3 })
+		eq(HOST.last("xel:target")[1], "t:talk", "the action") eq(HOST.last("xel:target")[2].npc, 4, "on whom")
+		HOST.server("xel:client:update", "metadata", { cuffed = true })
+		eq(check(id, { kind = "npc", npc = 4 }), false, "in handcuffs")
+		HOST.server("xel:client:update", "metadata", { hunger = 80, thirst = 50 })
+		Page.settings.aim = false
+		HOST.server("xel:client:actions", list)
+		eq(HOST.aim, false, "switched off") eq(shown(), "Check the ATM,Talk", "the key still has them")
+		Page.settings.people, Page.settings.gameMenus, Page.settings.aim = nil, nil, true
+		HOST.server("xel:client:actions", LIST)
+		eq(shown(), "Check the ATM,Handcuff", "as before")
 	end)
 
 	case("off duty: all of them go; back on duty at a higher grade: those of the grade too", function()
@@ -159,7 +184,7 @@ if TARGET and not MENUS then
 		eq(shown(), "Check the ATM,Cuff", "after the new list")
 		eq(HOST.targets[id], nil, "the old one taken away")
 		HOST.server("xel:client:unload")
-		eq(shown(), "", "unloaded")
+		eq(shown(), "", "unloaded") eq(HOST.aim, false, "the mouse is the game's again")
 	end)
 else
 	case(MENUS and "Config.interaction = menus: nothing on the game's targeting" or "no targeting in this build: nothing tried, nothing broken", function()

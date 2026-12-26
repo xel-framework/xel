@@ -58,11 +58,21 @@ local function add(a)
 	end
 end
 
+-- The mouse's right button with empty hands does as the targeting key on the server's people (Config.aimToAct), on a build
+-- that can. On them only: players have the game's button (client/people.luau), and the key does the rest.
+local AIMED = { "npc" }
+local function aim(on_: boolean)
+	if type(target) == "table" and type(target.with_aim) == "function" then
+		target.with_aim(on_, AIMED)
+	end
+end
+
 -- Puts on the game's targeting what this character may use, and takes away the rest.
 local function follow()
 	if not able() then
 		return
 	end
+	aim(Page.settings.aim == true and XEL.player ~= nil)
 	local wanted = {}
 	for _, a in actions do
 		if type(a) == "table" and type(a.id) == "string" and a.kind ~= "self" and not (a.kind == "player" and People.on()) and mine(a) then
@@ -103,6 +113,7 @@ XEL.on("playerUpdated", function(key)
 end)
 XEL.on("playerUnloaded", function()
 	if able() then
+		aim(false)
 		for id in table.clone(added) do
 			remove(id)
 		end
