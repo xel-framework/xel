@@ -728,6 +728,10 @@ await test('the bank\'s app in the phone: their own last movements in words, not
     if (!rows.every(r => r.label && r.description)) throw new Error('no words: ' + JSON.stringify(rows));
     const again = await ask(a, 'p2');
     if (again[2]) throw new Error('answered twice in a second');
+    const machine = async (who, id, ...more) => { const from = who.events.length; who.emit('xel:cb:xel_banking', id, 'statement', ...more); return Object.values((await who.next('xel:cbr:xel_banking', x => x[0] === id, 5000, from)).args[2] ?? {}); };
+    const own = await machine(a, 'm1', b.id, 200); // the game's own cash machine: the same, with the amounts as numbers
+    if (own.length > 32 || !own.some(r => r.amount === 250 && r.label && r.date) || own.some(r => r.amount === 777)) throw new Error('at the machine: ' + JSON.stringify(own));
+    if ((await machine(a, 'm2')).length) throw new Error('the machine answered twice in a second');
     writeFileSync(t.dir + '/resources/xel_banking/config.luau', readFileSync(t.dir + '/resources/xel_banking/config.luau', 'utf8') + '\nConfig.phoneApp = false\n');
     await t.run('restart xel_banking', /xel_banking/);
     await sleep(2500);
@@ -1153,12 +1157,14 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 1', citizenid, '3d45e1e69ec09232', 'Tulip', '1', 'stored', 0 FROM xel_characters LIMIT 1;
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 2', citizenid, '3d45e1e69ec09232', 'Tulip', 'south', 'stored', 0 FROM xel_characters LIMIT 1;
         DROP TABLE xel_zones;
+        ALTER TABLE xel_vehicles DROP COLUMN place;
         UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
       db.close();
       await t.start();
       await t.line(/now at schema 5/);
       await t.line(/now at schema 6/);
       await t.line(/now at schema 7/);
+      await t.line(/now at schema 8/);
       await t.line(/XEL .* ready/);
       const disk = await t.disk();
       // Delivery points are garages, none removed. One with an unrelated garage's name (names are counters) gets the

@@ -5,12 +5,12 @@
 -- as one a hosting panel cut at 1 MB, is named in the server's console.
 UiFiles = {
 	["ui/index.html"] = 1949,
-	["ui/main.css"] = 79253,
-	["ui/icons.js"] = 34783,
-	["ui/main.js"] = 58859,
+	["ui/main.css"] = 80310,
+	["ui/icons.js"] = 37617,
+	["ui/main.js"] = 59263,
 	["ui/drive.js"] = 9122,
 	["ui/characters.js"] = 27433,
-	["ui/inventory.js"] = 33391,
+	["ui/inventory.js"] = 38516,
 	["ui/menus.js"] = 13698,
 	["ui/edit.js"] = 31728,
 	["ui/blips.js"] = 26110,

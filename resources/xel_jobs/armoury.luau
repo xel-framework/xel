@@ -161,10 +161,37 @@ local function open(player, place)
 		return player:notify(say("armouryEmpty"), "warning")
 	end
 	local job = XEL.shared.jobs[stock.job]
+	-- What can be handed out, and its sorts: with many things, first which sort, then which one.
+	local lines, counts, groups = {}, {}, {}
+	for _, line in stock.items do
+		local item = XEL.shared.items[line.name]
+		if item and not item.soon then
+			local g = line.group or "other"
+			table.insert(lines, line)
+			if not counts[g] then
+				table.insert(groups, g)
+			end
+			counts[g] = (counts[g] or 0) + 1
+		end
+	end
+	local sorted = #lines > 12 and #groups > 1 -- the game's own list takes 12
+	local group = nil
 	while allowed(player, place, stock) do
+		if sorted and not group then
+			local sorts = {}
+			for _, g in groups do
+				local label = Jobs.name("armouryGroups", g)
+				-- `short`: no number in the game's own list, which leaves out what they carry enough of.
+				table.insert(sorts, { label = label, short = label, right = tostring(counts[g]), value = g })
+			end
+			group = player:menu({ title = place.label, subtitle = say("armouryHelp"), items = sorts, game = true })
+			if not group or not allowed(player, place, stock) then
+				return
+			end
+		end
 		local items = {}
-		for _, line in stock.items do
-			if XEL.shared.items[line.name] and not XEL.shared.items[line.name].soon then
+		for _, line in lines do
+			if not sorted or (line.group or "other") == group then
 				local low = player.job.grade.level < line.grade
 				local from = job and job.grades[line.grade + 1] -- grades count from 0
 				local wait = low and 0 or wait_for(player, stock, line)
@@ -178,11 +205,23 @@ local function open(player, place)
 				})
 			end
 		end
-		local line = player:menu({ title = place.label, subtitle = say("armouryHelp"), items = items, game = true })
-		if not line or not allowed(player, place, stock) then
+		local line = player:menu({
+			title = if sorted then Jobs.name("armouryGroups", group) else place.label,
+			subtitle = say("armouryHelp"),
+			items = items,
+			back = sorted or nil,
+			game = true,
+		})
+		if line then
+			if not allowed(player, place, stock) then
+				return
+			end
+			take(player, stock, line)
+		elseif sorted and player.source then
+			group = nil -- one step back, to the sorts
+		else
 			return
 		end
-		take(player, stock, line)
 	end
 end
 

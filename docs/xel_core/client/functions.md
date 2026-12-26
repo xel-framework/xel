@@ -77,9 +77,10 @@ end)
 Say `inventoryScreen` at least every three seconds: if your script stops, XEL's own inventory is back by itself. It is also
 what a player with a gamepad gets.
 
-`view` is `{ player, other?, carried?, nearby, drop? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
+`view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
 an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, metadata? }`. `carried`: `other` is the bag they
-wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. It comes again, whole, after
+wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
+for each place, where an item whose `wear` is that `part` goes. It comes again, whole, after
 every change.
 
 What the player does on your page goes back with `call("xel_core", "inventoryAct", "my_inventory", what, ...)`:
@@ -121,6 +122,19 @@ pcall(call, "xel_core", "closeNotice", "my_question")
 The notice with that tag leaves the screen, or is dropped if it was still waiting its turn. Nothing happens if it is
 already gone, or with an older `xel_core` (`pcall` keeps your script going).
 
+## One of the game's actions, for a while
+
+`weapons.gameActions` switches some of the game's own interactions off, each a preset of several actions. A client script that needs one of them
+for a moment asks for it, and says when it is done:
+
+```lua
+pcall(call, "xel_core", "freeAction", "my_resource", "cbea2bf0", true)
+pcall(call, "xel_core", "freeAction", "my_resource", "cbea2bf0", false)
+```
+
+The action is its id, 8 hex digits, never a preset. It stays given back as long as one resource needs it; a resource that stops needs it no more.
+`false`: what was asked isn't an id.
+
 ## Blips of your own in the Map tab
 
 A client script that puts blips on the map with the platform's `map.marks` can let players choose them in [the Map
@@ -145,6 +159,32 @@ end)
 ```
 
 `"my_shops"` is the name of your resource. An `id` is up to 30 letters, digits, `_` and `-`. What a player chose is kept by XEL.
+
+The platform takes 100 marks from one resource. With more, let `xel_core` draw the rest on the platform's second list, which it has
+for everybody: give it all of them, with `far`, metres from the player, and draw those it leaves you. Say them again every half
+minute, as it forgets them after 70 seconds. A call passes 4096 values, so over 400 marks or so give each as one text:
+`"x|y|z|far|icon|colour|label"`.
+
+```lua
+local function draw_all(marks)
+	-- Places in `marks`, 100 at most. Nil: it draws none, on a platform without `tint`.
+	local mine = call("xel_core", "moreBlips", "my_shops", marks)
+	local list = {}
+	for i = 1, if mine then #mine else math.min(#marks, 100) do
+		list[i] = marks[if mine then mine[i] else i]
+	end
+	map.marks(list)
+end
+```
+
+### An area on the map
+
+`call("xel_core", "areas", "my_police", list)` draws discs, the game's own: dark red, or turning from red to blue with `flashing`. `list`: up to 50
+`{ x, y, z, radius, label?, flashing? }`, with `radius` in metres. It replaces the list before, and an empty one takes them off. Say it
+again every half minute, as they go after 70 seconds. `true`: they are there. Nil: this platform draws none, so show the place another way.
+
+`call("xel_core", "blipHasPin", icon)` says whether the game draws that icon on a pin: such a mark takes its colour as
+`colour`, one without a pin as `icon_colour`. A mark given both is refused.
 
 ## A tab of your own in /ui
 

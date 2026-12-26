@@ -13,6 +13,7 @@ local Defaults = {
 	theme = {
 	},
 	hud = "auto",
+	hudWithGame = true,
 	hudShift = 0,
 	ui = { customize = true },
 	speedometer = {
@@ -94,7 +95,8 @@ local Defaults = {
 	},
 	vehicles = {
 		plate = "AAA 000",
-		onLeave = "garage",
+		onLeave = "street",
+		street = { max = 1, hours = 48 },
 		impoundFee = 500,
 	},
 	weapons = {
@@ -115,7 +117,7 @@ local Defaults = {
 	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "gun_finishes", "clothes", "weapon_locker" },
 	keys = { inventory = "i", interact = "e", hud = "u", cancel = "x", actions = "f5", jobmenu = "f6" },
 	pad = { inventory = "rb+down", interact = "right" },
-	blips = { enabled = true, max = 70, style = "icon", listed = true, game = true },
+	blips = { enabled = true, max = 400, style = "icon", listed = true, game = true },
 	markers = { enabled = true, distance = 25, kind = "cylinder", colour = "blue", scale = 0.3 },
 	people = {
 		"s_m_x_aa_shopkeeperbodega_00", "s_f_x_aa_shopkeeperbodega_00", "s_m_x_aa_shopkeepercarsales_00",

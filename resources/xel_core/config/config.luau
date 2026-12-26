@@ -32,6 +32,7 @@ Config = {
 	-- thirst under its bars. "auto": each shows when it changes or runs low, and all of
 	-- them while the key below is held. "always": all the time. "off": never.
 	hud = "auto",
+	hudWithGame = true, -- with "auto": all of it also comes and goes with the game's own HUD, on the game's key for that
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
 	-- Players may arrange their own screen with /ui, or the gear of their pockets: where the inventory and the parts of
@@ -151,7 +152,13 @@ Config = {
 
 	vehicles = {
 		plate = "AAA 000", -- A: a letter, 0: a digit
-		onLeave = "garage", -- where a vehicle left out goes: "garage" or "impound"
+		-- Where a vehicle goes when whoever took it out leaves the server. "street": it stays where it is, with its doors locked,
+		-- through restarts of the server too, and its owner finds it on their map. On a platform without `world_car`, and in a place
+		-- of its own such as an apartment, it goes to its garage. "garage", or "impound".
+		onLeave = "street",
+		-- `max`: how many each person may leave there; one more, and the oldest goes back to its garage. `hours`: nobody has sat in
+		-- it for that long, it goes to the impound (nil: never).
+		street = { max = 1, hours = 48 },
 		impoundFee = 500,
 	},
 
@@ -215,15 +222,14 @@ Config = {
 	-- The two menus have none unless given one, such as actions = "lb+right", jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- Places marked on the map, the nearest first: `max` of them. The platform takes 100 marks from each resource
-	-- (500 from all together; 20 on older builds). The blips staff make in /admin all go in first, then these:
-	-- 70 leaves 30 for staff blips before places are cut, and 100 is the most in any case. The 12 nearest also
-	-- have a row in the list beside the map (`listed`). For shops all over the city: max = 300 here, and
-	-- map_marks_per_resource = 300 in server.toml. style: "icon", the game's own icon for each kind of place
+	-- Places marked on the map, the nearest first: `max` of them. The blips staff make in /admin all go in first,
+	-- then these, 400 in all on a platform whose `map.blips` has `tint`. Another takes 100 from each resource, or
+	-- `map_marks_per_resource` in server.toml, and the farthest are cut. The 12 nearest also have a row in the list
+	-- beside the map (`listed`). style: "icon", the game's own icon for each kind of place
 	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	-- game: false takes all the game's own icons off the map, its shops, gangs and strangers, so that no shop is there twice.
 	-- It is for a server without empty_world, which hides them already; it needs a platform that has `map.hide_game_icons`.
-	blips = { enabled = true, max = 70, style = "icon", listed = true, game = true },
+	blips = { enabled = true, max = 400, style = "icon", listed = true, game = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After platform build 192. kind: "cylinder", "chevron" or "pink_cylinder".

@@ -26,6 +26,17 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
+## What they wear
+
+A small shirt in the head of the pockets opens one line of places: the hat, the glasses, the mask, the piercing, the necklace, the
+watch, the bracelet, the ring, the gloves and the bulletproof vest, and one for their clothes. What isn't worn shows faintly. Dragging a
+thing there puts it on, dragging it back to the pockets takes it off. Their clothes come off as one
+[folded outfit](../addons/xel_character.md#folded-outfits). It is closed at first and stays as they left it, and it is always with the
+pockets, whether a bag, a boot or a stash is open or not. Without the mouse, page up (or the left shoulder button) from the first row
+opens it and page down closes it.
+
+The places are those of the items with a [`wear`](configuration/items.md): no such item, no shirt.
+
 ## On the ground
 
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
@@ -116,7 +127,7 @@ on pockets too (`"player:<citizen id>"`).
 | `XEL.call("inventory.get", id)` | As `player:getInventory()` |
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
-| `XEL.call("inventory.setMetadata", id, slot, metadata)` | `true`, or `nil` and `not_enough_items` (an empty slot) or `invalid_metadata` |
+| `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 
 ```lua

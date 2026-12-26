@@ -53,7 +53,7 @@ end
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
 | Look | [`setModel`](#setmodel) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
-| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`exchange`](#exchange), [`openStash`](#openstash) |
+| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`stow`](#stow), [`getBag`](#getbag), [`exchange`](#exchange), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
 | Body | [`position`](#position), [`isNear`](#isnear), [`isStillHere`](#isstillhere), [`isStillAt`](#isstillat), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
@@ -867,6 +867,33 @@ XEL.registerCommand("lunch", { playersOnly = true }, function(ctx)
 end)
 ```
 
+### stow
+
+```luau
+player:stow(name: string, count: number?): (number?, string?)
+```
+
+Waits. As many of an item as fit, into the [bag](../inventory.md#bags) they carry first, then the pockets. What doesn't fit isn't given:
+compare what comes back with what you asked for.
+
+**Returns**
+
+- how many went in, from 0 to `count` (1 when left out), or `nil` and a reason
+
+**Reasons:** `offline`, `not_found`, `unknown_item`, `invalid_amount`
+
+### getBag
+
+```luau
+player:getBag(): (table?, string?)
+```
+
+Waits. What is in the bag they carry, in the form of [`getInventory`](#getinventory).
+
+**Returns**
+
+- the bag's content, or `nil` and a reason: `not_found` without a bag, `offline`
+
 ### exchange
 
 ```luau
@@ -891,6 +918,7 @@ The prices are yours. Never use one that a player's game sent.
 | `account` | string | `"cash"` (the default), `"bank"` or `"dirty"` |
 | `society` | table | `{name, amount}`: paid to that shared account, on top. Nothing is taken from them for it |
 | `meta` | table | `{key = value}`: kept with the character, as [`setMeta`](#setmeta) does |
+| `bag` | boolean | `true`: the [bag](../inventory.md#bags) they carry counts too. Things leave it first and go into it first, then the pockets. A `slot` is always one of the pockets. Without a bag, as without `bag` |
 
 - `reason`: `string?`. What for, in the journals
 

@@ -30,6 +30,11 @@ const DEFAULT_STRINGS = {
   "hud_dirty": "Marked cash",
   "hud_society": "Company money",
   "inventory_drawn": "Out",
+  "inventory_worn": "Worn",
+  "inventory_outfit": "Outfit",
+  "inventory_clothes": "Clothes",
+  "inventory_clothes_text": "What you wear, folded into one thing in your pockets. You keep simple clothes on.",
+  "inventory_no_wear": "{label} can't be worn.",
   "hud_off_duty": "Off duty",
   "hud_id": "ID {id}",
   "hud_health": "Health",
@@ -105,6 +110,8 @@ const DEFAULT_STRINGS = {
   "inventory_count": "Amount",
   "inventory_use": "Use",
   "inventory_put_away": "Put away",
+  "inventory_put_on": "Put on",
+  "inventory_take_off": "Take off",
   "inventory_move": "Move",
   "inventory_place": "Put down",
   "inventory_moving": "Choose a slot for {label}.",
@@ -137,6 +144,8 @@ const DEFAULT_STRINGS = {
   "meta_dob": "Date of birth",
   "meta_citizenid": "Citizen ID",
   "meta_serial": "Serial number",
+  "meta_style": "Style",
+  "meta_armour": "Protection",
   "meta_plate": "Plate",
   "meta_purity": "Purity (%)",
   "meta_effects": "Effects",
@@ -840,7 +849,7 @@ const UI = (() => {
     hud.hidden = !(state.visible || arranging) || hudMode === 'off';
     const peek = state.peek === true;
     // The player's own choice for each side, or the server's for all of it.
-    const always = (piece) => peek || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
+    const always = (piece) => peek || state.along === true || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
     let all = always('money');
     const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
     for (const key of Object.keys(PURSES)) {

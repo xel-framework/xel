@@ -22,6 +22,10 @@ More on putting places down: [Places](../xel_core/places.md).
 With [`money.game`](../xel_core/configuration/main.md#money), as it comes, the game's own cash machines move the character's money, and they
 are used as they are, with the game's own menu. It has no `atmLimit`.
 
+Its page "Transactions" shows the character's last movements, newest first: 32 at most, as many as `history` if that is less. It needs a
+platform with `atm.movements`; elsewhere the page shows those of the player's own save. The page never has more lines than the save has movements, so
+a player with a new save may see fewer.
+
 Where the game's menu can't do it, every cash machine the world has opens the `atm` menu instead, with no place to put down
 (`gameAtms = true`, as it comes). XEL sees it by itself, in each player's game: the bank the game shows isn't the character's (build 198, where
 that account doesn't exist in the game), or `money.game` is off. An account that has been empty since they came in says nothing yet: both

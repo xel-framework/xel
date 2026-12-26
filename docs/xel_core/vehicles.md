@@ -20,14 +20,26 @@ A vehicle is in one of three states:
   by itself, if it is empty.
 - Whoever took a vehicle out answers for it. When they leave the server, it goes where
   [`vehicles.onLeave`](configuration/main.md#vehicles) says, once nobody is in it any more.
-- After a restart of the server or of `xel_core`, nothing is out.
+- After a restart of the server or of `xel_core`, nothing is out but what was left in the street.
 - The game never takes a car from under somebody. One that is removed with people in it stays, for them alone, until
   they get out. That is why XEL puts them down beside it first.
 - Plates are in the papers only. The game doesn't show them on the car.
 
+## Left in the street
+
+With [`vehicles.onLeave`](configuration/main.md#vehicles) `"street"`, the default, a vehicle stays where it is when its
+driver leaves the server, with its doors locked.
+
+- It is a car like the others for whoever passes by, can be forced as any other, and what is in its boot stays in it.
+- Its owner finds it on their map, with [`xel_garage`](../addons/xel_garage.md), and drives on with it.
+- It is there again after a restart of the server. The papers say where it stands, so there is never a second one.
+- Each person leaves [one](configuration/main.md#vehicles) there. After 48 hours without anybody in it, it goes to the impound.
+- Damage isn't kept: the game makes the car again when somebody comes near.
+- In a place of its own such as an apartment, and on a platform without `world_car`, it goes back to its garage instead.
+
 ## Papers
 
-What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, odometer, object, position}`.
+What these functions return: `{id, plate, citizenid, model, label, garage, state, fee, note, odometer, street, object, position}`.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -41,6 +53,7 @@ What these functions return: `{id, plate, citizenid, model, label, garage, state
 | `fee` | number | What the impound asks |
 | `note` | string | Why it is in the impound |
 | `odometer` | number | How far it has gone, in metres, as the server saw its drivers go |
+| `street` | boolean | `true`: whoever took it out has left it in the street |
 | `object` | number | While it is out: its number in the shared world |
 | `position` | `{x, y, z}` | While it is out: where somebody last sat in it |
 

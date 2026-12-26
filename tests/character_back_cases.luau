@@ -12,6 +12,7 @@ local heard, ticks, on_player, hangs, said, next_prop, refuse = {}, {}, {}, {}, 
 local provided = {}
 on, emit, provide = function(name, fn) on_player[name] = fn end, nothing, function(name, fn) provided[name] = fn end
 set_interval = function(_, fn) table.insert(ticks, fn) end
+set_timeout = nothing -- accessories as things: wardrobe_cases.luau
 store = { get = nothing, set = nothing }
 net = { on = function(name, fn) heard[name] = fn end, emit = nothing }
 local bag_runs = true
@@ -49,10 +50,12 @@ function anna:getMeta(key) return meta[key] end
 function anna:setMeta(key, value) meta[key] = value return true end
 function anna:hasItem(name) return self.items[name] ~= nil end
 function anna:notify() end
+function anna:getInventory() return { items = {} } end
+function anna:exchange(deal) for key, value in deal.meta do meta[key] = value end return true end
 local online = { anna }
 XEL = { shared = { items = { duffel = { holds = 5 }, water = {} }, jobs = {} }, language = function() return "en" end, getPlayers = function() return online end,
 	getPlayer = function(id) return id == 7 and online[1] or nil end, cooldown = function() return true end, thread = function(fn, ...) fn(...) end,
-	on = function(name, fn) on_player[name] = fn end, removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = nothing }
+	on = function(name, fn) on_player[name] = fn end, registerItem = nothing, registerUsableItem = nothing, removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = nothing }
 LOAD()
 anna.model = Pieces.model("m")
 local straps, other, tank = Kit.m.straps:sub(1, 8), Kit.m.straps:sub(10, 17), Looks.m.parts.bag[#Looks.m.parts.bag]

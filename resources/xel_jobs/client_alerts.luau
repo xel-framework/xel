@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The dispatch's alerts in this player's game (the server decides who gets them: alerts.luau). On the map, each one's
--- icon and a ring of points around it for its zone, flashing for a while. The question asked with it is answered with a
+-- icon and its zone, a disc of the game's own that flashes for a while; on a platform that draws none, a ring of points. The question asked with it is answered with a
 -- key: what goes back is only "yes" or "no" to that one; the server then says where to drive, and the GPS route goes
 -- there. Every platform function is looked for first: a build without one draws less, never fails.
 
@@ -14,6 +14,16 @@ local offer = nil -- what they are asked now: {id, till, yes, no}
 local function number(v): number?
 	local n = tonumber(v)
 	return n and n == n and math.abs(n) < 100000 and n or nil
+end
+
+-- An icon on a pin and one without take their colour under different names.
+local pins = {}
+local function has_pin(icon: string): boolean
+	if pins[icon] == nil then
+		local ok, pin = pcall(call, "xel_core", "blipHasPin", icon)
+		pins[icon] = not (ok and pin == false)
+	end
+	return pins[icon]
 end
 
 net.on("xel_jobs:alerts", function(list, settings)
@@ -47,14 +57,16 @@ end)
 
 -- The marks for now. `step`: 1 everything, 2 without the rings (a build that takes fewer marks), 3 plain marks without
 -- icons (a build from before icons, which also refuses `place`).
-local function marks(step: number)
+-- `areas`: the zones are drawn as discs, which flash by themselves: the icon stays.
+local function marks(step: number, areas: boolean)
 	local list = {}
 	local shown = math.floor(now() / look.blink) % 2 == 0
 	for _, a in alerts do
 		if a.till <= now() then
 			continue
 		end
-		local flashing = a.flash_till > now()
+		local disc = areas and a.radius > 0
+		local flashing = a.flash_till > now() and not disc
 		if flashing and not look.build and not shown then
 			continue -- the dark half of a flash
 		end
@@ -70,8 +82,12 @@ local function marks(step: number)
 			add({ x = a.x, y = a.y, z = a.z, kind = "after", label = a.label })
 			continue
 		end
-		add({ x = a.x, y = a.y, z = a.z, kind = "place", label = a.label, icon = a.icon, colour = a.icon and a.colour or nil })
-		if step == 1 and a.radius > 0 then
+		local m = { x = a.x, y = a.y, z = a.z, kind = "place", label = a.label, icon = a.icon }
+		if a.icon and a.colour then
+			m[if has_pin(a.icon) then "colour" else "icon_colour"] = a.colour
+		end
+		add(m)
+		if step == 1 and a.radius > 0 and not disc then
 			for i = 1, look.ring do
 				local turn = (i - 1) / look.ring * 2 * math.pi
 				add({ x = a.x + a.radius * math.cos(turn), y = a.y + a.radius * math.sin(turn), z = a.z, kind = "place", label = a.label })
@@ -89,13 +105,34 @@ local function key_of(list): string
 	return table.concat(parts, ";")
 end
 
+-- The zones, by the core, which has the only list of them. Sent when they change, and again before they are forgotten.
+local zones, zones_at, discs = "", 0, false
+local function draw_areas(): boolean
+	local list, parts = {}, {}
+	for _, a in alerts do
+		if a.till > now() and a.radius > 0 and #list < 50 then
+			local flashing = a.flash_till > now()
+			table.insert(list, { x = a.x, y = a.y, z = a.z, radius = a.radius, label = a.label, flashing = flashing })
+			table.insert(parts, `{a.x},{a.y},{a.radius}{flashing and "!" or ""}`)
+		end
+	end
+	local key = table.concat(parts, ";")
+	if key ~= zones or (key ~= "" and now() - zones_at > 30) then
+		zones, zones_at = key, now()
+		local ok, done = pcall(call, "xel_core", "areas", "xel_jobs", list)
+		discs = ok and done == true
+	end
+	return discs
+end
+
 local on_map = ""
 local step = 1 -- the most this build has taken
 local function draw()
+	local areas = draw_areas()
 	if not can_map then
 		return
 	end
-	local list = marks(step)
+	local list = marks(step, areas)
 	local key = key_of(list)
 	if key == on_map then
 		return
@@ -105,7 +142,7 @@ local function draw()
 			return -- nothing this build takes: tried again when the list changes
 		end
 		step += 1
-		list = marks(step)
+		list = marks(step, areas)
 		key = key_of(list)
 	end
 	on_map = key

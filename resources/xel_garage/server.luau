@@ -458,6 +458,57 @@ local function open_impound(player, place)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Their own vehicles that are out, on their map
+---------------------------------------------------------------------------
+
+if Config.onMap then
+	local told = {} -- player number -> what their map has, as text
+	local function by(me, at): boolean
+		return me ~= nil and me.pos ~= nil and XEL.distance(me.pos, at) < 15
+	end
+	local function show(player)
+		local list, lines = {}, {}
+		local me = record(player.source)
+		local sat = me and type(me.car) == "table" and me.car.object or nil
+		for _, v in player:getVehicles() or {} do
+			-- Not the one they sit in or stand at, nor one somebody else has driven off: nothing says where that went.
+			if v.state == "out" and v.position and v.object ~= sat and not by(me, v.position) and not in_use(v) and #list < 10 then
+				table.insert(list, { label = v.label, x = v.position.x, y = v.position.y, z = v.position.z })
+				table.insert(lines, string.format("%d %.0f %.0f", v.id, v.position.x, v.position.y))
+			end
+		end
+		local source, text = player.source, table.concat(lines, "|")
+		if source and told[source] ~= text then
+			told[source] = text
+			net.emit(source, "xel_garage:mine", list)
+		end
+	end
+	set_interval(3000, function()
+		for _, player in XEL.getPlayers() do
+			XEL.thread(show, player)
+		end
+	end)
+	-- Their game has just started this resource's script.
+	net.on("xel_garage:hello", function(source)
+		told[source] = nil
+	end)
+	XEL.on("playerUnloaded", function(_, _, source)
+		told[source] = nil
+		net.emit(source, "xel_garage:mine", {})
+	end)
+	XEL.on("playerLoaded", function(player)
+		for _, v in player:getVehicles() or {} do
+			if v.state == "out" and v.street then
+				player:notify(say("stillThere", { label = v.label }), "info", 8000)
+			end
+		end
+	end)
+	on("player_left", function(p)
+		told[p.id] = nil
+	end)
+end
+
 -- `fields`: the settings /place tells admins about when they put one down.
 local ACCESS = { job = "only for people with this job", grade = "with job: from this grade up" }
 
@@ -492,4 +543,50 @@ XEL.thread(function()
 	if old and #old > 0 then
 		print(`{#old} place(s) of type "dealerdelivery" in config/places.luau: write "garage" instead`)
 	end
+end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone): their vehicles, and the way to the garage each one is in
+---------------------------------------------------------------------------
+
+-- Nothing of where one that is out stands: it may have been stolen.
+local function phone_home(player)
+	local list, known = player:getVehicles() or {}, garages() or {}
+	local rows = {}
+	for _, v in list do
+		table.insert(rows, { text = `{v.label} {v.plate}: {whereabouts(v, known)}`, go = if v.state == "out" then nil else tostring(v.id) })
+	end
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = if #list == 0 then say("phoneNone") else say("phoneCount", { count = #list }),
+		first = { text = say("phoneNearest"), go = "nearest" },
+		list = say("phoneList"),
+		rows = #rows > 0 and rows or { say("phoneNone") },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	local to
+	if type(go) == "string" and XEL.cooldown(player.source, "phone", 0.5) then
+		local at, known = player:position(), garages() or {}
+		if go == "nearest" then
+			to = at and nearest(at, known)
+		else
+			local v = find(player, tonumber(go))
+			if v and v.state == "impound" then
+				to = at and (XEL.nearest(XEL.getPlaces("impound") or {}, at))
+			elseif v and v.state == "stored" then
+				to = known[v.garage]
+			end
+		end
+		if not to and player.source then
+			player:notify(say("phoneNowhere"), "warning") -- its place was taken away, or there is none at all
+		end
+	end
+	local screen = if player.source then phone_home(player) else nil
+	if screen and to then
+		screen.route = { x = to.x, y = to.y, z = to.z }
+	end
+	return screen
 end)

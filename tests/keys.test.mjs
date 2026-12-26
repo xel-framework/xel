@@ -8,7 +8,7 @@ const rule = (chance, breaks, alarm) => t => t
   .replace(/alarm = \d+/, `alarm = ${alarm}`).replace(/pause = \d+/, 'pause = 1');
 const s = await boot({
   ours: ['xel_core', 'xel_keys'], settings: { xel_keys: rule(100, 100, 100) },
-  probe: 'on("xel_keys:alarm", function(source, v) print("ALARM " .. source .. " " .. v.plate) end)\n',
+  probe: 'on("xel_keys:alarm", function(source, v) print("ALARM " .. source .. " " .. v.plate) end)\ngo("t_shut", function(w) return car_locked(tonumber(w[1])) end)\n',
 });
 const HOLD = 'xel_keys:hold';
 const off = (p, from = 0) => until(`${p.name}'s engine to be held off`, () => held(p, HOLD, from) === true, 4000);
@@ -97,7 +97,7 @@ await test('a lockpick: on foot, with a key, stopped, too early', async () => {
   await s.run(`giveitem ${ann.id} lockpick 3`, /lockpick/);
   await s.run(`giveitem ${bob.id} lockpick 1`, /lockpick/);
   let from = ann.events.length;
-  await useItem(ann, 'lockpick'); await ann.told(/Sit at the wheel/, from);
+  await useItem(ann, 'lockpick'); await ann.told(/Stand beside a locked vehicle/, from);
   sit(bob, car); await sleep(1300);
   from = bob.events.length;
   await useItem(bob, 'lockpick'); await bob.told(/starts without it/, from);
@@ -110,7 +110,7 @@ await test('a lockpick: on foot, with a key, stopped, too early', async () => {
   // Out of the car before the end.
   await sleep(1100); from = ann.events.length;
   await useItem(ann, 'lockpick'); await ann.next('xel:ui:progress', () => true, 5000, from); getOut(ann);
-  await bar(ann, from); await ann.told(/Sit at the wheel/, from);
+  await bar(ann, from); await ann.told(/Stand beside a locked vehicle/, from);
   if (ann.data.items.lockpick !== 3) throw new Error('lockpicks: ' + ann.data.items.lockpick);
 });
 
@@ -148,8 +148,51 @@ await test('one that fails, and one given away during the try', async () => {
   if (held(ann, HOLD, from) !== true) throw new Error('open without a lockpick');
 });
 
+await test('the doors: whoever has a key, from close by; the police from beside it; a lockpick, and then the engine still needs one', async () => {
+  await s.change('xel_keys', rule(100, 0, 0));
+  getOut(ann); getOut(bob); cop.move([60, 0, 10]);
+  await s.run(`t_recall ${car.id}`, /in/); await out(s, bob, car); await sleep(500);
+  const shut = async () => (await s.run(`t_shut ${car.object}`, /t_shut: (\w+)/))[1] === 'true';
+  const press = async (p, words) => { await sleep(800); const from = p.events.length; p.emit('xel_keys:doors'); await p.told(words, from); };
+  await press(ann, /No vehicle you have a key for/);
+  if (await shut()) throw new Error('she has no key');
+  await press(bob, /^Locked: /);
+  if (!await shut()) throw new Error('not locked');
+  await press(ann, /No vehicle you have a key for/);
+  bob.move([40, 0, 10]); await sleep(300);
+  await press(bob, /No vehicle you have a key for/);
+  bob.move([0, 0, 10]);
+  await press(cop, /No vehicle you have a key for/);
+  cop.move([2, 1, 10]); await sleep(300);
+  await press(cop, /^Open: /); await press(cop, /^Locked: /);
+  await s.run(`giveitem ${ann.id} lockpick 1`, /lockpick/);
+  let from = ann.events.length;
+  await sleep(1100); await useItem(ann, 'lockpick'); await bar(ann, from); await ann.told(/The door opens/, from);
+  if (await shut()) throw new Error('still locked');
+  from = ann.events.length; sit(ann, car); await off(ann, from); getOut(ann); await sleep(700);
+  await sleep(800); from = bob.events.length; bob.say('/lock'); await bob.told(/^Locked: /, from);
+  await press(bob, /^Open: /);
+  // From inside: locked once the last one is out, unless opened again before.
+  sit(bob, car); sit(ann, car, 0); await sleep(1300);
+  await press(bob, /^It locks when everybody is out/);
+  getOut(bob); await sleep(2600);
+  if (await shut()) throw new Error('locked with somebody inside');
+  getOut(ann); await until('it to lock', shut, 5000);
+  await press(bob, /^Open: /);
+  sit(bob, car); await sleep(1300);
+  await press(bob, /^It locks when everybody is out/); await press(bob, /^Open: /);
+  getOut(bob); await sleep(2800);
+  if (await shut()) throw new Error('locked though they changed their mind');
+  // A key lent opens too, until it is taken back.
+  await keysOf(bob); await bob.choose('^Lend'); await bob.choose('^Ann'); await ann.told(/lends you a key/, from);
+  await press(ann, /^Locked: /); await press(ann, /^Open: /);
+  await bob.choose('^Take back the key of Ann'); bob.ui = {};
+  await press(ann, /No vehicle you have a key for/);
+});
+
 await test('leaving in the middle of a try', async () => {
   await s.run(`giveitem ${ann.id} lockpick 1`, /lockpick/);
+  let at = ann.events.length; sit(ann, car); await off(ann, at);
   await sleep(1100);
   const from = ann.events.length;
   await useItem(ann, 'lockpick'); await ann.next('xel:ui:progress', () => true, 5000, from);

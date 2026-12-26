@@ -425,6 +425,7 @@ end
 -- Out of the screen: who they are, made whole.
 -- `donor`: the model of whoever has their uniform, or nil.
 local function become(sex: string, look, donor: string?)
+	Fit.forget()
 	dressed = { sex = sex, look = look, donor = donor }
 	local mine = dressed
 	local function still()
@@ -596,12 +597,34 @@ end)
 -- The tabs and what is in each. The choices themselves are sent before, see Pieces.stock.
 local function catalogue(sex: string, words, prices)
 	local tabs, names, sheets = {}, {}, type(Sheets) == "table" and Sheets[sex] or {}
+	-- The pictures of tattoos.luau are those of xel_tattoos, if it is there: the page asks for them once it needs them.
+	local others = type(call) == "function" and call("xel_tattoos", "sheets")
+	for part, list in Tattoos.parts do
+		local more, own = type(others) == "table" and others[part], sheets[part]
+		if more and more.count == #list then
+			own = own and table.clone(own) or { src = "", cols = 1, rows = 1, count = 0 }
+			own.more = { src = `#{part}`, cols = more.cols, rows = more.rows, count = more.count, from = own.count }
+			sheets = table.clone(sheets)
+			sheets[part] = own
+		end
+	end
+	-- Those of what only the street people have are in xel_streetwear, the same way.
+	local worn = Pieces.street and type(call) == "function" and call("xel_streetwear", "sheets", sex)
+	for part, more in type(worn) == "table" and worn or {} do
+		local usual = Looks[sex].parts[part]
+		if usual and more.count == Pieces.rare(sex, part) then
+			local own = sheets[part] and table.clone(sheets[part]) or { src = "", cols = 1, rows = 1, count = 0 }
+			own.more = { src = `#{sex}_{part}`, cols = more.cols, rows = more.rows, count = more.count, gaps = more.gaps, from = #usual }
+			sheets = table.clone(sheets)
+			sheets[part] = own
+		end
+	end
 	for _, tab in Pieces.tabs do
 		local parts = {}
 		for _, part in (not tab.only or tab.only == sex) and tab.parts or {} do
 			if (not prices or prices[part]) and (part == "face" or Looks[sex].parts[part]) then
 				table.insert(names, part)
-				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, side = Pieces.side[part], price = prices and prices[part] or nil, sheet = sheets[part], common = Pieces.street and part ~= "face" and #Looks[sex].parts[part] or nil })
+				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or part == "tattooface" and "face" or nil, side = Pieces.side[part], price = prices and prices[part] or nil, sheet = sheets[part], common = Pieces.street and part ~= "face" and #Looks[sex].parts[part] or nil })
 			end
 		end
 		if #parts > 0 then
@@ -684,6 +707,83 @@ net.on("xel_character:wear", function(sex, look, donor)
 	end
 end)
 
+-- A blow takes a hat or glasses off, for good: the server has to know, and they are back in the pockets.
+do
+	local body, had, missed = nil, {}, {}
+	local function riding(): boolean -- the game may take a hat off in there, and gives it back
+		return type(seat) == "table" and type(seat.current) == "function" and seat.current() ~= nil
+	end
+	if can and type(skin.pieces) == "function" then
+		set_interval(1000, function()
+			local was = dressed
+			if was ~= body then
+				body, had, missed = was, {}, {}
+			end
+			if not was or was.look.uniform1 or was.fitting or editing or making or skin.made() == "making" or riding() then
+				missed = {}
+				return
+			end
+			local part = Fit.lost(was.look, had, missed)
+			if part then
+				net.emit("xel_character:lost", part, was.look[part])
+			end
+		end)
+	end
+end
+
+Armour.busy = function(): boolean
+	return editing ~= nil or making or dressed ~= nil and dressed.fitting == true
+end
+
+-- An accessory on or off, on the body they have. Not that way: the server has them made again.
+net.on("xel_character:fit", function(sex, look)
+	if not can or editing or not Looks[sex] then
+		return
+	end
+	XEL.thread(function()
+		local was = dressed
+		if was and was.sex == sex and skin.made() ~= "making" then
+			was.goal = look
+			if was.fitting then
+				return -- one after the other: half of one change under another would leave a piece on
+			end
+			was.fitting = true
+			local function still()
+				return dressed == was and not editing
+			end
+			local done
+			repeat
+				local to = was.goal
+				done = Fit.change(sex, was.look, to, still)
+				if done then
+					was.look = to
+				end
+			until not done or was.goal == to
+			was.fitting = false
+			if done or not still() then
+				return -- done, or a whole body is under way
+			end
+		end
+		net.emit("xel_character:unfit")
+	end)
+end)
+
+-- Turned by so many degrees, with the mouse or a controller; closer (1) or farther (-1).
+local function turn(e, by: number)
+	if hanging(e) then
+		go_round(e, e.round - by, 60)
+		return
+	end
+	e.yaw = (e.yaw + by) % 360
+	if e.standing then
+		stand(e)
+	end
+end
+local function zoom(e, by: number)
+	e.zoom = math.clamp(e.zoom * (if by == 1 then 1.12 else 0.89), 0.5, 1.4)
+	look_at_them()
+end
+
 local function hear(name: string, fn)
 	RegisterNUICallback(name, function(data, cb)
 		cb("ok")
@@ -740,18 +840,10 @@ if can then
 		follow()
 	end)
 	hear("turn", function(e, data)
-		local by = tonumber(data.by) or 0
-		if hanging(e) then
-			return go_round(e, e.round - by, 60)
-		end
-		e.yaw = (e.yaw + by) % 360
-		if e.standing then
-			stand(e)
-		end
+		turn(e, tonumber(data.by) or 0)
 	end)
 	hear("zoom", function(e, data)
-		e.zoom = math.clamp(e.zoom * (tonumber(data.by) == 1 and 1.12 or 0.89), 0.5, 1.4)
-		look_at_them()
+		zoom(e, tonumber(data.by) or 0)
 	end)
 	hear("focus", function(e, data)
 		local view, side = VIEWS[data.on] and data.on or "face", tonumber(data.side) or 0
@@ -765,6 +857,28 @@ if can then
 		turn_to(e, side)
 		look_at_them()
 		follow()
+	end)
+	-- A sheet of xel_tattoos, or of xel_streetwear ("m_hat"), in pieces: a message to the page has room for one.
+	local PIECE = 28000
+	hear("picture", function(_, data)
+		local part = data.part
+		local from_whom = type(part) == "string" and part:match("^[mf]_") and "xel_streetwear" or "xel_tattoos"
+		XEL.thread(function()
+			local from, size, refused = 1, 1, 0
+			while from <= size and refused < 100 do
+				local piece, all = call(from_whom, "picture", part, from, PIECE)
+				if type(piece) ~= "string" or type(all) ~= "number" then
+					return
+				end
+				size = all
+				if SendNUIMessage({ action = "picture", part = part, from = from, size = size, piece = piece }) then
+					from += PIECE
+				else
+					refused += 1
+				end
+				XEL.wait(10)
+			end
+		end)
 	end)
 	hear("leave", function()
 		net.emit("xel_character:leave")
@@ -781,8 +895,69 @@ set_interval(1000, function()
 	end
 end)
 
+-- A controller, on a platform that says its buttons: the page moves about by it, and the right stick turns them and comes
+-- closer. The left stick is the arrows. The game doesn't get the buttons meanwhile.
+local ARROWS = { "up", "down", "left", "right" }
+local PAD = { "a", "b", "x", "lb", "rb" }
+local held, since, kept = nil, 0, false
+on("tick", function()
+	if not editing or type(input) ~= "table" or type(input.pad) ~= "function" then
+		return
+	end
+	local p = input.pad()
+	if type(p) ~= "table" or not p.connected then
+		held = nil
+		return
+	end
+	for _, name in PAD do
+		if input.pad_pressed(name) then
+			SendNUIMessage({ action = "pad", name = name })
+		end
+	end
+	local x, y = tonumber(p.lx) or 0, tonumber(p.ly) or 0
+	local way = nil
+	for _, name in ARROWS do
+		way = way or p[name] and name
+	end
+	if not way and math.max(math.abs(x), math.abs(y)) > 0.6 then
+		way = if math.abs(x) > math.abs(y) then (if x > 0 then "right" else "left") else (if y > 0 then "up" else "down")
+	end
+	-- Kept down it goes on, after a moment.
+	if way ~= held then
+		held, since = way, now() + 0.4
+		if way then
+			SendNUIMessage({ action = "pad", name = way })
+		end
+	elseif way and now() >= since then
+		since = now() + 0.09
+		SendNUIMessage({ action = "pad", name = way })
+	end
+end)
+local stick = 0
+set_interval(33, function()
+	local p = editing and type(input) == "table" and type(input.pad) == "function" and input.pad() or nil
+	if type(p) == "table" and p.connected then
+		local x, y = tonumber(p.rx) or 0, tonumber(p.ry) or 0
+		if math.abs(x) > 0.25 then
+			turn(editing, x * 5)
+		end
+		stick += if math.abs(y) > 0.5 then 1 else -stick
+		if stick % 4 == 1 then
+			zoom(editing, if y > 0 then -1 else 1)
+		end
+	end
+	if kept ~= (editing ~= nil) and type(input) == "table" and type(input.hide_pad) == "function" then
+		kept = editing ~= nil
+		for _, list in { ARROWS, PAD } do
+			for _, name in list do
+				pcall(input.hide_pad, name, kept)
+			end
+		end
+	end
+end)
+
 local function hello()
-	net.emit("xel_character:hello", can)
+	net.emit("xel_character:hello", can, Fit.able)
 end
 XEL.onStart(function()
 	XEL.thread(function()

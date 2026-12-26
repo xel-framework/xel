@@ -150,6 +150,21 @@ function Inventory.totals(inv)
 	return out
 end
 
+-- Whether they have it on. A thing to wear says which part of a look it is (`wear`), and its own data which piece: the look
+-- kept with the character is what they wear, so nothing has to be written in the thing, and it is worn in nobody else's pockets.
+-- One that has a number of its own (`id`) instead is worn when the character's `worn` names it for that part.
+local function worn(inv, item): boolean
+	local def = definition(item.name)
+	local owner = def and def.wear and inv.owner
+	if not owner or type(item.metadata) ~= "table" then
+		return false
+	end
+	local look, on_ = owner.metadata.look, owner.metadata.worn
+	local piece, id = item.metadata.piece, item.metadata.id
+	return type(look) == "table" and type(piece) == "string" and look[def.wear] == piece
+		or type(on_) == "table" and type(id) == "string" and on_[def.wear] == id
+end
+
 -- As the page and other resources read it.
 function Inventory.public(inv)
 	local list = {}
@@ -164,6 +179,8 @@ function Inventory.public(inv)
 			description = def and def.description or nil,
 			usable = def ~= nil and def.usable,
 			drawn = def ~= nil and def.weapon ~= nil and Core.weapons.out(inv.owner, def.weapon) or nil,
+			wear = def and def.wear or nil,
+			worn = worn(inv, item) or nil,
 			metadata = item.metadata,
 		})
 	end
@@ -174,8 +191,13 @@ function Inventory.public(inv)
 	local owner = inv.owner
 	local sess = owner and owner.source and Core.sessions[owner.source]
 	local chosen = sess and sess.drawnSlot or {}
-	local seen = {}
+	local seen, on = {}, {}
 	for _, item in list do
+		-- Two of the same piece: one is on.
+		if item.worn then
+			item.worn = not on[item.wear] or nil
+			on[item.wear] = true
+		end
 		local def = item.drawn and definition(item.name)
 		local weapon = def and def.weapon
 		if weapon then
@@ -212,7 +234,7 @@ local function for_page(metadata)
 				shown_keys[name] = true
 			end
 		end
-		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity", "effects" } do
+		for _, name in { "name", "dob", "citizenid", "serial", "plate", "purity", "effects", "style" } do
 			shown_keys[name] = true
 		end
 	end
@@ -549,14 +571,73 @@ function Inventory.remove(inv, name, count, slot)
 	return ok, why
 end
 
+-- The most of `count` of an item that `inv` takes now.
+local function most(inv, name: string, count: number, metadata): number
+	local least, top = 0, count
+	while least < top do
+		local n = (least + top + 1) // 2
+		if plan(inv, name, n, metadata) then
+			least = n
+		else
+			top = n - 1
+		end
+	end
+	return least
+end
+
+-- As much of `count` of an item as fits, into the first of `into` that has room, then the next (a bag, then the
+-- pockets). How many went in.
+function Inventory.stow(into, name, count)
+	local n = good_count(count)
+	if not n or not definition(name) then
+		return nil, if n then "unknown_item" else "invalid_amount"
+	end
+	local left = n
+	for _, inv in into do
+		local part = most(inv, name, left)
+		if part > 0 then
+			place(inv, name, plan(inv, name, part))
+			changed(inv)
+			left -= part
+		end
+		if left == 0 then
+			break
+		end
+	end
+	return n - left
+end
+
 -- Some things out and others in, all or nothing: what leaves makes room for what comes.
 -- takes = {{name, count, slot?, metadata?}}, gives = {{name, count, metadata?}}.
-function Inventory.exchange(inv, takes, gives)
-	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), owner = inv.owner, inBag = inv.inBag }
+-- `bag`: what is in the bag they carry counts too. Things come out of it first and go into it first, then the pockets.
+-- A `slot` is always one of the pockets.
+function Inventory.exchange(inv, takes, gives, bag)
+	local function copy(of)
+		return { slots = of.slots, maxWeight = of.maxWeight, items = Core.copy(of.items), owner = of.owner, inBag = of.inBag }
+	end
 	for _, entry in takes do
-		local ok, why = pull(trial, entry.name, entry.count, entry.slot, entry.metadata)
-		if not ok then
-			return nil, why
+		if holds(entry.name) then
+			bag = nil -- the bag itself goes: nothing is put into it
+		end
+	end
+	if bag and bag.frozen then
+		bag = nil -- it can't be saved
+	end
+	local trial, inside = copy(inv), bag and copy(bag)
+	for _, entry in takes do
+		local count = entry.count
+		if inside and not entry.slot and good_count(count) and type(entry.name) == "string" then
+			local there = math.min(count, Inventory.count(inside, entry.name))
+			if there > 0 then
+				pull(inside, entry.name, there)
+				count -= there
+			end
+		end
+		if count ~= 0 then
+			local ok, why = pull(trial, entry.name, count, entry.slot, entry.metadata)
+			if not ok then
+				return nil, why
+			end
 		end
 	end
 	for _, entry in gives do
@@ -571,17 +652,25 @@ function Inventory.exchange(inv, takes, gives)
 		if metadata and next(metadata) == nil then
 			metadata = nil
 		end
-		local steps, why = plan(trial, entry.name, n, metadata)
-		if not steps then
-			return nil, why
+		local part = if inside and definition(entry.name) then most(inside, entry.name, n, metadata) else 0
+		if part > 0 then
+			place(inside, entry.name, plan(inside, entry.name, part, metadata))
 		end
-		place(trial, entry.name, steps)
+		if part < n then
+			local steps, why = plan(trial, entry.name, n - part, metadata)
+			if not steps then
+				return nil, why
+			end
+			place(trial, entry.name, steps)
+		end
 	end
-	inv.items = trial.items
-	for _, item in inv.items do
-		settle(inv, item)
+	for of, now_ in if bag then { [inv] = trial, [bag] = inside } else { [inv] = trial } do
+		of.items = now_.items
+		for _, item in of.items do
+			settle(of, item)
+		end
+		changed(of)
 	end
-	changed(inv)
 	return true
 end
 
@@ -809,9 +898,10 @@ function Inventory.transfer(from, to, name: any, count: any)
 	end)
 end
 
-function Inventory.setMetadata(inv, slot, metadata)
+-- `was`: only a thing that still has that.
+function Inventory.setMetadata(inv, slot, metadata, was)
 	local item = type(slot) == "number" and inv.items[slot]
-	if not item then
+	if not item or was ~= nil and not Core.same(item.metadata or {}, was) then
 		return nil, "not_enough_items"
 	end
 	if not good_metadata(metadata) then
@@ -826,8 +916,13 @@ function Inventory.setMetadata(inv, slot, metadata)
 	return true
 end
 
-function Inventory.clear(inv)
-	table.clear(inv.items)
+-- `but_worn`: what they have on stays.
+function Inventory.clear(inv, but_worn: boolean?)
+	for slot, item in table.clone(inv.items) do
+		if not (but_worn and worn(inv, item)) then
+			inv.items[slot] = nil
+		end
+	end
 	changed(inv)
 	return true
 end
@@ -933,6 +1028,14 @@ function Inventory.contents(item)
 	return Inventory.acquire(IN_BAG .. item.uid, { label = definition(item.name).label, slots = h.slots, maxWeight = h.maxWeight })
 end
 
+-- Waits. What is in the bag somebody carries, or nil: none, or it left them meanwhile.
+function Inventory.carried(inv)
+	local bag = Inventory.bag(inv)
+	local inside = bag and Inventory.contents(bag)
+	local still = inside and Inventory.bag(inv)
+	return if still and still.uid == bag.uid then inside else nil
+end
+
 -- It is no more: whoever looked at it goes on with their own pockets.
 function Inventory.gone(inv)
 	for source in table.clone(inv.viewers) do
@@ -955,6 +1058,27 @@ local function near(source: number): ({ { id: number, name: string } }, string)
 	end
 	table.sort(ids)
 	return list, table.concat(ids, ",")
+end
+
+-- Where things are worn, for the line of what they wear: every part some item is worn as, in the order of a body. "clothes" is all the
+-- others at once: an outfit put on as a whole, taken off by the action "fold" of the resource that has it.
+local BODY = { "hat", "glasses", "mask", "piercing", "neck", "watch", "bracelet", "ring", "gloves", "vest" }
+local function wear_parts(c)
+	local found, out = {}, {}
+	for _, def in Core.shared.items do
+		if def.wear and (not found[def.wear] or def.name < found[def.wear].name) then
+			found[def.wear] = def
+		end
+	end
+	for part, def in found do
+		if part ~= "clothes" or Core.jobmenu.named(c, "fold") then
+			table.insert(out, { part = part, label = def.label, item = def.name, at = if part == "clothes" then 1000 else table.find(BODY, part) or 100 })
+		end
+	end
+	table.sort(out, function(a, b)
+		return if a.at ~= b.at then a.at < b.at else a.part < b.part
+	end)
+	return #out > 0 and out or nil
 end
 
 -- What the player has on screen: their pockets, and `other` beside them. Sent once for all that changes at the
@@ -980,6 +1104,7 @@ function Inventory.show(source: number)
 			carried = s.looking.carried ~= nil or nil, -- `other` is the bag they wear
 			nearby = people,
 			drop = Core.drops.enabled() or nil,
+			wear = wear_parts(s.character),
 		})
 	end)
 end
@@ -1161,7 +1286,7 @@ end
 
 -- More in a second than anyone's hands do. The platform drops the rest before it costs anything.
 if type(net.limit) == "function" then
-	for name, count in { open = 5, close = 10, move = 20, use = 5, give = 5, destroy = 10, drop = 5 } do
+	for name, count in { open = 5, close = 10, move = 20, use = 5, fold = 5, give = 5, destroy = 10, drop = 5 } do
 		net.limit("xel:inv:" .. name, count, 1000)
 	end
 	on("net_limited", function(source, name)
@@ -1350,6 +1475,15 @@ local function use_item(source: number, s, c, slot: number, item, use)
 	end
 	emit("xel:itemUsed", source, { name = item.name, slot = slot, count = item.count, metadata = item.metadata })
 end
+
+-- The clothes taken off in the line of what they wear.
+net.on("xel:inv:fold", function(source)
+	local s, c = session(source)
+	local a = s and XEL.cooldown(source, "use", 0.5) and Core.jobmenu.named(c, "fold")
+	if a and Core.jobmenu.able(c) then
+		emit("xel:jobAction", source, a.resource, a.name, nil, nil)
+	end
+end)
 
 net.on("xel:inv:use", function(source, slot)
 	local s, c = session(source)

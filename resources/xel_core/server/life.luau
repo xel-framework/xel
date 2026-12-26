@@ -144,7 +144,7 @@ local function bill(source: number, s)
 		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
 	end
 	if Config.death.loseItems then
-		Core.inventory.clear(c.inventory)
+		Core.inventory.clear(c.inventory, true)
 	end
 end
 
