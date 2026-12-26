@@ -47,7 +47,7 @@ else
 	end)
 	case("on a passer-by within reach, and on nobody else", function()
 		eq(look(person(1)), "Sell") eq(look(nil), nil, "nobody") eq(look(person(4)), nil, "too far")
-		eq(look(person(1, { kind = "player" })), nil, "a player") eq(look(person(1, { kind = "placed" })), nil, "the server's") eq(look(person(1, { dead = true })), nil, "dead")
+		eq(look(person(1, { kind = "player" })), nil, "a player") eq(look(person(1, { kind = "placed" })), nil, "the server's") eq(look(person(1, { dead = true })), nil, "dead") eq(look(person(1, { kind = "animal" })), nil, "a pigeon")
 	end)
 	case("only with something to sell, empty hands, up and free", function()
 		XEL.player.items = { water = 1 } eq(look(person(1)), nil, "nothing to sell") XEL.player.items = { coke = 1 }
