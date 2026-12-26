@@ -226,8 +226,8 @@ read who said so.
 Other resources raise alerts for the jobs on duty, as a police dispatch does: the alarm of a robbery
 ([`xel_robbery`](xel_robbery.md)) is one. Each officer on duty in those jobs:
 
-- sees it on the map and the minimap: its icon, and its zone as the game draws a crime's, a disc of `alerts.radius` metres that
-  **flashes** for the first `alerts.flash` seconds, then stays;
+- sees it on the map and the minimap: its icon, and its zone as the game draws its police's, a disc of `alerts.radius` metres that
+  **flashes** red and blue for the first `alerts.flash` seconds, then stays, in dark red;
 - reads it in a notice and in the chat: *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no*;
 - answers with a key, within `alerts.ask` seconds. **Y**: their GPS route goes there, and the others on duty read
   *Ann Dale responds to Grove St. shop.* **N**: put away. No answer: put away too.

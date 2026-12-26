@@ -178,7 +178,7 @@ end
 
 ### An area on the map
 
-`call("xel_core", "areas", "my_police", list)` draws discs, the ones the game draws round a crime. `list`: up to 50
+`call("xel_core", "areas", "my_police", list)` draws discs, the game's own: dark red, or turning from red to blue with `flashing`. `list`: up to 50
 `{ x, y, z, radius, label?, flashing? }`, with `radius` in metres. It replaces the list before, and an empty one takes them off. Say it
 again every half minute, as they go after 70 seconds. `true`: they are there. Nil: this platform draws none, so show the place another way.
 

@@ -297,8 +297,8 @@ local function has_areas(): boolean
 	end
 	return discs == true
 end
--- The game's own discs: the one of a crime, which flashes, and the same one still.
-local FLASHING, STILL = "d6a13497", "3ed1133e"
+-- The game's own discs: the one of its police, which turns from red to blue by itself, and a dark red one that stays.
+local FLASHING, STILL = "1c86eeff", "6d6be4b8"
 if type(provide) == "function" then
 	-- list: {x, y, z, radius, label?, flashing?}, 50 at most; it holds for 70 seconds, or until the next one of that owner. True:
 	-- they are on the map. Nil: this platform draws no areas, show the place another way.

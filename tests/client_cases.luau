@@ -241,9 +241,9 @@ case("areas: discs on a platform that has them, said again or forgotten; nothing
 	if not TINT then
 		eq(done, nil, "no areas there") eq(HOST.blips, nil, "the try is taken off")
 	else
-		eq(done, true) eq(#HOST.blips, 1) eq(HOST.blips[1].radius, 80) eq(HOST.blips[1].style, "d6a13497")
+		eq(done, true) eq(#HOST.blips, 1) eq(HOST.blips[1].radius, 80) eq(HOST.blips[1].style, "1c86eeff")
 		zone[1].flashing = false
-		HOST.provided.areas("my_police", zone) eq(HOST.blips[1].style, "3ed1133e", "still")
+		HOST.provided.areas("my_police", zone) eq(HOST.blips[1].style, "6d6be4b8", "still")
 		eq(HOST.provided.areas("my_police", { "rubbish" }), nil) eq(#HOST.blips, 1)
 		HOST.provided.areas("my_police", {}) eq(HOST.blips, nil, "taken off")
 	end
