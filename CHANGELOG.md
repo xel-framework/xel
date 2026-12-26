@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
+  that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory. The others see them where
+  the platform puts them on their copy of the gun.
 - New: `xel_phone`, four apps in the game's own phone: emergency calls, a taxi, one's vehicles with the route to their garage, and small ads.
   A script adds its own by answering one callback.
 - 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:

@@ -39,7 +39,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_tattoos`, `xel_streetwear`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_catch`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_trunk`, `xel_ads`, `xel_phone`, `xel_dice`, `xel_casino`, `xel_robbery`, `xel_school`, `xel_landmarks`, `xel_decor`, `xel_doors`, `xel_carry`, `xel_loading` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_tattoos`, `xel_streetwear`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_catch`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_trunk`, `xel_ads`, `xel_gunparts`, `xel_phone`, `xel_dice`, `xel_casino`, `xel_robbery`, `xel_school`, `xel_landmarks`, `xel_decor`, `xel_doors`, `xel_carry`, `xel_loading` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
