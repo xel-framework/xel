@@ -159,6 +159,22 @@ end)
 
 `"my_shops"` is the name of your resource. An `id` is up to 30 letters, digits, `_` and `-`. What a player chose is kept by XEL.
 
+The platform takes 100 marks from one resource. With more, let `xel_core` draw the rest on the platform's second list, which it has
+for everybody: give it all of them, with `far`, metres from the player, and draw those it leaves you. Say them again every half
+minute, as it forgets them after 70 seconds.
+
+```lua
+local function draw_all(marks)
+	-- Places in `marks`, 100 at most. Nil: it draws none, on an older platform.
+	local mine = call("xel_core", "moreBlips", "my_shops", marks)
+	local list = {}
+	for i = 1, if mine then #mine else math.min(#marks, 100) do
+		list[i] = marks[if mine then mine[i] else i]
+	end
+	map.marks(list)
+end
+```
+
 ## A tab of your own in /ui
 
 A client script can put its own settings in `/ui`, as a tab beside Inventory, HUD and Map: `xel_chat` does, for the size

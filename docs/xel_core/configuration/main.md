@@ -250,7 +250,7 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 
 `xel_core` puts the staff's blips and the places on the map: the first 100 as the platform's marks, the rest with `map.blips`,
 which shows the 400 nearest of one resource at a time. A resource of yours that calls `map.blips` takes the place of
-these. The platform takes 100 marks from each resource, 500 from all together; XEL's other resources draw theirs from
+these: give yours to [`moreBlips`](../client/functions.md#blips-of-your-own-in-the-map-tab) instead. The platform takes 100 marks from each resource, 500 from all together; XEL's other resources draw theirs from
 their own 100:
 
 | Resource | Marks | When |

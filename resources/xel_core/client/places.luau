@@ -154,7 +154,7 @@ end)
 -- scripts choose one (it doesn't yet on build 192: a plain point then).
 local SURE = 100 -- the marks one resource may have, unless server.toml says more (map_marks_per_resource)
 local shown, icons, most = "", true, math.huge
--- What is over that goes to the platform's other list (map.blips), which has 400 at once and no rows beside the map. It is one
+-- What is over that, ours and what other resources bring (moreBlips), goes to the platform's other list (map.blips), which has 400 at once and no rows beside the map. It is one
 -- resource's at a time: ours.
 local ROOM = 400
 local refused = false
@@ -181,7 +181,8 @@ local function bare(icon: string): boolean
 end
 
 -- That list takes the game's own hashes: its icon by name, and the styles that give a mark its colour. Only some of these make a
--- mark by themselves (AS_STYLE); the others go over it, as `tint`, on a platform that has it. Without it those are white.
+-- mark by themselves (AS_STYLE); the others go over it, as `tint`, on a platform that has it. Without it those stay on the first
+-- list, before the white ones: a mark never changes its look.
 local STYLE = "b10e6543"
 local PIN_STYLES = {
 	black = "bb360971", blue = "c277c3a0", green = "7cb769ab", pink = "589cbab2", purple = "1eb0123a", red = "93efb87c",
@@ -213,6 +214,90 @@ local function as_blip(m)
 		x = m.x, y = m.y, z = m.z, label = m.label, sprite = hash_of(m.icon),
 		style = if own then tint else STYLE, tint = if own then nil else tint,
 	}
+end
+
+-- Whether the platform has `tint`: it refuses one that is no hash.
+local tints: boolean? = nil
+local function same_look(m): boolean
+	local tint = PIN_STYLES[m.colour] or BARE_STYLES[m.icon_colour]
+	if tint == nil or AS_STYLE[tint] or m.colour == "white" then
+		return true
+	elseif tints == nil then
+		tints = not pcall(map.blips, { { x = 0, y = 0, z = 0, label = "", tint = "none" } })
+	end
+	return tints == true
+end
+
+-- What the first list has, as places in `marks`, and what the second one has. Each mark says how far it is, `far`.
+local function shared(marks): ({ number }, { any })
+	local order, first, second = {}, {}, {}
+	for i, m in marks do
+		order[i] = { i = i, m = m, far = m.far, rank = if m.listed or not m.icon then 1 elseif same_look(m) then 3 else 2 }
+	end
+	table.sort(order, function(a, b)
+		return if a.rank ~= b.rank then a.rank < b.rank elseif a.far ~= b.far then a.far < b.far else a.i < b.i
+	end)
+	for n, o in order do
+		if n <= SURE then
+			table.insert(first, o.i)
+		elseif o.rank == 3 then
+			table.insert(second, as_blip(o.m))
+		end
+	end
+	return first, second
+end
+
+-- Other resources' share of the second list, as the platform has one for everybody: owner -> {blips, till}.
+local brought = {}
+local own_rest = {}
+local second_shown = ""
+local function draw_second(): boolean
+	local list = table.clone(own_rest)
+	for owner, b in table.clone(brought) do
+		if now() >= b.till then
+			brought[owner] = nil
+		else
+			table.move(b.blips, 1, math.min(#b.blips, 2000 - #list), #list + 1, list)
+		end
+	end
+	local lines = {}
+	for i, b in list do
+		lines[i] = `{b.x} {b.y} {b.sprite} {b.style} {b.tint} {b.label}`
+	end
+	table.sort(lines)
+	local key = table.concat(lines, "|")
+	if key == second_shown then
+		return true
+	end
+	second_shown = key
+	local called, done = pcall(map.blips, if #list > 0 then list else nil)
+	return called and done ~= false
+end
+local function has_second(): boolean
+	return not refused and type(map) == "table" and type(map.blips) == "function"
+end
+if type(provide) == "function" then
+	-- marks: as for map.marks, with `far`, metres from the player. Which of them the caller has to draw itself, or nil: all.
+	provide("moreBlips", function(owner, marks)
+		if type(owner) ~= "string" or type(marks) ~= "table" or not has_second() or not Page.settings then
+			return nil
+		end
+		local list = {}
+		for i, m in ipairs(marks) do
+			if type(m) ~= "table" or type(m.x) ~= "number" or type(m.y) ~= "number" or type(m.far) ~= "number" or type(m.label) ~= "string"
+				or m.icon ~= nil and type(m.icon) ~= "string" or i > 2000 then
+				return nil
+			end
+			list[i] = { x = m.x, y = m.y, z = tonumber(m.z) or 0, label = m.label, icon = m.icon, colour = m.colour, icon_colour = m.icon_colour, listed = m.listed, far = m.far }
+		end
+		local first, second = shared(list)
+		brought[owner] = if #second > 0 then { blips = second, till = now() + 70 } else nil
+		if not draw_second() then
+			refused, brought = true, {}
+			return nil
+		end
+		return first
+	end)
 end
 
 local function mark(p, style: string)
@@ -367,7 +452,6 @@ local function painter(place, style: string): string?
 end
 
 local draw_blips
-local beyond = false -- whether the second list has any
 -- Shown at once while they choose; nil: what is saved counts again.
 function Places.try(wanted: any)
 	trial = type(wanted) == "table" and wanted or nil
@@ -401,7 +485,7 @@ function draw_blips()
 	table.sort(always, closer)
 	table.sort(nearby, closer)
 	table.move(nearby, 1, math.min(#nearby, tonumber(blips.max) or 0), #always + 1, always)
-	local more = not refused and type(map.blips) == "function"
+	local more = has_second()
 	local marks, ids, order, by = {}, {}, {}, {}
 	drawn = {}
 	for i = 1, math.min(#always, if more then ROOM else most) do
@@ -436,39 +520,30 @@ function draw_blips()
 		end
 	end
 	marks = ours
-	-- Those with a row in the list, and those without an icon, only the first list can have. Then those with a colour, as the
-	-- second one may not have it.
-	local rest = {}
-	local function rank(m): number
-		return if m.listed or not m.icon then 1 elseif m.colour or m.icon_colour and m.icon_colour ~= "white" then 2 else 3
-	end
+	-- Those with a row in the list, and those without an icon, only the first list can have.
+	own_rest = {}
 	if more and #marks > SURE then
-		table.sort(marks, function(a, b)
-			local first, second = rank(a), rank(b)
-			return if first ~= second then first < second else a.at < b.at
-		end)
-		for i = #marks, SURE + 1, -1 do
-			local m = table.remove(marks)
-			if m.icon then
-				table.insert(rest, as_blip(m))
-			end
+		for _, m in marks do
+			m.far = always[m.at].distance
 		end
+		local first, second = shared(marks)
+		local kept = {}
+		for i, n in first do
+			kept[i] = marks[n]
+		end
+		marks, own_rest = kept, second
 	end
 	for _, m in marks do
-		m.at = nil
+		m.at, m.far = nil, nil
+	end
+	if more and not draw_second() then
+		refused, own_rest, brought, Places.redraw = true, {}, {}, true -- the first list alone, then
+		return draw_blips()
 	end
 	table.sort(ids)
 	local key = table.concat(ids, "|")
 	if key ~= shown or Places.redraw then
 		shown, Places.redraw = key, false
-		if more and (#rest > 0 or beyond) then
-			beyond = #rest > 0
-			local called, done = pcall(map.blips, if beyond then rest else nil)
-			if not called or done == false then
-				refused, beyond, Places.redraw = true, false, true -- the first list alone, then
-				return draw_blips()
-			end
-		end
 		local ok = pcall(map.marks, marks)
 		if not ok and most > SURE and #marks > SURE then
 			most, Places.redraw = SURE, true
