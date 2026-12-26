@@ -868,7 +868,7 @@ html[data-input="pad"] :is(.button, .hint, #menu footer button):has(> .cap.no-pa
 .places { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; }
 html:not(#_) .places .tile { --light: none; height: 2.75rem; padding: 0; justify-content: center; }
 html:not(#_) .places .tile .icon { width: 1.5rem; height: 1.5rem; }
-.places .tile.empty > .icon { opacity: .3; }
+.places .tile.empty > .icon { opacity: .45; }
 .places .lifted .name { display: none; }
 
 /* Six rows; the next one shows in the panel's padding, so a longer tray is seen to go on. */
