@@ -77,7 +77,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
   const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
-  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'vest', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'vest', 'outfits', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -101,7 +101,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -109,7 +109,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // Accessories as things in the pockets: the same, with a small stand-in of the core.
 {
   const file = join(dir, 'wardrobe.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
