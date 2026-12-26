@@ -458,6 +458,57 @@ local function open_impound(player, place)
 	end
 end
 
+---------------------------------------------------------------------------
+-- Their own vehicles that are out, on their map
+---------------------------------------------------------------------------
+
+if Config.onMap then
+	local told = {} -- player number -> what their map has, as text
+	local function by(me, at): boolean
+		return me ~= nil and me.pos ~= nil and XEL.distance(me.pos, at) < 15
+	end
+	local function show(player)
+		local list, lines = {}, {}
+		local me = record(player.source)
+		local sat = me and type(me.car) == "table" and me.car.object or nil
+		for _, v in player:getVehicles() or {} do
+			-- Not the one they sit in or stand at, nor one somebody else has driven off: nothing says where that went.
+			if v.state == "out" and v.position and v.object ~= sat and not by(me, v.position) and not in_use(v) and #list < 10 then
+				table.insert(list, { label = v.label, x = v.position.x, y = v.position.y, z = v.position.z })
+				table.insert(lines, string.format("%d %.0f %.0f", v.id, v.position.x, v.position.y))
+			end
+		end
+		local source, text = player.source, table.concat(lines, "|")
+		if source and told[source] ~= text then
+			told[source] = text
+			net.emit(source, "xel_garage:mine", list)
+		end
+	end
+	set_interval(3000, function()
+		for _, player in XEL.getPlayers() do
+			XEL.thread(show, player)
+		end
+	end)
+	-- Their game has just started this resource's script.
+	net.on("xel_garage:hello", function(source)
+		told[source] = nil
+	end)
+	XEL.on("playerUnloaded", function(_, _, source)
+		told[source] = nil
+		net.emit(source, "xel_garage:mine", {})
+	end)
+	XEL.on("playerLoaded", function(player)
+		for _, v in player:getVehicles() or {} do
+			if v.state == "out" and v.street then
+				player:notify(say("stillThere", { label = v.label }), "info", 8000)
+			end
+		end
+	end)
+	on("player_left", function(p)
+		told[p.id] = nil
+	end)
+end
+
 -- `fields`: the settings /place tells admins about when they put one down.
 local ACCESS = { job = "only for people with this job", grade = "with job: from this grade up" }
 
