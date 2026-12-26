@@ -21,6 +21,7 @@ players join it over the network and send what their games would.
 | `tests/fuel_game.test.mjs` | `xel_fuel` with the game's own gauge: it falls, rises by itself, is filled at a pump of the game's and lied about | The same as `keys.test.mjs` |
 | `tests/fuel.test.mjs` | `xel_fuel` where the game says no gauge: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
+| `tests/street.test.mjs` | `vehicles.onLeave = "street"`: a vehicle stays where it was left, locked and only once, through a restart of the core | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, the game's own fishing, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
 | `tests/grow_use.test.mjs` | Taking `xel_grow`'s products: the bar, the item, the effect, toxicity; purity and mixed effects that change a dose; mixing products, the warning, the overdose; going down. Ported from #46 by BlackPhantomm | A server and the test player |

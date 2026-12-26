@@ -1126,6 +1126,14 @@ end
 function Player:giveItem(to, name: string, count: number?, cb)
 	return call("item.transfer", self.citizenid, type(to) == "table" and to.citizenid or to, name, count or 1, cb)
 end
+-- As many as fit, into the bag they carry first, then the pockets: how many went in.
+function Player:stow(name: string, count: number?, cb)
+	return call("item.stow", self.citizenid, name, count or 1, cb)
+end
+-- What is in the bag they carry, as getInventory says it; nil and "not_found" without one.
+function Player:getBag(cb)
+	return call("bag.get", self.citizenid, cb)
+end
 function Player:canCarry(name: string, count: number?, cb)
 	return call("item.canCarry", self.citizenid, name, count or 1, cb)
 end
@@ -1139,7 +1147,8 @@ function Player:buy(cart, account: string, reason: string?, cb)
 end
 -- Several changes at once, all or nothing: work that turns one thing into another, a sale, a pay.
 -- deal = {take={{name, count, slot?}}, give={{name, count, metadata?}}, money=50 (or -50), account="cash",
--- society={name, amount} (on top, for a company), meta={key=value}}. Every part may be left out.
+-- society={name, amount} (on top, for a company), meta={key=value}, bag=true (the bag they carry too, before the pockets)}.
+-- Every part may be left out.
 function Player:exchange(deal, reason: string?, cb)
 	return call("exchange", self.citizenid, deal, reason, cb)
 end

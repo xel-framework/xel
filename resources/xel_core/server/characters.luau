@@ -485,6 +485,10 @@ function Characters.setMeta(c, key: any, value: any)
 	c.metadata[key] = value
 	save(c)
 	Characters.update(c, "metadata")
+	-- What they wear is marked among their things.
+	if key == "look" and c.inventory then
+		Core.inventory.refresh(c.inventory)
+	end
 	-- Handcuffs or a rope, by whichever script: nothing stays in their hand.
 	if key == "cuffed" and value and c.source then
 		Core.weapons.cuffed(c.source)

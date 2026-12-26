@@ -187,6 +187,7 @@ Config.stock = {
 			{ name = "gunlight", price = 350, max = 2, licence = "weapon", group = "other" },
 			{ name = "reddot", price = 600, max = 2, licence = "weapon", group = "other" },
 			{ name = "holosight", price = 900, max = 2, licence = "weapon", group = "other" },
+			{ name = "bulletproof_vest", price = 250, max = 1, group = "other" }, -- of xel_character: not shown without it
 			{ name = "ammo_pistol", price = 3, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_revolver", price = 4, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_smg", price = 4, max = 250, licence = "weapon", group = "rounds" },

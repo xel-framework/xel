@@ -117,6 +117,7 @@ function Registry.item(name: string, def)
 		description = Core.name(def.description),
 		stack = def.stack ~= false and holds == nil, -- each bag is its own
 		holds = holds,
+		wear = type(def.wear) == "string" and name_ok(def.wear) and def.wear or nil, -- the part of a look it is worn as
 		usable = use ~= nil or (old ~= nil and old.usable) or false,
 		weapon = use and use.weapon or nil,
 		gun = w and w.ammo and w.hash or nil, -- a gun that takes rounds: what the platform calls it in the hand

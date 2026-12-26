@@ -5,6 +5,47 @@
 - New: `xel_gunparts`. Suppressors, lights and sights are items that go on the gun in one's hand, drawn by the game itself, and stay with
   that gun wherever it goes. Sold where guns are. Needs a platform that can write in the game's own inventory. The others see them where
   the platform puts them on their copy of the gun.
+- 533 more tattoos, for men and women, on the character screen and at the tattoo parlours, and a part of their own for those on the **face**:
+  `shops.tattoo.tattooface` is its price. Their pictures are in a new resource, `xel_tattoos`: without it, the screen shows an icon for them.
+- Pictures for the clothes of the street people (`street = true` in `xel_character`), in a new resource, `xel_streetwear`.
+- Crimes the game's own people see: when one of them calls and nobody stops them, the police on duty get an alert about where it was. Only on a
+  platform with the `crime` event, with `wanted = true`, `max_wanted = 1` and `cops = false` in `server.toml`. `dispatch.crimes` in `xel_jobs`.
+- The character screen, and the clothes shops that use it, can be used with a controller. It looks the same.
+- Up to 400 more marks on a player's map, where the platform's `map.blips` has `tint`: the staff's blips, the places and the city's shops of `xel_landmarks`
+  no longer stop at 100 each. `blips.max` is 400 now. For scripts: `call("xel_core", "moreBlips", ...)`.
+- A vehicle stays in the street when its driver leaves the server, with its doors locked, through restarts too: `vehicles.onLeave = "street"`, the new
+  default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
+  `"garage"` keeps it as it was.
+- One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
+- Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
+  takes its place. `outfits = false` in `xel_character` leaves it out.
+- A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.
+- A bulletproof vest is an item, and the only armour there is: sold in the gun shop, handed out at the police armoury. What it still stops is written in
+  it, goes down with each hit and is never mended; at 0 it is gone. Vests chosen among the clothes, and a change of clothes, no longer give armour.
+  A gun shop or an armoury list of your own: add `bulletproof_vest`. `vest = false` in `xel_character` keeps it as it was. For scripts:
+  `call("xel_character", "armour", source, points)`, and `inventory.setMetadata` takes what the thing must still have.
+- Hats, glasses, masks, jewellery, watches and gloves are things in the inventory: use one to put it on or take it off, give it, drop it, take it from
+  somebody. What leaves the pockets is no longer worn. Characters from before get the things for what they wear. `accessories = false` in
+  `xel_character` keeps it as it was. For scripts: `wear` in an item, and `worn` in what `player:getInventory` says.
+- The page "Transactions" of the game's own cash machines shows the character's last movements, in words, with their date, where the platform
+  lets a script change it (`atm.movements`). It showed the save's. The machine and its screen stay the game's.
+- No robbery without a bag: whoever has none is told to buy one, nothing begins, and the game no longer hangs one on their back. What is taken goes
+  into the bag first, then the pockets, and a fence buys from both. `Config.bag = false` in `xel_robbery` keeps it as it was.
+- The notes of a till and the jewels of a jeweller can be taken again: the game's "pick up", which the core switches off for weapons on the
+  ground, took that away too.
+- What the game gives in a robbed shop is paid in dirty money by default (`native.money` in `xel_robbery` was off). The notes of a bank stay marked
+  bills, an item a fence buys. A configuration of your own keeps what it says.
+- For scripts: `player:stow` and `player:getBag`, and `bag = true` in `player:exchange`.
+- Owned vehicles lock for real: **L**, `/lock` or the actions menu, for whoever has a key, within 12 metres. Locked, nobody gets in and the boot
+  stays shut; asked for from inside, it locks once everybody is out. A lockpick opens the doors first, then the ignition. `doors.enabled = false` in `xel_keys` keeps it as it was.
+- Money, job and needs come and go with the game's own HUD: one press of the game's key shows it all. `hudWithGame = false` keeps them on XEL's key.
+- The clothes page no longer shows two **Leave** buttons while nothing is changed.
+- The police armoury asks for a sort first (equipment, weapons, rounds): the game's own list takes 12 lines and it had 15. Your own list: add
+  `group` to its items.
+- "The city's shops" no longer puts down a barber in a farm yard and a tattooist by a river, 20 and 30 metres up in the air: the game's map has an icon
+  there and no shop. Six gas stations and a store were 1 to 2 metres under
+  the ground: they are on it. For those already put down: **Remove those put down from here**, then **Put down the missing**.
+- The bank's list of movements says what the game's own shops, pumps and cash machines took in the language of the server. It showed `the game: shop`.
 - A notice no longer jumps from side to side as menus open and close: it goes beside the menu once, and stays there until it is gone.
 - The theory test and one's own papers can be used with a controller. The buttons of the casino's tables show the controller's button to whoever
   holds one, no longer the keyboard's key.

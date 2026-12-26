@@ -94,6 +94,17 @@ case("the HUD key shows everything while it is held", function()
 	eq(HOST.page[#HOST.page].peek, false)
 end)
 
+case("the game's own HUD comes: all of ours with it, and gone with it", function()
+	hud = { visible = function() return HOST.theirs end }
+	HOST.theirs = true
+	HOST.frame()
+	eq(HOST.page[#HOST.page].along, true)
+	HOST.theirs = nil -- a game that can't say
+	HOST.frame()
+	eq(HOST.page[#HOST.page].along, false)
+	hud = nil
+end)
+
 case("places: prompt in reach, for my job only, key sends it, marks on the map", function()
 	HOST.server("xel:client:places", {
 		{ id = 1, type = "bank", label = "Bank", prompt = "Open the bank", x = 100, y = 50, z = 10, radius = 2, blip = true },
@@ -214,6 +225,53 @@ case("places all over a big map: as many as the server allows, and the nearest 1
 	HOST.server("xel:client:places", list) HOST.wait(6)
 	eq(sent, 1, "asked for too many again")
 	map.marks, HOST.marks_max = marks, nil
+	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
+end)
+
+case("more than the first list takes: the rest on the second one, with their icon and colour", function()
+	-- TINT: a platform whose second list has every colour refuses one that is no hash.
+	map.blips = function(l)
+		if TINT and l and l[1].tint == "none" then error("not a hash") end
+		HOST.blips = l
+		return true
+	end
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 400, style = "icon", listed = true }
+	HOST.server("xel:client:init", settings)
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	local list = {}
+	for id = 1, 450 do
+		list[id] = { id = id, type = "fuel", label = "F" .. id, prompt = "x", x = id * 10, y = 0, z = 10, radius = 1, blip = true,
+			icon = if id % 2 == 0 then "blip_store_gun" else "0x7FEC961B", colour = id % 2 == 0 and "red" or nil }
+	end
+	HOST.server("xel:client:places", list) HOST.wait(2.5)
+	eq(#HOST.marks, 100, "the first list") eq(HOST.marks[1].label, "F1") eq(HOST.marks[1].at, nil)
+	if not TINT then
+		eq(HOST.blips, nil, "no colours there: the first list alone") eq(HOST.provided.moreBlips("my_shops", {}), nil)
+	else
+	eq(#HOST.blips, 300, "the second")
+	local by = {}
+	for _, b in HOST.blips do by[b.label] = b end
+	eq(by.F202.tint, "93efb87c") eq(by.F202.sprite, "66db6f9d") eq(by.F202.style, "b10e6543") eq(by.F201.tint, nil) eq(by.F201.sprite, "7fec961b")
+	eq(by.F1, nil, "nothing twice")
+	-- Another resource's share goes on the same list, and it draws the others itself.
+	local theirs = {}
+	for i = 1, 150 do theirs[i] = { x = i, y = 5, z = 5, label = "T" .. i, icon = "blip_store_gun", colour = i > 120 and "yellow" or "white", far = i } end
+	local mine = HOST.provided.moreBlips("my_shops", theirs)
+	eq(#mine, 100) eq(#HOST.blips, 350, "both") eq(mine[1], 1)
+	eq(HOST.provided.moreBlips("my_shops", { "rubbish" }), nil)
+	local rows = {}
+	for i, m in theirs do rows[i] = `{m.x}|{m.y}|{m.z}|{m.far}|{m.icon}|{m.colour}|{m.label}` end
+	eq(#HOST.provided.moreBlips("my_shops", rows), 100, "as texts") eq(#HOST.blips, 350)
+	HOST.provided.moreBlips("my_shops", table.move(theirs, 1, 100, 1, {})) eq(#HOST.blips, 300, "taken back")
+	HOST.provided.moreBlips("my_shops", theirs) HOST.wait(75) eq(#HOST.blips, 300, "one that has stopped is forgotten")
+	end
+	HOST.server("xel:client:places", table.move(list, 1, 50, 1, {})) HOST.wait(2.5)
+	eq(#HOST.marks, 50) eq(HOST.blips, nil, "taken off")
+	map.blips = function() return false end
+	HOST.server("xel:client:places", list) HOST.wait(4.5)
+	eq(#HOST.marks, 100, "refused: the first alone, as many as it took before") eq(HOST.blips, nil)
+	map.blips = nil
 	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
 end)
 
@@ -627,6 +685,31 @@ case("the game's own pickup and hand-over are switched off where the platform ca
 	settings.gameActions = { "pickup" }
 	HOST.server("xel:client:init", settings)
 	HOST.server("xel:client:init", INIT)
+end)
+
+case("one action of a preset given back to a script, for as long as one needs it", function()
+	local held = {}
+	interaction = {
+		list = function() return { pickup = { "35bf351f", "cbea2bf0" }, rob = { "aaaaaaaa" } } end,
+		block = function(name, on, opts) assert(opts.claim == "xel") held[name] = on return true end,
+	}
+	local free = HOST.provided.freeAction
+	local settings = table.clone(INIT)
+	settings.gameActions = { "pickup" }
+	HOST.server("xel:client:init", settings)
+	eq(held.pickup, true)
+	eq(free("a", "cbea2bf0", true), true) eq(held.cbea2bf0, false, "given back")
+	free("b", "cbea2bf0", true)
+	free("a", "cbea2bf0", false)
+	eq(held.cbea2bf0, false, "another still needs it")
+	emit("resource_stopped", "b")
+	eq(held.cbea2bf0, true, "off again: the last one stopped")
+	free("a", "aaaaaaaa", true)
+	eq(held.aaaaaaaa, nil, "not one the server switched off")
+	free("a", "aaaaaaaa", false)
+	eq(free("a", "pickup", true), false, "one action, never a whole preset") eq(free(nil, "cbea2bf0", true), false)
+	HOST.server("xel:client:init", INIT)
+	interaction = nil
 end)
 
 case("the game's buttons the server hides: asked of the platform where it can, nothing elsewhere", function()

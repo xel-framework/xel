@@ -9,8 +9,11 @@
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
 //                 {action: 'note', text}   said above the button, for a few seconds
 //                 {action: 'close'}
+//                 {action: 'pad', name}   a controller's button: a b x lb rb up down left right
+//                 {action: 'picture', part, from, size, piece}   a piece of the sheet '#part' (AVIF, base64), from character `from` on
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
 // From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on, light, bare, side, part}   before {on}   done {look}
+//                 picture {part}   the sheet '#part' is wanted
 //
 // catalogue: [{id, label, icon, focus, light, bare, parts: [{id, label, kind, none, side, options}]}]
 //   bare: shown without hat, mask and glasses
@@ -21,6 +24,8 @@
 //   a word on the tile (the text mark_<mark>), but not while it is worn in one of these colours.
 //   A part of kind 'tones' after a 'tiles' one is its colour. A part may have {sheet: {src, cols, rows}}: one
 //   picture with all its thumbnails, and then each option {at}: which one is its own, from 0. {wall}: where its wall is.
+//   {more: {src, cols, rows, from}}: a second one, for the options from number `from` on.
+//   A src '#part' is no file: the page asks for it, once, and shows icons until it is there.
 // look: {part id: option id}; a part left out wears nothing.
 'use strict';
 
@@ -32,7 +37,7 @@
     less: 'Less', more: 'More', variant: 'Colour', natural: 'Natural', tag_young: 'Young', tag_adult: 'Adult', tag_old: 'Older', mark_tuck: 'Tucks in', title: 'New character',
   };
   let s = STRINGS, stock = {}, catalogue = [], look = {}, first = {}, past = [], waiting = null;
-  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', gray = false;
+  let cat = null, tab = null, tag = null, open = false, focus = null, extra, pay = null, ready = '', out = false, gray = false;
 
   const t = (key, vars = {}) => (s[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => vars[name] ?? all);
   const list = (value) => (Array.isArray(value) ? value.filter((v) => v && typeof v === 'object') : []); // Luau's empty table is {}
@@ -115,7 +120,9 @@
     const size = `${cols * 100}% ${rows * 100}%`;
     const place = `${cols > 1 ? (at % cols) / (cols - 1) * 100 : 0}% ${rows > 1 ? Math.floor(at / cols) / (rows - 1) * 100 : 0}%`;
     const url = (file) => `url("${encodeURI(String(file))}")`;
-    Object.assign(el.style, { backgroundImage: url(src), backgroundSize: size, backgroundPosition: place });
+    Object.assign(el.style, { backgroundSize: size, backgroundPosition: place });
+    if (src.startsWith('#')) el.classList.add(`sheet-${src.slice(1)}`); // one rule for all of them: the picture is in it
+    else el.style.backgroundImage = url(src);
     // The pictures are purple. For gray ones the colour is taken out of the wall: `wall` is a small picture of where it is;
     // without one, what is purple is the wall.
     if (gray && wall) {
@@ -125,12 +132,33 @@
     } else if (gray) el.classList.add('keyed');
     return el;
   }
+  // The sheet an option's picture is on, and its place there: `more` goes on where the first one ends.
+  const paged = (sheet, at) => (sheet.more && at >= sheet.more.from ? [sheet.more, at - sheet.more.from] : [sheet, at]);
   // What came after the pictures were taken has none yet, nor have the gaps.
-  const pictured = (part, o) => Boolean(part.sheet && Number.isInteger(o?.at) && o.at < (part.sheet.count ?? Infinity) && !part.sheet.gaps?.includes(o.at));
+  const pictured = (part, o) => {
+    if (!part.sheet || !Number.isInteger(o?.at)) return false;
+    const [sheet, at] = paged(part.sheet, o.at);
+    return at < (sheet.count ?? Infinity) && !sheet.gaps?.includes(at) && here(sheet.src);
+  };
+  const sent = {}; // the sheets asked for, by part: the text so far, true once it is all there
+  function here(src) {
+    if (!src.startsWith('#')) return true;
+    const part = src.slice(1);
+    if (!(part in sent)) { sent[part] = ''; tell('picture', { part }); }
+    return sent[part] === true;
+  }
+  function arrive({ part, from, size, piece: text }) {
+    if (typeof sent[part] !== 'string' || !/^\w+$/.test(part) || !/^[\w+/=]+$/.test(text) || from !== sent[part].length + 1) return;
+    sent[part] += text;
+    if (sent[part].length < size) return;
+    document.head.append(h('style', {}, `.sheet-${part} { background-image: url("data:image/avif;base64,${sent[part]}"); }`));
+    sent[part] = true;
+    if (open && tab?.sheet?.more?.src === `#${part}`) { const top = $('scroll').scrollTop; fill(null); $('scroll').scrollTop = top; }
+  }
   const tile = (part, o) => marked(part, o, choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
     if (part.common !== undefined) b.addEventListener('pointerenter', () => seen(o, 80));
-    if (pictured(part, o)) b.append(piece(part.sheet, o.at));
+    if (pictured(part, o)) b.append(piece(...paged(part.sheet, o.at)));
     else if (o?.thumb) b.append(h('img', { src: o.thumb, alt: '', loading: 'lazy', draggable: 'false', onerror: (e) => e.target.replaceWith(icon(cat.icon)) }));
     else b.append(icon(o ? cat.icon : 'none'));
     b.append(h('span', { class: 'name' }, o ? label(part, o) : t('none')));
@@ -270,7 +298,7 @@
       if (c.short) { const n = c.parts.filter((p) => look[p.id] !== undefined).length; return [line(c.label, n ? String(n) : t('none'), null, () => show(c))]; }
       return mains(c).filter((p) => p.kind !== 'steps').map((p) => {
         const o = option(p), col = colour(c, p);
-        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(p.sheet, o.at) : null);
+        return line(p.label, p.kind === 'tones' ? null : o ? label(p, o) : t('none'), o && (p.kind === 'tones' ? o.color : col && option(col)?.color), () => show(c, p), o && pictured(p, o) ? piece(...paged(p.sheet, o.at)) : null);
       });
     }));
     $('chosen').classList.toggle('long', $('chosen').children.length > 16);
@@ -283,6 +311,7 @@
       const same = JSON.stringify(look) === JSON.stringify(first);
       $('done').textContent = total ? pay.replace('{price}', `$${total.toLocaleString('en-US')}`) : same ? ready : t('done');
       $('done').onclick = () => (same ? tell('leave', {}) : tell('done', { look }));
+      $('leave').hidden = same || !out; // unchanged, the button above is the way out
     }
   }
 
@@ -310,6 +339,69 @@
   addEventListener('pointerup', () => before(false));
   addEventListener('blur', () => before(false));
   addEventListener('keydown', (e) => { if (open && e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+
+  // ---------------------------------------------------------------- a controller
+
+  // The sheet at the right, the tray and the categories are buttons already: one of them is under the controller, and it moves to
+  // the nearest one that way. In a row of steps it goes along them, each one put on at once.
+  let under = null;
+  function on(el) {
+    document.documentElement.dataset.pad = '';
+    under?.classList.remove('under');
+    under = el;
+    el.classList.add('under');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  const shownButtons = () => [...document.querySelectorAll('#creator button')].filter((b) => !b.disabled && b.offsetParent && b.getBoundingClientRect().width > 0);
+  const chosenIn = (box) => box.querySelector('[aria-pressed="true"], [aria-selected="true"], [aria-current="true"]') ?? box.querySelector('button:not([disabled])');
+  function along(way) {
+    const steps = under.closest('.steps');
+    if (!steps || (way !== 'left' && way !== 'right')) return false;
+    const bars = [...steps.children], at = bars.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    const next = at < 0 ? bars[0] : bars[at + (way === 'right' ? 1 : -1)];
+    if (next) { next.click(); on(next); } else if (at === 0) steps.parentElement.querySelector('.value').click(); // to "natural", where there is one
+    return true;
+  }
+  function towards(way) {
+    if (along(way)) return;
+    const from = under.getBoundingClientRect(), steps = under.closest('.steps'), panel = under.closest('#rail, #tray, #sheet'), side = way === 'left' || way === 'right', sign = way === 'right' || way === 'down' ? 1 : -1;
+    const x = from.left + from.width / 2, y = from.top + from.height / 2;
+    let best = null, least = Infinity;
+    for (const b of shownButtons()) {
+      if (b === under || (steps && steps.contains(b)) || (!side && b.closest('#rail, #tray, #sheet') !== panel)) continue; // up and down stay in it
+      const r = b.getBoundingClientRect();
+      const ahead = side ? (sign > 0 ? r.left - from.right : from.left - r.right) : (sign > 0 ? r.top - from.bottom : from.top - r.bottom);
+      if (ahead < -4) continue;
+      // How far beside the way it is: nothing where the two overlap.
+      const beside = side ? Math.max(0, r.top - from.bottom, from.top - r.bottom) : Math.max(0, r.left - from.right, from.left - r.right);
+      const middle = side ? Math.abs(r.top + r.height / 2 - y) : Math.abs(r.left + r.width / 2 - x);
+      const far = Math.max(0, ahead) + beside * 4 + middle / 4;
+      if (far < least) { least = far; best = b; }
+    }
+    if (!best) return;
+    const row = best.closest('.steps');
+    on(row && row !== steps ? chosenIn(row) : best);
+  }
+  function category(by) {
+    const all = [...$('rail').children], at = all.findIndex((b) => b.dataset.id === cat.id);
+    all[(at + by + all.length) % all.length].click();
+    on(chosenIn($('scroll')) ?? $('rail').children[0]);
+  }
+  function button(name) {
+    if (!shownButtons().includes(under)) under = document.activeElement?.closest?.('#creator button');
+    if (name === 'lb' || name === 'rb') category(name === 'rb' ? 1 : -1);
+    else if (name === 'x') undo();
+    else if (!under || name === 'b') on(chosenIn(name === 'b' ? $('rail') : $('scroll')) ?? $('rail').children[0]); // the first press only shows where one is
+    else if (name === 'a') {
+      const at = under, place = [at.parentElement, [...at.parentElement.children].indexOf(at)];
+      if (at.id === 'before') before(!$('creator').hasAttribute('data-before'));
+      else at.click();
+      if (at.closest('#rail')) on(chosenIn($('scroll')) ?? at);
+      else if (open && !at.isConnected) on(place[0].isConnected && place[0].children[place[1]] || chosenIn($('scroll')));
+    } else if (['up', 'down', 'left', 'right'].includes(name)) towards(name);
+  }
+  for (const how of ['pointermove', 'pointerdown']) addEventListener(how, () => { delete document.documentElement.dataset.pad; }, { passive: true });
 
   // ---------------------------------------------------------------- messages
 
@@ -343,12 +435,13 @@
       h('button', { id: 'random', title: t('random'), onclick: (e) => random(e.shiftKey && cat ? [cat] : catalogue.filter((c) => c.random !== false)) }, icon('dice'), t('random')),
       h('button', { id: 'before', onpointerdown: () => before(true) }, icon('before'), t('before')));
     $('done').textContent = m.ready || t('done');
-    pay = m.pay || null; ready = m.ready || t('done');
+    pay = m.pay || null; ready = m.ready || t('done'); out = Boolean(m.leave);
     $('done').onclick = () => tell('done', { look });
     $('leave').hidden = !m.leave; $('leave').textContent = m.leave || ''; $('leave').onclick = () => tell('leave', {});
     $('hints').replaceChildren(h('span', {}, t('turn'), h('b', {}, t('drag'))), h('span', {}, t('zoom'), h('b', {}, t('wheel'))));
     $('creator').hidden = false;
     open = true;
+    under = null;
     show(catalogue[0]);
     paint();
   }
@@ -358,6 +451,8 @@
     if (!m || typeof m !== 'object') return;
     if (m.action === 'open') start(m);
     else if (m.action === 'note' && open) note(m.text);
+    else if (m.action === 'picture') arrive(m);
+    else if (m.action === 'pad' && open) button(m.name);
     else if (m.action === 'stock') for (const [part, text] of Object.entries(m.parts)) stock[part] = part in stock ? `${stock[part]}|${text}` : text;
     else if (m.action === 'close') { open = false; before(false); $('creator').hidden = true; }
     else if (m.action === 'look' && open) {

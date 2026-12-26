@@ -53,6 +53,7 @@ More on putting places down: [Places](../xel_core/places.md).
 | `reach` | number | `10` | Metres. Someone who goes further away is done |
 | `anyGarage` | boolean | `false` | `true`: every garage gives every stored vehicle |
 | `accounts` | list | `{ "cash", "bank" }` | What the impound takes, in the order shown |
+| `onMap` | boolean | `true` | Each player's own vehicles that are out have a mark on their map, for them alone |
 | `towFee` | number | `750` | What the impound asks to fetch a vehicle left somewhere, sunk or wrecked. `nil`: it doesn't do that |
 | `pause` | number | `3` | Seconds between two vehicles |
 | `whenFull` | string | `"front"` | Every spot of a garage taken: `"front"` brings the vehicle out in front of the player, `"refuse"` tells them to try again |

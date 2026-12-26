@@ -102,6 +102,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'The gestures of xel_emotes', link: '/addons/xel_emotes-list' },
       { text: 'xel_clothing', link: '/addons/xel_clothing' },
       { text: 'xel_character', link: '/addons/xel_character' },
+      { text: 'xel_tattoos', link: '/addons/xel_tattoos' },
+      { text: 'xel_streetwear', link: '/addons/xel_streetwear' },
       { text: 'xel_id', link: '/addons/xel_id' },
       { text: 'xel_radio', link: '/addons/xel_radio' },
       { text: 'xel_report', link: '/addons/xel_report' },

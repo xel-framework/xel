@@ -1,7 +1,7 @@
 # xel_robbery
 
 Robberies for XEL servers. The game's own shop robberies are XEL's: the police on duty get the alarm and a mark on
-their map, and the cash the game gives the robber becomes dirty money (`native.money`, off by default). Needs `xel_core`, and
+their map, and the cash the game gives the robber becomes dirty money (`native.money`). Needs `xel_core`, and
 `ambient = true` with `block_shops = false` in `server.toml`.
 
 XEL's own scripted hold-ups (stores, pawn shops, jewellers and banks with registers, cases, safes and vaults) are off by

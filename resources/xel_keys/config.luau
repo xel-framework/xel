@@ -6,7 +6,16 @@ Config = {
 	command = "keys", -- what one types for the menu
 	reach = 5, -- metres between two people when a key changes hands
 
-	-- Types of jobs (xel_core/config/jobs.luau) that can start any vehicle while on duty.
+	-- The doors: whoever has a key locks and opens them, with the key below, /lock or the actions menu. Locked, nobody gets in and
+	-- the boot stays shut. With somebody inside, it locks once everybody is out. A vehicle comes out of its garage open.
+	doors = {
+		enabled = true, -- false: anyone gets in, and a key only starts the engine
+		command = "lock",
+		key = "l", -- "": none
+		reach = 12, -- metres from the vehicle
+	},
+
+	-- Types of jobs (xel_core/config/jobs.luau) that can start any vehicle while on duty, and open its doors from beside it.
 	jobs = { law = true, mechanic = true },
 
 	lockpick = {
@@ -43,6 +52,16 @@ Config.text = {
 		unable = "You can't do that now.",
 		failed = "That didn't work. Try again in a moment.",
 		notAtWheel = "Sit at the wheel of the vehicle first.",
+		besideOrWheel = "Stand beside a locked vehicle, or sit at the wheel.",
+		lockHelp = "Lock or open the vehicle you have a key for",
+		lockAction = "Lock or open the vehicle",
+		locked = "Locked: {label}",
+		lockedLater = "It locks when everybody is out: {label}",
+		opened = "Open: {label}",
+		service = "service vehicle",
+		noneNear = "No vehicle you have a key for is close enough.",
+		pickingDoor = "Forcing the door",
+		doorPicked = "The door opens. The engine still needs a key.",
 		noNeed = "This vehicle starts without it.",
 		picking = "Forcing the ignition",
 		stopped = "You stopped.",
@@ -77,6 +96,16 @@ Config.text = {
 		unable = "Vous ne pouvez pas faire ça maintenant.",
 		failed = "Ça n'a pas marché. Réessayez dans un instant.",
 		notAtWheel = "Installez-vous d'abord au volant du véhicule.",
+		besideOrWheel = "Placez-vous à côté d'un véhicule verrouillé, ou au volant.",
+		lockHelp = "Verrouiller ou ouvrir le véhicule dont vous avez la clé",
+		lockAction = "Verrouiller ou ouvrir le véhicule",
+		locked = "Verrouillé : {label}",
+		lockedLater = "Se verrouille quand tout le monde est sorti : {label}",
+		opened = "Ouvert : {label}",
+		service = "véhicule de service",
+		noneNear = "Aucun véhicule dont vous avez la clé n'est assez près.",
+		pickingDoor = "Portière en train d'être forcée",
+		doorPicked = "La portière s'ouvre. Il faut encore une clé pour le moteur.",
 		noNeed = "Ce véhicule démarre sans ça.",
 		picking = "Contact en train d'être forcé",
 		stopped = "Vous avez arrêté.",

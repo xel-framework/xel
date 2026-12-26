@@ -150,6 +150,7 @@ local function movements(player, most: number)
 			label = words[m.reason] or m.reason,
 			description = os.date(Config.dateFormat, m.at),
 			right = (m.delta > 0 and "+" or "") .. XEL.money(m.delta),
+			amount = m.delta,
 		})
 	end
 	return items
@@ -162,6 +163,23 @@ XEL.registerCallback("movements", function(player)
 		return nil
 	end
 	return (movements(player, math.min(ROWS, Config.history)))
+end)
+
+-- For the game's own cash machine (machine.luau): as many as its page takes. Their own only, as above.
+local MACHINE_ROWS = 32
+XEL.registerCallback("statement", function(player)
+	if not XEL.cooldown(player.source, "statement", 1) then
+		return nil
+	end
+	local list = movements(player, math.min(MACHINE_ROWS, Config.history))
+	if not list then
+		return nil
+	end
+	local rows = {}
+	for _, m in list do
+		table.insert(rows, { label = m.label, date = m.description, amount = m.amount })
+	end
+	return rows
 end)
 
 local function history(player)

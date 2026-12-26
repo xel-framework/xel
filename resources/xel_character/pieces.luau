@@ -43,6 +43,15 @@ for sex, one in { m = Kit.m, f = Kit.f } do
 		Looks[sex].parts[part] = out
 	end
 end
+-- The tattoos of tattoos.luau, for both bodies: after the ones each has in looks.luau.
+for sex, one in Looks do
+	for part, list in Tattoos.parts do
+		one.parts[part] = table.move(list, 1, #list, #(one.parts[part] or {}) + 1, one.parts[part] or {})
+	end
+	for hash, degrees in Tattoos.sides do
+		one.sides[hash] = degrees
+	end
+end
 local function set_of(text: string): { [string]: boolean }
 	local out = {}
 	for hash in text:gmatch("%x+") do
@@ -59,14 +68,14 @@ Pieces.tabs = {
 	{ id = "beard", icon = "beard", focus = "face", bare = true, parts = { "beard", "beardcolor" } },
 	{ id = "makeup", icon = "makeup", focus = "face", bare = true, parts = { "lips", "liner", "shadow", "blush" }, only = "f" },
 	{ id = "body", icon = "body", focus = "body", light = true, parts = { "weight", "muscle", "shoulders", "chest", "lift", "belly", "arms", "forearms", "hips", "butt", "thighs", "calves" } },
-	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
+	{ id = "tattoos", icon = "tattoo", focus = "body", light = true, short = true, parts = { "tattooface", "tattooneck", "tattooleft", "tattooright", "tattoohandl", "tattoohandr", "tattoochest", "tattooback", "tattoolegl", "tattoolegr" } },
 	{ id = "outfit", icon = "outfit", focus = "body", parts = { "top", "jacket", "dress", "legs", "socks", "shoes", "gloves" } },
 	{ id = "gear", icon = "gear", focus = "body", short = true, random = false, parts = { "vest", "belt", "badge", "bag" } },
 	{ id = "mouth", icon = "mouth", focus = "face", bare = true, short = true, random = false, parts = { "teeth", "grillz" } },
 	{ id = "extras", icon = "extras", focus = "face", short = true, parts = { "hat", "glasses", "mask", "neck", "piercing", "watch", "bracelet", "ring", "nails", "toenails" } },
 }
 -- Where a part is on somebody: how far they turn for it to be seen, in degrees.
-Pieces.side = { bag = 150, tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
+Pieces.side = { bag = 150, tattooface = 0, tattooback = 180, tattooleft = -65, tattoohandl = -65, tattooright = 65, tattoohandr = 65, tattoolegl = -20, tattoolegr = 20 }
 function Pieces.sideOf(sex: string, part: string, hash: string?): number?
 	return Pieces.side[part] and (Looks[sex].sides[hash or ""] or Pieces.side[part])
 end
@@ -263,6 +272,13 @@ local people = {} -- Street[sex] or Gear[sex].street -> the models of who has th
 local function street_of(sex: string, part: string)
 	local gear = Gear[sex].street
 	return gear[part] and gear or type(Street) == "table" and Street[sex] or nil
+end
+
+-- How many styles of a part only they have: each is a line.
+function Pieces.rare(sex: string, part: string): number
+	local from = part ~= "donors" and street_of(sex, part)
+	local _, lines = (from and type(from[part]) == "string" and from[part] or ""):gsub("[^\n]+", "")
+	return lines
 end
 
 -- Where a piece is in the text of its part. A state is written the same way, after a ":".
