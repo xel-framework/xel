@@ -464,13 +464,16 @@ end
 
 if Config.onMap then
 	local told = {} -- player number -> what their map has, as text
+	local function by(me, at): boolean
+		return me ~= nil and me.pos ~= nil and XEL.distance(me.pos, at) < 15
+	end
 	local function show(player)
 		local list, lines = {}, {}
 		local me = record(player.source)
 		local sat = me and type(me.car) == "table" and me.car.object or nil
 		for _, v in player:getVehicles() or {} do
-			-- Not the one they sit in, nor one somebody else has driven off: nothing says where that went.
-			if v.state == "out" and v.position and v.object ~= sat and not in_use(v) and #list < 10 then
+			-- Not the one they sit in or stand at, nor one somebody else has driven off: nothing says where that went.
+			if v.state == "out" and v.position and v.object ~= sat and not by(me, v.position) and not in_use(v) and #list < 10 then
 				table.insert(list, { label = v.label, x = v.position.x, y = v.position.y, z = v.position.z })
 				table.insert(lines, string.format("%d %.0f %.0f", v.id, v.position.x, v.position.y))
 			end
