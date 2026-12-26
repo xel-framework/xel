@@ -25,7 +25,13 @@ local taking = {} -- plates being given out right now
 local owned = {}
 local owner_of = {} -- vehicle id -> the citizenid whose list above has it
 
-local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks, odometer"
+local COLUMNS = "id, plate, citizenid, model, label, garage, state, fee, note, looks, odometer, place"
+
+-- With onLeave = "street", a vehicle stays where it was left: the platform keeps such a car in the world while nobody is near
+-- (world_car), and `place` in the papers brings it back after a restart: {x, y, z, heading, at = when it was last left}.
+local thing = object -- the platform's object(id)
+local stays = Config.vehicles.onLeave == "street" and type(world_car) == "table" and type(world_car.create) == "function"
+local street = type(Config.vehicles.street) == "table" and Config.vehicles.street or {}
 
 local function public(v)
 	return {
@@ -41,6 +47,7 @@ local function public(v)
 		object = v.object,
 		odometer = math.floor(v.odometer or 0), -- metres
 		position = v.position and table.clone(v.position) or nil, -- where somebody last sat in it
+		street = v.street, -- left there by somebody who has gone
 	}
 end
 
@@ -64,20 +71,28 @@ local function save(v)
 		if v.deleted then
 			return "DELETE FROM xel_vehicles WHERE id = ?", { v.id }
 		end
-		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ?, looks = ?, odometer = ? WHERE id = ?",
-			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), Core.db.maybe(v.looks), v.odometer, v.id }
+		return "UPDATE xel_vehicles SET citizenid = ?, label = ?, garage = ?, state = ?, fee = ?, note = ?, looks = ?, odometer = ?, place = ? WHERE id = ?",
+			{ v.citizenid, v.label, v.garage, v.state, v.fee, Core.db.maybe(v.note), Core.db.maybe(v.looks), v.odometer, Core.db.maybe(v.place), v.id }
 	end)
 end
 
--- Waits. At start nothing is out: cars don't outlive the server.
+-- Waits. At start nothing is out, as cars don't outlive the server, but those left in the street: Vehicles.putBack makes them again.
+local left_out = {}
 function Vehicles.load(): boolean
 	local highest, why = Core.db.scalar("SELECT coalesce(max(id), 0) FROM xel_vehicles")
 	if why then
 		return false
 	end
 	last_id = highest
+	if stays then
+		left_out, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE state = 'out' AND place IS NOT NULL ORDER BY id LIMIT 1000`)
+		if not left_out then
+			return false
+		end
+	end
 	local state = Config.vehicles.onLeave == "impound" and "impound" or "stored"
-	Core.db.append("UPDATE xel_vehicles SET state = ?, fee = ? WHERE state = 'out'", {
+	Core.db.append(if stays then "UPDATE xel_vehicles SET state = ?, fee = ? WHERE state = 'out' AND place IS NULL"
+		else "UPDATE xel_vehicles SET state = ?, fee = ?, place = NULL WHERE state = 'out'", {
 		state,
 		state == "impound" and Config.vehicles.impoundFee or 0,
 	})
@@ -404,6 +419,7 @@ local function bring_in(v, state: string, fee: number)
 	end
 	known[v.id] = nil
 	v.object, v.holder, v.position, v.held, v.last = nil, nil, nil, nil, nil
+	v.street, v.place, v.spot, v.used, v.leftAt = nil, nil, nil, nil, nil
 	v.state, v.fee = state, fee
 	save(v)
 end
@@ -415,6 +431,142 @@ local function occupied(v): boolean
 		end
 	end
 	return false
+end
+
+-- Where a car stands, as the game that runs it says; nil for one that is gone, or in a place of its own (an instance).
+local function spot_of(object: number)
+	local o = type(thing) == "function" and thing(object) or nil
+	local at, heading = o and Core.point(o.pos), o and o.heading
+	if not o and stays then
+		o = world_car.get(object) -- nobody is near: the server keeps it
+		at, heading = o and Core.point(o), o and o.heading
+	end
+	if not at or (o.zone or 0) ~= 0 then
+		return nil
+	end
+	return { x = at.x, y = at.y, z = at.z, heading = tonumber(heading) or 0 }
+end
+
+-- The papers of one that stands in the street, now.
+local function write_place(v, at)
+	v.leftAt = os.time()
+	v.position = Core.point(at)
+	v.place = json.encode({ x = at.x, y = at.y, z = at.z, heading = at.heading, at = v.leftAt })
+end
+
+-- Makes it as a car of the world's own, standing there with its doors locked: nobody is in it, it has just been made.
+local function stand(v, at): boolean
+	local ok, looks = pcall(json.decode, v.looks or "")
+	local props = ok and type(looks) == "table" and looks.kit and looks.parts and { kit = looks.kit, parts = looks.parts, dirt = looks.dirt } or nil
+	local def = { model = v.model, x = at.x, y = at.y, z = at.z, heading = at.heading, props = props }
+	local called, object = pcall(world_car.create, def)
+	if not called then
+		def.props = nil -- looks it doesn't take: they are put on after
+		called, object = pcall(world_car.create, def)
+	end
+	if not called or type(object) ~= "number" then
+		Core.debug(`vehicle {v.id} can't stay in the street: {object}`)
+		return false
+	end
+	v.object, v.holder, v.state, v.fee, v.street, v.used = object, nil, "out", 0, true, nil
+	v.position, v.leftAt = Core.point(at), v.leftAt or os.time()
+	out[object], known[v.id] = v, v
+	put_plate(v)
+	if not def.props then
+		put_looks(v)
+	end
+	if type(car_lock) == "function" then
+		car_lock(object, true)
+	end
+	emit("xel:vehicleParked", public(v))
+	return true
+end
+
+-- At most so many for each owner: the one left longest ago goes back to its garage.
+local function thin_out(citizenid: string)
+	local theirs = {}
+	for _, v in known do
+		if v.street and v.citizenid == citizenid and not occupied(v) then
+			table.insert(theirs, v)
+		end
+	end
+	table.sort(theirs, function(a, b)
+		return (a.leftAt or 0) > (b.leftAt or 0)
+	end)
+	for i = math.max(tonumber(street.max) or 1, 0) + 1, #theirs do
+		bring_in(theirs[i], "stored", 0)
+	end
+end
+
+-- Whoever took it out has gone, and nobody is in it: it stays where it is. False when it can't.
+local function leave_there(v): boolean
+	local at = stays and (spot_of(v.object) or v.spot)
+	if not at then
+		return false
+	end
+	remember_looks(v)
+	remove_object(v.object) -- the platform has done it already, if they left the server
+	out[v.object] = nil
+	v.object, v.held, v.last = nil, nil, nil
+	write_place(v, at)
+	if not stand(v, at) then
+		return false
+	end
+	save(v)
+	thin_out(v.citizenid)
+	return true
+end
+
+-- After a restart: those left in the street are there again.
+function Vehicles.putBack()
+	for _, row in left_out do
+		local v = keep(row)
+		local ok, at = pcall(json.decode, v.place or "")
+		local point = ok and type(at) == "table" and Core.point(at) or nil
+		v.leftAt = point and tonumber(at.at) or nil
+		if not point or not stand(v, { x = point.x, y = point.y, z = point.z, heading = tonumber(at.heading) or 0 }) then
+			bring_in(v, "stored", 0)
+		end
+	end
+	left_out = {}
+end
+
+-- Once a second. `in_use`: object -> true, somebody sits in it.
+local swept = 0
+local function look_after(in_use)
+	for object, v in table.clone(out) do
+		if not v.street then
+			v.spot = spot_of(object) or v.spot -- also while it is driven: its driver may be cut off
+		elseif in_use[object] then
+			v.used = true
+		elseif v.used then
+			v.used = nil -- somebody drove it and got out
+			local at = spot_of(object)
+			if at then
+				write_place(v, at)
+				save(v)
+			end
+		end
+	end
+	local hours = tonumber(street.hours)
+	if hours and now() - swept >= 60 then
+		swept = now()
+		for _, v in table.clone(known) do
+			if v.street and not in_use[v.object] and os.time() - (v.leftAt or 0) > hours * 3600 then
+				bring_in(v, "impound", Config.vehicles.impoundFee)
+			end
+		end
+	end
+end
+
+-- Taken away by the platform or another script, and not only because nobody is near.
+if stays then
+	on("object_removed", function(object, _, parked)
+		local v = not parked and out[object]
+		if v and v.street then
+			bring_in(v, "stored", 0)
+		end
+	end)
 end
 
 -- The platform only takes a car away once it is empty: whoever sits in it is put
@@ -755,9 +907,10 @@ end
 
 -- Who sits in what: once a second.
 function Vehicles.watch()
-	local here = {}
+	local here, in_use = {}, {}
 	for _, p in players() do
-		if type(p.car) == "table" then
+		if type(p.car) == "table" and p.car.object then
+			in_use[p.car.object] = true
 			local v = out[p.car.object]
 			if v and p.pos then
 				v.position = Core.point(p.pos) or v.position
@@ -789,6 +942,9 @@ function Vehicles.watch()
 		end
 	end
 	seats = here
+	if stays then
+		look_after(in_use)
+	end
 	for source in shown do
 		if not here[source] then
 			shown[source] = nil -- they left
@@ -806,6 +962,12 @@ function Vehicles.holderLeft(citizenid: string, source: number?)
 		end
 	end
 	local left = now()
+	-- One they had left in the street before, and drove today: it is locked again behind them.
+	for _, v in known do
+		if v.street and v.citizenid == citizenid and not occupied(v) and type(car_lock) == "function" then
+			car_lock(v.object, true)
+		end
+	end
 	local function settle()
 		local waiting = false
 		for _, v in table.clone(known) do
@@ -813,6 +975,8 @@ function Vehicles.holderLeft(citizenid: string, source: number?)
 			if v.holder == citizenid and v.takenAt <= left then
 				if occupied(v) then
 					waiting = true
+				elseif leave_there(v) then
+					continue
 				elseif Config.vehicles.onLeave == "impound" then
 					bring_in(v, "impound", Config.vehicles.impoundFee)
 				else

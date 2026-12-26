@@ -84,6 +84,39 @@ local function sort_of(icon: string): string
 	return icon:match("^blip_store_mod_") or icon:match("^blip_store_%a+") or icon
 end
 
+-- On a platform with a second list, xel_core has it for everybody and says which ones are left for us: those it can't draw with
+-- the same look. Asked again when they or their colours change, after a walk, and every half minute, as it forgets them.
+local asked = { key = "", at = nil, when = -1e9, mine = nil }
+local function share(all)
+	if #all <= SURE or most == ALL or type(call) ~= "function" then
+		return cut(all)
+	end
+	local lines = {}
+	for i, m in all do
+		lines[i] = `{m.x} {m.y} {m.colour} {m.label}`
+	end
+	local key, t = table.concat(lines, "|"), now()
+	local walked = at and (not asked.at or math.abs(at.x - asked.at.x) + math.abs(at.y - asked.at.y) > 60)
+	if key ~= asked.key or walked or t - asked.when > 30 then
+		local rows = {}
+		for i, m in all do
+			rows[i] = `{m.x}|{m.y}|{m.z}|{math.floor(m.far)}|{m.icon}|{m.colour}|{m.label}`
+		end
+		asked = { key = key, at = at, when = t, mine = call("xel_core", "moreBlips", "xel_landmarks", rows) }
+	end
+	if type(asked.mine) ~= "table" then
+		return cut(all)
+	end
+	local out = {}
+	for _, i in asked.mine do
+		table.insert(out, all[i])
+	end
+	table.sort(out, function(a, b)
+		return if a.x ~= b.x then a.x < b.x else a.y < b.y
+	end)
+	return out
+end
+
 -- What stands there by /place is what players can use: its blip is the one that shows.
 local function doubled(m): boolean
 	for _, p in places do
@@ -111,7 +144,7 @@ local function show()
 			end
 		end
 	end
-	local marks, look = cut(all), {}
+	local marks, look = share(all), {}
 	for _, m in marks do
 		table.insert(look, `{m.x} {m.y} {m.icon} {m.colour} {m.label}`)
 	end

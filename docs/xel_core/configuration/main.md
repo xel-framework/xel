@@ -246,11 +246,12 @@ Avoid those the platform uses: `T`, `F3`, `F8`, `F9`, `F11` and the key under Es
 | `blips.style` | string | `"icon"` | `"icon"`: the game's own [icon](../blips.md) for each kind of place (a plain point on build 192). `"dot"`: always a plain point. `"race"`: the race flag, with a ring on the ground. Blips made in `/admin` always show their icon |
 | `blips.listed` | boolean | `true` | The 12 nearest marks, places or blips, also have a row in the list beside the game's map, from where a player goes to them. After build 194 of the platform |
 | `blips.game` | boolean | `true` | `false`: the game's own icons come off the map, where the platform has it (`map.hide_game_icons`). All of them or none: its shops, and its gangs and strangers too. XEL's stay. A server with `empty_world` hides them already, unless its `hide_map_icons` is off. See [Two icons at one shop](../blips.md#two-icons-at-one-shop) |
-| `blips.max` | number | `70` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 100 at most in all, or `map_marks_per_resource` in `server.toml`. Fewer when the platform takes fewer: 20 before build 194 |
+| `blips.max` | number | `400` | How many places are on the map: the nearest ones. Blips made in `/admin` come first, then these; 400 at most in all on a platform whose `map.blips` has `tint`. Another takes 100, or `map_marks_per_resource` in `server.toml`, and 20 before build 194 |
 
-The platform takes 100 marks on the map from each resource, 500 from all together. `xel_core`'s 100 hold the staff's
-blips and the places: 70 places leave room for 30 blips before the farthest places are cut. XEL's other resources
-draw their own marks, from their own 100:
+`xel_core` puts the staff's blips and the places on the map: the first 100 as the platform's marks, the rest with `map.blips`,
+which shows the 400 nearest of one resource at a time. A resource of yours that calls `map.blips` takes the place of
+these: give yours to [`moreBlips`](../client/functions.md#blips-of-your-own-in-the-map-tab) instead. The platform takes 100 marks from each resource, 500 from all together; XEL's other resources draw theirs from
+their own 100:
 
 | Resource | Marks | When |
 |---|---|---|
@@ -259,7 +260,7 @@ draw their own marks, from their own 100:
 | [`xel_school`](../../addons/xel_school.md) | 1 | The next point of a driving test |
 | [`xel_taxi`](../../addons/xel_taxi.md) | 1 | Where the driver goes |
 
-With many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
+On a platform without `map.blips`, with many blips made in `/admin`, lower `blips.max` so that they all fit with the places.
 
 ### markers
 
@@ -467,10 +468,12 @@ Things in slots that no longer exist are kept too: players can take them out, an
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 letters, digits and spaces: the platform can then draw it on the vehicle |
-| `vehicles.onLeave` | string | `"garage"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it: `"garage"` or `"impound"`. A restart of the server counts too |
+| `vehicles.onLeave` | string | `"street"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it. `"street"`: [nowhere](../vehicles.md#left-in-the-street). `"garage"` or `"impound"`: there, and a restart of the server counts too |
+| `vehicles.street.max` | number | `1` | How many vehicles each person may leave in the street. One more, and the one left longest ago goes back to its garage |
+| `vehicles.street.hours` | number | `48` | Nobody has sat in it for so many hours: it goes to the impound. `nil`: never |
 | `vehicles.impoundFee` | number | `500` | What the impound asks, unless a script says otherwise |
 
-Each person can have one vehicle out at a time. That is the platform's rule, not a setting.
+Each person can take one vehicle out at a time, beside those they left in the street. That is the platform's rule, not a setting.
 
 ### weapons
 
