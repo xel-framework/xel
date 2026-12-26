@@ -9,6 +9,7 @@
 //                 {action: 'look', look, waiting}   what the character wears now; waiting: a part being made
 //                 {action: 'note', text}   said above the button, for a few seconds
 //                 {action: 'close'}
+//                 {action: 'pad', name}   a controller's button: a b x lb rb up down left right
 //                 leave: the label of a way out without a change; pay: 'Pay {price}', in a shop, where parts have {price}
 // From the page:  leave {}   change {look, part}   turn {by}   zoom {by}   focus {on, light, bare, side, part}   before {on}   done {look}
 //
@@ -312,6 +313,69 @@
   addEventListener('blur', () => before(false));
   addEventListener('keydown', (e) => { if (open && e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
 
+  // ---------------------------------------------------------------- a controller
+
+  // The sheet at the right, the tray and the categories are buttons already: one of them is under the controller, and it moves to
+  // the nearest one that way. In a row of steps it goes along them, each one put on at once.
+  let under = null;
+  function on(el) {
+    document.documentElement.dataset.pad = '';
+    under?.classList.remove('under');
+    under = el;
+    el.classList.add('under');
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  const shownButtons = () => [...document.querySelectorAll('#creator button')].filter((b) => !b.disabled && b.offsetParent && b.getBoundingClientRect().width > 0);
+  const chosenIn = (box) => box.querySelector('[aria-pressed="true"], [aria-selected="true"], [aria-current="true"]') ?? box.querySelector('button:not([disabled])');
+  function along(way) {
+    const steps = under.closest('.steps');
+    if (!steps || (way !== 'left' && way !== 'right')) return false;
+    const bars = [...steps.children], at = bars.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+    const next = at < 0 ? bars[0] : bars[at + (way === 'right' ? 1 : -1)];
+    if (next) { next.click(); on(next); } else if (at === 0) steps.parentElement.querySelector('.value').click(); // to "natural", where there is one
+    return true;
+  }
+  function towards(way) {
+    if (along(way)) return;
+    const from = under.getBoundingClientRect(), steps = under.closest('.steps'), panel = under.closest('#rail, #tray, #sheet'), side = way === 'left' || way === 'right', sign = way === 'right' || way === 'down' ? 1 : -1;
+    const x = from.left + from.width / 2, y = from.top + from.height / 2;
+    let best = null, least = Infinity;
+    for (const b of shownButtons()) {
+      if (b === under || (steps && steps.contains(b)) || (!side && b.closest('#rail, #tray, #sheet') !== panel)) continue; // up and down stay in it
+      const r = b.getBoundingClientRect();
+      const ahead = side ? (sign > 0 ? r.left - from.right : from.left - r.right) : (sign > 0 ? r.top - from.bottom : from.top - r.bottom);
+      if (ahead < -4) continue;
+      // How far beside the way it is: nothing where the two overlap.
+      const beside = side ? Math.max(0, r.top - from.bottom, from.top - r.bottom) : Math.max(0, r.left - from.right, from.left - r.right);
+      const middle = side ? Math.abs(r.top + r.height / 2 - y) : Math.abs(r.left + r.width / 2 - x);
+      const far = Math.max(0, ahead) + beside * 4 + middle / 4;
+      if (far < least) { least = far; best = b; }
+    }
+    if (!best) return;
+    const row = best.closest('.steps');
+    on(row && row !== steps ? chosenIn(row) : best);
+  }
+  function category(by) {
+    const all = [...$('rail').children], at = all.findIndex((b) => b.dataset.id === cat.id);
+    all[(at + by + all.length) % all.length].click();
+    on(chosenIn($('scroll')) ?? $('rail').children[0]);
+  }
+  function button(name) {
+    if (!shownButtons().includes(under)) under = document.activeElement?.closest?.('#creator button');
+    if (name === 'lb' || name === 'rb') category(name === 'rb' ? 1 : -1);
+    else if (name === 'x') undo();
+    else if (!under || name === 'b') on(chosenIn(name === 'b' ? $('rail') : $('scroll')) ?? $('rail').children[0]); // the first press only shows where one is
+    else if (name === 'a') {
+      const at = under, place = [at.parentElement, [...at.parentElement.children].indexOf(at)];
+      if (at.id === 'before') before(!$('creator').hasAttribute('data-before'));
+      else at.click();
+      if (at.closest('#rail')) on(chosenIn($('scroll')) ?? at);
+      else if (open && !at.isConnected) on(place[0].isConnected && place[0].children[place[1]] || chosenIn($('scroll')));
+    } else if (['up', 'down', 'left', 'right'].includes(name)) towards(name);
+  }
+  for (const how of ['pointermove', 'pointerdown']) addEventListener(how, () => { delete document.documentElement.dataset.pad; }, { passive: true });
+
   // ---------------------------------------------------------------- messages
 
   // One left out keeps its place, so that the others keep their picture.
@@ -350,6 +414,7 @@
     $('hints').replaceChildren(h('span', {}, t('turn'), h('b', {}, t('drag'))), h('span', {}, t('zoom'), h('b', {}, t('wheel'))));
     $('creator').hidden = false;
     open = true;
+    under = null;
     show(catalogue[0]);
     paint();
   }
@@ -359,6 +424,7 @@
     if (!m || typeof m !== 'object') return;
     if (m.action === 'open') start(m);
     else if (m.action === 'note' && open) note(m.text);
+    else if (m.action === 'pad' && open) button(m.name);
     else if (m.action === 'stock') for (const [part, text] of Object.entries(m.parts)) stock[part] = part in stock ? `${stock[part]}|${text}` : text;
     else if (m.action === 'close') { open = false; before(false); $('creator').hidden = true; }
     else if (m.action === 'look' && open) {

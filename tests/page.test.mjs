@@ -368,6 +368,42 @@ try {
     console.log(`FAIL the character screen: ${e.message}`);
   }
   cases.push([]);
+  // The character screen with a controller: the arrows go to the nearest button, A chooses, a row of steps is put on along the way.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href + '?demo' });
+    await sleep(900);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    const pad = async (...names) => { for (const name of names) await page(`window.postMessage({ action: 'pad', name: '${name}' }, '*'), 0`), await sleep(40); };
+    const at = () => page(`(() => { const e = document.querySelector('.under'); return e.closest('#rail') ? 'rail ' + e.dataset.id : e.closest('.steps') ? 'step ' + e.closest('.measure').firstChild.textContent + ' ' + e.dataset.id : e.closest('#scroll') ? 'tile ' + e.title : e.closest('#sheet') ? 'sheet ' + (e.id || e.textContent) : e.tagName; })()`);
+    const look = () => page(`window.told.filter((t) => t.name === 'change').at(-1)?.body.look`);
+    const is = async (want, what) => { const now = await at(); if (now !== want) throw new Error(`${what}: ${now} instead of ${want}`); };
+    const before = await page(`getComputedStyle(document.querySelector('#scroll .tile')).outlineStyle`);
+    if (before !== 'none') throw new Error('a mark without a controller');
+    await pad('right'); await is('tile 5', 'the first press shows the one that is worn');
+    await pad('right'); await is('tile 6', 'right');
+    if (await page(`getComputedStyle(document.querySelector('.under')).outlineStyle`) !== 'solid') throw new Error('it is not seen');
+    await pad('a'); if ((await look()).face !== 'o5') throw new Error(`A: ${JSON.stringify(await look())}`);
+    await pad('x'); if ((await look()).face !== 'o4') throw new Error('X does not undo');
+    await pad('b'); await is('rail face', 'B');
+    await pad('down', 'down'); await is('rail hair', 'down in the categories');
+    await pad('a'); await is('tile 3', 'into a category');
+    await pad('rb', 'rb'); await is('step Weight o3', 'RB twice: the body');
+    await pad('right'); await is('step Weight o4', 'along a row');
+    if ((await look()).weight !== 'o4') throw new Error('not put on');
+    await pad('down'); await is('step Muscle o4', 'the next row, where it is');
+    await pad('lb'); await is('tile 6', 'LB: the beard');
+    for (let i = 0; i < 14; i++) await pad('right');
+    if (!(await at()).startsWith('sheet')) throw new Error(`the sheet can't be reached: ${await at()}`);
+    for (let i = 0; i < 40; i++) await pad('down');
+    await is('sheet done', 'the last button');
+    await page(`window.dispatchEvent(new PointerEvent('pointermove')), 0`);
+    if (await page(`'pad' in document.documentElement.dataset`)) throw new Error('the mouse leaves the mark');
+    console.log('ok   the character screen with a controller: arrows, A, B, X, the shoulder buttons, rows of steps, down to Done');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen with a controller: ${e.message}`);
+  }
+  cases.push([]);
   // Badges: all of them belong to street people (common 0), and a server that keeps the police's for itself sends blanks.
   try {
     await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href });
