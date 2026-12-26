@@ -17,7 +17,7 @@ Config = {
 	shops = {
 		barber = { hair = 40, haircolor = 30, brows = 10, browscolor = 10, beard = 20, beardcolor = 15, lips = 15, liner = 15, shadow = 15, blush = 15,
 			nails = 25, toenails = 25 },
-		tattoo = { tattooneck = 250, tattooleft = 300, tattooright = 300, tattoohandl = 150, tattoohandr = 150, tattoochest = 400, tattooback = 500,
+		tattoo = { tattooface = 350, tattooneck = 250, tattooleft = 300, tattooright = 300, tattoohandl = 150, tattoohandr = 150, tattoochest = 400, tattooback = 500,
 			tattoolegl = 300, tattoolegr = 300 },
 	},
 
@@ -92,7 +92,7 @@ Config.text = {
 		leave = "Leave", pay = "Pay {price}", bought = "Clothes", poor = "You don't have enough money.", saved = "It's you.", failed = "That didn't work. Try again in a moment.", away = "This one can't be shown right now.", beltTop = "A belt only goes with a top marked “Tucks in”. Choose one of those.", beltOver = "This belt doesn't fit under a jacket or a long vest. Take that off first.", command = "Opens the character screen for a player",
 		face = "Face", skin = "Skin", hair = "Hair", haircolor = "Hair colour", brows = "Eyebrows", browscolor = "Eyebrow colour", beard = "Beard", beardcolor = "Beard colour",
 		makeup = "Make-up", lips = "Lips", liner = "Eyeliner", shadow = "Eyeshadow", blush = "Blush", body = "Body", weight = "Weight", muscle = "Muscle", shoulders = "Shoulders", chest = "Chest", lift = "Chest height", belly = "Belly", arms = "Arms", forearms = "Forearms", hips = "Hips", butt = "Bottom", thighs = "Thighs", calves = "Calves",
-		tattoos = "Tattoos", tattooneck = "Neck", tattooleft = "Left arm", tattooright = "Right arm", tattoohandl = "Left hand", tattoohandr = "Right hand", tattoochest = "Chest", tattooback = "Back", tattoolegl = "Left leg", tattoolegr = "Right leg",
+		tattoos = "Tattoos", tattooface = "Face", tattooneck = "Neck", tattooleft = "Left arm", tattooright = "Right arm", tattoohandl = "Left hand", tattoohandr = "Right hand", tattoochest = "Chest", tattooback = "Back", tattoolegl = "Left leg", tattoolegr = "Right leg",
 		outfit = "Outfit", top = "Top", jacket = "Jacket", dress = "One-piece", legs = "Trousers", socks = "Socks", shoes = "Shoes", gloves = "Gloves",
 		extras = "Extras", hat = "Hat", glasses = "Glasses", mask = "Mask", neck = "Necklace", piercing = "Piercing", watch = "Watch", bracelet = "Bracelet", ring = "Ring", nails = "Nails", toenails = "Toenails",
 		gear = "Gear", vest = "Vest", belt = "Belt and pouches", badge = "Badge", bag = "Backpack", mouth = "Teeth", teeth = "Teeth", grillz = "Grillz",
@@ -116,7 +116,7 @@ Config.text = {
 		leave = "Sortir", pay = "Payer {price}", bought = "Vêtements", poor = "Tu n'as pas assez d'argent.", saved = "C'est bien toi.", failed = "Ça n'a pas marché. Réessaie dans un instant.", away = "Impossible de montrer celui-là pour l'instant.", beltTop = "Une ceinture ne va qu'avec un haut marqué « Se rentre ». Choisis-en un.", beltOver = "Cette ceinture ne tient pas sous une veste ou un gilet long. Enlève-le d'abord.", command = "Ouvre l'écran du personnage pour un joueur",
 		face = "Visage", skin = "Peau", hair = "Cheveux", haircolor = "Couleur des cheveux", brows = "Sourcils", browscolor = "Couleur des sourcils", beard = "Barbe", beardcolor = "Couleur de la barbe",
 		makeup = "Maquillage", lips = "Lèvres", liner = "Eye-liner", shadow = "Fard à paupières", blush = "Blush", body = "Corps", weight = "Poids", muscle = "Muscles", shoulders = "Épaules", chest = "Poitrine", lift = "Hauteur de poitrine", belly = "Ventre", arms = "Bras", forearms = "Avant-bras", hips = "Hanches", butt = "Fessier", thighs = "Cuisses", calves = "Mollets",
-		tattoos = "Tatouages", tattooneck = "Cou", tattooleft = "Bras gauche", tattooright = "Bras droit", tattoohandl = "Main gauche", tattoohandr = "Main droite", tattoochest = "Torse", tattooback = "Dos", tattoolegl = "Jambe gauche", tattoolegr = "Jambe droite",
+		tattoos = "Tatouages", tattooface = "Visage", tattooneck = "Cou", tattooleft = "Bras gauche", tattooright = "Bras droit", tattoohandl = "Main gauche", tattoohandr = "Main droite", tattoochest = "Torse", tattooback = "Dos", tattoolegl = "Jambe gauche", tattoolegr = "Jambe droite",
 		outfit = "Tenue", top = "Haut", jacket = "Veste", dress = "Une pièce", legs = "Bas", socks = "Chaussettes", shoes = "Chaussures", gloves = "Gants",
 		extras = "Accessoires", hat = "Chapeau", glasses = "Lunettes", mask = "Masque", neck = "Collier", piercing = "Piercing", watch = "Montre", bracelet = "Bracelet", ring = "Bague", nails = "Ongles", toenails = "Ongles des pieds",
 		gear = "Équipement", vest = "Gilet", belt = "Ceinture et sacoches", badge = "Insigne", bag = "Sac à dos", mouth = "Dents", teeth = "Dents", grillz = "Grillz",

@@ -103,7 +103,7 @@ test("a picture is only asked for where the sheet has one", function()
 		for part, sheet in Sheets[sex] do
 			local choices = part == "face" and #Looks[sex].faces or Looks[sex].parts[part] and #Looks[sex].parts[part]
 			assert(choices, part .. " has pictures and no choice")
-			local pictures = sheet.count or choices
+			local pictures = sheet.count or sheet.more and sheet.more.from or choices
 			for _, at in sheet.gaps or {} do
 				assert(at >= 0 and at < pictures, `{sex} {part}: a gap at {at}, past the pictures`)
 			end
@@ -428,6 +428,25 @@ test("they come after the others, in messages of the right size, without who has
 		assert(took < 0.05, `{took} s`) -- the game stops a script after a tenth
 	end
 	Pieces.street = false
+end)
+
+test("the tattoos both bodies have follow those of each", function()
+	for _, sex in { "m", "f" } do
+		for part, list in Tattoos.parts do
+			local all, sheet = Looks[sex].parts[part], Sheets[sex][part]
+			local own = #all - #list
+			assert(not sheet or sheet.count == own, `{sex} {part}: a picture that is not theirs`)
+			assert(all[own + 1] == list[1] and all[#all] == list[#list], "not after them")
+			local seen = {}
+			for _, hash in all do
+				assert(not seen[hash], `{hash} twice`)
+				seen[hash] = true
+			end
+			local look = Pieces.first(sex)
+			look[part] = list[1]
+			assert(Pieces.checked(sex, look)[part] == list[1], "refused")
+		end
+	end
 end)
 
 test("trousers that are no longer sold give way to plain ones, and the rest of the look stays", function()

@@ -1,0 +1,3 @@
+description = "XEL tattoos: the pictures of more tattoos, for the character screen"
+version = "1.1.2"
+client_scripts = ["sheets.luau", "pictures/tattooface.luau", "pictures/tattooleft.luau", "pictures/tattooright.luau", "pictures/tattoohandl.luau", "pictures/tattoohandr.luau", "pictures/tattoochest.luau", "pictures/tattooback.luau", "pictures/tattoolegl.luau", "pictures/tattoolegr.luau", "client.luau"]

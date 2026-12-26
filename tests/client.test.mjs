@@ -28,7 +28,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['ACTS = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`], ['NO_PAGE = true', 'client_text_cases.luau', 'xel_core'],
   ['ACTS = true TINT = true', 'client_cases.luau', 'xel_core', undefined, '', `function VIEW()\n${readFileSync(join(root, 'resources/xel_core/client/view.luau'), 'utf8')}\nend`],
   ['', 'dev_panel_cases.luau', 'xel_dev'],
-  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'sheets.luau', 'pieces.luau', 'fit.luau']],
+  ['', 'chat_cases.luau', 'xel_chat'], ['', 'character_cases.luau', 'xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'sheets.luau', 'pieces.luau', 'fit.luau']],
   ['', 'scene_cases.luau', 'xel_core'], ['NEWER = true', 'scene_cases.luau', 'xel_core'],
   ['', 'wreck_cases.luau', 'xel_core'],
   ['', 'street_cases.luau', 'xel_character'], ['NEWER = true', 'street_cases.luau', 'xel_character'],
@@ -78,7 +78,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 {
   const file = join(dir, 'gear.luau'), text = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8');
   const part = f => `do local run = function(...)\n${text(f)}\nend run() end`;
-  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'pieces', 'wardrobe', 'vest', 'outfits', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function SERVER(change)\n${part('config.luau')}\nchange()\n${['looks', 'street_m', 'street_f', 'gear', 'kit', 'tattoos', 'pieces', 'wardrobe', 'vest', 'outfits', 'server'].map(f => part(`${f}.luau`)).join('\n')}\nend\n${readFileSync(join(root, 'tests/gear_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -102,7 +102,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\nConfig.police = true\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/character_back_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -110,7 +110,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // Accessories as things in the pockets: the same, with a small stand-in of the core.
 {
   const file = join(dir, 'wardrobe.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'pieces.luau', 'wardrobe.luau', 'vest.luau', 'outfits.luau', 'server.luau'])}\nend\n${readFileSync(join(root, 'tests/wardrobe_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -126,7 +126,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
 // One accessory on or off a body that stays.
 {
   const file = join(dir, 'fit.luau');
-  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'pieces.luau', 'fit.luau'])}\nend\n${readFileSync(join(root, 'tests/fit_cases.luau'), 'utf8')}`);
+  writeFileSync(file, `function LOAD()\n${load('xel_character', ['config.luau'])}\n${load('xel_character', ['looks.luau', 'street_m.luau', 'street_f.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'pieces.luau', 'fit.luau'])}\nend\n${readFileSync(join(root, 'tests/fit_cases.luau'), 'utf8')}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8' });
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
@@ -159,6 +159,18 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The sheets of xel_tattoos are pictures, and there is one for each tattoo of xel_character's list.
+{
+  const list = readFileSync(join(root, 'resources/xel_character/tattoos.luau'), 'utf8'), folder = join(root, 'resources/xel_tattoos/pictures');
+  const parts = [...list.matchAll(/^\t\t(tattoo\w+) = \{(.*)\},\r?$/gm)].map(m => [m[1], m[2].match(/"[0-9a-f]{8}"/g).length]);
+  const wrong = parts.filter(([part, count]) => {
+    const m = readFileSync(join(folder, `${part}.luau`), 'utf8').match(/^Sheets\.(\w+) = \{ cols = 10, rows = (\d+), count = (\d+), picture = "([\w+/=]+)" \}/m);
+    return !m || m[1] !== part || Number(m[2]) !== Math.ceil(count / 10) || Number(m[3]) !== count || Buffer.from(m[4], 'base64').toString('latin1', 4, 12) !== 'ftypavif';
+  });
+  const ok = parts.length === readdirSync(folder).length && !wrong.length;
+  if (!ok) bad++;
+  console.log(`${ok ? 'ok   ' : 'FAIL '} xel_tattoos: a picture for each tattoo${wrong.length ? `, not in ${wrong.map(w => w[0])}` : ''}`);
+}
 // What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than
 // its file. Over it the server doesn't start the resource.
 for (const name of readdirSync(join(root, 'resources'))) {
@@ -184,7 +196,7 @@ for (const name of readdirSync(join(root, 'resources'))) {
   const tool = join(root, 'tools/character-photos'), people = readFileSync(join(tool, 'people.luau'), 'utf8'), looks = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8');
   const { VIEWS, SIZE, TILE, WINDOW, viewOf } = await import(pathToFileURL(join(tool, 'views.mjs'))), { cutClothes, tile } = await import(pathToFileURL(join(tool, 'cut.mjs')));
   const file = join(dir, 'people.luau'), wrong = [], last = {};
-  writeFileSync(file, `${load('xel_character', ['config.luau', 'looks.luau', 'gear.luau', 'kit.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
+  writeFileSync(file, `${load('xel_character', ['config.luau', 'looks.luau', 'gear.luau', 'kit.luau', 'tattoos.luau', 'pieces.luau'])}\nExtra = {}\n${people}`);
   const r = spawnSync(luau, [file], { encoding: 'utf8', maxBuffer: 1 << 26 }), lines = r.status === 0 ? r.stdout.trim().split(/\r?\n/).map(l => l.split('\t')) : [];
   if (!lines.length) wrong.push(r.stderr || r.stdout);
   for (const [sex, part, n, , , view, , , , pieces] of lines) {

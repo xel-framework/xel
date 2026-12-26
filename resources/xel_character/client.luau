@@ -597,12 +597,23 @@ end)
 -- The tabs and what is in each. The choices themselves are sent before, see Pieces.stock.
 local function catalogue(sex: string, words, prices)
 	local tabs, names, sheets = {}, {}, type(Sheets) == "table" and Sheets[sex] or {}
+	-- The pictures of tattoos.luau are those of xel_tattoos, if it is there: the page asks for them once it needs them.
+	local others = type(call) == "function" and call("xel_tattoos", "sheets")
+	for part, list in Tattoos.parts do
+		local more, own = type(others) == "table" and others[part], sheets[part]
+		if more and more.count == #list then
+			own = own and table.clone(own) or { src = "", cols = 1, rows = 1, count = 0 }
+			own.more = { src = `#{part}`, cols = more.cols, rows = more.rows, count = more.count, from = own.count }
+			sheets = table.clone(sheets)
+			sheets[part] = own
+		end
+	end
 	for _, tab in Pieces.tabs do
 		local parts = {}
 		for _, part in (not tab.only or tab.only == sex) and tab.parts or {} do
 			if (not prices or prices[part]) and (part == "face" or Looks[sex].parts[part]) then
 				table.insert(names, part)
-				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or nil, side = Pieces.side[part], price = prices and prices[part] or nil, sheet = sheets[part], common = Pieces.street and part ~= "face" and #Looks[sex].parts[part] or nil })
+				table.insert(parts, { id = part, label = words[part], kind = Pieces.kind[part] or "tiles", none = Pieces.optional(part), focus = Pieces.low[part] and "body" or part == "tattooface" and "face" or nil, side = Pieces.side[part], price = prices and prices[part] or nil, sheet = sheets[part], common = Pieces.street and part ~= "face" and #Looks[sex].parts[part] or nil })
 			end
 		end
 		if #parts > 0 then
@@ -835,6 +846,27 @@ if can then
 		turn_to(e, side)
 		look_at_them()
 		follow()
+	end)
+	-- A sheet of xel_tattoos, in pieces: a message to the page has room for one.
+	local PIECE = 28000
+	hear("picture", function(_, data)
+		local part = data.part
+		XEL.thread(function()
+			local from, size, refused = 1, 1, 0
+			while from <= size and refused < 100 do
+				local piece, all = call("xel_tattoos", "picture", part, from, PIECE)
+				if type(piece) ~= "string" or type(all) ~= "number" then
+					return
+				end
+				size = all
+				if SendNUIMessage({ action = "picture", part = part, from = from, size = size, piece = piece }) then
+					from += PIECE
+				else
+					refused += 1
+				end
+				XEL.wait(10)
+			end
+		end)
 	end)
 	hear("leave", function()
 		net.emit("xel_character:leave")
