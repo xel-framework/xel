@@ -9,7 +9,7 @@ local nothing = function() end
 local heard, on_player, uses, defs, timers, sent, said = {}, {}, {}, {}, {}, {}, {}
 local clock = 100
 now = function() return clock end
-local provided = {}
+local provided, commands = {}, {}
 on, emit, provide, set_interval = nothing, nothing, function(name, fn) provided[name] = fn end, nothing
 set_timeout = function(_, fn) table.insert(timers, fn) end
 store = { get = nothing, set = nothing }
@@ -50,7 +50,7 @@ XEL = { shared = { items = {}, jobs = {} }, language = function() return "en" en
 		return true
 	end,
 	registerItem = function(name, def) defs[name] = def end, registerUsableItem = function(name, fn) uses[name] = fn end,
-	removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = nothing }
+	removeAction = nothing, registerAction = nothing, registerPlaceType = nothing, registerCommand = function(name, _, fn) commands[name] = fn end, cleanText = function(t) return t end }
 LOAD()
 eve.model = Pieces.model("m")
 local function still() while #timers > 0 do table.remove(timers, 1)() end end
@@ -64,7 +64,7 @@ local function start(look, things, size)
 	for part, piece in look or {} do meta.look[part] = piece end
 	for _, thing in things or {} do table.insert(box, thing) end
 end
-local function use(i) uses[box[i].name](eve, box[i]) end
+local function use(i) local item = table.clone(box[i]) item.slot = i uses[item.name](eve, item) end
 local function shop(prices, change)
 	heard["xel_character:hello"](7, true)
 	provided.shop(7, prices)
@@ -196,6 +196,42 @@ case("knocked off in a fight: off, still theirs, and only what they have on", fu
 	assert(meta.look.hat == nil and #box == 2 and #said == 1 and said[1]:find("Hat", 1, true), said[1])
 	lost(7, "hat", hats[1]) still()
 	assert(#said == 1)
+end)
+
+case("clothes fold into one thing and swap with it, and nobody is ever without any", function()
+	local tops, coats = pieces("top"), pieces("shoes")
+	start({ hat = hats[1], top = tops[5], shoes = coats[3] })
+	moved() still()
+	local first = Pieces.first("m")
+	clock += 100
+	commands.fold({ player = eve }, { name = "Work" })
+	assert(#box == 2 and box[2].name == "outfit" and box[2].metadata.name == "Work" and box[2].metadata.look.top == tops[5])
+	assert(meta.look.top == first.top and meta.look.shoes == first.shoes and meta.look.legs, "simple clothes")
+	assert(meta.look.hat == hats[1] and box[2].metadata.look.hat == nil and meta.look.face, "only clothes")
+	clock += 100
+	commands.fold({ player = eve }, {})
+	assert(#box == 2, "the simple ones fold too: " .. #box)
+	meta.look.top = tops[7]
+	clock += 100
+	use(2)
+	assert(#box == 2 and meta.look.top == tops[5] and meta.look.shoes == coats[3] and meta.outfitName == "Work")
+	assert(box[2].metadata.look.top == tops[7] and box[2].metadata.name ~= "Work", box[2].metadata.name)
+	clock += 100
+	use(2)
+	assert(box[2].metadata.name == "Work" and meta.look.top == tops[7], "its name comes back with it")
+	clock += 100
+	box[2].metadata.sex = "f" use(2)
+	assert(#box == 2 and meta.look.top == tops[7], "made for a woman")
+	box[2].metadata = nil use(2)
+	assert(meta.look.top == tops[7], "an empty one")
+end)
+case("no room for the folded clothes: they stay on", function()
+	local tops = pieces("top")
+	start({ hat = hats[1], top = tops[5] }, nil, 1)
+	moved() still()
+	clock += 100
+	commands.fold({ player = eve }, {})
+	assert(#box == 1 and meta.look.top == tops[5])
 end)
 
 local vest = "bulletproof_vest"

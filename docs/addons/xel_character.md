@@ -122,7 +122,8 @@ eight seconds.
 - In a fight the game knocks off hats, glasses and masks. One that fell is back in the pockets, no longer worn, and a notice says so. Not in uniform.
 - **Style** says which one it is: its number among the pictures of the screen, then its colour.
 
-Vests, belts, badges, backpacks and the clothes themselves are only chosen on the screens. [`accessories = false`](#settings) keeps the rest that way too.
+Vests, belts, badges, backpacks and the clothes themselves are only chosen on the screens; the clothes can be
+[folded](#folded-outfits). [`accessories = false`](#settings) keeps the rest that way too.
 
 ## The bulletproof vest
 
@@ -140,6 +141,17 @@ An item, `bulletproof_vest`: use it to put it on, use it again to take it off. I
 ## The clothes shop
 
 Someone with a face of their own who goes to a [clothes shop](xel_clothing.md) gets this screen, with the clothes and extras only. The prices are the shop's, and what is new is paid at the end. Who leaves without paying has their own clothes back.
+
+### Folded outfits
+
+What somebody wears can be folded into one thing, **Folded outfit**, to be given, kept in a boot or a stash, and put on again.
+
+- **Fold my clothes** in the actions menu, or `/fold <name>` to give it a name. They are left in the simple clothes everybody starts
+  with: nobody is ever without any, and those can't be folded.
+- Using the thing puts it on, and what they wore takes its place in the pockets, under its own name.
+- Only clothes: top, jacket, one-piece, trousers, socks, shoes, vest and belt. Hats, glasses and the like stay on, as do the badge, the
+  backpack and the bulletproof vest.
+- One made for a man doesn't go on a woman, nor the other way round. On duty in uniform, the change is seen when it comes off.
 
 ### The racks of the game's stores
 
@@ -215,6 +227,12 @@ Opens the screen for a player, or for oneself. A character with another look get
 
 - **Who:** `admin`.
 
+### /fold
+
+`/fold [name]`
+
+For everyone. Folds what they wear into [one thing](#folded-outfits), called that.
+
 ### /uniform
 
 ```text
@@ -265,6 +283,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `accessories` | boolean | `true` | Hats, glasses, masks, jewellery, watches and gloves are [things in the pockets](#accessories-in-the-pockets). `false`: only chosen on the screens |
+| `outfits` | boolean | `true` | What somebody wears can be [folded into one thing](#folded-outfits). `false`: no such item |
 | `vest.points` | number | `50` | What a new [bulletproof vest](#the-bulletproof-vest) stops, in the game's points; the game holds 50 at most. `vest = false`: no such item, and the game's own armour is left alone |
 | `vest.m.plain` | string | `"63eebfa8"` | The piece seen on a man who wears it |
 | `vest.m.law` | string | `"7e14276e"` | The same for a man of the police, on duty |
