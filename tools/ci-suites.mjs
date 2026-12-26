@@ -69,6 +69,7 @@ export const RESOURCES = {
   xel_school: ['school'],
   xel_shops: ['core', 'dealer', 'robbery', 'guns'],
   xel_society: ['core', 'farm'],
+  xel_tattoos: [], // pictures only: the client and page tests
   xel_taxi: ['taxi', 'jobmenu'],
   xel_template: ['core'],
   xel_trunk: ['trunk'],

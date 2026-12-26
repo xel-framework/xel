@@ -111,6 +111,7 @@ get wrong most often.
 | [`xel_emotes`](docs/addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_tattoos`](docs/addons/xel_tattoos.md) | The pictures of more tattoos, for the character screen |
 | [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |

@@ -47,7 +47,7 @@ function everybody() {
   for (const [part, hash] of extra) if (!/^\w+$/.test(part) || hash !== null && !/^[0-9a-f]{8}$/.test(hash)) stop('--with takes part=hash, --without a part');
   const place = mkdtempSync(join(tmpdir(), 'xel-photos-')), script = join(place, 'people.luau');
   // Each file in a function of its own: together they have more locals than one may.
-  const whole = ['config', 'looks', 'gear', 'kit', 'pieces'].map(n => `do local run = function()\n${read(n)}\nend run() end`);
+  const whole = ['config', 'looks', 'gear', 'kit', 'tattoos', 'pieces'].map(n => `do local run = function()\n${read(n)}\nend run() end`);
   writeFileSync(script, `${whole.join('\n')}\nExtra = { ${extra.map(([p, h]) => `${p} = ${h ? `"${h}"` : 'false'}`).join(', ')} }\n${readFileSync(join(mine, 'people.luau'), 'utf8')}`);
   const r = spawnSync(LUAU, [script], { encoding: 'utf8', maxBuffer: 1 << 26 });
   rmSync(place, { recursive: true, force: true });

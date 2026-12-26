@@ -37,6 +37,8 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 ## The pictures
 
 Each part has one sheet of pictures in `ui/sheets`, ten in a row, in the order of `looks.luau`. `sheets.luau` says how many there are.
+The tattoos of `tattoos.luau` are for both bodies and follow those of `looks.luau`. Their pictures
+are in [`xel_tattoos`](xel_tattoos.md): without it, the screen shows an icon in their place.
 
 They are taken in front of a purple wall. With [`background = "gray"`](#settings) the page takes the colour out of the wall and leaves
 the person as they are, so both come from the same files. `ui/sheets/walls` has a small picture for each sheet, white where the
@@ -268,6 +270,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `shops.barber.blush` | number | `15` | Blush, each new one. `0`: free. Left out: not offered |
 | `shops.barber.nails` | number | `25` | Nails, each new one. `0`: free. Left out: not offered |
 | `shops.barber.toenails` | number | `25` | Toenails, each new one. `0`: free. Left out: not offered |
+| `shops.tattoo.tattooface` | number | `350` | Face, each new one. `0`: free. Left out: not offered |
 | `shops.tattoo.tattooneck` | number | `250` | Neck, each new one. `0`: free. Left out: not offered |
 | `shops.tattoo.tattooleft` | number | `300` | Left arm, each new one. `0`: free. Left out: not offered |
 | `shops.tattoo.tattooright` | number | `300` | Right arm, each new one. `0`: free. Left out: not offered |
