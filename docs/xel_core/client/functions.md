@@ -176,6 +176,12 @@ local function draw_all(marks)
 end
 ```
 
+### An area on the map
+
+`call("xel_core", "areas", "my_police", list)` draws discs, the ones the game draws round a crime. `list`: up to 50
+`{ x, y, z, radius, label?, flashing? }`, with `radius` in metres. It replaces the list before, and an empty one takes them off. Say it
+again every half minute, as they go after 70 seconds. `true`: they are there. Nil: this platform draws none, so show the place another way.
+
 `call("xel_core", "blipHasPin", icon)` says whether the game draws that icon on a pin: such a mark takes its colour as
 `colour`, one without a pin as `icon_colour`. A mark given both is refused.
 

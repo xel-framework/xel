@@ -240,9 +240,18 @@ end
 -- Other resources' share of the second list, as the platform has one for everybody: owner -> {blips, till}.
 local brought = {}
 local own_rest = {}
+local areas = {} -- owner -> {blips, till}: discs drawn on the map, on a platform that has them
 local second_shown = ""
 local function draw_second(): boolean
-	local list = table.clone(own_rest)
+	local list = {}
+	for owner, a in table.clone(areas) do
+		if now() >= a.till then
+			areas[owner] = nil
+		else
+			table.move(a.blips, 1, #a.blips, #list + 1, list)
+		end
+	end
+	table.move(own_rest, 1, #own_rest, #list + 1, list)
 	for owner, b in table.clone(brought) do
 		if now() >= b.till then
 			brought[owner] = nil
@@ -252,7 +261,7 @@ local function draw_second(): boolean
 	end
 	local lines = {}
 	for i, b in list do
-		lines[i] = `{b.x} {b.y} {b.sprite} {b.style} {b.tint} {b.label}`
+		lines[i] = `{b.x} {b.y} {b.sprite} {b.style} {b.tint} {b.radius} {b.label}`
 	end
 	table.sort(lines)
 	local key = table.concat(lines, "|")
@@ -275,7 +284,42 @@ local function has_second(): boolean
 	end
 	return tints == true
 end
+local discs: boolean? = nil -- it refuses an area of no width, where it has them
+local function has_areas(): boolean
+	if type(map) ~= "table" or type(map.blips) ~= "function" then
+		return false
+	elseif discs == nil then
+		discs = not pcall(map.blips, { { x = 0, y = 0, z = 0, label = "", radius = 0 } })
+		if not discs then
+			second_shown = "?" -- it took the try for a list: what was there goes back
+			draw_second()
+		end
+	end
+	return discs == true
+end
+-- The game's own discs: the one of a crime, which flashes, and the same one still.
+local FLASHING, STILL = "d6a13497", "3ed1133e"
 if type(provide) == "function" then
+	-- list: {x, y, z, radius, label?, flashing?}, 50 at most; it holds for 70 seconds, or until the next one of that owner. True:
+	-- they are on the map. Nil: this platform draws no areas, show the place another way.
+	provide("areas", function(owner, list)
+		if type(owner) ~= "string" or type(list) ~= "table" or not has_areas() then
+			return nil
+		end
+		local out = {}
+		for i, a in ipairs(list) do
+			local radius = type(a) == "table" and tonumber(a.radius)
+			if not radius or type(a.x) ~= "number" or type(a.y) ~= "number" or i > 50 then
+				return nil
+			end
+			out[i] = {
+				x = a.x, y = a.y, z = tonumber(a.z) or 0, radius = math.clamp(radius, 1, 5000), label = if type(a.label) == "string" then a.label else "",
+				style = if a.flashing == true then FLASHING else STILL,
+			}
+		end
+		areas[owner] = if #out > 0 then { blips = out, till = now() + 70 } else nil
+		return draw_second() or nil
+	end)
 	-- marks: as for map.marks, with `far`, metres from the player; or each as one text, "x|y|z|far|icon|colour|label", as a call
 	-- passes 4096 values at most. Which of them the caller has to draw itself, or nil: all.
 	provide("moreBlips", function(owner, marks)
