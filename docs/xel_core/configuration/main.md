@@ -468,10 +468,12 @@ Things in slots that no longer exist are kept too: players can take them out, an
 | Setting | Type | Default | What it does |
 |---|---|---|---|
 | `vehicles.plate` | string | `"AAA 000"` | The shape of plates: each `A` becomes a letter, each `0` a digit. Keep it to 8 letters, digits and spaces: the platform can then draw it on the vehicle |
-| `vehicles.onLeave` | string | `"garage"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it: `"garage"` or `"impound"`. A restart of the server counts too |
+| `vehicles.onLeave` | string | `"street"` | Where a vehicle goes when the person who took it out leaves, once nobody is in it. `"street"`: [nowhere](../vehicles.md#left-in-the-street). `"garage"` or `"impound"`: there, and a restart of the server counts too |
+| `vehicles.street.max` | number | `1` | How many vehicles each person may leave in the street. One more, and the one left longest ago goes back to its garage |
+| `vehicles.street.hours` | number | `48` | Nobody has sat in it for so many hours: it goes to the impound. `nil`: never |
 | `vehicles.impoundFee` | number | `500` | What the impound asks, unless a script says otherwise |
 
-Each person can have one vehicle out at a time. That is the platform's rule, not a setting.
+Each person can take one vehicle out at a time, beside those they left in the street. That is the platform's rule, not a setting.
 
 ### weapons
 

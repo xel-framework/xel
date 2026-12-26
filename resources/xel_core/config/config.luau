@@ -152,7 +152,13 @@ Config = {
 
 	vehicles = {
 		plate = "AAA 000", -- A: a letter, 0: a digit
-		onLeave = "garage", -- where a vehicle left out goes: "garage" or "impound"
+		-- Where a vehicle goes when whoever took it out leaves the server. "street": it stays where it is, with its doors locked,
+		-- through restarts of the server too, and its owner finds it on their map. On a platform without `world_car`, and in a place
+		-- of its own such as an apartment, it goes to its garage. "garage", or "impound".
+		onLeave = "street",
+		-- `max`: how many each person may leave there; one more, and the oldest goes back to its garage. `hours`: nobody has sat in
+		-- it for that long, it goes to the impound (nil: never).
+		street = { max = 1, hours = 48 },
 		impoundFee = 500,
 	},
 

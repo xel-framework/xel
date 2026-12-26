@@ -95,7 +95,8 @@ local Defaults = {
 	},
 	vehicles = {
 		plate = "AAA 000",
-		onLeave = "garage",
+		onLeave = "street",
+		street = { max = 1, hours = 48 },
 		impoundFee = 500,
 	},
 	weapons = {
