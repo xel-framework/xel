@@ -15,6 +15,7 @@ local menu_open = false
 local closed = {} -- the tags of the notices taken off the screen (`closeNotice`)
 function call(to, name, arg)
 	if to == "xel_core" and name == "closeNotice" then table.insert(closed, arg) return true end
+	if to == "xel_core" and name == "blipHasPin" then return not arg:find("^blip_cash") end
 	if to == "xel_core" and name == "menuOpen" then return menu_open end
 	return nil
 end
@@ -52,7 +53,7 @@ case("a new alert: its icon and a ring of points for the zone, that flash on and
 	for _, m in HOST.marks or {} do if m.icon then centre = m end end
 	HOST.wait(0.5)
 	for _, m in HOST.marks do if m.icon then centre = m end end
-	eq(centre and centre.colour, "red", "the icon's pin")
+	eq(centre and centre.icon_colour, "red", "an icon without a pin") eq(centre.colour, nil, "both are refused")
 	-- The points are on the edge of the zone.
 	for _, m in HOST.marks do
 		if not m.icon then

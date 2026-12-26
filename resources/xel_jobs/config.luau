@@ -154,7 +154,7 @@ Config = {
 			apart = 150, -- metres: with an alert this near under way, no second one
 			radius = 80, -- metres of the zone; the place is somewhere in it
 			seconds = 240, -- how long it stays on their map
-			icon = "blip_law", colour = "blue",
+			icon = "blip_wanted_star_fill", colour = "red",
 		},
 	},
 }
