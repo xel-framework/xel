@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Crimes the game's own people see: when one of them calls and nobody stops them, the police on duty get an alert about where it was. Only on a
+  platform with the `crime` event, with `wanted = true`, `max_wanted = 1` and `cops = false` in `server.toml`. `dispatch.crimes` in `xel_jobs`.
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.

@@ -197,4 +197,17 @@ case("the question's notice is taken off the screen when it is over, however it 
 	HOST.server("xel_jobs:offer", false)
 end)
 
+case("a crime the game's people saw: only the word goes to the server, and the star goes once the police know", function()
+	local cleared = 0
+	wanted = { clear = function() cleared += 1 return true end }
+	local before = #HOST.sent
+	emit("crime", { stage = "calling", x = 1, y = 2, z = 3 })
+	eq(cleared, 0)
+	emit("crime", { stage = "reported", x = 1, y = 2, z = 3 })
+	eq(cleared, 1, "the star")
+	emit("crime", nil) emit("crime", { stage = 5 })
+	eq(#HOST.sent, before + 2, "words sent")
+	eq(HOST.sent[#HOST.sent].args[1], "reported")
+end)
+
 HOST.print(`\n{passed} passed, {failed} failed`)

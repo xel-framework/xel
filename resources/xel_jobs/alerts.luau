@@ -222,6 +222,18 @@ local function finish(id)
 	end
 end
 
+Jobs.alert = raise
+
+-- Whether an alert is under way within `metres` of there.
+function Jobs.alertNear(x: number, y: number, metres: number): boolean
+	for _, a in alerts do
+		if a.till > now() and math.sqrt((a.x - x) ^ 2 + (a.y - y) ^ 2) <= metres then
+			return true
+		end
+	end
+	return false
+end
+
 provide("alert", function(def)
 	return raise(def)
 end)
