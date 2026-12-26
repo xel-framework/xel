@@ -115,6 +115,24 @@ await test('several places to appear: the nearest free one, and in front of the 
   if (seen[0] !== '620' || seen[1] !== '640' || ['620', '640'].includes(seen[2])) throw new Error(seen.join(', '));
 });
 
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: their vehicles, the way to a garage, and nothing of one that is out', async () => {
+  await s.run('t_slow 0', /t_slow: 0/);
+  for (const p of [ann, bob]) {
+    const home = await phone(p, 'xel_garage');
+    if (home.name !== 'Vehicles' || home.route) throw new Error(JSON.stringify(home));
+    for (const row of home.rows) {
+      if (/ out/.test(row.text ?? '') && row.go) throw new Error(row.text);
+      if (row.go && !(await phone(p, 'xel_garage', row.go)).route) throw new Error(`no way to ${row.text}`);
+    }
+  }
+  const near = await phone(ann, 'xel_garage', 'nearest');
+  if (typeof near.route?.x !== 'number') throw new Error(JSON.stringify(near));
+  for (const junk of [7, {}, '-1', '999999', 'x']) if ((await phone(ann, 'xel_garage', junk)).route) throw new Error(`a way for ${JSON.stringify(junk)}`);
+});
+
 await test('no script error', async () => {
   await s.run('t_slow 0', /t_slow: 0/);
   const bad = s.errors();

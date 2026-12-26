@@ -182,6 +182,11 @@ Config.stock = {
 			{ name = "launcher_hat", price = 65000, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "speargun_bullhead", price = 900, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "stungun_shocker", price = 1200, max = 1, licence = "weapon", group = "other" },
+			-- Parts that go on a gun, of xel_gunparts: without that resource they aren't shown.
+			{ name = "suppressor", price = 1800, max = 2, licence = "weapon", group = "other" },
+			{ name = "gunlight", price = 350, max = 2, licence = "weapon", group = "other" },
+			{ name = "reddot", price = 600, max = 2, licence = "weapon", group = "other" },
+			{ name = "holosight", price = 900, max = 2, licence = "weapon", group = "other" },
 			{ name = "bulletproof_vest", price = 250, max = 1, group = "other" }, -- of xel_character: not shown without it
 			{ name = "ammo_pistol", price = 3, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_revolver", price = 4, max = 250, licence = "weapon", group = "rounds" },
