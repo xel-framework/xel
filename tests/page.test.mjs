@@ -407,19 +407,19 @@ try {
     await page(`window.asked = [], window.addEventListener('told', (e) => e.detail.name === 'picture' && window.asked.push(e.detail.body.part)), 0`);
     await says({ action: 'stock', parts: { tattooneck: 'ccccccc1|ccccccc2|ccccccc3|ccccccc4' } });
     await says({ action: 'open', look: { tattooneck: 'ccccccc3' }, catalogue: [{ id: 'tattoos', label: 'Tattoos', icon: 'tattoo', parts: [
-      { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8, count: 2, more: { src: '#tattooneck', cols: 10, rows: 2, count: 1, from: 2 } } }] }] });
+      { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8, count: 2, more: { src: '#m_tattooneck', cols: 10, rows: 2, count: 1, from: 2 } } }] }] });
     await sleep(200);
     const four = () => page(`JSON.stringify([...document.querySelectorAll('#scroll .tile')].map((x) => x.querySelector('.thumb')).map((x) => x && [getComputedStyle(x).backgroundImage.replace(/^.*?(\\w+)\\.webp.*$/, '$1'), x.style.backgroundPosition]))`);
     const own = [['m_tattooneck', '0% 0%'], ['m_tattooneck', '11.1111% 0%']], before = await four();
     if (before !== JSON.stringify([...own, null, null])) throw new Error(`before the second sheet: ${before}`);
-    await says({ action: 'picture', part: 'tattooneck', from: 5, size: 8, piece: 'BBBB' }); // out of turn: left aside
-    await says({ action: 'picture', part: 'tattooneck', from: 1, size: 8, piece: 'AAAA' });
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' }); // out of turn: left aside
+    await says({ action: 'picture', part: 'm_tattooneck', from: 1, size: 8, piece: 'AAAA' });
     if (await four() !== before) throw new Error('half a sheet is shown');
-    await says({ action: 'picture', part: 'tattooneck', from: 5, size: 8, piece: 'BBBB' });
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' });
     await sleep(50);
     const both = await four(), asked = await page(`JSON.stringify(window.asked)`);
     if (both !== JSON.stringify([...own, ['url("data:image/avif;base64,AAAABBBB")', '0% 0%'], null])) throw new Error(`two sheets: ${both}`);
-    if (asked !== '["tattooneck"]') throw new Error(`asked for: ${asked}`);
+    if (asked !== '["m_tattooneck"]') throw new Error(`asked for: ${asked}`);
     console.log('ok   the character screen: purple and gray pictures, which one of how many, and a picture of what is chosen');
   } catch (e) {
     failed++;

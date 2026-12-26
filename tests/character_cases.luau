@@ -430,6 +430,26 @@ test("they come after the others, in messages of the right size, without who has
 	Pieces.street = false
 end)
 
+test("as many styles only the street people have as the page is sent, for their sheet of pictures", function()
+	local function sent(sex, part)
+		local texts = {}
+		for _, message in Pieces.stock(sex, { part }) do
+			table.insert(texts, message[part])
+		end
+		return #table.concat(texts, "|"):split("|")
+	end
+	for _, sex in { "m", "f" } do
+		for _, part in { "top", "vest", "hat" } do
+			Pieces.street = false
+			local usual = #Looks[sex].parts[part]
+			Pieces.street = true
+			assert(sent(sex, part) == math.max(1, usual + Pieces.rare(sex, part)), `{sex} {part}`)
+		end
+	end
+	Pieces.street = false
+	assert(Pieces.rare("m", "donors") == 0 and Pieces.rare("m", "face") == 0, "no garments")
+end)
+
 test("the tattoos both bodies have follow those of each", function()
 	for _, sex in { "m", "f" } do
 		for part, list in Tattoos.parts do

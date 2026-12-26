@@ -171,6 +171,20 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   if (!ok) bad++;
   console.log(`${ok ? 'ok   ' : 'FAIL '} xel_tattoos: a picture for each tattoo${wrong.length ? `, not in ${wrong.map(w => w[0])}` : ''}`);
 }
+// The same for xel_streetwear and the lines of the street people's clothes; `gaps` are places on the sheet.
+{
+  const folder = join(root, 'resources/xel_streetwear/pictures'), read = f => readFileSync(join(root, 'resources/xel_character', f), 'utf8').replaceAll('\r', '');
+  const lines = {}, count = (sex, text) => { for (const m of text.matchAll(/^\t+(\w+) = \[\[\n([\s\S]*?)\]\]/gm)) if (m[1] !== 'donors') lines[`${sex}_${m[1]}`] ??= m[2].split('\n').filter(Boolean).length; };
+  const gear = read('gear.luau').split(/^\tf = \{/m);
+  gear.forEach((text, i) => count('mf'[i], text));
+  for (const sex of 'mf') count(sex, read(`street_${sex}.luau`));
+  const wrong = readdirSync(folder).filter(file => {
+    const m = readFileSync(join(folder, file), 'utf8').match(/^Sheets\.(\w+) = \{ cols = 10, rows = (\d+), count = (\d+), (?:gaps = \{ ([\d, ]+) \}, )?picture = "([\w+/=]+)" \}/m);
+    return !m || `${m[1]}.luau` !== file || Number(m[3]) !== lines[m[1]] || Number(m[2]) !== Math.ceil(m[3] / 10) || (m[4]?.split(', ') ?? []).some(g => Number(g) >= Number(m[3])) || Buffer.from(m[5], 'base64').toString('latin1', 4, 12) !== 'ftypavif';
+  });
+  if (wrong.length) bad++;
+  console.log(`${wrong.length ? 'FAIL ' : 'ok   '} xel_streetwear: sheets as long as the lists of clothes${wrong.length ? `, not ${wrong}` : ''}`);
+}
 // What a resource sends players: 6 MiB at most, and the platform counts a picture as base64, a third more than
 // its file. Over it the server doesn't start the resource.
 for (const name of readdirSync(join(root, 'resources'))) {

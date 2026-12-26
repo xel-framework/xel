@@ -171,7 +171,7 @@ The usual clothes are those every game can show on anybody. About 16,700 more ex
 What to know before turning it on:
 
 - **The other players see them only with a platform whose `skin.make` takes `donors`.** With one that doesn't, build 198 among them, they see the character without that piece, or with something else. Up to 4 people's clothes at once: those of a fifth aren't seen by others.
-- They have no picture yet: an icon stands in for it. More than 1,200 new choices, each with its colours.
+- Their pictures are in [`xel_streetwear`](xel_streetwear.md): without it, an icon stands in for them. More than 1,400 new choices, each with its colours.
 - Somebody who has the piece has to be near, out of sight. Those who have what the page shows are brought while the player looks, up to 15 of them, and stay until the screen closes. A piece chosen before its owner is there takes a few seconds; about one with a platform whose `peds.place` takes `donors`.
 - The game made them for one person: some show the body through them, or go badly together. The player judges.
 - Work clothes are among them, police shirts too. [`drop`](#settings) takes a piece out.
@@ -182,10 +182,6 @@ What to know before turning it on:
 
 Swimwear and underwear are among them, as a top, as trousers or as a dress: the plain underwear every character has stays beneath, so
 nobody is ever bare. The clothes of the story's characters are never among them.
-
-::: warning Not seen in the game yet
-The pieces were tried in the game, the screen with them wasn't.
-:::
 
 ## Barbers and tattoo parlours
 

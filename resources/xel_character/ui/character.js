@@ -153,7 +153,7 @@
     if (sent[part].length < size) return;
     document.head.append(h('style', {}, `.sheet-${part} { background-image: url("data:image/avif;base64,${sent[part]}"); }`));
     sent[part] = true;
-    if (open && tab?.id === part) { const top = $('scroll').scrollTop; fill(null); $('scroll').scrollTop = top; }
+    if (open && tab?.sheet?.more?.src === `#${part}`) { const top = $('scroll').scrollTop; fill(null); $('scroll').scrollTop = top; }
   }
   const tile = (part, o) => marked(part, o, choice(part, o, (b) => {
     b.className = 'tile'; b.option = o;
