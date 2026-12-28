@@ -21,7 +21,8 @@ end
 
 local function wanted(): boolean
 	local m = Page.settings
-	return XEL.player ~= nil and Body.placed == true and not Body.down and m ~= nil and m.stillView ~= false
+	return not Page.elsewhere() -- another resource draws it: the view is its business, and they may be walking
+		and XEL.player ~= nil and Body.placed == true and not Body.down and m ~= nil and m.stillView ~= false
 		and Body.onFoot() -- driving, or driven: their own view comes along better
 end
 

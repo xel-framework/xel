@@ -77,6 +77,8 @@ end)
 Say `inventoryScreen` at least every three seconds: if your script stops, XEL's own inventory is back by itself. It is also
 what a player with a gamepad gets.
 
+The view stays the game's while your page is up. If the mouse turns it, block the look (`INPUT_LOOK_LR`, `INPUT_LOOK_UD`, `INPUT_SCALED_LOOK_LR`, `INPUT_SCALED_LOOK_UD`).
+
 `view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
 an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, metadata? }`. `carried`: `other` is the bag they
 wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`

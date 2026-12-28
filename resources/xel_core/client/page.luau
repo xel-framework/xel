@@ -203,6 +203,11 @@ function Page.inventory(): boolean
 	return modal.inventory == true or modal.edit == true or painted
 end
 
+-- The inventory is on another resource's page.
+function Page.elsewhere(): boolean
+	return painted
+end
+
 function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
 end

@@ -1800,6 +1800,13 @@ case("the view stays still while the inventory is open", function()
 	local settings = table.clone(INIT) settings.stillView = false
 	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
 	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
+	-- Another resource draws it: the view stays the game's, which comes along when they walk.
+	local real = call
+	call = function(to, name, ...) if to == "my_inventory" then return true end return real(to, name, ...) end
+	HOST.provided.inventoryScreen("my_inventory")
+	HOST.server("xel:client:inventory", pockets) HOST.wait(0.1)
+	eq(HOST.provided.menuOpen(), true, "drawn elsewhere") eq(cam.sets, sets, "held for another resource's page")
+	HOST.server("xel:client:inventory", { open = false }) HOST.wait(4) call = real
 	camera = nil
 end)
 
