@@ -207,6 +207,11 @@ provide("showInventory", function(message)
 	end
 	return true
 end)
+provide("inventoryNotice", function(n)
+	if mode and type(n) == "table" and type(n.text) == "string" then
+		SendNUIMessage({ notice = n.text, kind = n.type })
+	end
+end)
 provide("closeInventory", function()
 	painted = false
 	away()

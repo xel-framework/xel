@@ -354,12 +354,21 @@ function fit() { stage.style.transform = `translate(-50%, -50%) scale(${innerHei
 addEventListener('resize', fit);
 fit();
 
+let note = null;
 let told = ''; // the parts of what is open, until the last one
 let chosen; // the name of what stood where they chose
 addEventListener('message', ({ data: m }) => {
   if (m.photo) {
     parts = m.first ? m.photo : parts + m.photo;
     if (m.last && S.open) behind(parts);
+    return;
+  }
+  if (m.notice) {
+    note?.remove();
+    note = el('notice', m.notice);
+    note.dataset.kind = m.kind ?? '';
+    document.body.append(note);
+    setTimeout((one) => one.remove(), 3500, note);
     return;
   }
   if (m.text) S.text = m.text;
@@ -381,7 +390,7 @@ addEventListener('message', ({ data: m }) => {
     kind = boxed() && S.view.other.only === 'weapons' ? 'arms' : 'all';
     turn = PLACES.map(() => 0);
     moved = false;
-  } else if (m.open === false) { S.open = false; drop(); }
+  } else if (m.open === false) { S.open = false; drop(); note?.remove(); }
   // What came with the opening may be old: the pockets come a moment later, and say what is in the hand now.
   const still = S.open && !moved && (m.open || m.view);
   if (still) {

@@ -232,6 +232,10 @@ if type(provide) == "function" then
 end
 
 function Page.notify(n)
+	-- Its page lies over this one: it says it too, if it can.
+	if painted then
+		pcall(call, painter, "inventoryNotice", { text = n.text, type = n.type, title = n.title })
+	end
 	if Page.works then
 		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000, tag = n.tag })
 	else
