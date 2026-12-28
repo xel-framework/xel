@@ -29,7 +29,10 @@ body.open { background: radial-gradient(#0b0a144d, #0b0a1485); }
 .tile b { position: absolute; right: 6px; bottom: 2px; font-size: 17px; text-shadow: 0 1px 2px #000; }
 .tile .foot { position: absolute; left: 0; right: 0; bottom: 0; background: #25243ad9; text-align: center; font-size: 18px; line-height: 22px; }
 .tile .foot ~ svg, .tile.foot-on svg { margin-top: -20px; }
-.tile.foot-on .tick { bottom: 26px; }
+.tile .foot i { font-style: normal; color: #a9a7b8; }
+.tile .foot i.out { color: #f0475c; }
+.tile.held { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), #ffffff30; }
+.tile.held.on { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), linear-gradient(#ffffff75, #ffffff24); }
 .tick { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #111; color: #111; display: grid; place-items: center; font-size: 14px; }
 .name { text-shadow: 0 0 3px #000, 0 1px 2px #000; font-size: 22px; line-height: 28px; letter-spacing: .2px; }
 .name small { display: block; font-size: 18.5px; color: #c9c6cc; }

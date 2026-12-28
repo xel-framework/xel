@@ -55,12 +55,37 @@ local function hands(on_: boolean)
 	SetNuiFocus(false, on_)
 end
 
-local function rounds()
-	if type(ammo) ~= "table" or type(ammo.count) ~= "function" then
-		return nil
+-- The rounds of each gun: all of them, and those in its magazine. The game says the magazine of the one in the hand only, so
+-- each one's is remembered from when it was there.
+local clips = {}
+local function magazine()
+	local ok, hash = pcall(function()
+		return weapon.current()
+	end)
+	local read, n = pcall(function()
+		return ammo.clip()
+	end)
+	if ok and hash and read and type(n) == "number" then
+		clips[hash] = n
 	end
-	local ok, have = pcall(ammo.count)
-	return ok and have or nil
+end
+set_interval(500, magazine)
+
+local function rounds()
+	magazine()
+	local out = {}
+	for _, item in view and view.player.items or {} do
+		if item.weapon then
+			local ok, have = pcall(function()
+				return (ammo.count(item.weapon))
+			end)
+			if ok and type(have) == "number" then
+				local clip = if have == 0 then 0 else clips[item.weapon]
+				out[item.weapon] = { all = have, clip = clip and math.min(clip, have) }
+			end
+		end
+	end
+	return out
 end
 
 local function away()
@@ -152,6 +177,12 @@ on("tick", function()
 			open()
 		end
 		return
+	end
+	if not painted and asked > 0 and now() - asked > 0.7 then
+		-- Seen once: empty places, as no answer came. Asked again.
+		print("xel_wheel: no answer to the pockets, asked again")
+		asked = now()
+		act("open")
 	end
 	if input.pressed("escape") or (mode == "stay" and input.pressed(Config.key)) then
 		return away()

@@ -16,11 +16,11 @@ const drawing = (name) => (itemArt(name) ? art(itemArt(name)) : icon(itemIcon(na
 // The eight places of the game's wheel, from the top, clockwise: where their middle is on 1400 x 788.
 const PLACES = [[700, 186], [868, 266], [912, 384], [868, 502], [700, 582], [532, 502], [488, 384], [532, 266]];
 const HANDS = 2;
-// Which weapon goes where, by its picture.
-const OF = {
-  rifle: 0, sniper: 0, gun: 1, revolver: 1, taser: 1, knife: 3, machete: 3, club: 3, golfclub: 3, hammer: 3, crowbar: 3,
-  molotov: 4, charge: 4, bomb: 4, flashbang: 4, launcher: 5, shotgun: 6, smg: 7,
-};
+// What the game puts where: a gun has a place to itself, two for handguns and two for the others. The rest share one.
+const GEAR = 3;
+const GUNS = { handguns: [0, 1], longGuns: [6, 4] };
+const SHARED = { tools: GEAR, melee: 5, thrown: 7 };
+const placeOf = (item) => (['vest', 'rod'].includes(picture(item)) ? GEAR : SHARED[item.weaponKind]);
 const KINDS_ON = { food: ['food', 'drink'], care: ['care'], gear: ['gear'], other: ['other', 'weapon'] };
 
 let S = { open: false, tab: 1, view: null, text: null, keys: {}, rounds: null };
@@ -37,8 +37,12 @@ const picture = (item) => itemArt(item.name) || itemIcon(item.name);
 function weapons() {
   const out = PLACES.map(() => []);
   for (const item of S.view?.player.items ?? []) {
-    const p = OF[picture(item)];
-    if (p !== undefined && !/^ammo_/.test(item.name) && item.usable) out[p].push(item);
+    const two = GUNS[item.weaponKind];
+    if (two) {
+      // A revolver at the top, a pistol beside it, unless that one is taken. A third, from before there was a limit, waits behind.
+      const first = item.weaponKind === 'handguns' && picture(item) !== 'revolver' ? 1 : 0;
+      out[[two[first], two[1 - first]].find((p) => !out[p].length) ?? two[1]].push(item);
+    } else if (item.usable && placeOf(item) !== undefined) out[placeOf(item)].push(item);
   }
   return out;
 }
@@ -69,15 +73,22 @@ function wheel() {
     const on = p === place;
     const t = el(`tile${on ? ' on' : ''}`, undefined, { left: x - 69, top: y - 44, width: 138, height: 88 });
     t.style.setProperty('--art', '54px');
+    if (p === HANDS ? !inHand : item?.held) t.classList.add('held');
     if (p === HANDS) {
       t.append(icon('fist'));
       if (on) { name = S.text.none; sub = inHand ? S.text.away : S.text.hand; }
     } else if (item) {
       t.append(drawing(item.name));
-      if (item.held) t.append(el('tick', '✓'));
+      const left = S.rounds?.[item.weapon];
+      if (left) {
+        const foot = el('foot', left.clip === undefined ? '' : `${left.clip} `);
+        const rest = left.all - (left.clip ?? 0);
+        foot.append(Object.assign(document.createElement('i'), { textContent: rest, className: left.all ? '' : 'out' }));
+        t.classList.add('foot-on');
+        t.append(foot);
+      } else if (item.worn) t.append(el('tick', '✓'));
       if (on) {
         name = item.label;
-        if (item.held && S.rounds != null) { t.classList.add('foot-on'); t.append(el('foot', String(S.rounds))); }
         if (all[p].length > 1) nodes.push(el('of', `${all[p].indexOf(item) + 1} / ${all[p].length}`, { left: x - 70, top: y + 50 }));
       } else if (item.count > 1) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
     }
