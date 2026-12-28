@@ -4,6 +4,8 @@
 
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
+- 12 more gestures in `xel_emotes`: `slap_a` and `slap_b`, `shove`, `shove_bouncer`, `bartender_glass_2`, `bartender_bored`, `money_count_floor`,
+  `phone_pacing`, `smoke_pacing_stressed`, `golf_ready`, `surrender` and `revive`.
 - 17 gestures of `xel_emotes` never started, as the game doesn't load theirs: the police stances, most of the drunk ones and `hurt_badly`. They have
   others now, under the same names.
 - XEL runs on more than one platform, and says so: the console tells at the start, and once a player is in, what theirs does without, and what
