@@ -7,6 +7,7 @@ import { Server, test, finish, until, sleep, root } from './harness.mjs';
 const CONFIG = `
 Config.debug = true
 Config.death.seconds = 2
+Config.weapons.wheel = false
 Config.start.money = { cash = 500, bank = 2500, dirty = 0 }
 `;
 const s = await new Server({ ours: ['xel_core'], config: CONFIG }).start();

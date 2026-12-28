@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_grow', 'xel_delivery', 'xel_bills', 'xel_jail', 'xel_taxi', 'xel_rope', 'xel_ads', 'xel_dice', 'xel_template', 'xel_loading'];
 const s = await new Server({
   ours: ALL,
-  config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
+  config: 'Config.debug = true\nConfig.weapons.wheel = false\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
     // The test players don't read the paint of a car as a game does: each new one has its own here, read after a second. A
     // paint put on before is lost.
     + `
