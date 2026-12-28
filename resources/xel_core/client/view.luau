@@ -21,9 +21,13 @@ end
 
 local function wanted(): boolean
 	local m = Page.settings
-	return not Page.elsewhere() -- another resource draws it: the view is its business, and they may be walking
-		and XEL.player ~= nil and Body.placed == true and not Body.down and m ~= nil and m.stillView ~= false
+	return XEL.player ~= nil and Body.placed == true and not Body.down and m ~= nil and m.stillView ~= false
 		and Body.onFoot() -- driving, or driven: their own view comes along better
+end
+
+-- They can walk with it open. On the page of another resource nobody knows whether they can: as if.
+local function comes_along(): boolean
+	return Page.walks() or Page.elsewhere()
 end
 
 local function put(at): boolean
@@ -64,13 +68,13 @@ on("tick", function()
 	local at = open and wanted() and position()
 	if from then
 		local far = at and XEL.distance(at, from) or 0
-		free = free or far > (Page.walks() and JUMP or AWAY)
+		free = free or far > (comes_along() and JUMP or AWAY)
 		if not at or free then
 			from = nil
 			if camera.held() and not Body.inScene() then
 				camera.clear(200)
 			end
-		elseif far > 0.001 and Page.walks() then
+		elseif far > 0.001 and comes_along() then
 			put(at)
 		end
 	elseif at and not free and not camera.held() then
