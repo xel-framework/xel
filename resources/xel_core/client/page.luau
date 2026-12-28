@@ -120,6 +120,14 @@ function Page.show(action: string, message, takes_mouse: boolean?)
 	focus()
 end
 
+-- Closed on this side: what the server had already sent about that opening (the answer to a "use" and the like) comes
+-- after this, and must not open it again.
+local opening, closed_opening = 0, 0
+local function told_closed()
+	closed_opening = opening
+	net.emit("xel:inv:close")
+end
+
 Page.shutAt = -1 -- when the inventory was last taken down
 function Page.hide(action: string, message)
 	if action == "inventory" and modal.inventory then
@@ -145,7 +153,7 @@ local function unpaint()
 	if painted then
 		painted = false
 		pcall(call, painter, "closeInventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 end
 
@@ -154,7 +162,7 @@ local function put_away()
 	unpaint()
 	if modal.inventory then
 		Page.hide("inventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 end
 
@@ -182,7 +190,7 @@ if type(provide) == "function" then
 			end
 		elseif painted and what == "close" then
 			painted = false
-			net.emit("xel:inv:close")
+			told_closed()
 			return true
 		elseif painted and ACTS[what] then
 			net.emit("xel:inv:" .. what, ...)
@@ -429,7 +437,7 @@ local function ask(kind: string, id: any, def, as_text)
 	if kind ~= "progress" and modal.inventory then
 		-- Asked from their pockets: left open, these would take the keys from what is asked.
 		Page.hide("inventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 	for _, other in kind == "progress" and { "progress" } or { "menu", "dialog" } do
 		if asking[other] then
@@ -920,10 +928,16 @@ end)
 
 function Page.closeInventory()
 	Page.hide("inventory")
-	net.emit("xel:inv:close")
+	told_closed()
 end
 
 net.on("xel:client:inventory", function(message)
+	if message.open and message.n then
+		if message.n <= closed_opening then
+			return
+		end
+		opening = message.n
+	end
 	-- Not with a gamepad: this page knows how to be used with one, another may not.
 	if message.open and painting() and not Page.onPad then
 		local ok, taken = pcall(call, painter, "showInventory", message)
@@ -949,7 +963,7 @@ net.on("xel:client:inventory", function(message)
 		Page.show("inventory", message, true)
 	elseif message.open then
 		ui.notify("The inventory needs the interface, which can't open here.", 6000)
-		net.emit("xel:inv:close")
+		told_closed()
 	else
 		Page.hide("inventory")
 	end

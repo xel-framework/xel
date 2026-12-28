@@ -1323,6 +1323,11 @@ case("another resource draws the inventory: it is shown there, acted on from the
 	HOST.map_open = false
 	eq(HOST.count("xel:inv:open"), opened) eq(HOST.count("xel:inv:use"), used)
 	eq(act("my_inventory", "use", 3), true, "a key of its own") eq(HOST.last("xel:inv:use")[1], 3) eq(HOST.count("xel:inv:close"), closed + 2)
+	-- What the server had sent before it heard of the closing opens nothing: on that page, nor on ours. The next opening does.
+	local shown = #calls view.n = 7
+	screen("my_inventory") HOST.server("xel:client:inventory", view) eq(open(), true) act("my_inventory", "use", 3) act("my_inventory", "close")
+	HOST.server("xel:client:inventory", view) eq(open(), false, "open again by itself") eq(#calls, shown + 1)
+	view.n = 8 HOST.server("xel:client:inventory", view) eq(open(), true, "the next one") act("my_inventory", "close") view.n = nil
 	-- The server closes it.
 	HOST.server("xel:client:inventory", view) HOST.server("xel:client:inventory", { open = false })
 	eq(calls[#calls], "closeInventory") eq(open(), false)
@@ -1800,12 +1805,13 @@ case("the view stays still while the inventory is open", function()
 	local settings = table.clone(INIT) settings.stillView = false
 	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
 	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
-	-- Another resource draws it: the view stays the game's, which comes along when they walk.
+	-- Another resource draws it: they may be walking, and the view comes along.
 	local real = call
 	call = function(to, name, ...) if to == "my_inventory" then return true end return real(to, name, ...) end
 	HOST.provided.inventoryScreen("my_inventory")
 	HOST.server("xel:client:inventory", pockets) HOST.wait(0.1)
-	eq(HOST.provided.menuOpen(), true, "drawn elsewhere") eq(cam.sets, sets, "held for another resource's page")
+	eq(HOST.provided.menuOpen(), true, "drawn elsewhere") eq(cam.sets, sets + 1, "not held for another resource's page")
+	x = HOST.pos.x HOST.pos.x = x + 5 HOST.wait(0.1) eq(cam.held, true, "left behind") eq(cam.sets > sets + 1, true, "stays where it was") HOST.pos.x = x HOST.wait(0.1)
 	HOST.server("xel:client:inventory", { open = false }) HOST.wait(4) call = real
 	camera = nil
 end)

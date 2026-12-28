@@ -1104,6 +1104,7 @@ function Inventory.show(source: number)
 		s.looking.near = ids
 		net.emit(source, "xel:client:inventory", {
 			open = true,
+			n = s.looking.n, -- which opening this is about: one they closed meanwhile stays closed
 			player = for_screen(s.character.inventory, "pockets"),
 			other = s.looking.other and for_screen(s.looking.other, `other-{s.looking.n}`) or nil,
 			carried = s.looking.carried ~= nil or nil, -- `other` is the bag they wear
