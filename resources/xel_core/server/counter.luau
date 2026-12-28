@@ -178,17 +178,39 @@ function Counter.paid(source: number, c, cash: number, bank: number)
 end
 
 -- meals.luau: whether they paid something in the game's own shops within so many seconds. The last payment, which is for
--- nothing else from then on. `least`: a smaller one isn't for this, and stays.
-function Counter.spent(source: number, c, seconds: number, least: number?): boolean
+-- nothing else from then on. `least`: a smaller one isn't for this, and stays. The payment ({cash, bank}), or nil.
+function Counter.spent(source: number, c, seconds: number, least: number?)
 	local list = bought[source] or {}
 	for i = #list, 1, -1 do
 		local b = list[i]
 		if b.citizenid == c.citizenid and now() - b.at <= seconds and b.cash + b.bank >= (least or 0) then
 			table.remove(list, i)
-			return true
+			return b
 		end
 	end
-	return false
+	return nil
+end
+
+-- For other resources (rpc.luau): what they have just paid in the game's own shops becomes this item, or goes back where it
+-- came from when there is no room for it. True, or nil and "not_paid" (nothing was, or not so much), or why it can't be added.
+function Counter.item(c, name: string, metadata, least: number?)
+	if not Core.shared.items[name] then
+		return nil, "unknown_item"
+	end
+	local paid = c.source and Counter.spent(c.source, c, TOGETHER, XEL.int(least, 0) or 0)
+	if not paid then
+		return nil, "not_paid"
+	end
+	local ok, why = Core.inventory.add(c.inventory, name, 1, metadata)
+	if ok then
+		return true
+	end
+	for _, account in { "cash", "bank" } do
+		if paid[account] > 0 then
+			Core.money.add(c, account, paid[account], "the game: no room", "game")
+		end
+	end
+	return nil, why
 end
 
 -- rounds.luau: there are more rounds in a gun than before. Whether they can come from the shelf of a gun shop: the game sells

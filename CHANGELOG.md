@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Glasses, hats, masks and jewellery bought at the racks of the game's own stores come to the pockets, at the game's price, with `money.game` and
+  where the platform can. `racks = false` in `xel_character` keeps them out of those stores, as before. For scripts: `XEL.call("item.paid", ...)`.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
@@ -56,6 +58,7 @@
   default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
   `"garage"` keeps it as it was.
 - One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
+- After leaving the character screen without a change, a hat knocked off is noticed again, and the next accessory doesn't remake the whole body.
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
 - A hat, glasses or a mask that a blow knocks off is back in the pockets: it was still said to be worn, and nobody saw it.
@@ -127,8 +130,6 @@
   can do: the character screen said that the game was too old, and the marks of a delivery, a test or a taxi call were missing.
   `XEL.onStart` is new for client scripts.
 - `xel_character`: without `xel_bag`, a duffel bag in the pockets no longer takes the backpack off the back.
-- `xel_character`: the game's stores no longer sell glasses and other accessories. What was bought there wasn't in the character's look,
-  and the page showed them without a face at times.
 - The counters of the bank, the garage, the impound, the job vehicles, the parcels and the fish market, a short armoury and a taxi driver's calls
   open in the game's own list.
 - `xel_shops`: what a shop sells is in the game's own list. One of a thing is paid with a key, in cash or by the bank; "Take several" asks how

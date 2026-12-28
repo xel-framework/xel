@@ -39,10 +39,19 @@ function eve:exchange(deal)
 	for key, value in deal.meta or {} do meta[key] = value end
 	return true
 end
-XEL = { shared = { items = {}, jobs = {} }, language = function() return "en" end, getPlayers = function() return { eve } end,
+local paid, asked = {}, 0 -- what the core answers for what was paid, one after the other
+XEL = { shared = { items = {}, jobs = {}, config = { gameMoney = true } }, wait = nothing, language = function() return "en" end, getPlayers = function() return { eve } end,
 	getPlayer = function(id) return id == 7 and eve or nil end, cooldown = function() return true end, thread = function(fn, ...) fn(...) end,
 	on = function(name, fn) local before = on_player[name] on_player[name] = before and function(...) before(...) fn(...) end or fn end,
 	call = function(method, id, slot, metadata, was)
+		if method == "item.paid" then
+			assert(id == "E1" and was >= 1 and slot:sub(1, 5) == "wear_")
+			asked += 1
+			local answer = table.remove(paid, 1) or "not_paid"
+			if answer ~= true then return nil, answer end
+			table.insert(box, { name = slot, count = 1, metadata = metadata }) moved()
+			return true
+		end
 		assert(method == "inventory.setMetadata" and id == "player:E1")
 		local item = box[slot]
 		if not item or (item.metadata and item.metadata.armour) ~= was.armour then return nil, "not_enough_items" end
@@ -109,6 +118,31 @@ case("used: off, on again, and another in its place", function()
 	table.insert(box, Wardrobe.thing("m", "hat", hats[2]))
 	use(2) still()
 	assert(meta.look.hat == hats[2] and #box == 2)
+end)
+
+case("bought at a rack of the game's: the thing when it is paid, told late or not, and the game's own goes", function()
+	start({})
+	moved() still()
+	heard["xel_character:hello"](7, true)
+	assert(sent[#sent][1] == "xel_character:racks" and type(sent[#sent][2]) == "table", "the racks stay hidden")
+	local function buy(piece, ...)
+		table.clear(sent) table.clear(said)
+		paid, asked = { ... }, 0
+		heard["xel_character:bought"](7, piece)
+		still()
+	end
+	buy(glasses[2], true)
+	assert(#box == 1 and box[1].name == "wear_glasses" and box[1].metadata.piece == glasses[2] and box[1].metadata.style == "2")
+	assert(count("xel_character:kept") == 1 and sent[1][2] == glasses[2] and #said == 1 and meta.look.glasses == nil)
+	buy(hats[1], "not_paid", true)
+	assert(#box == 2 and asked == 2 and count("xel_character:kept") == 1, "the price told late")
+	buy(hats[2])
+	assert(#box == 2 and asked == 3 and #sent == 0 and #said == 0, "nothing paid")
+	buy(hats[2], "no_room")
+	assert(#box == 2 and asked == 1 and count("xel_character:kept") == 1 and #said == 1, "no room")
+	for _, bad in { "deadbeef", meta.look.top, 12, {}, "" } do buy(bad, true) assert(asked == 0 and #sent == 0, tostring(bad)) end
+	buy(nil, true) assert(asked == 0)
+	start(nil) buy(hats[1], true) assert(asked == 0, "somebody without a look")
 end)
 
 case("on the body they have where their game can; made again when it says it couldn't", function()

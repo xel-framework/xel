@@ -160,9 +160,19 @@ What somebody wears can be folded into one thing, **Folded outfit**, to be given
 
 ### The racks of the game's stores
 
-The game's own stores sell sunglasses and other accessories on a page of their own. What is bought there isn't part of
-the look kept here, and the page shows a character made here without a face at times. So those stores don't show glasses, hats, masks and jewellery, nor the gun shops their body armour, while this resource runs, on a platform
-that can hide them. Players buy them at a [clothes shop](xel_clothing.md).
+The game's own stores sell sunglasses, hats and other accessories on a page of their own. What is paid there comes to the pockets as
+the [thing](#accessories-in-the-pockets), at the game's price, and the game's own copy goes. It isn't put on by itself: using it does.
+With no room in the pockets, the money goes back.
+
+It needs [`money.game`](../xel_core/configuration/main.md) in `xel_core`, `accessories` and `racks` here, and a platform with `items.list`,
+`items.remove`, `skin.states` and `shop.hide`. Without one of them, those stores don't show glasses, hats, masks and jewellery, and players
+buy them at a [clothes shop](xel_clothing.md).
+
+- The price is the game's: from $2 for some glasses to $8,400 for a necklace.
+- Only what the character screen has too. Something else bought there stays the game's, and is gone at the next change of clothes.
+- The gun shops never show their body armour: the [bulletproof vest](#the-bulletproof-vest) is an item.
+- Indoors, one of the game's own people stands under the floor, seen by nobody: without them, the store's page shows a character made here
+  without a face.
 
 ## Clothes of the street people
 
@@ -285,6 +295,7 @@ grade 1 up. With `off` that one is forgotten: `/uniform mechanic 1 off`.
 | `uniforms.ambulance.f.donor` | string | `"8eb4dcf5d5e5a2d4"` | The model whose clothes these are, for a woman. Left out: every game has the pieces |
 | `uniforms.ambulance.f.pieces` | list | see the file | What a woman wears on duty in the job `ambulance`, 24 pieces at most |
 | `accessories` | boolean | `true` | Hats, glasses, masks, jewellery, watches and gloves are [things in the pockets](#accessories-in-the-pockets). `false`: only chosen on the screens |
+| `racks` | boolean | `true` | What the game's own stores sell of these comes to the pockets, where the platform can and with `money.game`. `false`: those stores [don't show them](#the-racks-of-the-games-stores) |
 | `outfits` | boolean | `true` | What somebody wears can be [folded into one thing](#folded-outfits). `false`: no such item |
 | `vest.points` | number | `50` | What a new [bulletproof vest](#the-bulletproof-vest) stops, in the game's points; the game holds 50 at most. `vest = false`: no such item, and the game's own armour is left alone |
 | `vest.m.plain` | string | `"63eebfa8"` | The piece seen on a man who wears it |

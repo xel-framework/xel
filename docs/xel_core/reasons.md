@@ -45,6 +45,7 @@ end)
 | `invalid_amount` | Not a whole number, below 1 (0 for `setMoney`), or above `money.max`. Also a wrong number of items, or an empty cart |
 | `unknown_account` | Not `cash`, `bank` or `dirty`. Also `player:moveMoney` with the same account twice |
 | `not_enough_money` | The account doesn't hold that much |
+| `not_paid` | They paid nothing in the game's own shops lately, or too little for it (`item.paid`) |
 | `account_full` | The account would go above `money.max` |
 | `unknown_society` | The name of a shared account has something else than letters, digits, `-` and `_`, or is too long |
 

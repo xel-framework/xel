@@ -28,7 +28,7 @@ XEL = {
 	cooldown = function() return true end,
 	registerCommand = function(n, _, f) commands[n] = f end,
 	registerItem = function() end, registerUsableItem = function() end, registerAction = function() end, removeAction = function() end, registerPlaceType = function() end,
-	shared = { jobs = { police = { grades = { { level = 0 } } }, unemployed = { grades = { { level = 0 } } } } },
+	shared = { config = {}, jobs = { police = { grades = { { level = 0 } } }, unemployed = { grades = { { level = 0 } } } } },
 }
 local function person(source, sex, job)
 	local meta = {}
