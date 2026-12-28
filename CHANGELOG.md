@@ -4,6 +4,7 @@
 
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
+- A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
 - 12 more gestures in `xel_emotes`: `slap_a` and `slap_b`, `shove`, `shove_bouncer`, `bartender_glass_2`, `bartender_bored`, `money_count_floor`,
   `phone_pacing`, `smoke_pacing_stressed`, `golf_ready`, `surrender` and `revive`.
 - 17 gestures of `xel_emotes` never started, as the game doesn't load theirs: the police stances, most of the drunk ones and `hurt_badly`. They have
