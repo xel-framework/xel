@@ -36,15 +36,28 @@ local function holds(name: any)
 	return def and def.holds or nil
 end
 
+-- What a weapon is, as the game's wheel sorts them: "handguns", "longGuns", "melee", "thrown" or "tools" (binoculars and the like).
+local function weapon_kind(def): string?
+	local w = def and def.weapon and Config.weaponHashes[def.weapon]
+	if not w then
+		return nil
+	elseif w.thrown then
+		return "thrown"
+	elseif w.melee then
+		return "melee"
+	elseif w.ammo or w.untested then
+		return if w.small then "handguns" else "longGuns"
+	end
+	return if w.lethal then "melee" else "tools"
+end
+
 -- "handguns" or "longGuns", and how many of them somebody carries at most (`weapons.most`): the game has a place for two of
 -- each. Nil: no gun, or no limit.
 local function gun_limit(name: any): (string?, number?)
-	local def = definition(name)
-	local w = def and def.weapon and Config.weaponHashes[def.weapon]
-	if not w or not (w.ammo or w.untested) or w.melee or w.thrown then
+	local kind = weapon_kind(definition(name))
+	if kind ~= "handguns" and kind ~= "longGuns" then
 		return nil, nil
 	end
-	local kind = if w.small then "handguns" else "longGuns"
 	local most = Config.weapons.most
 	return kind, if type(most) == "table" then tonumber(most[kind]) else nil
 end
@@ -287,6 +300,9 @@ local function for_screen(inv, name: string)
 	view.id = name
 	for _, item in view.items do
 		item.metadata = for_page(item.metadata)
+		local def = definition(item.name)
+		item.weaponKind = weapon_kind(def)
+		item.weapon = item.weaponKind and Config.weaponHashes[def.weapon].hash or nil
 		item.held = item.drawn and Core.weapons.held(inv.owner, definition(item.name).weapon) or nil
 		view.slots = math.max(view.slots, item.slot)
 	end

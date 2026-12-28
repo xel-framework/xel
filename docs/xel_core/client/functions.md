@@ -80,7 +80,8 @@ what a player with a gamepad gets.
 The mouse doesn't turn the view while your page is up, and the view comes along when they walk: nothing to do for it.
 
 `view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
-an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, metadata? }`. `carried`: `other` is the bag they
+an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, weapon?, weaponKind?, metadata? }`. `weapon`: its number in
+the game, and `weaponKind` what it is: `"handguns"`, `"longGuns"`, `"melee"`, `"thrown"` or `"tools"`. `carried`: `other` is the bag they
 wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
 for each place, where an item whose `wear` is that `part` goes. It comes again, whole, after
 every change.

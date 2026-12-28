@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
-const s = await new Server({ ours: ['xel_core', 'xel_shops'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
+const s = await new Server({ ours: ['xel_core', 'xel_shops'], config: 'Config.money.game = true\nConfig.weapons.most = false\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
 if register_command then
 	register_command("t_owners", function() print("owners " .. tostring(type(net.ask) == "function" or type(vehicle_ids) == "function")) end)
 	register_command("t_needs", function(_, w)
