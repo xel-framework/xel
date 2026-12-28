@@ -36,8 +36,34 @@ local function holds(name: any)
 	return def and def.holds or nil
 end
 
--- Why a bag can't go into `inv`, or nil: not into another bag, and one on each back. `leaving`: what makes room for it.
-local function misfit(inv, name: string, leaving: any?): string?
+-- "handguns" or "longGuns", and how many of them somebody carries at most (`weapons.most`): the game has a place for two of
+-- each. Nil: no gun, or no limit.
+local function gun_limit(name: any): (string?, number?)
+	local def = definition(name)
+	local w = def and def.weapon and Config.weaponHashes[def.weapon]
+	if not w or not (w.ammo or w.untested) or w.melee or w.thrown then
+		return nil, nil
+	end
+	local kind = if w.small then "handguns" else "longGuns"
+	local most = Config.weapons.most
+	return kind, if type(most) == "table" then tonumber(most[kind]) else nil
+end
+
+-- Why something can't go into `inv`, or nil. A bag: not into another bag, and one on each back. A gun: so many in the pockets;
+-- what was there before the limit stays. `leaving`: what makes room for it.
+local function misfit(inv, name: string, leaving: any?, count: number?): string?
+	local kind, limit = gun_limit(name)
+	if kind and limit and inv.owner then
+		local n = count or 1
+		for _, item in inv.items do
+			if item ~= leaving and gun_limit(item.name) == kind then
+				n += item.count
+			end
+		end
+		if n > limit then
+			return if kind == "handguns" then "handguns_full" else "long_guns_full"
+		end
+	end
 	if not holds(name) then
 		return nil
 	elseif inv.inBag then
@@ -351,7 +377,7 @@ local function plan(inv, name: string, count: number, metadata, slot: number?)
 	if not def then
 		return nil, "unknown_item"
 	end
-	local why = misfit(inv, name) or (inv.owner and def.holds and count > 1 and "one_bag") or nil
+	local why = misfit(inv, name, nil, count) or (inv.owner and def.holds and count > 1 and "one_bag") or nil
 	if why then
 		return nil, why
 	end
@@ -1292,7 +1318,7 @@ end
 
 -- More in a second than anyone's hands do. The platform drops the rest before it costs anything.
 if type(net.limit) == "function" then
-	for name, count in { open = 5, close = 10, move = 20, use = 5, fold = 5, give = 5, destroy = 10, drop = 5 } do
+	for name, count in { open = 5, close = 10, move = 20, use = 5, hand = 5, fold = 5, give = 5, destroy = 10, drop = 5 } do
 		net.limit("xel:inv:" .. name, count, 1000)
 	end
 	on("net_limited", function(source, name)
@@ -1498,6 +1524,17 @@ net.on("xel:inv:partoff", function(source)
 	if a and Core.jobmenu.able(c) then
 		Inventory.close(source)
 		emit("xel:jobAction", source, a.resource, a.name, nil, nil)
+	end
+end)
+
+-- The weapon in the hand is put away, or the last one comes back: a short press of a key.
+net.on("xel:inv:hand", function(source)
+	local s, c = session(source)
+	local slot = s and XEL.cooldown(source, "use", 0.5) and Core.weapons.toggles(source, c)
+	local item = slot and c.inventory.items[slot]
+	local def = item and definition(item.name)
+	if def and def.usable then
+		use_item(source, s, c, slot, item, Core.registry.uses[item.name])
 	end
 end)
 

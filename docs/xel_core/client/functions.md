@@ -93,6 +93,7 @@ What the player does on your page goes back with `call("xel_core", "inventoryAct
 | `"close"` | when they closed your page |
 | `"move"` | `from, fromSlot, to, toSlot, count`, with `"player"` or `"other"`. `toSlot` 0: wherever it fits |
 | `"use"` | `slot`. Also with nothing open, for a key of your own |
+| `"hand"` | with nothing open: puts the weapon in the hand away, or takes the last one again |
 | `"give"` | `slot, count, player` |
 | `"drop"`, `"destroy"` | `slot, count` |
 

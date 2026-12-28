@@ -23,7 +23,7 @@ local function is_melee(weapon: any): boolean
 end
 
 -- The platform after p11.201 gives a weapon without putting it in the hand, and empties a
--- hand, when both the server (`select_weapon`) and the player's game (`weapon_ways`, said in its hello) have it.
+-- hand, when both the server (`select_weapon`) and the player's game (said in its hello) have it.
 function Weapons.ways(source: number): boolean
 	local s = Core.sessions[source]
 	return type(select_weapon) == "function" and s ~= nil and s.ways == true
@@ -153,6 +153,9 @@ function Weapons.equip(source: number, weapon: string)
 	end
 	-- Remembered, so that it is taken back when its item leaves the pockets or the character leaves.
 	local s = Core.sessions[source]
+	if s and not w.thrown then
+		s.lastWeapon = weapon
+	end
 	if s and s.seenMelee then
 		s.seenMelee[weapon] = nil -- a new one: it has to be seen in the hand before it can be found gone from it
 	end
@@ -186,6 +189,27 @@ function Weapons.held(c, weapon: any): boolean
 	local w = Config.weaponHashes[weapon]
 	local p = c and c.source and player(c.source)
 	return w ~= nil and Weapons.drawn(c, weapon) and p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(w.hash, 16)
+end
+
+-- The slot of the weapon in the hand, or else of the one to take: the last they had out, or the first of their pockets.
+function Weapons.toggles(source: number, c): number?
+	local s = Core.sessions[source]
+	local last, first = nil, nil
+	for slot = 1, c.inventory.slots do
+		local item = c.inventory.items[slot]
+		local def = item and Core.shared.items[item.name]
+		local weapon = def and def.weapon
+		local w = weapon and Config.weaponHashes[weapon]
+		if w and not w.thrown then
+			if Weapons.held(c, weapon) then
+				s.lastWeapon = weapon -- it may have come from the game's own wheel
+				return slot
+			end
+			last = last or (weapon == s.lastWeapon and slot) or nil
+			first = first or slot
+		end
+	end
+	return last or first
 end
 
 -- Whether the page marks it as drawn: what is in the hand, where the wheel has all of them.

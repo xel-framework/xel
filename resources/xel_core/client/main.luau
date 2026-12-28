@@ -10,7 +10,8 @@ local function hello()
 	end
 	local session = type(roster_session) == "function" and roster_session() or {}
 	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (the platform after p11.201).
-	local ways = type(weapon_ways) == "table" and table.find(weapon_ways, "give") ~= nil and table.find(weapon_ways, "select") ~= nil
+	-- Only the platform's own weapons resource is told (`weapon_ways`); `weapon.carried`, which came right after, everyone sees.
+	local ways = type(weapon) == "table" and type(weapon.carried) == "function"
 	net.emit("xel:hello:player", session.mode == "story", ways, Platform.missing())
 end
 

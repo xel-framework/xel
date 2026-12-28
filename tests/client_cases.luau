@@ -1323,6 +1323,7 @@ case("another resource draws the inventory: it is shown there, acted on from the
 	HOST.map_open = false
 	eq(HOST.count("xel:inv:open"), opened) eq(HOST.count("xel:inv:use"), used)
 	eq(act("my_inventory", "use", 3), true, "a key of its own") eq(HOST.last("xel:inv:use")[1], 3) eq(HOST.count("xel:inv:close"), closed + 2)
+	eq(act("my_inventory", "hand"), true, "the last weapon") eq(HOST.count("xel:inv:hand"), 1)
 	-- What the server had sent before it heard of the closing opens nothing: on that page, nor on ours. The next opening does.
 	local shown = #calls view.n = 7
 	screen("my_inventory") HOST.server("xel:client:inventory", view) eq(open(), true) act("my_inventory", "use", 3) act("my_inventory", "close")

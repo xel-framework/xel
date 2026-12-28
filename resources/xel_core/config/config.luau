@@ -172,6 +172,9 @@ Config = {
 		-- players see each one as they join. false: only the one that was used is there: one weapon out
 		-- at a time, and using another puts it back in the pockets.
 		wheel = false,
+		-- How many guns somebody has in the pockets, as in the game: pistols, revolvers and the stun gun, then all the others.
+		-- More go in a bag, a trunk or a stash. A number left out: no limit for those. false: no limit at all.
+		most = { handguns = 2, longGuns = 2 },
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
 		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
 		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.

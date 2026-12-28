@@ -180,7 +180,7 @@ if type(provide) == "function" then
 		if name ~= painter or not painting() then
 			return false
 		end
-		if not painted and (what == "open" or what == "use") then
+		if not painted and (what == "open" or what == "use" or what == "hand") then
 			-- The pockets, or a key for one thing in them, as our own key would: only with nothing on the screen,
 			-- the game's own map and pause menu included.
 			local map = type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true
