@@ -425,10 +425,41 @@ case("in the server's language, and a core that doesn't answer at all is named a
 	assert(heard(notes, "xel_core doesn't answer in this game"), "the cause not in F9")
 end)
 
-case("the game ready in time: no word of giving up, ever", function()
+case("a core that never says a word: told to join again after 30 seconds; one that comes late isn't given up", function()
 	settle()
 	local notes, sent_ = #HOST.notices, #HOST.sent
 	DEFAULT, CORE = true, nil
+	start()
+	DEFAULT = false
+	HOST.route("hello", {})
+	HOST.wait(28)
+	eq(gave_up(sent_), nil, "too soon")
+	HOST.wait(4)
+	local args = gave_up(sent_)
+	assert(args, "not told") eq(args[1], "core", "the cause") assert(args[2] >= 30 and args[2] <= 32, "the time")
+	eq(HOST.focus, false, "the mouse held")
+	assert(heard(notes, "Leave the server and join again"), "the player not told what to do")
+	eq(heard(notes, "This server's XEL interface"), nil, "told both")
+	settle()
+	sent_ = #HOST.sent
+	DEFAULT, CORE = true, nil
+	start()
+	DEFAULT = false
+	HOST.route("hello", {})
+	HOST.wait(25)
+	CORE = { joined = false }
+	HOST.wait(1)
+	CORE = nil -- started again on the server: not a core that was left out
+	HOST.wait(40)
+	eq(gave_up(sent_), nil, "given up after it had answered")
+	HOST.wait(30)
+	eq(gave_up(sent_)[2] >= 90, true, "never given up")
+end)
+
+case("the game ready in time: no word of giving up, ever", function()
+	settle()
+	local notes, sent_ = #HOST.notices, #HOST.sent
+	DEFAULT, CORE = true, { joined = false }
 	start()
 	DEFAULT = false
 	HOST.route("hello", {})
@@ -443,7 +474,7 @@ end)
 case("gone before the game is ready (Enter after `most`): still told when giveUp comes; giveUp = 0 never gives up", function()
 	settle()
 	local notes, sent_ = #HOST.notices, #HOST.sent
-	CORE, LOOK = nil, { most = 10, giveUp = 40 }
+	CORE, LOOK = { joined = false }, { most = 10, giveUp = 40 }
 	start()
 	LOOK = nil
 	HOST.route("hello", {})
