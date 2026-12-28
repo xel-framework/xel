@@ -132,6 +132,11 @@ await test('a clip is played and the answer told; the panel goes on and off', as
   const from = ann.events.length; await open(ann); await ann.choose('Try things out'); await menu(ann, 'Try things out'); await ann.choose('Clips of the game'); await menu(ann, 'Clips of the game'); await ann.choose('standing'); await until('the clips', () => ann.ui.kind === 'menu' && ann.ui.def.title.startsWith('Into the bag')); await ann.choose('chain_rh');
   const [dict, clip, how] = (await ann.next('xel_dev:play', () => true, 3000, from)).args; if (!/looting/.test(dict) || clip !== 'chain_rh' || how.once !== true) throw new Error(JSON.stringify([dict, clip, how]));
   await told(ann, /doesn't play it: no such clip/, async () => ann.emit('xel_dev:played', 'no such clip, or over already')); await until('its menu', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'chain_rh'); await ann.shut();
+  // With the names of a clip, or their numbers.
+  const typed = ann.events.length; ann.ui = {}; ann.say('/dev anim gameplay@interaction_ped@surrender@idle 0x71c21326');
+  const said = (await ann.next('xel_dev:play', () => true, 3000, typed)).args; if (said[0] !== 'gameplay@interaction_ped@surrender@idle' || said[1] !== '0x71c21326') throw new Error(JSON.stringify(said));
+  ann.emit('xel_dev:played'); await until('its menu', () => ann.ui.kind === 'menu' && ann.ui.def.title === '0x71c21326'); await ann.shut();
+  const nobody = bob.events.length; bob.say('/dev anim a b'); await sleep(500); if (bob.events.slice(nobody).some(e => e.name === 'xel_dev:play')) throw new Error('bob may');
   const at = ann.events.length; ann.say('/dev panel'); await ann.next('xel_dev:panel', a => a[0] === true, 3000, at); const info = (await ann.next('xel_dev:server', () => true, 4000, at)).args[0]; if (info.players !== 2 || typeof info.lag !== 'number' || !info.job) throw new Error(JSON.stringify(info));
   ann.say('/dev panel'); await ann.next('xel_dev:panel', a => a[0] === false, 3000, at); const off = ann.events.length; await sleep(1500); if (ann.events.slice(off).some(e => e.name === 'xel_dev:server')) throw new Error('still sent');
 });

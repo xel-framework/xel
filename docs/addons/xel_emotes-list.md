@@ -1,4 +1,4 @@
-# The 1982 gestures
+# The 1994 gestures
 
 Every gesture of [`xel_emotes`](xel_emotes.md), by the groups of its menu. Type the command in the chat, or pick the label in
 `/emotes`. Walking ends one, and so does `/e stop`.
@@ -7,13 +7,13 @@ The game has some of them for men or for women only: **M** or **F**. Everyone ca
 `_a` or `_b` is one half of something two people do, each facing the other. `_2`, `_3`: another way of the same.
 
 ::: warning
-The names come from a public list. Some 390 were tried in the game.
+They were read in the game: see [all its animations](https://xel-anims.37-27-148-191.sslip.io/). Some 390 were tried in the game.
 :::
 
 | Group | In French | How many |
 |---|---|---|
 | [Standing](#standing) | Debout | 115 |
-| [Talking with the hands](#talking-with-the-hands) | Parler avec les mains | 343 |
+| [Talking with the hands](#talking-with-the-hands) | Parler avec les mains | 347 |
 | [With someone](#with-someone) | À deux | 82 |
 | [Dances](#dances) | Danses | 77 |
 | [Sitting on the ground](#sitting-on-the-ground) | Assis par terre | 80 |
@@ -21,14 +21,14 @@ The names come from a public list. Some 390 were tried in the game.
 | [Kneeling](#kneeling) | À genoux | 35 |
 | [Sitting on something](#sitting-on-something) | Assis sur quelque chose | 357 |
 | [Leaning](#leaning) | Appuyé | 161 |
-| [Eating, drinking, smoking](#eating-drinking-smoking) | Manger, boire, fumer | 85 |
-| [Phone and photos](#phone-and-photos) | Téléphone et photos | 70 |
-| [Using things](#using-things) | Se servir de choses | 62 |
+| [Eating, drinking, smoking](#eating-drinking-smoking) | Manger, boire, fumer | 86 |
+| [Phone and photos](#phone-and-photos) | Téléphone et photos | 71 |
+| [Using things](#using-things) | Se servir de choses | 63 |
 | [Working out](#working-out) | Sport | 70 |
-| [Sports](#sports) | Sports et jeux | 43 |
-| [Working](#working) | Travail | 152 |
+| [Sports](#sports) | Sports et jeux | 44 |
+| [Working](#working) | Travail | 155 |
 | [Drunk, ill or hurt](#drunk-ill-or-hurt) | Ivre, malade ou blessé | 59 |
-| [Scared or held up](#scared-or-held-up) | Peur et braquage | 70 |
+| [Scared or held up](#scared-or-held-up) | Peur et braquage | 71 |
 
 ## Standing
 
@@ -164,9 +164,9 @@ In French: Façons de se tenir. 17 of them.
 | `/e stance_homeless_6` | Homeless 6 | Sans-abri 6 | F |
 | `/e stance_homeless_7` | Homeless 7 | Sans-abri 7 | M |
 | `/e stance_nervous` | Nervous | Nerveux |  |
-| `/e stance_police` | Police | Police | F |
-| `/e stance_police_2` | Police 2 | Police 2 | F |
-| `/e stance_police_3` | Police 3 | Police 3 | F |
+| `/e stance_police` | Police | Police |  |
+| `/e stance_police_2` | Police 2 | Police 2 |  |
+| `/e stance_police_3` | Police 3 | Police 3 |  |
 | `/e stance_stoner` | Stoned | Planant |  |
 | `/e stance_street` | Street | Rue |  |
 | `/e stance_street_2` | Street 2 | Rue 2 |  |
@@ -179,10 +179,14 @@ In French: Façons de se tenir. 17 of them.
 
 ### Talking with the hands: Angry
 
-In French: En colère. 44 of them.
+In French: En colère. 48 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
+| `/e shove` | Shoving | Bousculer |  |
+| `/e shove_bouncer` | Shoving, bouncer | Bousculer, videur |  |
+| `/e slap_a` | Slap, first person | Gifle, première personne |  |
+| `/e slap_b` | Slap, second person | Gifle, deuxième personne |  |
 | `/e talk_angry` | Angry | En colère | M |
 | `/e talk_angry_2` | Angry 2 | En colère 2 | F |
 | `/e talk_angry_3` | Angry 3 | En colère 3 | M |
@@ -1814,7 +1818,7 @@ In French: Manger. 26 of them.
 
 ### Eating, drinking, smoking: Smoking
 
-In French: Fumer. 19 of them.
+In French: Fumer. 20 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -1834,6 +1838,7 @@ In French: Fumer. 19 of them.
 | `/e smoke_gangvibe` | Smoking, hard look | Fumer, air dur | M |
 | `/e smoke_gangvibe_2` | Smoking, hard look 2 | Fumer, air dur 2 | M |
 | `/e smoke_gangvibe_3` | Smoking, hard look 3 | Fumer, air dur 3 | M |
+| `/e smoke_pacing_stressed` | Smoking, pacing, stressed | Fumer, faire les cent pas, stress | M |
 | `/e smoke_pipe` | Smoking, pipe | Fumer, pipe |  |
 | `/e smoke_pipe_2` | Smoking, pipe 2 | Fumer, pipe 2 | M |
 | `/e smoke_vapemod` | Smoking, vape | Fumer, vapoteuse | M |
@@ -1842,7 +1847,7 @@ In French: Fumer. 19 of them.
 
 ### Phone and photos: Phone and camera
 
-In French: Téléphone et appareil photo. 18 of them.
+In French: Téléphone et appareil photo. 19 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -1864,6 +1869,7 @@ In French: Téléphone et appareil photo. 18 of them.
 | `/e film_up` | Filming, upwards | Filmer, vers le haut | M |
 | `/e film_view` | Filming | Filmer | M |
 | `/e film_view_2` | Filming 2 | Filmer 2 | M |
+| `/e phone_pacing` | Phone, pacing | Téléphone, faire les cent pas | M |
 
 ### Phone and photos: Posing for a photo
 
@@ -1980,7 +1986,7 @@ In French: Regarder ce qu'on a en main. 19 of them.
 
 ### Using things: Machines and money
 
-In French: Machines et argent. 31 of them.
+In French: Machines et argent. 32 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -1997,6 +2003,7 @@ In French: Machines et argent. 31 of them.
 | `/e lottostand_scratch_ticket` | Lottery stand, scratching, ticket | Stand de loterie, gratter, ticket | M |
 | `/e lottostand_scratch_ticket_2` | Lottery stand, scratching, ticket 2 | Stand de loterie, gratter, ticket 2 | M |
 | `/e money_count` | Money, counting | Argent, compter | M |
+| `/e money_count_floor` | Money, counting, floor | Argent, compter, sol | F |
 | `/e money_count_table` | Money, counting, table | Argent, compter, table | F |
 | `/e money_hold` | Money, holding | Argent, en main | M |
 | `/e parkingmeterdigital` | Parking meter | Parcmètre | M |
@@ -2142,6 +2149,7 @@ In French: Sur une machine. 39 of them.
 | `/e golf_happy_2` | Golf, happy 2 | Golf, content 2 |  |
 | `/e golf_happy_3` | Golf, happy 3 | Golf, content 3 |  |
 | `/e golf_putt` | Golf, putt | Golf, putt |  |
+| `/e golf_ready` | Golf, ready | Golf, prêt | M |
 | `/e golf_scorecard` | Golf, score card | Golf, carte de score | M |
 | `/e golf_swing` | Golf, swing | Golf, swing |  |
 | `/e tennis` | Tennis | Tennis |  |
@@ -2273,12 +2281,14 @@ In French: Jardin. 9 of them.
 
 ### Working: Shop, bar and kitchen
 
-In French: Magasin, bar et cuisine. 38 of them.
+In French: Magasin, bar et cuisine. 40 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
+| `/e bartender_bored` | Barman, bored | Barman, ennui |  |
 | `/e bartender_fridge` | Barman, fridge | Barman, frigo |  |
 | `/e bartender_glass` | Barman, glass, cleaning | Barman, verre, nettoyer |  |
+| `/e bartender_glass_2` | Barman, glass, cleaning 2 | Barman, verre, nettoyer 2 |  |
 | `/e bartender_inventory` | Barman, stocktaking | Barman, inventaire |  |
 | `/e bartender_lean` | Barman, leaning | Barman, appuyé |  |
 | `/e bartender_phone` | Barman, phone | Barman, téléphone |  |
@@ -2318,7 +2328,7 @@ In French: Magasin, bar et cuisine. 38 of them.
 
 ### Working: Other jobs
 
-In French: Autres métiers. 30 of them.
+In French: Autres métiers. 31 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -2347,6 +2357,7 @@ In French: Autres métiers. 30 of them.
 | `/e police_radio_crouch` | Police, radio, crouching | Police, radio, accroupi | M |
 | `/e read_magazine` | Reading, magazine | Lire, magazine |  |
 | `/e read_magazine_2` | Reading, magazine 2 | Lire, magazine 2 | F |
+| `/e revive` | Reviving | Ranimer |  |
 | `/e sign_spinner` | Sign spinner | Faire tourner une pancarte |  |
 | `/e sobriety_free_a` | Sobriety test, free to go, first person | Test d'alcoolémie, peut repartir, première personne |  |
 | `/e sobriety_free_b` | Sobriety test, free to go, second person | Test d'alcoolémie, peut repartir, deuxième personne |  |
@@ -2495,7 +2506,7 @@ In French: Se protéger. 49 of them.
 
 ### Scared or held up: Held up
 
-In French: Tenu en joue. 21 of them.
+In French: Tenu en joue. 22 of them.
 
 | Command | In the menu | In French | |
 |---|---|---|---|
@@ -2516,6 +2527,7 @@ In French: Tenu en joue. 21 of them.
 | `/e heldup_tough` | Held up, tough | Tenu en joue, dur à cuire |  |
 | `/e heldup_tough_2` | Held up, tough 2 | Tenu en joue, dur à cuire 2 |  |
 | `/e heldup_tough_3` | Held up, tough 3 | Tenu en joue, dur à cuire 3 |  |
+| `/e surrender` | Surrendering | Se rendre |  |
 | `/e tied` | Hands tied | Mains liées | M |
 | `/e tied_2` | Hands tied 2 | Mains liées 2 | M |
 | `/e tied_3` | Hands tied 3 | Mains liées 3 | M |

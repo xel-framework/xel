@@ -1,23 +1,25 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// Adds gestures to resources/xel_emotes/emotes.luau from OnlyMoisties' public list of the game's clips.
-// `node tools/emotes-pick.mjs path/to/anims.tsv` (columns: dict, hash, clip, hash). The list isn't in this repository.
+// Adds gestures to resources/xel_emotes/emotes.luau from the list of the game's animations.
+// `node tools/emotes-pick.mjs path/to/animations.txt.gz` (a line for each dictionary: its name, a tab, where it was found, a tab, then
+// name,seconds of its clips with | between them). The list isn't in this repository. With --check after it, it writes nothing, and fails when a gesture of the file isn't in the list.
 //
 // What is in the file stays, under the same name: players know them. Only clips that aren't there yet are added,
 // by the rules below, so running it twice changes nothing. A word that EmoteWords lacks stops it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
-const FILE = join(dirname(fileURLToPath(import.meta.url)), '..', 'resources/xel_emotes/emotes.luau');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = join(ROOT, 'resources/xel_emotes/emotes.luau');
+
 const list = process.argv[2];
-if (!list) { console.error('Usage: node tools/emotes-pick.mjs path/to/anims.tsv'); process.exit(2); }
+if (!list) { console.error('Usage: node tools/emotes-pick.mjs path/to/animations.txt.gz [--check]'); process.exit(2); }
 
 const clips = new Map(); // dictionary -> the clips in it
-for (const line of readFileSync(list, 'utf8').split(/\r?\n/).slice(1)) {
-  const [dict, , clip] = line.split('\t');
-  if (!clip) continue;
-  if (!clips.has(dict)) clips.set(dict, new Set());
-  clips.get(dict).add(clip);
+for (const line of gunzipSync(readFileSync(list)).toString().trimEnd().split('\n')) {
+  const [dict, , names] = line.split('\t');
+  clips.set(dict, new Set(names.split('|').map(c => c.split(',')[0])));
 }
 const dicts = [...clips.keys()].sort();
 
@@ -46,6 +48,13 @@ const there = (dict, clip, s) => clips.get(fill(dict, s))?.has(fill(clip, s)) ??
 const key = (dict, clip, s) => `${fill(dict, s)}:${fill(clip, s)}`;
 const used = new Set();
 for (const r of rows) { const [d, c] = full(r.place); for (const s of r.sex ? [r.sex] : ['m', 'f']) used.add(key(d, c, s)); }
+
+if (process.argv[3] === '--check') {
+  const lost = rows.filter(r => { const [d, c] = full(r.place); return !(r.sex ? [r.sex] : ['m', 'f']).every(s => there(d, c, s)); });
+  for (const r of lost) console.error(`${r.name}: the game has no ${r.place}`);
+  console.log(`${rows.length} gestures, ${lost.length} not in the list`);
+  process.exit(lost.length ? 1 : 0);
+}
 
 const free = name => { if (!names.has(name)) return name; let i = 2; while (names.has(`${name}_${i}`)) i++; return `${name}_${i}`; };
 // One more gesture, if the game has it and it isn't there yet. once: seconds, for what is done one time.
@@ -264,7 +273,7 @@ for (const c of 'abc') add('seat_hot', 'seat/other', `${ITEM}seated@hot@both_arm
 
 // ------------------------------------------------------------------ 5. scared, held up
 const PED = 'gameplay@interaction_ped@';
-add('handsup', 'fear/held', `${PED}surrender@idle`, 'idle', 'handsup');
+add('handsup', 'fear/held', 'gameplay@locomotion@{sex}_type@arrest@handsup@unarmed@normal', 'loop', 'handsup');
 for (const [from, name, w] of [['on_foot', 'heldup', 'heldup'], ['on_knees', 'heldup_knees', 'heldup kneel'], ['on_ass', 'heldup_ground', 'heldup sitting'], ['on_foot_tough', 'heldup_tough', 'heldup tough'], ['on_knees_tough', 'heldup_knees_tough', 'heldup kneel tough'], ['on_ass_tough', 'heldup_ground_tough', 'heldup sitting tough']])
   ['idle', 'idle@variations@idle_a', 'idle@variations@idle_b', 'idle@variations@var_a', 'idle@variations@var_b', 'idle_hostage@var_a', 'idle_hostage@var_b']
     .filter(v => there(`${PED}intimidation@${from}@${v}`, 'idle', 'm')).slice(0, 3).forEach(v => add(name, 'fear/held', `${PED}intimidation@${from}@${v}`, 'idle', w));

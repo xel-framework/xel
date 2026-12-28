@@ -8,7 +8,7 @@
 -- An item chooses one with `use = { anim = "burger" }` in config/items.luau; without it,
 -- food takes `eat` and a drink takes `drink`. The menu of gestures is xel_emotes.
 --
--- The clips' names come from OnlyMoisties' public list, the props' from the game's.
+-- The clips were read in the game itself.
 
 local HAND = 371 -- the bone of the right hand
 

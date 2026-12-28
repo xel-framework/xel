@@ -8,8 +8,26 @@ on("crime", function(what)
 		return
 	end
 	net.emit("xel_jobs:crime", stage)
-	-- The police are the players: the game's own star goes away once they know.
-	if stage == "reported" and type(wanted) == "table" and type(wanted.clear) == "function" then
-		wanted.clear()
+end)
+
+-- The police are the players: no star of the game's, nor the look of its map that comes with one, whatever would give it
+-- (`dispatch.crimes.stars` leaves them). With nobody listening for crimes the game may not give any at all. The game only
+-- thinks about crimes while it may, so when they are listened for, a star goes as soon as it is there.
+local able = type(wanted) == "table" and type(wanted.get) == "function" and type(wanted.clear) == "function"
+local can_cap = type(wanted) == "table" and type(wanted.set_max) == "function"
+local none, capped = false, false
+net.on("xel_jobs:stars", function(kept, heard)
+	none = kept == false
+	local cap = none and heard == false and can_cap
+	if cap ~= capped and pcall(wanted.set_max, if cap then 0 else nil) then
+		capped = cap
 	end
 end)
+if able then
+	net.emit("xel_jobs:stars")
+	set_interval(250, function()
+		if none and (wanted.get() or 0) > 0 then
+			wanted.clear()
+		end
+	end)
+end

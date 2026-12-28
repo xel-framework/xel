@@ -111,7 +111,7 @@ Config.text = {
 		armour = "Bulletproof vest", armourAbout = "Use it to put it on or take it off. It stops bullets until it is worn out.", armourGone = "Your bulletproof vest is worn out.",
 		pocketed = "Bought, and in your pockets: {what}.",
 		lost = "Knocked off you, and back in your pockets: {what}.",
-		outfitItem = "Folded outfit", outfitAbout = "Use it to put it on. What you wear takes its place.", outfitOn = "You put on: {name}.",
+		outfitItem = "Folded outfit", outfitNamed = "Outfit: {name}", outfitAbout = "Use it to put it on. What you wear takes its place.", outfitOn = "You put on: {name}.",
 		fold = "Fold my clothes", folded = "Folded and in your pockets: {name}.", foldNothing = "You only wear the simplest clothes.",
 		foldCommand = "Folds what you wear into one thing: /fold [name]",
 		page = {},
@@ -136,7 +136,7 @@ Config.text = {
 		armour = "Gilet pare-balles", armourAbout = "Utilise-le pour le mettre ou l'enlever. Il arrête les balles jusqu'à être usé.", armourGone = "Ton gilet pare-balles est usé.",
 		pocketed = "Acheté, et dans tes poches : {what}.",
 		lost = "Tombé sous le coup, et remis dans tes poches : {what}.",
-		outfitItem = "Tenue pliée", outfitAbout = "Utilise-la pour la mettre. Ce que tu portes prend sa place.", outfitOn = "Tu as mis : {name}.",
+		outfitItem = "Tenue pliée", outfitNamed = "Tenue {name}", outfitAbout = "Utilise-la pour la mettre. Ce que tu portes prend sa place.", outfitOn = "Tu as mis : {name}.",
 		fold = "Plier mes vêtements", folded = "Plié et dans tes poches : {name}.", foldNothing = "Tu ne portes que les vêtements les plus simples.",
 		foldCommand = "Plie ce que tu portes en un seul objet : /fold [nom]",
 		page = {

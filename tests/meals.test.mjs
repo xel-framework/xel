@@ -49,18 +49,21 @@ await test('a game that can\'t hold it: eaten at once, with the gesture', async 
   ann.emit('xel:meal:able'); await pause();
 });
 
-await test('in the hand first, then out of the pockets, and it feeds with the first bite, once', async () => {
+await test('in the hand first, then out of the pockets, and each bite feeds a part, the end the rest', async () => {
   const [id, thing, way] = await hold('apple');
   if (thing !== APPLE || way !== 'fruit') throw new Error(`${thing} ${way}`);
   await sleep(300); if (count('apple') !== 5) throw new Error('gone before it is held');
   ann.emit('xel:meal:held', id, true);
   await until('one less', () => count('apple') === 4);
   await sleep(300); await need(50, 'nothing before a bite');
-  for (let i = 0; i < 4; i++) { ann.emit('xel:body:consumed', 'food'); await sleep(60); }
-  await sleep(300); await need(60, 'the apple, once');
+  await s.run(`t_needs ${ann.id} 50 50`, /needs set/); await sleep(300);
+  const now = () => ann.data.metadata.hunger, start = now();
+  const bites = async (n) => { for (let i = 0; i < n; i++) { ann.emit('xel:body:consumed', 'food'); await sleep(60); } await sleep(400); };
+  await bites(1); if (Math.abs(now() - start - 2) > 0.9) throw new Error(`one bite: ${start} to ${now()}`);
+  await bites(2); if (Math.abs(now() - start - 6) > 0.9) throw new Error(`three bites: ${start} to ${now()}`);
   ann.emit('xel:meal:held', id, true); ann.emit('xel:meal:held', id + 1, true); // said again: nothing
   await sleep(300); if (count('apple') !== 4) throw new Error('taken twice');
-  ann.emit('xel:meal:done'); await sleep(3300);
+  ann.emit('xel:meal:done'); await sleep(3300); await need(60, 'the rest of the apple');
   ann.emit('xel:body:consumed', 'food'); await need(75, 'a thing of the game\'s after it counts as one');
 });
 

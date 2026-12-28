@@ -28,6 +28,7 @@ const postgres = process.env.XEL_TEST_POSTGRES;
 const psql = (base, sql) => execFileSync(process.env.PSQL || 'psql', [`${postgres}/${base}`, '-AtqX', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
 let bases = 0;
 
+export const quoted = v => `'${String(v).replaceAll("'", "''")}'`;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function until(what, check, ms = 8000) {
@@ -104,15 +105,16 @@ export class Server {
     p.move(at);
     return p;
   }
-  // What is saved, read without the server: {get(sql), all(sql)}.
-  async disk() {
+  // What a resource saved, without the server: {get(sql), all(sql), run(sql)}. `run` changes it, only while the server is
+  // off or the resource doesn't look. Values go in the SQL with quoted().
+  async disk(resource = 'xel_core') {
     if (this.base) {
-      const all = sql => JSON.parse(psql(this.base, `SET search_path TO res_xel_core; SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
-      return { all, get: sql => all(sql)[0], close() {} };
+      const all = sql => JSON.parse(psql(this.base, `SET search_path TO res_${resource}; SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
+      return { all, get: sql => all(sql)[0], run: sql => psql(this.base, `SET search_path TO res_${resource}; ${sql}`), close() {} };
     }
     const { DatabaseSync } = await import('node:sqlite');
-    const db = new DatabaseSync(this.dir + '/data/db/xel_core.db', { readOnly: true });
-    return { all: sql => db.prepare(sql).all(), get: sql => db.prepare(sql).get(), close: () => db.close() };
+    const db = new DatabaseSync(`${this.dir}/data/db/${resource}.db`, { readOnly: true });
+    return { all: sql => db.prepare(sql).all(), get: sql => db.prepare(sql).get(), run: sql => { const own = new DatabaseSync(`${this.dir}/data/db/${resource}.db`); try { own.exec(sql); } finally { own.close(); } }, close: () => db.close() };
   }
   // Stops the framework as a server shutting down does, then the server.
   async stop() {

@@ -61,5 +61,5 @@ The game's targeting has not been tried in the game yet.
 | `pause` | number | `15` | Seconds between two tries by the same player |
 | `spared` | number | `60` | Seconds nobody can pull at somebody again after it failed |
 | `takes`, `searches`, `gives` | table | | The game's gestures for it: standing, from who lies there, and for who loses it |
-| `back` | table | the game's bag, bone `61625` | The bag on the back, seen by everyone: `model`, and for a platform without `props.carry`, `bone` (a name or a number), `offset` and `rotation` |
+| `back` | table | the game's bag, bone `61625` | The bag on the back, seen by everyone: `model`, and for a platform that has no way to wear one, `bone` (a name or a number), `offset` and `rotation` |
 | `handMs` | number | `650` | Thousandths of a second from the bag changing hands to its being seen there: when the hand reaches it |

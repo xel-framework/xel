@@ -291,7 +291,7 @@ end
 local play
 
 -- Their game has our client scripts running. Also after a restart of xel_core.
-net.on("xel:hello:player", function(source, story, ways)
+net.on("xel:hello:player", function(source, story, ways, lacks)
 	local s = Core.sessions[source]
 	if not Core.ready then
 		return -- the game asks again every few seconds
@@ -315,6 +315,7 @@ net.on("xel:hello:player", function(source, story, ways)
 		return
 	end
 	s.stage = "loading"
+	Platform.heard(lacks)
 	XEL.thread(function()
 		local user, why = fetch_user(s)
 		if not alive(source, s) then

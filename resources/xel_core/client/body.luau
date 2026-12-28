@@ -1232,22 +1232,106 @@ local function free(id: string, on_: boolean)
 		end
 	end
 end
+local function give_back(owner: string, id: string, on_: boolean)
+	local had = freed[id] ~= nil
+	local by = freed[id] or {}
+	by[owner] = on_ and true or nil
+	freed[id] = next(by) and by or nil
+	if had ~= (freed[id] ~= nil) then
+		free(id, not had)
+	end
+end
 -- call("xel_core", "freeAction", "my_resource", "cbea2bf0", true), and false when it is done.
 if type(provide) == "function" then
 	provide("freeAction", function(owner, id, on_)
 		if type(owner) ~= "string" or type(id) ~= "string" or not string.match(id, "^%x%x%x%x%x%x%x%x$") then
 			return false
 		end
-		local had = freed[id] ~= nil
-		local by = freed[id] or {}
-		by[owner] = on_ and true or nil
-		freed[id] = next(by) and by or nil
-		if had ~= (freed[id] ~= nil) then
-			free(id, not had)
-		end
+		give_back(owner, id, on_ and true or false)
 		return true
 	end)
 end
+-- A melee weapon somebody threw lies near, or one of theirs does: the game's own way to pick a weapon up, the one of the
+-- five that does it (seen in the game, 2026-12-27).
+net.on("xel:body:pickup", function(on_)
+	give_back("xel_core", "35bf351f", on_ == true)
+end)
+-- The melee weapon somebody throws or drops is an object of their own game alone. Theirs says where it came to rest, the
+-- server lays an XEL pile there for everyone, and the game's one is put out of sight, with its button.
+local MOST_HIDDEN = 40 -- the platform hides 100 at most
+local STILL = 0.03 -- metres it may move and count as lying there
+local LIES = 3 -- looks, half a second apart, it must have lain there: it rolls on for a good while
+local TRIES = 60 -- looks at most: then it is laid where it left the hand
+local SAME = 0.3 -- metres around its place in which the platform hides what looks like it
+local looks = {} -- weapon -> the model of the object it was in the hand
+local hidden, lying, done = {}, {}, {} -- what is out of sight; what was told to the server and waits for its word; what has it
+local function apart(a, b): number
+	return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y), math.abs(a.z - b.z))
+end
+local function out_of_sight(o): boolean
+	for _, h in hidden do
+		if h.model == o.model and apart(o, h) < SAME then
+			return true
+		end
+	end
+	return false
+end
+local function finds(): boolean
+	return type(objects) == "table" and type(objects.nearest) == "function" and type(objects.hide) == "function"
+		and type(ped) == "table" and type(ped.weapon_model) == "function"
+end
+set_interval(500, function()
+	if finds() then
+		local weapon, model = ped.weapon(), ped.weapon_model()
+		if weapon and model then
+			looks[weapon] = model
+		end
+	end
+end)
+net.on("xel:body:slipped", function(id, weapon)
+	local model = looks[weapon]
+	if not finds() or not model then
+		return
+	end
+	local before, still, tries = nil, 0, 0
+	local timer
+	timer = set_interval(500, function()
+		tries += 1
+		local over = done[id] or ped.weapon_model() == model -- it is dealt with, or in the hand again
+		if over or tries > TRIES then
+			done[id] = nil
+			clear_timer(timer)
+			if not over then -- it never lay still, or lies right where one thrown before does
+				net.emit("xel:body:lies", id)
+			end
+			return
+		end
+		local x, y, z = objects.nearest({ model }, 60)
+		local o = x and { model = model, x = x, y = y, z = z } or nil
+		if o and out_of_sight(o) then
+			o = nil -- one thrown before: the new one is further off. They may still walk up to it
+		end
+		still = if o and before and apart(o, before) < STILL then still + 1 else 0
+		if still == 0 then
+			before = o -- the place it is measured from: a bat that rolls slowly is not one that lies there
+		elseif still % LIES == 0 then
+			lying[id] = o
+			net.emit("xel:body:lies", id, x, y, z)
+		end
+	end)
+end)
+net.on("xel:body:hidden", function(id)
+	local o = lying[id]
+	lying[id] = nil
+	if o then
+		done[id] = true
+		table.insert(hidden, o)
+		if #hidden > MOST_HIDDEN then
+			table.remove(hidden, 1)
+		end
+		objects.hide(hidden)
+	end
+end)
 on("resource_stopped", function(name)
 	for id, by in table.clone(freed) do
 		if by[name] then

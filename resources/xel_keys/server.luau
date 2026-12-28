@@ -514,6 +514,12 @@ local function target_of(player)
 		if object then
 			return cars[object], nil, true
 		end
+		-- One beside them that is locked, but not for them: say so, or they look for another.
+		if doors and p and type(p.car) ~= "table" and nearest(player, BESIDE, function(o)
+			return cars[o] ~= nil and car_locked(o)
+		end) then
+			return nil, "haveKey"
+		end
 		return nil, if doors then "besideOrWheel" else "notAtWheel"
 	end
 	local v = cars[object]

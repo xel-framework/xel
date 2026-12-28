@@ -3,8 +3,7 @@
 // and the ways round it. `node tests/grow.test.mjs [part of a name]`
 // On a platform build with server props (prop.place, prop.set), the objects and the game's own prompt on them are tested
 // too; on build 196 and older, XEL's prompt, which those servers use.
-import { DatabaseSync } from 'node:sqlite';
-import { test, finish, until, sleep } from './harness.mjs';
+import { test, finish, until, sleep, quoted } from './harness.mjs';
 import { boot, play, useItem, usePlace } from './cars.mjs';
 
 // Ripe in 6 seconds with water, thirsty in 2 of them, dry in 4; a drying table that takes 2 seconds.
@@ -339,17 +338,17 @@ await test('a crash: plants come back where they were; a harvest marked but not 
   const before = await mine(ann);
   await s.crash();
   // As if the server died in the middle of two harvests: one whose items had come, one whose hadn't.
-  const db = new DatabaseSync(s.dir + '/data/db/xel_grow.db');
-  const rows = db.prepare('SELECT id, data FROM xel_grow').all();
-  const mark = (row, op) => { const d = JSON.parse(row.data); d.claim = { op, by: ann.data.citizenid, at: 0, after: { delete: true } }; db.prepare('UPDATE xel_grow SET data = ? WHERE id = ?').run(JSON.stringify(d), row.id); };
+  const db = await s.disk('xel_grow');
+  const rows = db.all('SELECT id, data FROM xel_grow');
+  const mark = (row, op) => { const d = JSON.parse(row.data); d.claim = { op, by: ann.data.citizenid, at: 0, after: { delete: true } }; db.run(`UPDATE xel_grow SET data = ${quoted(JSON.stringify(d))} WHERE id = ${Number(row.id)}`); };
   const mineRows = rows.filter(r => JSON.parse(r.data).owner === ann.data.citizenid);
   mark(mineRows[0], 'done-op');
   mark(mineRows[1], 'lost-op');
   db.close();
-  const core = new DatabaseSync(s.dir + '/data/db/xel_core.db');
-  const c = core.prepare('SELECT metadata FROM xel_characters WHERE citizenid = ?').get(ann.data.citizenid);
+  const core = await s.disk();
+  const c = core.get(`SELECT metadata FROM xel_characters WHERE citizenid = ${quoted(ann.data.citizenid)}`);
   const meta = JSON.parse(c.metadata); meta.xel_grow = { ops: ['done-op'] };
-  core.prepare('UPDATE xel_characters SET metadata = ? WHERE citizenid = ?').run(JSON.stringify(meta), ann.data.citizenid);
+  core.run(`UPDATE xel_characters SET metadata = ${quoted(JSON.stringify(meta))} WHERE citizenid = ${quoted(ann.data.citizenid)}`);
   core.close();
   await s.start(); await s.line(/XEL .* ready/);
   await until('settled', async () => {

@@ -8,8 +8,8 @@ local MOST = 1000000000 -- in one report
 local reports = {} -- player number -> {since, count}
 local waiting = {} -- player number -> true: balances about to go
 -- A later platform knows whose money the game shows (`wallet.owner`, in the players' games) and tells no new body as a
--- spend. That can't be seen from here: `net.ask` came to the server before it, and build 198 has neither.
-local OWNERS = type(net.ask) == "function"
+-- spend. That can't be seen from here: a server with `net.ask` or `vehicle_ids`, by platform, is a later one; build 198 has neither.
+local OWNERS = type(net.ask) == "function" or type(vehicle_ids) == "function"
 
 local function playing(source: number)
 	local s = Core.sessions[source]

@@ -2,7 +2,7 @@
 // Every way in that was once found open, kept shut. `node tests/attacks.test.mjs [part of a name]`
 // Each of these worked against an earlier version.
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
-import { Server, test, finish, until, sleep, root } from './harness.mjs';
+import { Server, test, finish, until, sleep, root, quoted } from './harness.mjs';
 
 // A server, with a resource of the test's own beside the framework's if `probe` is given.
 async function boot({ config = '', ours = ['xel_core'], stocks, probe, files } = {}) {
@@ -111,20 +111,18 @@ await test('cuffed with the pockets open', on({ probe: 'XEL.registerCommand("tie
 }));
 
 await test('a copy of a weapon in the database is found, and the real one stays', on({ probe: STASH }, async s => {
-  if (s.base) return; // it writes in the file itself
   let ann = await play(s, 'ann');
   await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
   const id = ann.data.citizenid;
   await until('it is saved', async () => { const d = await s.disk(); try { return d.get(`SELECT items FROM xel_inventories WHERE id = 'player:${id}'`)?.items.includes('pistol'); } finally { d.close(); } });
   await s.stop();
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(s.dir + '/data/db/xel_core.db');
-  const gun = JSON.parse(db.prepare('SELECT items FROM xel_inventories WHERE id = ?').get('player:' + id).items).find(i => i.name === 'pistol');
+  const db = await s.disk();
+  const gun = JSON.parse(db.get(`SELECT items FROM xel_inventories WHERE id = ${quoted('player:' + id)}`).items).find(i => i.name === 'pistol');
   if (!gun.uid) {
     db.close();
     throw new Error('it has no number');
   }
-  db.prepare('INSERT INTO xel_inventories(id, items, updated_at) VALUES(?, ?, 1)').run('locker', JSON.stringify([{ ...gun, slot: 1 }, { name: 'rope', count: 2, slot: 2 }]));
+  db.run(`INSERT INTO xel_inventories(id, items, updated_at) VALUES('locker', ${quoted(JSON.stringify([{ ...gun, slot: 1 }, { name: 'rope', count: 2, slot: 2 }]))}, 1)`);
   db.close();
   await s.start();
   await s.line(/XEL .* ready/);

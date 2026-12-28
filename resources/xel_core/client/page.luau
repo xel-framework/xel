@@ -642,6 +642,9 @@ if has_page then
 	route("inventoryFold", function()
 		net.emit("xel:inv:fold")
 	end)
+	route("inventoryPartoff", function()
+		net.emit("xel:inv:partoff")
+	end)
 	route("inventoryGive", function(d)
 		net.emit("xel:inv:give", d.slot, d.count, d.target)
 	end)
@@ -684,6 +687,11 @@ if has_page then
 	end)
 	route("menuSelect", function(d)
 		answer("menu", d.id, d.index)
+	end)
+	route("menuAt", function(d)
+		if asking.menu and asking.menu == d.id then
+			net.emit("xel:ui:at", d.id, d.index)
+		end
 	end)
 	route("menuBack", function(d)
 		answer("menu", d.id, "back")

@@ -16,7 +16,38 @@ local function put()
 		{ x = s.x, y = s.y, z = s.z + 0.5 }, FOV)
 end
 
+-- The models of the vehicles they may look at next, loaded before they are asked for. The platform lets go of all of them
+-- or none: past MOST it starts again with those around.
+local MOST = 24
+local held, count = {}, 0
+local can_load = type(props) == "table" and type(props.preload) == "function"
+
+local function let_go()
+	if count > 0 then
+		pcall(props.preload)
+		held, count = {}, 0
+	end
+end
+
+net.on("xel_shops:soon", function(models)
+	if not can_load or type(models) ~= "table" then
+		return
+	end
+	if count + #models > MOST then
+		let_go()
+	end
+	for _, model in models do
+		if type(model) == "string" and not held[model] and pcall(props.preload, model) then
+			held[model] = true
+			count += 1
+		end
+	end
+end)
+
 net.on("xel_shops:showroom", function(at)
+	if type(at) ~= "table" then
+		let_go()
+	end
 	if not able then
 		return
 	elseif type(at) ~= "table" then

@@ -7,6 +7,7 @@
 (() => {
   const { t, h, text, list, number } = UI;
   const PATIENCE = 1500; // then it closes by itself
+  const SETTLED = 180; // on a row this long: they have stopped there
 
   // A menu item's `blip`: an icon of the game's map, by its name. blips.js says which picture of blips.webp
   // is whose; only a name it knows draws anything.
@@ -36,7 +37,7 @@
     const keep = shown && shown.id === message.id ? shown.cursor : -1;
     // `back`: another menu led here. `free`: the player walks about meanwhile, so the page has neither the
     // keyboard nor the mouse, and asks for neither.
-    shown = { id: message.id, items, cursor: -1, busy: false, back: message.back === true, free: message.free === true };
+    shown = { id: message.id, items, cursor: -1, busy: false, back: message.back === true, free: message.free === true, tells: message.tells === true };
     if (shown.free) UI.setInput(message.pad ? 'pad' : 'keys');
     const drawn = (item) => Object.hasOwn(ICONS, text(item.icon)) || Object.hasOwn(ART, text(item.icon));
     const blipped = (item) => blipAt.has(text(item.blip));
@@ -79,6 +80,10 @@
     row.scrollIntoView({ block: 'nearest' });
     menu.querySelector('.rows').setAttribute('aria-activedescendant', row.id);
     shown.place.textContent = t('menu_position', { n: i + 1, max: shown.items.length });
+    if (shown.tells) {
+      const mine = shown;
+      setTimeout(() => { if (shown === mine && !mine.busy && mine.cursor === i) UI.post('menuAt', { id: mine.id, index: i + 1 }); }, SETTLED);
+    }
   }
 
   // The next row that can be chosen, going round at the ends when `by` is one step.

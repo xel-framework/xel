@@ -22,7 +22,7 @@ Config = {
 		-- nobody else there. Without such a place, or with false: the price at once.
 		showroom = true,
 		showroomReach = 120, -- metres from the dealership to its showroom, at most
-		showroomTime = 180, -- seconds they may look at one vehicle without choosing anything
+		showroomTime = 180, -- seconds a list may stay open there without a choice
 		spotReach = 80,
 		-- A car dealer on duty sells to the person nearest him with a bill, at a price he sets. The buyer
 		-- pays it all; the company gets what is above the price of vehicles.luau, plus `share` of that
@@ -235,12 +235,7 @@ Config.text = {
 		noRoomHere = "Every parking spot here is taken, so it went to the garage.",
 		anotherOut = "Another vehicle of yours is in use, so it went to the garage.",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
-		showroom = "Showroom",
 		showroomSpot = "Where vehicles are shown",
-		nextVehicle = "Next vehicle",
-		previousVehicle = "Previous vehicle",
-		buyVehicle = "Buy it",
-		notNow = "You can't look at vehicles right now.",
 		notShown = "The {label} can't be shown right now.",
 		-- Sales by a car dealer.
 		sell = "Sell a vehicle",
@@ -332,12 +327,7 @@ Config.text = {
 		noRoomHere = "Toutes les places d'ici sont prises : il est parti au garage.",
 		anotherOut = "Un autre de vos véhicules est utilisé : il est parti au garage.",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
-		showroom = "Salle d'exposition",
 		showroomSpot = "Où les véhicules sont exposés",
-		nextVehicle = "Véhicule suivant",
-		previousVehicle = "Véhicule précédent",
-		buyVehicle = "L'acheter",
-		notNow = "Vous ne pouvez pas regarder les véhicules maintenant.",
 		notShown = "Impossible de montrer : {label}.",
 		sell = "Vendre un véhicule",
 		sellHelp = "Les véhicules de la concession où vous êtes, pour vous ou pour la personne la plus proche",

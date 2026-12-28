@@ -298,6 +298,16 @@ function Jobs.fine(officer, target, amount_: number, reason_: string?)
 			say(why ~= "" and "fineTextWhy" or "fineText", { name = officer.fullname, amount = amount, reason = why })
 		)
 		if not yes then
+			-- Then they owe it, in their bills (xel_bills), if they are still there to be told.
+			local text = say(why ~= "" and "fineReasonWhy" or "fineReason", { reason = why })
+			local called, owed = false, false
+			if officer.source and target.source then
+				called, owed = pcall(call, "xel_bills", "owe", officer.source, target.source, amount_, text)
+			end
+			if called and owed == true then
+				target:notify(say("fineYouOwe", { amount = amount }), "warning", 8000)
+				return officer:notify(say("fineOwed", { name = name, amount = amount }), "info")
+			end
 			return officer:notify(say("fineRefused", { name = name }), "warning")
 		end
 		if not can(officer, rule, target) then

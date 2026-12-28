@@ -15,7 +15,7 @@ net.on("xel_emotes:keys", function(k)
 	end
 end)
 
--- `upper` of anim.play: the arms do it and the legs stay the player's. An older platform build takes no notice of it, whatever
+-- `upper` of anim.play: the arms do it and the legs stay the player's (`secondary`, elsewhere, holds the legs too: seen). An older platform build takes no notice of it, whatever
 -- it says; one that has it refuses what isn't true or false. So this either tells it is there and plays nothing, or plays the
 -- gesture as ever: on the whole body, until they walk.
 local function has_upper(dict: string, clip: string, how): boolean
@@ -35,9 +35,15 @@ net.on("xel_emotes:play", function(dict, clip, ms, walks)
 		local how = { mode = if once then "once" else "loop", duration = if once then ms else nil, cancel_on_move = true }
 		walking = walks == true and has_upper(dict, clip, how)
 		if walking then
-			how.upper, how.cancel_on_move = true, nil
+			-- The arms alone: the back and the head go with the walk. A build that has only `true` moves all from the waist up.
+			how.upper, how.cancel_on_move = "arms", nil
+			if not pcall(anim.play, dict, clip, how) then
+				how.upper = true
+				anim.play(dict, clip, how)
+			end
+		else
+			anim.play(dict, clip, how)
 		end
-		anim.play(dict, clip, how)
 		playing = true
 	end
 end)

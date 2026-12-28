@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Clips of the game for bags and robberies, to try in the dev menu. The names come from OnlyMoisties' public list. {title, {{dictionary, clip}, ...}}
+-- Clips of the game for bags and robberies, to try in the dev menu. They were read in the game itself. {title, {{dictionary, clip}, ...}}
 
 Clips = {
 	{ "Into the bag and out, standing", {

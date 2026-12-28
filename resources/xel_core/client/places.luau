@@ -544,14 +544,22 @@ function draw_blips()
 		ids[i] = p.id .. p.label .. (by[i] or "")
 		order[i] = i
 	end
-	-- The 12 nearest of them, staff blips or places, have a row in the list beside the game's map
-	-- (the platform after build 194; earlier ones ignore it).
+	-- 12 of them, staff blips or places, have a row in the list beside the game's map (the platform after
+	-- build 194; earlier ones ignore it): the nearest of each kind, then the nearest of the rest.
 	if blips.listed ~= false then
 		table.sort(order, function(a, b)
 			return always[a].distance < always[b].distance
 		end)
-		for n = 1, math.min(#order, 12) do
-			marks[order[n]].listed = true
+		local kinds, rows, rest = {}, {}, {}
+		for _, i in order do
+			local kind = key_of(always[i].place)
+			table.insert(if kinds[kind] then rest else rows, i)
+			kinds[kind] = true
+		end
+		table.move(rest, 1, #rest, #rows + 1, rows)
+		for n = 1, math.min(#rows, 12) do
+			marks[rows[n]].listed = true
+			ids[rows[n]] ..= "|listed" -- so that other rows on the way are sent, with the same marks
 		end
 	end
 	-- Those with a picture of somebody's own go to who has it, the rest are ours.

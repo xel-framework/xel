@@ -497,13 +497,15 @@ staff("repair", "Repair the vehicle you drive", {}, function(ctx)
 	log(ctx, L("done.repair"))
 end)
 
-staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
+local function go_to(ctx, a)
 	local at = a.player:position()
 	if not ctx.isConsole and at then
 		local ok, why = Core.life.teleport(ctx.source, at)
 		answer(ctx, ok, why, L("done.went", { name = a.player.fullname }))
 	end
-end)
+end
+staff("tpto", "Go to a player", { PLAYER }, go_to)
+staff("goto", "Go to a player (/tpto)", { PLAYER }, go_to)
 
 -- The server keeps whether it turned it on (`s.noclip`), so that a game can't log anything it didn't ask for,
 -- and the next /noclip after the game stopped it by itself turns it on again.
@@ -879,6 +881,9 @@ staff("xel", "The state of the framework", {}, function(ctx)
 	ctx.reply(`Database: {Core.db.healthy and "working" or "NOT SAVING"}, {Core.db.waiting()} changes waiting, {Core.db.lost} given up`)
 	ctx.reply(`{#Core.places.list()} places. Place types: {list_types()}`)
 	for _, line in Core.versions.news() do
+		ctx.reply(line)
+	end
+	for _, line in Platform.lines() do
 		ctx.reply(line)
 	end
 end)

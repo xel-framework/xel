@@ -85,8 +85,8 @@ clothes shops, barbers, tattoo parlours, gun shops, jewellers, pawn shops, elect
 - They are places like any other: move one to its counter, change what it sells, remove it.
 - Banks, jewellers and pawn shops are few: the city marks the middle of the building, at times its roof. Only those where a
   player was seen to stand well are in the list, and they reach 5 metres around. Put the others down by hand.
-- They are at the door of each shop, so nobody of XEL's stands there: that person would be in the way. The city's own
-  shopkeepers are inside. **Change its settings** gives a place someone.
+- Stores, barbers, tattoo parlours and gun shops are where a customer stands, inside, with the city's own people behind the counter.
+  So nobody of XEL's stands there: that person would be in the way. **Change its settings** gives a place someone.
 - Clothes shops are in the middle of the clothes, and reach all around the shop: the button is in front of the player, wherever they
   stand in it. The game's own buttons on the clothes there are hidden (`hidePrompts` in the config), so put these shops down: until
   then nobody can change clothes in them. The console says so when `xel_core` starts.

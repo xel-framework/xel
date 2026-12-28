@@ -2,7 +2,8 @@
 -- The game's own food and drink as items (config/meals.luau), where the platform can put one in the hand
 -- (`ped.hold_item`, client/meals.luau).
 --
--- Out of the pockets: their game takes it in hand, then the item goes. What the item gives comes with the first bite, once.
+-- Out of the pockets: their game takes it in hand, then the item goes. What the item gives comes a part with
+-- each bite, and the rest once it is finished.
 -- From a shelf of the game's: their game says what is in the hand. That is only its word, so it is worth nothing without a
 -- payment, which is known here (wallet.luau, counter.luau): one payment, one item.
 
@@ -10,6 +11,7 @@ local Meals = {}
 Core.meals = Meals
 
 local PAID = 20 -- seconds: a payment that long ago can still be for what has just come to the hand
+local BITES = 5 -- parts of what an item gives: one a bite or a sip
 local LONGEST = 900 -- seconds one thing can be eaten for
 
 local WAYS = { fruit = true, bar = true, bag = true, sandwich = true, taco = true, can = true, water = true,
@@ -41,7 +43,7 @@ end
 
 local able = {} -- player number -> true: their game can hold them
 local asked = {} -- player number -> what their game was asked to take in hand: {id, slot, name, use, done}
-local meals = {} -- citizenid -> what they eat: {use, bitten?, at}
+local meals = {} -- citizenid -> what they eat: {use, bites, at}
 local taken = {} -- player number -> what came to the hand from elsewhere: {thing, at}
 local ids = 0
 
@@ -100,14 +102,28 @@ net.on("xel:meal:held", function(source, id, held)
 	ask.done(held == true)
 end)
 
--- The item is gone from the pockets and in the hand: what it gives comes with the first bite.
+-- The item is gone from the pockets and in the hand: what it gives comes with the bites.
 function Meals.begin(c, use)
-	meals[c.citizenid] = { use = use, at = now() }
+	meals[c.citizenid] = { use = use, bites = 0, at = now() }
 end
 
 -- It couldn't be taken from the pockets after all.
 function Meals.away(source: number)
 	net.emit(source, "xel:meal:put")
+end
+
+-- `upto`: how many of its parts they have had by now.
+local function feed(c, meal, upto: number)
+	for _, need in { "hunger", "thirst" } do
+		local whole = tonumber(meal.use[need])
+		if whole then
+			local more = math.round(whole * upto / BITES) - math.round(whole * meal.bites / BITES)
+			if more ~= 0 then
+				Core.characters.addMeta(c, need, more, 0, 100)
+			end
+		end
+	end
+	meal.bites = upto
 end
 
 -- life.luau: they ate or drank some. True: it is an item's, and was counted here.
@@ -117,13 +133,8 @@ function Meals.bite(source: number, c): boolean
 	if not meal or now() - meal.at > LONGEST then
 		return false
 	end
-	if not meal.bitten then
-		meal.bitten = true
-		for _, need in { "hunger", "thirst" } do
-			if meal.use[need] then
-				Core.characters.addMeta(c, need, meal.use[need], 0, 100)
-			end
-		end
+	if meal.bites < BITES then
+		feed(c, meal, meal.bites + 1)
 	end
 	return true
 end
@@ -136,6 +147,9 @@ net.on("xel:meal:done", function(source)
 	if meal then
 		set_timeout(3000, function()
 			if meals[c.citizenid] == meal then
+				if meal.bites > 0 and playing(source) == c then
+					feed(c, meal, BITES) -- the item is gone, so all it gives is theirs
+				end
 				meals[c.citizenid] = nil
 			end
 		end)

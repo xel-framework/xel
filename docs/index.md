@@ -32,7 +32,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](addons/xel_chat.md) | Speech by distance, `/me`, `/do`, whispers |
-| [`xel_emotes`](addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
+| [`xel_emotes`](addons/xel_emotes.md) | 1,994 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
 | [`xel_tattoos`](addons/xel_tattoos.md) | The pictures of more tattoos, for the character screen |

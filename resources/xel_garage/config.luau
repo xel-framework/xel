@@ -4,7 +4,7 @@
 Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	reach = 10, -- metres: someone who goes further away from the place is done
-	anyGarage = false, -- true: every garage gives every stored vehicle
+	anyGarage = true, -- every garage gives every stored vehicle. false: only the one it was put away in
 	accounts = { "cash", "bank" }, -- what the impound takes, in the order shown
 	-- A vehicle left somewhere, sunk or wrecked still counts as out. The impound
 	-- fetches it for this price, if nobody sits in it. nil: it doesn't.

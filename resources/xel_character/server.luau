@@ -380,7 +380,7 @@ if Outfits.enabled then
 		local called = name or player:getMeta("outfitName") or say("outfit")
 		local ok, why = player:exchange({
 			take = item and { { name = Outfits.item, count = 1, slot = item.slot, metadata = item.metadata } } or nil,
-			give = { Outfits.folded(sex, look, called) },
+			give = { Outfits.folded(sex, look, called, called ~= say("outfit") and say("outfitNamed", { name = called }) or nil) },
 			meta = { look = new, outfitName = item and item.metadata.name or nil },
 		})
 		if not ok then

@@ -170,10 +170,11 @@ function Inventory.public(inv)
 	local list = {}
 	for slot, item in inv.items do
 		local def = definition(item.name)
+		local own = item.metadata and item.metadata.label -- one with a name of its own
 		table.insert(list, {
 			slot = slot,
 			name = item.name,
-			label = def and def.label or item.name,
+			label = type(own) == "string" and own ~= "" and own or def and def.label or item.name,
 			count = item.count,
 			weight = (def and def.weight or 0) * item.count,
 			description = def and def.description or nil,
@@ -207,6 +208,10 @@ function Inventory.public(inv)
 				item.drawn = nil
 			else
 				seen[weapon] = true
+				-- With parts on it, and a resource that takes them off (xel_gunparts): the page has a button for it.
+				local parts = item.metadata and item.metadata.parts
+				item.partoff = type(parts) == "table" and next(parts) ~= nil and owner.source ~= nil
+					and Core.jobmenu.named(owner, "partoff") ~= nil or nil
 			end
 		end
 	end
@@ -1481,6 +1486,16 @@ net.on("xel:inv:fold", function(source)
 	local s, c = session(source)
 	local a = s and XEL.cooldown(source, "use", 0.5) and Core.jobmenu.named(c, "fold")
 	if a and Core.jobmenu.able(c) then
+		emit("xel:jobAction", source, a.resource, a.name, nil, nil)
+	end
+end)
+
+-- The same for a part of the gun in their hand. The page goes first: there is a bar, and a choice with several parts.
+net.on("xel:inv:partoff", function(source)
+	local s, c = session(source)
+	local a = s and XEL.cooldown(source, "use", 0.5) and Core.jobmenu.named(c, "partoff")
+	if a and Core.jobmenu.able(c) then
+		Inventory.close(source)
 		emit("xel:jobAction", source, a.resource, a.name, nil, nil)
 	end
 end)
