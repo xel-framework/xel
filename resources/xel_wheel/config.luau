@@ -1,6 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 Config = {
 	key = "tab", -- held for the weapons, as the game's own wheel
+	hold = 0.5, -- seconds: let go sooner, it puts the weapon in the hand away or takes the last one again
 	switch = "a", -- the other half: weapons, items. The letter on the keyboard: "a" on AZERTY is the "q" of QWERTY
 	text = {
 		en = {

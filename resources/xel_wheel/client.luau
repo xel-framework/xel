@@ -14,6 +14,7 @@ end
 local STILL = { "attack", "aim", "punch", "grapple" } -- while it is open
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
+local down = nil -- since when the key is down, before the wheel opens
 local asked = -10 -- when the pockets were last asked for: only that answer is ours
 local painted = false -- XEL's side counts it as open
 local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
@@ -142,6 +143,12 @@ end
 on("tick", function()
 	if not mode then
 		if input.pressed(Config.key) then
+			down = now()
+		elseif down and not input.down(Config.key) then
+			down = nil
+			act("hand")
+		elseif down and now() - down >= Config.hold then
+			down = nil
 			open()
 		end
 		return
