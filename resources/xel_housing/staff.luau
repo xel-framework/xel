@@ -9,7 +9,7 @@ local all, say, words = Housing.all, Housing.say, Housing.words
 local function here(player)
 	local who = player.source and record(player.source)
 	local at = who and who.pos
-	return at and { x = at.x, y = at.y, z = at.z }, who and who.zone
+	return at and { x = at.x, y = at.y, z = at.z }, who and who.zone, who and tonumber(who.heading)
 end
 
 local function kinds()
@@ -82,9 +82,12 @@ function change.entry(player, p)
 end
 
 function change.point(player, p, line)
-	local at, world = here(player)
+	local at, world, heading = here(player)
 	if not at then
 		return
+	end
+	if line.point == "garage" then
+		at.heading = heading -- a vehicle comes out facing the way they face
 	end
 	if line.point == "inside" then
 		if not Housing.worlds then
@@ -187,9 +190,11 @@ end
 function change.evict(player, p)
 	local owner = p.owner
 	if owner and player:confirm(say("evictAsk", { name = p.name, owner = p.ownerName or "?" }), say("evictText")) and p.owner == owner and all[p.id] == p then
-		-- Its storage keeps its number: the staff may still open it, and whoever buys it next has what was left there.
-		p.owner, p.ownerName, p.paid, p.keys = nil, nil, nil, {}
+		-- What is in its storage stays there, for nobody: whoever buys it next has an empty one.
+		p.owner, p.ownerName, p.paid, p.keys, p.till = nil, nil, nil, {}, 0
+		p.turn += 1
 		Housing.save(p)
+		Housing.changed_hands(p)
 		Housing.tell_all()
 		player:notify(say("evicted", { name = p.name }), "success")
 	end

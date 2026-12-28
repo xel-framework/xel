@@ -17,6 +17,15 @@ register_command("t_world", function(_, w) set_zone(tonumber(w[1]), tonumber(w[2
 register_command("t_sale", function(_, w) emit("xel:sale", { type = w[1], total = tonumber(w[2]), x = tonumber(w[3]), y = 0, z = 10 }) print("t_sale: done") end)
 register_command("t_opens", function(_, w) print("t_opens: " .. tostring(call("xel_housing", "opens", w[1], tonumber(w[2])))) end)
 register_command("t_door", function(_, w) Housing.all[tonumber(w[1])].doors = { tonumber(w[2]) } print("t_door: done") end)
+local really, locked = call, {}
+call = function(to, what, ...)
+	if to == "xel_doors" and what == "setDoor" then
+		table.insert(locked, tostring((...)) .. "=" .. tostring((select(2, ...))))
+		return true
+	end
+	return really(to, what, ...)
+end
+register_command("t_locked", function() print("t_locked: [" .. table.concat(locked, " ") .. "]") table.clear(locked) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
 register_command("t_clear", function(_, w) XEL.thread(function() print("t_clear: " .. tostring(XEL.call("inventory.clear", w[1]))) end) end)
 `;
@@ -120,6 +129,36 @@ await test('sold back: never with something left in it, and at half its price', 
   await s.run(`t_clear ${stash}`, /t_clear: true/);
   await press(owner, house); await pick(owner, /back to the city/); await form(owner); answer(owner, {});
   await until('paid', () => owner.data.money.bank === 450000, 4000); const p = await prop(house); same(p.owner, undefined, 'the owner'); same(p.turn, 2, 'its storage changes');
+});
+
+await test('sold to a player: paid, its doors locked, those inside without a key put out, an empty wardrobe', async () => {
+  const locked = async () => (await s.run('t_locked', /t_locked: \[(.*)\]/))[1];
+  await press(owner, house); await pick(owner, /^Buy/); await pick(owner, /bank/); await form(owner); answer(owner, {}); await until('bought', async () => (await prop(house)).owner, 4000);
+  await locked();
+  ann.move([5, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Palm 1/); await pick(ann, /Put down here: Wardrobe/); await menu(ann); await shut(ann);
+  owner.move([5, 0, 10]); await until('the wardrobe', () => /wardrobe/.test(text(owner)), 4000);
+  let from = await press(owner, house, 'wardrobe'); await until('open', () => JSON.stringify(owner.events.slice(from).map(e => e.args)).includes('Wardrobe: Palm 1'), 4000);
+  await s.run(`t_put property:${house}:2:wardrobe`, /t_put: (.*)/); owner.move([0, 1, 10]); await sleep(400);
+  from = await press(owner, house); await pick(owner, /someone near/); await owner.told(/Empty its storage/, from); await shut(owner);
+  await s.run(`t_clear property:${house}:2:wardrobe`, /t_clear: true/);
+  // Someone of theirs is inside when it is sold.
+  const guest = ann; guest.move([0, 1, 10]); await sleep(400); await press(owner, house); await pick(owner, /^Go in/); await until('in', async () => await zone(owner) === 70000 + house, 4000);
+  owner.move([50, 0, 10]); await press(guest, house); await pick(guest, /^Ring/); await form(owner); answer(owner, {}); await until('let in', async () => await zone(guest) === 70000 + house, 4000);
+  guest.move([50, 0, 10]); await sleep(400); await press(owner, house, 'inside'); await until('out', async () => await zone(owner) === 0, 4000); owner.move([0, 1, 10]); await sleep(400);
+  const before = [owner.data.money.bank, other.data.money.bank];
+  await press(owner, house); await pick(owner, /someone near/); await fill(owner, { price: 1000 }); await form(other); answer(other, {});
+  await until('theirs', async () => (await prop(house)).owner === other.data.citizenid, 4000); await sleep(500);
+  same([owner.data.money.bank, other.data.money.bank], [before[0] + 1000, before[1] - 1000], 'their money'); same(await locked(), '7=true', 'its doors');
+  await until('put out', async () => await zone(guest) === 0, 4000);
+});
+
+await test('taken by the staff: its owner is put out, its doors locked, the next one has another storage', async () => {
+  const turn = (await prop(house)).turn; await press(other, house); await pick(other, /^Go in/); await until('in', async () => await zone(other) === 70000 + house, 4000); other.move([50, 0, 10]);
+  ann.move([0, 1, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Palm 1/); await pick(ann, /^Owner/); await form(ann); answer(ann, {});
+  await until('taken', async () => !(await prop(house)).owner, 4000); await until('put out', async () => await zone(other) === 0, 4000); await shut(ann);
+  same((await prop(house)).turn, turn + 1, 'its storage'); same((await s.run('t_locked', /t_locked: \[(.*)\]/))[1], '7=true', 'its doors'); other.move([0, 1, 10]);
+  // Back to its first owner, for what comes next.
+  await sleep(400); ann.move([0, 0, 10]);
 });
 
 await test('a shop: its owner has a part of each sale, once', async () => {

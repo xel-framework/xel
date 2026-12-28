@@ -21,14 +21,15 @@ Config = {
 	--   units: it is a building, whose flats are bought one by one
 	--   business: the types of place whose sales are its owner's, and share: the owner's part of each sale
 	kinds = {
-		house = { icon = "blip_house", price = 150000, points = { "stash", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
-		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
-		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
+		house = { icon = "blip_house", price = 150000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
+		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
 		store = { icon = "blip_store_convenience", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
 		clothes = { icon = "blip_store_clothes", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
 		tattoo = { icon = "blip_store_tattoo", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
-		area = { icon = "blip_house", price = 100000, points = { "stash", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		area = { icon = "blip_house", price = 100000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
 	},
+	wardrobe = { slots = 40, weight = 50000 }, -- for clothes and accessories, beside the storage
 	businessReach = 40, -- metres: how far from its entrance a shop is still the property's, when it has no zone
 }
 
@@ -36,9 +37,9 @@ Config = {
 Config.text = {
 	en = {
 		kinds = { house = "House", building = "Building", hangar = "Hangar", store = "Convenience store", clothes = "Clothes shop", tattoo = "Tattoo parlour", area = "Private area" },
-		points = { stash = "Storage", garage = "Garage", inside = "Inside" },
+		points = { stash = "Storage", wardrobe = "Wardrobe", garage = "Garage", inside = "Inside" },
 		promptBuy = "{name}: for sale", promptMine = "{name}", promptOther = "Ring: {name}", promptUnits = "{name}",
-		promptStash = "Open the storage", promptGarage = "Garage", promptLeave = "Go out",
+		promptStash = "Open the storage", promptWardrobe = "Open the wardrobe", wardrobe = "Wardrobe: {name}", promptGarage = "Garage", promptLeave = "Go out",
 		forSale = "For sale", owned = "Sold", yours = "Yours", keyOf = "You have a key",
 		buy = "Buy it", buyAsk = "Buy {name}?", buyText = "{price}, from your {account}.", bank = "bank account", cash = "cash",
 		bought = "{name} is yours.", buyReason = "Property: {name}", refund = "Property not bought: {name}",
@@ -57,15 +58,15 @@ Config.text = {
 		kind = "Kind", name = "Name", price = "Price", made = "{name} is for sale.", entry = "Put its entrance here", addPoint = "Put down here: {point}", removePoint = "{point}: choose it to take it away",
 		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", zoneHelp = "The name of a zone drawn with /zone. Empty: none", noZone = "No zone has that name.",
 		doors = "Doors", doorsHelp = "The locks of /door around: its owner and their keys open those chosen", noDoors = "No lock within 40 m. Make one with /door first.", doorOn = "Opens with its keys",
-		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. Its storage stays as it is.", evicted = "{name} is for sale again.",
+		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. What is in its storage and its till is lost.", evicted = "{name} is for sale again.",
 		remove = "Remove it", removeAsk = "Remove {name}?", removeText = "Its storage can't be opened any more.", removed = "{name} is removed.", owner = "Owner: {name}", saved = "Done.",
 		insideFirst = "Put the point Inside down first.", noWorlds = "This server can't give flats an inside of their own.",
 	},
 	fr = {
 		kinds = { house = "Maison", building = "Immeuble", hangar = "Hangar", store = "Supérette", clothes = "Magasin de vêtements", tattoo = "Salon de tatouage", area = "Zone privée" },
-		points = { stash = "Rangement", garage = "Garage", inside = "Intérieur" },
+		points = { stash = "Rangement", wardrobe = "Garde-robe", garage = "Garage", inside = "Intérieur" },
 		promptBuy = "{name} : à vendre", promptMine = "{name}", promptOther = "Sonner : {name}", promptUnits = "{name}",
-		promptStash = "Ouvrir le rangement", promptGarage = "Garage", promptLeave = "Sortir",
+		promptStash = "Ouvrir le rangement", promptWardrobe = "Ouvrir la garde-robe", wardrobe = "Garde-robe : {name}", promptGarage = "Garage", promptLeave = "Sortir",
 		forSale = "À vendre", owned = "Vendu", yours = "À vous", keyOf = "Vous avez une clé",
 		buy = "Acheter", buyAsk = "Acheter {name} ?", buyText = "{price}, avec votre {account}.", bank = "compte en banque", cash = "argent liquide",
 		bought = "{name} est à vous.", buyReason = "Propriété : {name}", refund = "Propriété non achetée : {name}",
@@ -83,7 +84,7 @@ Config.text = {
 		kind = "Type", name = "Nom", price = "Prix", made = "{name} est à vendre.", entry = "Mettre son entrée ici", addPoint = "Poser ici : {point}", removePoint = "{point} : choisir pour l'enlever",
 		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", zoneHelp = "Le nom d'une zone dessinée avec /zone. Vide : aucune", noZone = "Aucune zone ne porte ce nom.",
 		doors = "Portes", doorsHelp = "Les serrures de /door autour : son propriétaire et ses clés ouvrent celles choisies", noDoors = "Aucune serrure à moins de 40 m. Créez-en une avec /door d'abord.", doorOn = "S'ouvre avec ses clés",
-		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Son rangement reste tel quel.", evicted = "{name} est de nouveau à vendre.",
+		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Ce qu'il y a dans son rangement et sa caisse est perdu.", evicted = "{name} est de nouveau à vendre.",
 		remove = "Supprimer", removeAsk = "Supprimer {name} ?", removeText = "Son rangement ne pourra plus être ouvert.", removed = "{name} est supprimé.", owner = "Propriétaire : {name}", saved = "C'est fait.",
 		insideFirst = "Posez d'abord le point Intérieur.", noWorlds = "Ce serveur ne peut pas donner un intérieur à chaque appartement.",
 	},

@@ -32,6 +32,13 @@ Config.anims = {
 		ms = 3500,
 		prop = { model = "b1878daf5ddee55a", bone = HAND },
 	},
+	-- At a door, and for what one owns (xel_housing).
+	ring = { dict = "gameplay@interaction_prop@ambient@button_press_over@default@stand@very_high@rh", clip = "rf_base", ms = 3700, once = true },
+	key_give = { dict = "gameplay@interaction_ped@handover@sml_item_generic@hand@give@partial@stand@pocket@rh", clip = "front_0", ms = 2850, once = true },
+	key_take = { dict = "gameplay@interaction_ped@handover@sml_item_generic@hand@receive@partial@stand@pocket@rh", clip = "front_0", ms = 2650, once = true },
+	sign = { dict = "ambient@scenarios@stand@write@notebook@{sex}_a@average@idles@idle_lo", clip = "idle_b", ms = 4500 },
+	storage = { dict = "gameplay@interaction_prop@ambient@secure_drawer@open@mid@unarmed@front@rh", clip = "rf_base", ms = 4200, once = true },
+	till = { dict = "gameplay@interaction_prop@looting@register@rh@main", clip = "multi_01", ms = 2250, once = true },
 	drink = {
 		dict = "ambient@iteminteraction@drink@can@righthand@male@storyped@high",
 		clip = "chug_a",

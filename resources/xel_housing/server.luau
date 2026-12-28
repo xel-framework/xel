@@ -102,8 +102,16 @@ local function at_point(player, p, name: string): boolean
 	return who.zone == world_of(p, point) and XEL.distance(who.pos, point) <= Config.reach + GRACE
 end
 
-local function stash_of(p): string
-	return `property:{p.id}:{p.turn}`
+-- "stash", or "wardrobe": each has its own, for clothes and what goes with them.
+local function stash_of(p, which: string?): string
+	return `property:{p.id}:{p.turn}{which == "wardrobe" and ":wardrobe" or ""}`
+end
+
+-- One of the game's gestures (xel_core's config/anims.luau), for everyone to see.
+local function gesture(player, name: string)
+	if player.source then
+		call("xel_core", "gesture", player.source, name)
+	end
 end
 
 ---------------------------------------------------------------------------
@@ -165,6 +173,8 @@ local function entry_text(p, player): string?
 	return p.points.inside and worlds and say("promptOther", { name = p.name }) or nil
 end
 
+local PROMPTS = { stash = "promptStash", wardrobe = "promptWardrobe", garage = "promptGarage" }
+
 local function tell(player)
 	local source = player.source
 	local who = source and record(source)
@@ -188,10 +198,10 @@ local function tell(player)
 			elseif here == p.id and base.points.inside then
 				add(p, "inside", base.points.inside, say("promptLeave"))
 			end
-			for _, name in mine and { "stash", "garage" } or {} do
+			for _, name in mine and { "stash", "wardrobe", "garage" } or {} do
 				local point = base.points[name]
 				if point and who.zone == world_of(p, point) then
-					add(p, name, point, say(name == "stash" and "promptStash" or "promptGarage"))
+					add(p, name, point, say(PROMPTS[name]))
 				end
 			end
 		end
@@ -304,10 +314,25 @@ local function go_out(player, entry)
 	player:setMeta("housing", nil)
 end
 
+-- It has another owner, or none: whoever was in there without a key now is outside, and its doors are locked. A flat's doors are
+-- its building's, which the others who live there keep as they are.
+function Housing.changed_hands(p)
+	for source, id in table.clone(inside) do
+		local who = id == p.id and XEL.getPlayer(source)
+		if who and not may(p, who.citizenid) then
+			go_out(who, base_of(p).entry)
+		end
+	end
+	for _, door in p.parent and {} or p.doors do
+		call("xel_doors", "setDoor", door, true)
+	end
+end
+
 local function ring(player, p)
 	if not XEL.cooldown(player.source, "ring", 8) then
 		return
 	end
+	gesture(player, "ring")
 	player:notify(say("rang"), "info")
 	local asked = false
 	for source, id in table.clone(inside) do
@@ -388,7 +413,9 @@ local function buy(player, p)
 			return player:notify(say("failed"), "error")
 		end
 		player:notify(say("bought", { name = p.name }), "success")
+		gesture(player, "sign")
 		emit("xel_housing:bought", p.id, player.citizenid, price)
+		Housing.changed_hands(p)
 		Housing.tell_all()
 	end)
 end
@@ -399,13 +426,15 @@ local function cleared(player, p): boolean
 		player:notify(say("tillFirst"), "warning")
 		return false
 	end
-	local storage, why = XEL.call("inventory.get", stash_of(p))
-	if storage and type(storage.items) == "table" and next(storage.items) then
-		player:notify(say("notEmpty"), "warning")
-		return false
-	elseif not storage and why and why ~= "not_found" then
-		player:notify(say("failed"), "error")
-		return false
+	for _, which in { "stash", "wardrobe" } do
+		local storage, why = XEL.call("inventory.get", stash_of(p, which))
+		if storage and type(storage.items) == "table" and next(storage.items) then
+			player:notify(say("notEmpty"), "warning")
+			return false
+		elseif not storage and why and why ~= "not_found" then
+			player:notify(say("failed"), "error")
+			return false
+		end
 	end
 	return true
 end
@@ -437,6 +466,7 @@ local function sell_city(player, p)
 		end
 		player:notify(say("sold", { name = p.name, price = XEL.money(price) }), "success")
 		emit("xel_housing:sold", p.id, player.citizenid, price)
+		Housing.changed_hands(p)
 		Housing.tell_all()
 	end)
 end
@@ -482,12 +512,24 @@ local function sell_player(player, p)
 			player:notify(say("offerNo"), "info")
 			return other:notify(say(why == "not_enough_money" and "poor" or "failed"), "error")
 		end
+		local before = { p.owner, p.ownerName, p.paid, p.keys, p.turn, p.till }
 		hand_to(p, other, price)
 		p.turn += 1
-		Housing.save(p)
+		if not saved(p) or all[p.id] ~= p then
+			p.owner, p.ownerName, p.paid, p.keys, p.turn, p.till = table.unpack(before, 1, 6)
+			local back, problem = player:transferMoney(other, "bank", price, say("refund", { name = p.name }))
+			if not back then
+				print(`owed: {price} (bank) by {player.fullname} {player.citizenid} to {other.fullname} {other.citizenid}, property {p.id}: {problem}`)
+			end
+			player:notify(say("failed"), "error")
+			return other:notify(say("failed"), "error")
+		end
 		player:notify(say("sold", { name = p.name, price = XEL.money(price) }), "success")
 		other:notify(say("bought", { name = p.name }), "success")
+		gesture(player, "key_give")
+		gesture(other, "key_take")
 		emit("xel_housing:bought", p.id, other.citizenid, price)
+		Housing.changed_hands(p)
 		Housing.tell_all()
 	end)
 end
@@ -516,6 +558,8 @@ local function keys(player, p)
 			else
 				table.insert(p.keys, { id = other.citizenid, name = other.fullname })
 				Housing.save(p)
+				gesture(player, "key_give")
+				gesture(other, "key_take")
 				player:notify(say("keyGiven", { name = other.fullname }), "success")
 				other:notify(say("keyGot", { name = p.name }), "success")
 			end
@@ -525,6 +569,10 @@ local function keys(player, p)
 					table.remove(p.keys, i)
 					Housing.save(p)
 					player:notify(say("keyTaken", { name = key.name }), "info")
+					local them = XEL.getPlayerByCitizenId(key.id)
+					if them and them.source and inside[them.source] == p.id then
+						go_out(them, base_of(p).entry)
+					end
 					break
 				end
 			end
@@ -550,6 +598,7 @@ local function empty_till(player, p)
 		return player:notify(say("failed"), "error")
 	end
 	Housing.save(p)
+	gesture(player, "till")
 	player:notify(say("tillTook", { price = XEL.money(sum) }), "success")
 end
 
@@ -669,7 +718,8 @@ local function garage(player, p)
 		local ok = XEL.vehicles.store(player, name, choice.store)
 		player:notify(ok and say("garageStored", { label = choice.label }) or say("failed"), ok and "success" or "error")
 	else
-		local ok = XEL.vehicles.takeOut(player, choice.out)
+		local point = base_of(p).points.garage
+		local ok = XEL.vehicles.takeOut(player, choice.out, { spots = { { at = point, heading = point.heading or 0 } } })
 		player:notify(say(ok and "garageOut" or "garageNo", { label = choice.label }), ok and "success" or "error")
 	end
 end
@@ -698,7 +748,12 @@ net.on("xel_housing:use", function(source, id, point)
 				go_out(player, base_of(p).entry)
 			elseif point == "stash" and may(p, player.citizenid) then
 				local size = kind_of(p).stash or {}
+				gesture(player, "storage")
 				player:openStash(stash_of(p), { label = p.name, slots = size.slots, maxWeight = size.weight })
+			elseif point == "wardrobe" and may(p, player.citizenid) then
+				local size = Config.wardrobe
+				gesture(player, "storage")
+				player:openStash(stash_of(p, "wardrobe"), { label = say("wardrobe", { name = p.name }), slots = size.slots, maxWeight = size.weight })
 			elseif point == "garage" and may(p, player.citizenid) then
 				garage(player, p)
 			end

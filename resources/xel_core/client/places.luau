@@ -12,7 +12,7 @@ local guest = nil -- {name, till, pressed, place}
 local spots = {} -- see Places.spot
 if type(provide) == "function" then
 	-- `person`: it is about somebody, and an action on players does it too. The button on them goes first, as its list has it.
-	provide("prompt", function(name, text, person)
+	provide("prompt", function(name, text, person, at)
 		if type(name) ~= "string" or name == "" or #name > 64 then
 			return false
 		end
@@ -26,6 +26,9 @@ if type(provide) == "function" then
 		if not here or here.place.prompt ~= text:sub(1, 200) then
 			here = { name = name, till = 0, pressed = here ~= nil and here.pressed, place = { prompt = text:sub(1, 200), guest = true } }
 		end
+		-- Where it is about, for the game's own button to stand there: {x, y, z}.
+		local set = type(at) == "table" and type(at.x) == "number" and type(at.y) == "number" and type(at.z) == "number"
+		here.place.x, here.place.y, here.place.z = set and at.x or nil, set and at.y or nil, set and at.z or nil
 		local pressed = here.pressed
 		here.till, here.pressed = now() + 1, false
 		guest = here

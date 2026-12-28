@@ -31,7 +31,7 @@ set_interval(100, function()
 		return
 	end
 	asking = true
-	if call("xel_core", "prompt", "xel_housing", best.text) == true then
+	if call("xel_core", "prompt", "xel_housing", best.text, nil, best) == true then
 		net.emit("xel_housing:use", best.id, best.point)
 	end
 end)
