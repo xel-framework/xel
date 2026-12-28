@@ -1,0 +1,17 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+Config = {
+	key = "tab", -- held for the weapons, as the game's own wheel
+	switch = "a", -- the other half: weapons, items. The letter on the keyboard: "a" on AZERTY is the "q" of QWERTY
+	text = {
+		en = {
+			weapons = "Weapons", items = "Items", none = "None", empty = "Empty", hand = "In hand", pockets = "Pockets", bag = "Bag",
+			food = "Food", care = "Care", gear = "Gear", other = "Other", use = "Use", drop = "Drop", away = "Put away", kg = "kg",
+			slots = { "Rifles", "Handguns", "In hand", "Melee", "Thrown", "Heavy", "Shotguns", "SMGs" },
+		},
+		fr = {
+			weapons = "Armes", items = "Objets", none = "Aucune", empty = "Vide", hand = "En main", pockets = "Poches", bag = "Sac",
+			food = "Nourriture", care = "Soins", gear = "Outils", other = "Divers", use = "Utiliser", drop = "Jeter", away = "Ranger", kg = "kg",
+			slots = { "Fusils", "Armes de poing", "En main", "Corps à corps", "Projectiles", "Armes lourdes", "Fusils à pompe", "Mitraillettes" },
+		},
+	},
+}

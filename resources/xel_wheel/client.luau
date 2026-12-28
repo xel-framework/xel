@@ -1,0 +1,193 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- The game's own wheel is off, and this one is on its key. What is in it comes from XEL's server through xel_core's
+-- `inventoryScreen`, and what the player does goes back the same way: a weapon is taken out exactly as from the pockets.
+-- XEL's own inventory stays on its own key.
+
+local ME = "xel_wheel"
+local can = type(SendNUIMessage) == "function" and type(SetNuiFocus) == "function" and type(input) == "table"
+	and type(input.block) == "function" and type(call) == "function" and type(provide) == "function"
+if not can then
+	print("xel_wheel: this build of the platform can't draw it: the game's own wheel stays")
+	return
+end
+
+local STILL = { "attack", "aim", "punch", "grapple", "INPUT_LOOK_LR", "INPUT_LOOK_UD" } -- while it is open
+local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
+local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
+local asked = -10 -- when the pockets were last asked for: only that answer is ours
+local painted = false -- XEL's side counts it as open
+local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
+
+local function act(...): boolean
+	local ok, sent = pcall(call, "xel_core", "inventoryAct", ME, ...)
+	return ok and sent == true
+end
+
+local function claim()
+	pcall(call, "xel_core", "inventoryScreen", ME)
+end
+claim()
+set_interval(1000, claim)
+input.block("wheel", true)
+
+local paused = false
+local function pause(off: boolean)
+	if paused ~= off then
+		paused = off
+		for _, name in PAUSE do
+			pcall(input.block, name, off)
+		end
+	end
+end
+
+local function words()
+	local lang = type(locale) == "table" and type(locale.get) == "function" and locale.get() or "en"
+	return Config.text[string.sub(tostring(lang), 1, 2)] or Config.text.en
+end
+
+local function hands(on_: boolean)
+	for _, name in STILL do
+		pcall(input.block, name, on_)
+	end
+	SetNuiFocusKeepInput(on_) -- they walk on: only the pointer is the page's
+	SetNuiFocus(false, on_)
+end
+
+local function rounds()
+	if type(ammo) ~= "table" or type(ammo.count) ~= "function" then
+		return nil
+	end
+	local ok, have = pcall(ammo.count)
+	return ok and have or nil
+end
+
+local function away()
+	if mode then
+		mode = nil
+		hands(false)
+		SendNUIMessage({ open = false })
+	end
+	if painted then
+		painted = false
+		act("close")
+	end
+	set_timeout(400, function() -- the key that closed it is still down
+		if not mode then
+			pause(false)
+		end
+	end)
+end
+
+local function held(): number?
+	for _, item in view and view.player.items or {} do
+		if item.held then
+			return item.slot
+		end
+	end
+	return nil
+end
+
+-- The key is up: what was aimed at goes in the hand. Using what is in it already would put it away.
+local function choose()
+	local now_ = held()
+	local want = aim
+	if want == 0 then
+		want = now_
+	elseif want == now_ then
+		want = nil
+	end
+	if want then
+		act("use", want)
+	end
+	away()
+end
+
+provide("showInventory", function(message)
+	if not mode and now() - asked > 3 then
+		return false -- opened by its own key, a boot, a search: XEL's page
+	end
+	view, asked = message, -10 -- one answer to one question: the next may be to XEL's own key
+	if mode then
+		painted = true
+		SendNUIMessage({ view = view, rounds = rounds() })
+	else
+		-- Let go before the answer came. XEL has it as open once this has returned, and not before: asked again until then.
+		local left = 20
+		local function shut()
+			left -= 1
+			if not mode and not act("close") and left > 0 then
+				set_timeout(50, shut)
+			end
+		end
+		set_timeout(50, shut)
+	end
+	return true
+end)
+provide("closeInventory", function()
+	painted = false
+	away()
+end)
+
+local function open()
+	if not act("open") then
+		return -- a menu, the map, someone down
+	end
+	asked, mode, aim = now(), "hold", nil
+	hands(true)
+	pause(true)
+	SendNUIMessage({ open = true, tab = 1, view = view, rounds = rounds(), text = words(), keys = { switch = Config.switch } })
+end
+
+on("tick", function()
+	if not mode then
+		if input.pressed(Config.key) then
+			open()
+		end
+		return
+	end
+	if input.pressed("escape") or (mode == "stay" and input.pressed(Config.key)) then
+		return away()
+	end
+	if input.pressed(Config.switch) then
+		SendNUIMessage({ switch = true })
+	end
+	if mode == "hold" and not input.down(Config.key) then
+		choose()
+	end
+end)
+
+local function route(name: string, run)
+	RegisterNUICallback(name, function(d, cb)
+		cb({ ok = true })
+		if mode and type(d) == "table" then
+			run(d)
+		end
+	end)
+end
+route("aim", function(d)
+	aim = tonumber(d.slot)
+end)
+-- The weapons go when the key does. The grid stays: there is more to do in it.
+route("tab", function(d)
+	aim = nil
+	if d.tab == 2 then
+		mode = "stay"
+	elseif input.down(Config.key) then
+		mode = "hold"
+	end
+end)
+route("take", function(d) -- the weapons, opened again from the grid with the key up: a click takes it
+	if mode == "stay" then
+		aim = tonumber(d.slot)
+		choose()
+	end
+end)
+route("act", function(d)
+	if d.what == "use" then
+		act("use", d.slot)
+	elseif d.what == "drop" then
+		act("drop", d.slot, d.count)
+	elseif d.what == "move" then
+		act("move", d.from, d.fromSlot, d.to, d.toSlot, d.count)
+	end
+end)
