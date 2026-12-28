@@ -54,6 +54,7 @@ end
 local walking = false -- decided when it opens
 local field = false -- they are typing an amount: the keyboard is the page's until they are done
 local has_keys = false
+local VIEW = { "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 function Page.walks(): boolean
 	if not walking or field or not modal.inventory then
 		return false
@@ -90,6 +91,8 @@ local function focus()
 	-- whose clicks must not be blows either.
 	MenuKeys.take("page", (state.menu ~= nil and not want) or free)
 	Body.hands("inventory", free)
+	-- The mouse is the page's: the view stays where it is. Without this some games hold the pointer in the middle.
+	Body.block("inventory view", VIEW, free)
 end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
