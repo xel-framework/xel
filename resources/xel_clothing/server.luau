@@ -186,7 +186,7 @@ local function part(player, place, draft, slot: string)
 end
 
 -- Pays and keeps it. True when they are done.
-local function pay(player, before, draft): boolean
+local function pay(player, place, before, draft): boolean
 	local total = bill(before, draft)
 	if total > 0 then
 		local ways = {}
@@ -215,6 +215,9 @@ local function pay(player, before, draft): boolean
 		player:notify(say("failed"), "error")
 		return false
 	end
+	if total > 0 then
+		emit("xel:sale", { type = "clothing", total = total, place = place.id, x = place.x, y = place.y, z = place.z, buyer = player.citizenid })
+	end
 	player:notify(say("bought"), "success")
 	return true
 end
@@ -225,12 +228,12 @@ local PARTS = {
 	mask = "face", neck = "neck", piercing = "neck", watch = "wrist", bracelet = "wrist", ring = "wrist",
 	vest = "vest", belt = "belt", badge = "badge", bag = "bag", teeth = "teeth", grillz = "teeth", -- only on that screen
 }
-local function on_screen(player): boolean
+local function on_screen(player, place): boolean
 	local prices = {}
 	for part, slot in PARTS do
 		prices[part] = price_of(slot)
 	end
-	local there, opened = pcall(call, "xel_character", "shop", player.source, prices)
+	local there, opened = pcall(call, "xel_character", "shop", player.source, prices, { id = place.id, type = place.type, x = place.x, y = place.y, z = place.z })
 	if not there and type(call) == "function" and not tostring(opened):find("xel_character", 1, true) then
 		print(`the character screen: {opened}`)
 	end
@@ -241,7 +244,7 @@ local function on_screen(player): boolean
 end
 
 local function shop(player, place)
-	if on_screen(player) then
+	if on_screen(player, place) then
 		return
 	end
 	-- The looks of people of the street are sewn on: another body first.
@@ -283,7 +286,7 @@ local function shop(player, place)
 			wear(player, draft, true)
 			at = 1
 		elseif choice == "pay" then
-			if near(player, place) and pay(player, before, draft) then
+			if near(player, place) and pay(player, place, before, draft) then
 				kept = true
 				break
 			end

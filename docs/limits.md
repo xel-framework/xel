@@ -79,7 +79,7 @@ They are the platform's.
 ## Limits of XEL itself, for now
 
 - Phones are items without a use. Scripts can give them one.
-- There is no housing. The only phone is the game's own, with [the bank's app](addons/xel_banking.md#an-app-in-the-games-phone) in it: no calls or
+- A [property](addons/xel_housing.md) has no furniture to put down. The only phone is the game's own, with [the bank's app](addons/xel_banking.md#an-app-in-the-games-phone) in it: no calls or
   messages between characters.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
   move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the

@@ -123,6 +123,7 @@ local function buy(player, place, stock, title: string, line, label: string)
 	if not ok then
 		return player:notify(Shop.why(reason), "error")
 	end
+	emit("xel:sale", { type = "shop", total = line.price * form.count, place = place.id, x = place.x, y = place.y, z = place.z, buyer = player.citizenid })
 	player:notify(
 		say("bought", { count = form.count, item = label, price = XEL.money(line.price * form.count) }),
 		"success"

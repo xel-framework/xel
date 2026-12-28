@@ -54,6 +54,7 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_carry`](addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_gunparts`](addons/xel_gunparts.md) | Suppressors, lights and sights on the gun in one's hand, drawn by the game itself |
+| [`xel_housing`](addons/xel_housing.md) | Houses, flats, hangars, shops and private areas that players buy, with keys, a storage, a garage and a till |
 | [`xel_phone`](addons/xel_phone.md) | Emergency calls, a taxi, one's vehicles and small ads in the game's own phone; a script can add its own app |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |

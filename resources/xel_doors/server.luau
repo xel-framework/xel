@@ -130,6 +130,10 @@ local function may(player, d): boolean
 	if d.item and player:hasItem(d.item) then
 		return true
 	end
+	-- The owner of a property whose door it is, and those with its key.
+	if type(call) == "function" and call("xel_housing", "opens", player.citizenid, d.id) == true then
+		return true
+	end
 	local mine = known[player.citizenid]
 	return d.code ~= nil and mine ~= nil and mine[d.id] == d.code
 end

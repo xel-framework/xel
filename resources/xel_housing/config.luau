@@ -1,0 +1,90 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- Settings of xel_housing. `restart xel_housing` after a change. The properties themselves are made in the game, with /property.
+
+Config = {
+	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
+	accounts = { "bank", "cash" }, -- what one may pay with, in this order
+	most = 3, -- properties one character may own at once. 0: as many as they like
+	keys = 8, -- people an owner may give a key to, for each property
+	resale = 0.5, -- what the city gives back, as a part of the price paid. 0: it buys nothing back
+	reach = 1.8, -- metres: how close one must be to a point of a property
+	offerReach = 6, -- metres: how close the buyer of an owner's own sale must be
+	map = {
+		own = true, -- one's own properties, and those one has a key of
+		forSale = true, -- those nobody owns yet, for everyone
+		most = 40, -- icons at once, the nearest first
+	},
+
+	-- What a property can be. Take one out, change it, or add yours: the name (small letters) is what a property keeps.
+	--   icon: on the map. price: the one proposed to the staff
+	--   points: what may be put down in it, with /property. stash: its size (slots, grams)
+	--   units: it is a building, whose flats are bought one by one
+	--   business: the types of place whose sales are its owner's, and share: the owner's part of each sale
+	kinds = {
+		house = { icon = "blip_house", price = 150000, points = { "stash", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
+		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
+		store = { icon = "blip_store_convenience", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
+		clothes = { icon = "blip_store_clothes", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
+		tattoo = { icon = "blip_store_tattoo", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
+		area = { icon = "blip_house", price = 100000, points = { "stash", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+	},
+	businessReach = 40, -- metres: how far from its entrance a shop is still the property's, when it has no zone
+}
+
+-- What players read. {words in braces} are filled in: keep them as they are.
+Config.text = {
+	en = {
+		kinds = { house = "House", building = "Building", hangar = "Hangar", store = "Convenience store", clothes = "Clothes shop", tattoo = "Tattoo parlour", area = "Private area" },
+		points = { stash = "Storage", garage = "Garage", inside = "Inside" },
+		promptBuy = "{name}: for sale", promptMine = "{name}", promptOther = "Ring: {name}", promptUnits = "{name}",
+		promptStash = "Open the storage", promptGarage = "Garage", promptLeave = "Go out",
+		forSale = "For sale", owned = "Sold", yours = "Yours", keyOf = "You have a key",
+		buy = "Buy it", buyAsk = "Buy {name}?", buyText = "{price}, from your {account}.", bank = "bank account", cash = "cash",
+		bought = "{name} is yours.", buyReason = "Property: {name}", refund = "Property not bought: {name}",
+		poor = "You don't have enough money.", taken = "Someone was quicker.", tooMany = "You own {most} properties already.", failed = "It didn't work. Try again.",
+		enter = "Go in", ring = "Ring", rang = "You ring the bell.", nobody = "Nobody answers.", letIn = "{name} is at the door", letInText = "Let them in?",
+		keys = "Keys", giveKey = "Give a key to someone near", noOneNear = "Nobody is close enough.", keyGiven = "{name} has a key now.", keyGot = "You have a key of {name}.",
+		keyTaken = "{name} has no key any more.", keysFull = "You can't give more than {most} keys.", takeKey = "Choose someone to take their key back",
+		till = "Take the money of the till", tillEmpty = "The till is empty.", tillTook = "{price} from the till.", tillReason = "Till of {name}",
+		sell = "Sell", sellCity = "Sell it back to the city", sellPlayer = "Sell it to someone near", sellAsk = "Sell {name} back?", sellText = "You get {price}. Everyone's keys go.",
+		sellPrice = "Price", sold = "{name} is sold for {price}.", soldReason = "Sold: {name}", notEmpty = "Empty its storage first.", tillFirst = "Take the money of the till first.",
+		offer = "{seller} sells you {name}", offerText = "{price}, from your bank account.", offerNo = "They said no.", offerWait = "Waiting for their answer.",
+		walked = "You are too far.", unable = "You can't do that now.", units = "{free} of {all} for sale", garageEmpty = "None of your vehicles is here.", garageStored = "{label} is put away.",
+		garageOut = "{label} is out.", garageNo = "It can't come out here now.", notYours = "This vehicle isn't yours.",
+		-- the staff
+		help = "The properties: make one, change it, see them all", new = "Make one here", all = "Properties", none = "No property yet.",
+		kind = "Kind", name = "Name", price = "Price", made = "{name} is for sale.", entry = "Put its entrance here", addPoint = "Put down here: {point}", removePoint = "{point}: choose it to take it away",
+		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", zoneHelp = "The name of a zone drawn with /zone. Empty: none", noZone = "No zone has that name.",
+		doors = "Doors", doorsHelp = "The locks of /door around: its owner and their keys open those chosen", noDoors = "No lock within 40 m. Make one with /door first.", doorOn = "Opens with its keys",
+		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. Its storage stays as it is.", evicted = "{name} is for sale again.",
+		remove = "Remove it", removeAsk = "Remove {name}?", removeText = "Its storage can't be opened any more.", removed = "{name} is removed.", owner = "Owner: {name}", saved = "Done.",
+		insideFirst = "Put the point Inside down first.", noWorlds = "This server can't give flats an inside of their own.",
+	},
+	fr = {
+		kinds = { house = "Maison", building = "Immeuble", hangar = "Hangar", store = "Supérette", clothes = "Magasin de vêtements", tattoo = "Salon de tatouage", area = "Zone privée" },
+		points = { stash = "Rangement", garage = "Garage", inside = "Intérieur" },
+		promptBuy = "{name} : à vendre", promptMine = "{name}", promptOther = "Sonner : {name}", promptUnits = "{name}",
+		promptStash = "Ouvrir le rangement", promptGarage = "Garage", promptLeave = "Sortir",
+		forSale = "À vendre", owned = "Vendu", yours = "À vous", keyOf = "Vous avez une clé",
+		buy = "Acheter", buyAsk = "Acheter {name} ?", buyText = "{price}, avec votre {account}.", bank = "compte en banque", cash = "argent liquide",
+		bought = "{name} est à vous.", buyReason = "Propriété : {name}", refund = "Propriété non achetée : {name}",
+		poor = "Vous n'avez pas assez d'argent.", taken = "Quelqu'un a été plus rapide.", tooMany = "Vous avez déjà {most} propriétés.", failed = "Cela n'a pas marché. Réessayez.",
+		enter = "Entrer", ring = "Sonner", rang = "Vous sonnez.", nobody = "Personne ne répond.", letIn = "{name} est à la porte", letInText = "Le laisser entrer ?",
+		keys = "Clés", giveKey = "Donner une clé à quelqu'un de proche", noOneNear = "Personne n'est assez près.", keyGiven = "{name} a maintenant une clé.", keyGot = "Vous avez une clé de {name}.",
+		keyTaken = "{name} n'a plus de clé.", keysFull = "Vous ne pouvez pas donner plus de {most} clés.", takeKey = "Choisissez quelqu'un pour reprendre sa clé",
+		till = "Prendre l'argent de la caisse", tillEmpty = "La caisse est vide.", tillTook = "{price} pris dans la caisse.", tillReason = "Caisse de {name}",
+		sell = "Vendre", sellCity = "Revendre à la ville", sellPlayer = "Vendre à quelqu'un de proche", sellAsk = "Revendre {name} ?", sellText = "Vous recevez {price}. Toutes les clés sont reprises.",
+		sellPrice = "Prix", sold = "{name} est vendu pour {price}.", soldReason = "Vendu : {name}", notEmpty = "Videz d'abord son rangement.", tillFirst = "Prenez d'abord l'argent de la caisse.",
+		offer = "{seller} vous vend {name}", offerText = "{price}, avec votre compte en banque.", offerNo = "La réponse est non.", offerWait = "En attente de sa réponse.",
+		walked = "Vous êtes trop loin.", unable = "Vous ne pouvez pas faire cela maintenant.", units = "{free} sur {all} à vendre", garageEmpty = "Aucun de vos véhicules n'est ici.", garageStored = "{label} est rangé.",
+		garageOut = "{label} est sorti.", garageNo = "Il ne peut pas sortir ici maintenant.", notYours = "Ce véhicule n'est pas à vous.",
+		help = "Les propriétés : en créer une, la changer, les voir toutes", new = "En créer une ici", all = "Propriétés", none = "Aucune propriété pour l'instant.",
+		kind = "Type", name = "Nom", price = "Prix", made = "{name} est à vendre.", entry = "Mettre son entrée ici", addPoint = "Poser ici : {point}", removePoint = "{point} : choisir pour l'enlever",
+		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", zoneHelp = "Le nom d'une zone dessinée avec /zone. Vide : aucune", noZone = "Aucune zone ne porte ce nom.",
+		doors = "Portes", doorsHelp = "Les serrures de /door autour : son propriétaire et ses clés ouvrent celles choisies", noDoors = "Aucune serrure à moins de 40 m. Créez-en une avec /door d'abord.", doorOn = "S'ouvre avec ses clés",
+		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Son rangement reste tel quel.", evicted = "{name} est de nouveau à vendre.",
+		remove = "Supprimer", removeAsk = "Supprimer {name} ?", removeText = "Son rangement ne pourra plus être ouvert.", removed = "{name} est supprimé.", owner = "Propriétaire : {name}", saved = "C'est fait.",
+		insideFirst = "Posez d'abord le point Intérieur.", noWorlds = "Ce serveur ne peut pas donner un intérieur à chaque appartement.",
+	},
+}

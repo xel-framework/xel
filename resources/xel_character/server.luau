@@ -821,6 +821,9 @@ local function keep(source, look)
 		player:setMeta("asItems", nil) -- should the setting be on again: the things for what they wear by then
 	end
 	choosing[source] = nil
+	if total > 0 and type(c.place) == "table" then
+		emit("xel:sale", { type = c.place.type, total = total, place = c.place.id, x = c.place.x, y = c.place.y, z = c.place.z, buyer = player.citizenid })
+	end
 	shut(source, sex, dressed(player, kept))
 	player:notify(say("saved"), "success")
 	look_through(player)
@@ -876,7 +879,7 @@ end)
 
 -- For a clothes shop: `call("xel_character", "shop", source, {top = 35, ...})`. Nil for someone this
 -- resource doesn't dress; else whether the screen opened.
-provide("shop", function(source, prices)
+provide("shop", function(source, prices, place)
 	local player = XEL.getPlayer(source)
 	if not player or not player:getMeta("look") or not ours(player) then
 		return nil
@@ -888,7 +891,11 @@ provide("shop", function(source, prices)
 			sold[part] = price
 		end
 	end
-	return (open(player, false, sold))
+	local opened = open(player, false, sold)
+	if opened then
+		choosing[source].place = place -- whose sale it is
+	end
+	return opened
 end)
 
 -- A barber and a tattoo parlour: the same screen, with what they change.
@@ -910,15 +917,16 @@ for kind, icon in { barber = "blip_store_barber", tattoo = "blip_store_tattoo" }
 			counter = true, -- the game's own person instead, where it has one
 			radius = 2,
 			group = "shops",
-		}, function(player)
+		}, function(player, place)
 			if able[player.source] ~= true then
 				return player:notify(say("old"), "warning")
 			elseif not player:getMeta("look") or not ours(player) then
 				return player:notify(say("notOurs"), "info")
 			end
 			if not open(player, false, prices, say(kind .. "Bought")) then
-				player:notify(say("failed"), "error")
+				return player:notify(say("failed"), "error")
 			end
+			choosing[player.source].place = place
 		end)
 	end
 end

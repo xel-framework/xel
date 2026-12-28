@@ -1,0 +1,322 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- /property: the staff make properties where they stand, and change them.
+
+local record = player -- the platform's player(id): below, `player` is a character
+local PERMISSION = "command.property"
+local DOORS = 40 -- metres: the locks offered for a property
+local all, say, words = Housing.all, Housing.say, Housing.words
+
+local function here(player)
+	local who = player.source and record(player.source)
+	local at = who and who.pos
+	return at and { x = at.x, y = at.y, z = at.z }, who and who.zone
+end
+
+local function kinds()
+	local list = {}
+	for name in Config.kinds do
+		table.insert(list, { value = name, label = words.get("kinds", name) or name })
+	end
+	table.sort(list, function(a, b)
+		return a.label < b.label
+	end)
+	return list
+end
+
+local function point_name(name: string): string
+	return words.get("points", name) or name
+end
+
+local function done(player, p)
+	Housing.save(p)
+	Housing.tell_all()
+	player:notify(say("saved"), "success")
+end
+
+local function add(def)
+	Housing.last += 1
+	local p = { id = Housing.last, name = def.name, kind = def.kind, price = def.price, entry = def.entry, points = {}, doors = {}, keys = {}, till = 0, turn = 1, parent = def.parent }
+	all[p.id] = p
+	Housing.save(p)
+	return p
+end
+
+local function drop(p)
+	all[p.id] = nil
+	p.zone = nil
+	Housing.follow_zone(p)
+	db.run("DELETE FROM xel_properties WHERE id = ?", { p.id }, function(_, problem)
+		if problem then
+			print(`database: property {p.id} is not removed: {problem}`)
+		end
+	end)
+end
+
+local change = {} -- what a line of the menu does: fn(player, p, line)
+
+function change.name(player, p)
+	local form = player:input({ title = say("name"), fields = { { name = "name", label = say("name"), required = true, max = 40, default = p.name } } })
+	local name = form and XEL.trim(form.name)
+	if name and name ~= "" then
+		p.name = name
+		done(player, p)
+	end
+end
+
+function change.price(player, p)
+	local form = player:input({ title = p.name, fields = { { name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = p.price, required = true } } })
+	local price = form and XEL.int(form.price, 0, 1000000000)
+	if price then
+		p.price = price
+		done(player, p)
+	end
+end
+
+function change.entry(player, p)
+	local at, world = here(player)
+	if not at or world ~= 0 then
+		return player:notify(say("unable"), "warning")
+	end
+	p.entry = at
+	done(player, p)
+end
+
+function change.point(player, p, line)
+	local at, world = here(player)
+	if not at then
+		return
+	end
+	if line.point == "inside" then
+		if not Housing.worlds then
+			return player:notify(say("noWorlds"), "warning")
+		elseif world ~= 0 then
+			return player:notify(say("unable"), "warning")
+		end
+	else
+		-- In the world of its inside, or in everyone's: nowhere else.
+		at.own = world ~= 0 or nil
+		if world ~= 0 and world ~= Housing.WORLDS + p.id then
+			return player:notify(say("unable"), "warning")
+		elseif line.point == "garage" and at.own then
+			return player:notify(say("unable"), "warning") -- no vehicle comes out in there
+		end
+	end
+	p.points[line.point] = at
+	done(player, p)
+end
+
+function change.away(player, p, line)
+	p.points[line.point] = nil
+	done(player, p)
+end
+
+function change.enter(player, p)
+	Housing.go_in(player, p)
+end
+
+function change.units(player, p)
+	local form = player:input({
+		title = say("addUnits"),
+		fields = {
+			{ name = "count", label = say("unitsCount"), type = "number", min = 1, max = 50, default = 4, required = true },
+			{ name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = p.price, required = true },
+		},
+	})
+	local count, price = form and XEL.int(form.count, 1, 50), form and XEL.int(form.price, 0, 1000000000)
+	if not count or not price or all[p.id] ~= p then
+		return
+	end
+	local n = #Housing.units_of(p)
+	for i = 1, count do
+		add({ name = say("unitName", { name = p.name, n = n + i }), kind = p.kind, price = price, entry = p.entry, parent = p.id })
+	end
+	done(player, p)
+end
+
+function change.unit(player, p, line)
+	return line.unit
+end
+
+function change.zone(player, p)
+	local form = player:input({ title = say("zone"), text = say("zoneHelp"), fields = { { name = "zone", label = say("zone"), max = 40, default = p.zone or "" } } })
+	if not form then
+		return
+	end
+	local name = XEL.trim(form.zone):lower()
+	if name ~= "" and not table.find(XEL.zones.names() or {}, name) then
+		return player:notify(say("noZone"), "error")
+	end
+	p.zone = name ~= "" and name or nil
+	Housing.follow_zone(p)
+	done(player, p)
+end
+
+function change.doors(player, p)
+	local at = 1
+	while all[p.id] == p and player.source and player:can(PERMISSION) do
+		local items, me = {}, here(player)
+		for _, d in me and call("xel_doors", "doors") or {} do
+			local far = XEL.distance(d, me)
+			if far <= DOORS then
+				table.insert(items, { label = d.name, right = table.find(p.doors, d.id) and say("doorOn") or `{math.floor(far + 0.5)} m`, icon = "lock", value = d.id, far = far })
+			end
+		end
+		if #items == 0 then
+			return player:notify(say("noDoors"), "info")
+		end
+		table.sort(items, function(a, b)
+			return a.far < b.far
+		end)
+		local id = player:menu({ title = say("doors"), subtitle = say("doorsHelp"), items = items, at = at, near = false })
+		if not id or all[p.id] ~= p then
+			return
+		end
+		for i, item in items do
+			at = item.value == id and i or at
+		end
+		local i = table.find(p.doors, id)
+		if i then
+			table.remove(p.doors, i)
+		else
+			table.insert(p.doors, id)
+		end
+		Housing.save(p)
+	end
+end
+
+function change.evict(player, p)
+	local owner = p.owner
+	if owner and player:confirm(say("evictAsk", { name = p.name, owner = p.ownerName or "?" }), say("evictText")) and p.owner == owner and all[p.id] == p then
+		-- Its storage keeps its number: the staff may still open it, and whoever buys it next has what was left there.
+		p.owner, p.ownerName, p.paid, p.keys = nil, nil, nil, {}
+		Housing.save(p)
+		Housing.tell_all()
+		player:notify(say("evicted", { name = p.name }), "success")
+	end
+end
+
+function change.go(player, p)
+	player:teleport(Housing.base_of(p).entry)
+	return "close"
+end
+
+function change.remove(player, p)
+	if player:confirm(say("removeAsk", { name = p.name }), say("removeText")) and all[p.id] == p then
+		for _, u in Housing.units_of(p) do
+			drop(u)
+		end
+		drop(p)
+		Housing.tell_all()
+		player:notify(say("removed", { name = p.name }), "success")
+	end
+end
+
+local function edit(player, p)
+	local at = 1
+	while all[p.id] == p and player.source and player:can(PERMISSION) do
+		local kind = Housing.kind_of(p)
+		local items = {}
+		local function line(act: string, def)
+			def.act, def.value = act, #items + 1
+			table.insert(items, def)
+		end
+		if p.owner then
+			line("evict", { label = say("owner", { name = p.ownerName or p.owner }), description = say("evict"), icon = "person" })
+		end
+		line("name", { label = say("name"), right = p.name, icon = "paper" })
+		line("price", { label = say("price"), right = XEL.money(p.price), icon = "cash" })
+		if not p.parent then
+			line("entry", { label = say("entry"), icon = "pin" })
+			for _, name in kind.points or {} do
+				if p.points[name] then
+					line("away", { label = say("removePoint", { point = point_name(name) }), icon = "trash", point = name })
+				else
+					line("point", { label = say("addPoint", { point = point_name(name) }), icon = "plus", point = name })
+				end
+			end
+			if p.points.inside and Housing.worlds then
+				line("enter", { label = say("enter"), icon = "pin" })
+			end
+			line("doors", { label = say("doors"), right = tostring(#p.doors), description = say("doorsHelp"), icon = "lock" })
+			line("zone", { label = say("zone"), right = p.zone, description = say("zoneHelp"), icon = "move" })
+		end
+		if kind.units and not p.parent then
+			line("units", { label = say("addUnits"), icon = "plus" })
+			for _, u in Housing.units_of(p) do
+				line("unit", { label = u.name, right = u.ownerName or say("forSale"), unit = u })
+			end
+		end
+		line("go", { label = say("go"), icon = "pin" })
+		line("remove", { label = say("remove"), icon = "trash" })
+		local choice, item = player:menu({ title = p.name, subtitle = words.get("kinds", p.kind) or p.kind, items = items, at = math.min(at, #items), near = false })
+		if not choice or all[p.id] ~= p or not player.source or not player:can(PERMISSION) then
+			return
+		end
+		at = choice
+		local what = change[item.act](player, p, item)
+		if type(what) == "table" then
+			edit(player, what)
+		elseif what == "close" then
+			return
+		end
+	end
+end
+
+local function make(player)
+	local at, world = here(player)
+	if not at or world ~= 0 then
+		return player:notify(say("unable"), "warning")
+	end
+	local list = kinds()
+	local kind = player:menu({ title = say("kind"), items = list, near = false })
+	local def = kind and Config.kinds[kind]
+	if not def then
+		return
+	end
+	local form = player:input({
+		title = words.get("kinds", kind) or kind,
+		fields = {
+			{ name = "name", label = say("name"), required = true, max = 40 },
+			{ name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = def.price or 100000, required = true },
+		},
+	})
+	local name, price = form and XEL.trim(form.name), form and XEL.int(form.price, 0, 1000000000)
+	if not name or name == "" or not price or not player.source or not player:can(PERMISSION) then
+		return
+	end
+	local p = add({ name = name, kind = kind, price = price, entry = at })
+	Housing.tell_all()
+	player:notify(say("made", { name = name }), "success")
+	edit(player, p)
+end
+
+XEL.registerCommand("property", { help = function() return say("help") end, permission = PERMISSION, playersOnly = true }, function(ctx)
+	local player = ctx.player
+	while Housing.ready and player.source and player:can(PERMISSION) do
+		local me = here(player)
+		local list = {}
+		for _, p in all do
+			if not p.parent and me then
+				table.insert(list, { p = p, far = XEL.distance(p.entry, me) })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.far < b.far
+		end)
+		local items = { { label = say("new"), icon = "plus", value = "new" } }
+		for i = 1, math.min(#list, 120) do -- the page takes no more
+			local p = list[i].p
+			table.insert(items, {
+				label = p.name, right = `{math.floor(list[i].far + 0.5)} m`, value = p.id,
+				description = `{words.get("kinds", p.kind) or p.kind}. {if Housing.kind_of(p).units then tostring(#Housing.units_of(p)) else p.ownerName or say("forSale")}`,
+			})
+		end
+		local choice = player:menu({ title = say("all"), subtitle = #list == 0 and say("none") or nil, items = items, near = false })
+		if choice == "new" then
+			return make(player)
+		elseif not choice or not all[choice] then
+			return
+		end
+		edit(player, all[choice])
+	end
+end)

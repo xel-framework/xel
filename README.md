@@ -128,6 +128,7 @@ get wrong most often.
 | [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_gunparts`](docs/addons/xel_gunparts.md) | Suppressors, lights and sights on the gun in one's hand, drawn by the game itself |
+| [`xel_housing`](docs/addons/xel_housing.md) | Houses, flats, hangars, shops and private areas that players buy, with keys, a storage, a garage and a till |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
 | [`xel_carry`](docs/addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |

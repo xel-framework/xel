@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: `xel_housing`. Houses, buildings with flats, hangars, shops and private areas that players buy and sell, with keys for others, a storage,
+  a garage and an inside of their own. The owner of a shop has a part of each sale. Staff make them in the game with `/property`.
+- `xel_shops`, `xel_clothing` and `xel_character` tell the other scripts of each sale (`xel:sale`), and `xel_doors` opens to the keys of a property.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
