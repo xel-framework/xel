@@ -1364,3 +1364,4 @@ end)
 Grow.say, Grow.label_of, Grow.item_text, Grow.texts, Grow.title_of = say, label_of, item_text, texts, title_of
 Grow.near, Grow.tell_owner, Grow.gesture = near, tell_owner, gesture
 Grow.commit, Grow.work, Grow.owns, Grow.why_not, Grow.save, Grow.show = commit, work, owns, why_not, save, show
+Grow.able, Grow.alone, Grow.law, Grow.sellable, Grow.worth, Grow.add_sold = able, alone, law, sellable, worth, add_sold

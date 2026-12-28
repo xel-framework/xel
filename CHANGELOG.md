@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Drugs can be sold to the people of the street: aim at a passer-by with empty hands and a product in the pockets, and **Sell** is beside the game's own
+  buttons. They take one to three, once each, for dirty money; some want none, and some of those call the police. `Config.street` in `xel_grow`.
+  Only where the platform has a button for the person aimed at.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
