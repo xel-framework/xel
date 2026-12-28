@@ -51,6 +51,45 @@ net.on("xel:rounds:count", function(hash, n)
 	end)
 end)
 
+-- A throwable, before it goes in the hand: its rounds first. One their game doesn't have yet is given now: its rounds go in
+-- as it comes, and the server hears it once the platform is done with the first request (3 s at most).
+local asked = 0
+net.on("xel:rounds:stock", function(hash, n)
+	if type(hash) ~= "string" or type(n) ~= "number" or not can then
+		return
+	end
+	asked += 1
+	local mine, began = asked, now()
+	local function put(): boolean
+		local called, have = pcall(ammo.count, hash)
+		if not called or type(have) ~= "number" then
+			return false
+		end
+		if have < n then
+			pcall(if exact then ammo.set else ammo.fill, n, hash)
+		end
+		return true
+	end
+	local carried = put()
+	net.emit("xel:rounds:stocked", hash)
+	if carried then
+		return
+	end
+	XEL.thread(function()
+		local gun, done = tonumber(hash, 16), false
+		while mine == asked and now() - began < 3.3 do
+			XEL.wait(100)
+			done = done or put()
+			if held() == gun then
+				return
+			end
+		end
+		if mine == asked and done then
+			net.emit("xel:rounds:stocked", hash)
+		end
+	end)
+end)
+
 net.on("xel:rounds:forget", function()
 	counting = {}
 end)

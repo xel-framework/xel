@@ -50,6 +50,18 @@ local function throwable(source: number, s, weapon: string)
 	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have)
 end
 
+-- Before it goes in the hand: see `stocked` in weapons.luau.
+function Rounds.stock(source: number, s, weapon: string)
+	local item = item_of(weapon)
+	local have = item and Core.inventory.count(s.character.inventory, item) or 1
+	net.emit(source, "xel:rounds:stock", Config.weaponHashes[weapon].hash, have)
+end
+
+function Rounds.has(c, weapon: string): boolean
+	local item = item_of(weapon)
+	return item ~= nil and Core.inventory.count(c.inventory, item) > 0
+end
+
 local function note(c, kind: string, n: number)
 	local all = c.metadata.rounds
 	all = type(all) == "table" and table.clone(all) or {}

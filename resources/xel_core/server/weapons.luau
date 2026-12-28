@@ -109,6 +109,44 @@ local function only(source: number, weapon: string): boolean
 	return melee
 end
 
+-- The game takes no throwable without a round in the hand, and one it still has from before may have none: a second one
+-- never came. So their game puts the rounds in first, and says so; then it goes in the hand. A game that says nothing is
+-- given it as any other.
+local STOCK = 8 -- seconds a request holds
+local function stocked(source: number, weapon: string)
+	local s = Core.sessions[source]
+	local mark = { weapon = weapon, at = now(), said = 0 }
+	s.stocking = mark
+	Core.rounds.stock(source, s, weapon)
+	set_timeout(1000, function()
+		if Core.sessions[source] == s and s.stocking == mark and mark.said == 0 then
+			mark.said = 1
+			apply(source, weapon)
+		end
+	end)
+end
+
+-- Said at once, then once more when their game was given a new one and has put its rounds in.
+net.on("xel:rounds:stocked", function(source, hash)
+	local s = Core.sessions[source]
+	local mark = s and s.stocking
+	local w = mark and Config.weaponHashes[mark.weapon]
+	if not w or not s.character or hash ~= w.hash or mark.said >= 2 or now() - mark.at > STOCK or not Core.rounds.has(s.character, mark.weapon) then
+		return
+	end
+	mark.said += 1
+	if mark.said == 1 then
+		apply(source, mark.weapon)
+	elseif not Weapons.holding(source, w.hash) then
+		apply(source, mark.weapon, "select")
+	end
+end)
+
+function Weapons.holding(source: number, hash: string): boolean
+	local p = player(source)
+	return p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(hash, 16)
+end
+
 -- Puts a weapon in a player's hand. Their game says on screen how it went.
 function Weapons.equip(source: number, weapon: string)
 	local w = Config.weaponHashes[weapon]
@@ -148,6 +186,8 @@ function Weapons.equip(source: number, weapon: string)
 				apply(source, weapon)
 			end
 		end)
+	elseif w.thrown and Weapons.ways(source) then
+		stocked(source, weapon)
 	else
 		apply(source, weapon)
 	end
@@ -184,8 +224,8 @@ function Weapons.held(c, weapon: any): boolean
 		return Weapons.drawn(c, weapon)
 	end
 	local w = Config.weaponHashes[weapon]
-	local p = c and c.source and player(c.source)
-	return w ~= nil and Weapons.drawn(c, weapon) and p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(w.hash, 16)
+	-- A throwable is never marked as drawn: it is the hand alone that says it.
+	return w ~= nil and c ~= nil and c.source ~= nil and (w.thrown == true or Weapons.drawn(c, weapon)) and Weapons.holding(c.source, w.hash)
 end
 
 -- Whether the page marks it as drawn: what is in the hand, where the wheel has all of them.
@@ -1145,7 +1185,8 @@ end
 function Weapons.putAway(source: number, weapon: string)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if not c or not Weapons.drawn(c, weapon) then
+	local w = Config.weaponHashes[weapon]
+	if not c or not (Weapons.drawn(c, weapon) or wheel() and w and w.thrown) then
 		return
 	elseif Weapons.slipped(source, weapon) then
 		return -- thrown a moment ago: there is nothing to put away
