@@ -11,7 +11,7 @@ if not can then
 	return
 end
 
-local STILL = { "attack", "aim", "punch", "grapple", "INPUT_LOOK_LR", "INPUT_LOOK_UD" } -- while it is open
+local STILL = { "attack", "aim", "punch", "grapple", "INPUT_LOOK_LR", "INPUT_LOOK_UD", "INPUT_SCALED_LOOK_LR", "INPUT_SCALED_LOOK_UD" } -- while it is open
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
 local asked = -10 -- when the pockets were last asked for: only that answer is ours
@@ -27,6 +27,7 @@ local function claim()
 	pcall(call, "xel_core", "inventoryScreen", ME)
 end
 claim()
+act("close") -- started again with it open: XEL would go on counting it as open, and open nothing any more
 set_interval(1000, claim)
 input.block("wheel", true)
 
