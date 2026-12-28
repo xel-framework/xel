@@ -20,6 +20,32 @@ local asked = -10 -- when the pockets were last asked for: only that answer is o
 local painted = false -- XEL's side counts it as open
 local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
 
+-- What is behind the wheel: a small photo of the game's own frame, again and again, which the page blurs as the game does.
+local photos = type(phone) == "table" and type(phone.photo) == "function" and type(phone.photo_poll) == "function"
+local waiting, next_photo = false, 0
+local PART = 24000 -- characters of a photo in one message: the page takes no message as long as a whole one
+local function behind()
+	if not photos then
+		return
+	end
+	if waiting then
+		local ok, png, why = pcall(phone.photo_poll)
+		if not ok or png or why then
+			waiting = false
+			next_photo = now() + (png and Config.photo or 1)
+		end
+		if ok and png and mode then
+			for at = 1, #png, PART do
+				SendNUIMessage({ photo = png:sub(at, at + PART - 1), first = at == 1, last = at + PART > #png })
+			end
+		end
+	elseif mode and now() >= next_photo then
+		local ok, asked_ = pcall(phone.photo, 320)
+		waiting = ok and asked_ == true
+		next_photo = now() + 0.1
+	end
+end
+
 local function act(...): boolean
 	local ok, sent = pcall(call, "xel_core", "inventoryAct", ME, ...)
 	return ok and sent == true
@@ -164,12 +190,14 @@ local function open()
 		return -- a menu, the map, someone down
 	end
 	asked, mode, aim = now(), "hold", nil
+	next_photo = 0
 	hands(true)
 	pause(true)
 	SendNUIMessage({ open = true, tab = 1, view = view, rounds = rounds(), text = words(), keys = { switch = Config.switch } })
 end
 
 on("tick", function()
+	behind()
 	if not mode then
 		if input.pressed(Config.key) then
 			down = now()

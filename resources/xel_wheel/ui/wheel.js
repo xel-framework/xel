@@ -28,11 +28,15 @@ let place = HANDS; // aimed at on the wheel
 let turn = PLACES.map(() => 0); // which of the weapons of a place is in front
 let pull = [0, 0]; // where the mouse was moved to, from the middle
 let last = null;
+let moved = false; // since it opened: until then it stands on what is in the hand
 let kind = 'all';
 let at = null; // {side, slot} in the grid
 let drag = null;
 
-ICONS.fist = 'M5 8a2 2 0 0 1 4-.6A2 2 0 0 1 12.6 7a2 2 0 0 1 3.5.7A2 2 0 0 1 19 9.5V15a6 6 0 0 1-6 6h-2.5A6.5 6.5 0 0 1 4 14.5V12a2 2 0 0 1 1-1.7zM6 12.2h7.2v2H6z';
+ART.fist = [['#e3a27f', 'M2.6 9.4Q2.4 6.6 5 6l5.6-1.2q3-.6 5 1.2l2.4 2H22v8.6h-4.6l-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
+  ['#c67d5d', 'M19.4 8H22v8.6h-3.4q1.4-4 .8-8.6zM3.4 14.6q1.4 2 4.4 2h5q2.6 0 4.2-1.6l.4 1.6-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
+  ['#8d4b38', 'M5.6 10.2h.8v5.4h-.8zM8.4 10.6h.8v5.6h-.8zM11.2 10.6h.8v5.4h-.8z'],
+  ['#f0b896', 'M4.4 8.2q4.4-1.8 9 .2 1.8.8 1.4 2.4-.4 1.2-2 .9l-7.6-1.3Q3.4 9.8 4.4 8.2z']];
 const picture = (item) => itemArt(item.name) || itemIcon(item.name);
 function weapons() {
   const out = PLACES.map(() => []);
@@ -46,12 +50,22 @@ function weapons() {
   }
   return out;
 }
-// The line the places stand on. It isn't seen through them.
+// The line the places stand on. It isn't seen through them, so it is drawn from one to the next.
+const RING = (() => {
+  let d = '';
+  let drawn = false;
+  for (let a = 0; a <= 720; a++) {
+    const x = 700 + 202 * Math.sin((a * Math.PI) / 360);
+    const y = 384 - 202 * Math.cos((a * Math.PI) / 360);
+    const under = PLACES.some(([px, py]) => Math.abs(x - px) < 69 && Math.abs(y - py) < 44);
+    if (!under) d += `${drawn ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    drawn = !under;
+  }
+  return d;
+})();
 function ring() {
   const line = shape('svg', { viewBox: '0 0 1400 788', class: 'ring' });
-  const holes = shape('mask', { id: 'holes' });
-  holes.append(shape('rect', { width: 1400, height: 788, fill: '#fff' }), ...PLACES.map(([x, y]) => shape('rect', { x: x - 69, y: y - 44, width: 138, height: 88 })));
-  line.append(holes, shape('circle', { cx: 700, cy: 384, r: 202, mask: 'url(#holes)' }));
+  line.append(shape('path', { d: RING }));
   return line;
 }
 const front = (list, p) => list[((turn[p] % list.length) + list.length) % list.length];
@@ -75,7 +89,7 @@ function wheel() {
     t.style.setProperty('--art', '54px');
     if (p === HANDS ? !inHand : item?.held) t.classList.add('held');
     if (p === HANDS) {
-      t.append(icon('fist'));
+      t.append(art('fist'));
       if (on) { name = S.text.none; sub = inHand ? S.text.away : S.text.hand; }
     } else if (item) {
       t.append(drawing(item.name));
@@ -182,9 +196,57 @@ function grid() {
   return out;
 }
 
+// The button that changes halves, as the game's wheel shows it. The key does it too.
+function mouse() {
+  const svg = shape('svg', { viewBox: '0 0 24 30', class: 'mouse' });
+  svg.append(shape('rect', { x: 2, y: 2, width: 20, height: 26, rx: 9, fill: '#fff', stroke: '#111', 'stroke-width': 1.5 }),
+    shape('path', { d: 'M13 2.8h1q7 .8 7.2 8V13H13z', fill: '#e2324a' }),
+    shape('path', { d: 'M12 2v11M2.6 13h18.8', stroke: '#111', 'stroke-width': 1.5, fill: 'none' }),
+    shape('rect', { x: 10, y: 6, width: 4, height: 6, rx: 2, fill: '#fff', stroke: '#111', 'stroke-width': 1.3 }));
+  return svg;
+}
+
+// The game behind, as its own wheel leaves it: blurred, two thirds as bright, red a little to the right and the rest to the
+// left. The figures were measured on it, for a window 1920 wide; the photo is 320.
+const glass = document.getElementById('glass');
+const pane = glass.getContext('2d', { alpha: false });
+const layer = document.createElement('canvas');
+const ink = layer.getContext('2d');
+const LIGHT = { '#f00': 0.67, '#0f0': -1.33, '#00f': -1.33 };
+let coming = 0;
+let parts = '';
+async function behind(png) {
+  const mine = ++coming;
+  const img = new Image();
+  img.src = `data:image/png;base64,${png}`;
+  try { await img.decode(); } catch { return; }
+  if (!S.open || mine !== coming) return;
+  const [w, h] = [img.width, img.height];
+  if (glass.width !== w || glass.height !== h) for (const c of [glass, layer]) Object.assign(c, { width: w, height: h });
+  pane.globalCompositeOperation = 'source-over';
+  pane.fillStyle = '#000';
+  pane.fillRect(0, 0, w, h);
+  pane.globalCompositeOperation = 'lighter';
+  for (const [colour, dx] of Object.entries(LIGHT)) {
+    ink.globalCompositeOperation = 'source-over';
+    ink.filter = `blur(${(14 * w) / 1920}px)`;
+    // A little larger than the frame: the blur would darken its edges.
+    ink.drawImage(img, -4, -4, w + 8, h + 8);
+    ink.filter = 'none';
+    ink.globalCompositeOperation = 'multiply';
+    ink.fillStyle = colour;
+    ink.fillRect(0, 0, w, h);
+    pane.globalAlpha = 0.67;
+    pane.drawImage(layer, dx * (w / 320), 0);
+  }
+  pane.globalAlpha = 1;
+  document.body.classList.add('glass');
+}
+
 function draw() {
   stage.hidden = !S.open;
   document.body.classList.toggle('open', S.open);
+  if (!S.open) document.body.classList.remove('glass');
   if (!S.open) return;
   stage.className = S.tab === 1 ? 'wheel' : 'grid';
   const halves = [S.text.weapons, S.text.items].map((label, i) => {
@@ -193,7 +255,7 @@ function draw() {
     h.onclick = (e) => { e.stopPropagation(); go(i + 1); };
     return h;
   });
-  stage.replaceChildren(...halves, el('key big', String(S.keys.switch ?? '')), ...(S.tab === 1 ? wheel() : grid()));
+  stage.replaceChildren(...halves, mouse(), ...(S.tab === 1 ? wheel() : grid()));
 }
 function go(tab) {
   S.tab = tab;
@@ -208,6 +270,11 @@ addEventListener('resize', fit);
 fit();
 
 addEventListener('message', ({ data: m }) => {
+  if (m.photo) {
+    parts = m.first ? m.photo : parts + m.photo;
+    if (m.last && S.open) behind(parts);
+    return;
+  }
   if (m.text) S.text = m.text;
   if (m.keys) S.keys = m.keys;
   if (m.view) S.view = m.view;
@@ -216,12 +283,17 @@ addEventListener('message', ({ data: m }) => {
     Object.assign(S, { open: true, tab: m.tab ?? 1 });
     place = HANDS; pull = [0, 0]; last = null; kind = 'all'; at = null; drag = null;
     turn = PLACES.map(() => 0);
-    const all = weapons();
-    all.forEach((list, p) => { const i = list.findIndex((item) => item.held); if (i >= 0) { place = p; turn[p] = i; } });
+    moved = false;
   } else if (m.open === false) { S.open = false; drop(); }
+  // What came with the opening may be old: the pockets come a moment later, and say what is in the hand now.
+  const still = S.open && !moved && (m.open || m.view);
+  if (still) {
+    place = HANDS;
+    weapons().forEach((list, p) => { const i = list.findIndex((item) => item.held); if (i >= 0) { place = p; turn[p] = i; } });
+  }
   if (m.switch && S.open) return go(S.tab === 1 ? 2 : 1);
   draw();
-  if (S.open && m.open) aimed();
+  if (still) aimed();
 });
 
 // The wheel takes how far the mouse was moved, not where the pointer is: that may be anywhere when it opens.
@@ -235,6 +307,7 @@ addEventListener('mousemove', (e) => {
     const far = Math.hypot(...pull);
     if (far > 120) pull = pull.map((v) => (v / far) * 120);
     if (far < 40) return;
+    moved = true;
     const next = Math.round(((Math.atan2(pull[0], -pull[1]) / Math.PI) * 4 + 8)) % 8;
     if (next !== place) { place = next; draw(); aimed(); }
   } else if (drag) {
@@ -252,10 +325,12 @@ function drop() { drag?.el?.remove(); drag = null; }
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousedown', (e) => {
   if (!S.open) return;
+  moved = true;
+  if (e.button === 2) return go(S.tab === 1 ? 2 : 1);
   if (S.tab === 1) {
     if (e.target.closest('.half')) return;
     const list = weapons()[place];
-    if (list.length > 1) { turn[place] += e.button === 2 ? -1 : 1; draw(); aimed(); } else if (e.button === 0) {
+    if (list.length > 1) { turn[place] += 1; draw(); aimed(); } else if (e.button === 0) {
       post('take', { slot: place === HANDS ? 0 : list[0]?.slot });
     }
     return;
