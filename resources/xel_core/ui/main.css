@@ -892,6 +892,9 @@ html:not(#_) .places .tile .icon { width: 1.5rem; height: 1.5rem; }
   padding: 0;
   touch-action: none;
 }
+/* What they have on them, after the pockets. */
+.tile:not([data-apart]) + .tile[data-apart] { grid-column: 1; }
+.tile[data-apart] { border-radius: 50% / 20%; }
 .tile:hover:not([data-cur], .lifted) { background: var(--control-hover); }
 .tile .icon { width: 2.125rem; height: 2.125rem; }
 .tile .name {

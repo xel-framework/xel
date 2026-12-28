@@ -102,8 +102,11 @@ Config = {
 	},
 
 	inventory = {
-		slots = 30,
-		maxWeight = 30000, -- grams
+		slots = 6, -- the pockets are for little: the bag is where things go
+		maxWeight = 5000, -- grams
+		-- What they have on them has its own places, outside the pockets, and weighs nothing there: how many things to wear
+		-- (hats, glasses, masks, folded clothes, the bag), and how many weapons (with `weapons.wheel`). false: in the pockets.
+		apart = { wear = 24, weapons = 14 },
 		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
 		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
 		layout = "stacked",

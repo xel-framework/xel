@@ -40,10 +40,15 @@ body.open.glass { background: none; }
 .name small { display: block; font-size: 18.5px; color: #c9c6cc; }
 .name.mid { left: 600px; width: 200px; top: 357px; text-align: center; }
 .of { width: 140px; text-align: center; text-shadow: 0 1px 2px #000; }
-.kinds { left: 0; right: 0; top: 118px; display: flex; gap: 4px; justify-content: center; font-size: 19px; }
-.kinds span { background: #25243ad0; padding: 3px 15px; cursor: pointer; }
+.kinds { left: 0; right: 0; top: 112px; display: flex; gap: 4px; justify-content: center; font-size: 18px; }
+.kinds span { background: #25243ad0; padding: 0 13px 0 9px; height: 30px; cursor: pointer; display: flex; align-items: center; gap: 7px; }
 .kinds span.on { background: #fff; color: #25243a; }
-.kinds i { font-style: normal; opacity: .6; margin-left: 7px; }
+.kinds svg { width: 17px; height: 17px; }
+.kinds .on .icon:not(.art) { fill: #25243a; }
+.kinds i { font-style: normal; opacity: .6; }
+.tile.faded { opacity: .28; }
+.nobag { border: 1px dashed #ffffff40; background: #00000026; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: #c9c6cc; }
+.nobag svg { width: 54px; height: 54px; opacity: .5; }
 .box { text-shadow: 0 1px 2px #000; font-size: 22px; }
 .box i { font-style: normal; opacity: .65; }
 .load { height: 6px; background: #ffffff40; }

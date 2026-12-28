@@ -21,7 +21,8 @@ const GEAR = 3;
 const GUNS = { handguns: [0, 1], longGuns: [6, 4] };
 const SHARED = { tools: GEAR, melee: 5, thrown: 7 };
 const placeOf = (item) => (['vest', 'rod'].includes(picture(item)) ? GEAR : SHARED[item.weaponKind]);
-const KINDS_ON = { food: ['food', 'drink'], care: ['care'], gear: ['gear'], other: ['other', 'weapon'] };
+const KINDS_ON = { food: ['food', 'drink'], care: ['care'], gear: ['gear'], arms: ['weapon'], wear: [], other: ['other'] };
+const KIND_ICON = { all: 'bag', food: 'food', care: 'heart', gear: 'tool', arms: 'gun', wear: 'shirt', other: 'parcel' };
 
 let S = { open: false, tab: 1, view: null, text: null, keys: {}, rounds: null };
 let place = HANDS; // aimed at on the wheel
@@ -104,7 +105,7 @@ function wheel() {
       if (on) {
         name = item.label;
         if (all[p].length > 1) nodes.push(el('of', `${all[p].indexOf(item) + 1} / ${all[p].length}`, { left: x - 70, top: y + 50 }));
-      } else if (item.count > 1) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
+      } else if (item.count > 1 && !left) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
     }
     nodes.push(t);
   });
@@ -114,26 +115,33 @@ function wheel() {
 }
 
 const kilos = (g) => (g / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
-function box(side, x, y, w, h, cols, size, only) {
-  const inv = S.view[side];
-  const by = new Map(inv.items.map((item) => [item.slot, item]));
-  const slots = only ? inv.items.filter(only).map((item) => item.slot) : Array.from({ length: inv.slots }, (_, i) => i + 1);
+// Some slots of the pockets or the bag, side by side. What isn't of the kind asked for fades.
+function tiles(side, slots, x, y, w, h, cols) {
+  const by = new Map(S.view[side].items.map((item) => [item.slot, item]));
   return slots.map((slot, i) => {
     const item = by.get(slot);
     const on = at?.side === side && at.slot === slot;
-    const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}`, undefined,
-      { left: x + (i % cols) * (w + 8), top: y + Math.floor(i / cols) * (h + 8), width: w, height: h });
-    t.style.setProperty('--art', `${size}px`);
+    const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}${item && kind !== 'all' && kindOf(item) !== kind ? ' faded' : ''}`, undefined,
+      { left: x + (i % cols) * (w + GAP), top: y + Math.floor(i / cols) * (h + GAP), width: w, height: h });
+    t.style.setProperty('--art', `${Math.min(52, h - 18)}px`);
     t.dataset.side = side;
     t.dataset.slot = slot;
     if (item) {
       t.append(drawing(item.name));
       if (item.drawn || item.worn) t.append(el('tick', '✓'));
-      else t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
+      else if (item.count > 1) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
     }
     return t;
   });
 }
+const GAP = 8;
+const kindOf = (item) => {
+  if (item.wear) return 'wear';
+  if (item.weaponKind) return 'arms';
+  const of = itemKind(item);
+  return Object.keys(KINDS_ON).find((k) => KINDS_ON[k].includes(of)) ?? 'other';
+};
+const upTo = (n, first = 1) => Array.from({ length: n }, (_, i) => first + i);
 function gauge(side, x, y, w) {
   const inv = S.view[side];
   const load = el('load', undefined, { left: x, top: y + 25, width: w });
@@ -148,48 +156,75 @@ const itemAt = (spot) => spot && S.view?.[spot.side]?.items.find((item) => item.
 function grid() {
   if (!S.view) return [];
   const T = S.text;
-  const n = (side) => `${S.view[side].items.length} / ${S.view[side].slots}`;
+  const { player, other } = S.view;
+  const bag = bagged() ? other : null;
+  // What the wheel's other half shows isn't shown here again.
+  const arms = (player.rooms ?? []).find((r) => r.name === 'weapons');
+  const inArms = (item) => arms && item.slot >= arms.first && item.slot < arms.first + arms.slots;
+  const all = [...player.items.filter((item) => !inArms(item)), ...(bag?.items ?? [])];
+
   const kinds = el('kinds');
-  for (const [id, label, count] of [['all', T.pockets, n('player')], bagged() ? ['bag', T.bag, n('other')] : null,
-    ...Object.keys(KINDS_ON).map((k) => [k, T[k]])].filter(Boolean)) {
-    const s = Object.assign(document.createElement('span'), { textContent: label, className: id === kind ? 'on' : '' });
-    if (count) s.append(Object.assign(document.createElement('i'), { textContent: count }));
-    s.onclick = () => { kind = id; at = null; draw(); };
+  for (const id of ['all', ...Object.keys(KINDS_ON)]) {
+    const count = id === 'all' ? all.length : all.filter((item) => kindOf(item) === id).length;
+    if (!count && id !== 'all' && id !== kind) continue;
+    const s = Object.assign(document.createElement('span'), { className: id === kind ? 'on' : '' });
+    s.append(icon(KIND_ICON[id]), T[id], Object.assign(document.createElement('i'), { textContent: count }));
+    s.onclick = () => { kind = id === kind ? 'all' : id; draw(); };
     kinds.append(s);
   }
   const out = [kinds];
-  let foot;
-  if (kind === 'bag' && bagged()) {
-    // Small enough for the most rows either of them has.
-    const cols = { player: Math.max(4, Math.ceil(S.view.player.slots / 6)), other: Math.max(4, Math.ceil(S.view.other.slots / 6)) };
-    const w1 = Math.min(101, Math.floor(1160 / (cols.player + cols.other)) - 8);
-    const h = Math.round(w1 * 0.64);
-    const size = Math.min(40, h - 12);
-    const wide = (side) => cols[side] * (w1 + 8) - 8;
-    const left = Math.round((1400 - wide('player') - wide('other') - 52) / 2);
-    for (const [side, x, label] of [['player', left, T.pockets], ['other', left + wide('player') + 52, T.bag]]) {
-      const w = wide(side);
-      const head = el('box', `${label} `, { left: x, top: 164 });
-      head.append(Object.assign(document.createElement('i'), { textContent: n(side) }));
-      out.push(head, ...gauge(side, x + w - 220, 160, 220), ...box(side, x, 202, w1, h, cols[side], size));
-    }
-    foot = [left, 640];
-  } else {
-    const only = KINDS_ON[kind] && ((item) => KINDS_ON[kind].includes(itemKind(item)));
-    const rows = only ? 5 : Math.max(5, Math.ceil(S.view.player.slots / 6));
-    const h = Math.min(77, Math.floor(425 / rows) - 8);
-    out.push(...box('player', 320, 168, 120, h, 6, Math.min(46, h - 14), only), ...gauge('player', 830, 606, 250));
-    foot = [320, 603];
+  const head = (label, x, y, w, inv, used, most) => {
+    const h = el('box', `${label} `, { left: x, top: y });
+    if (most) h.append(Object.assign(document.createElement('i'), { textContent: `${used} / ${most}` }));
+    out.push(h);
+    if (inv) out.push(...gauge(inv, x + w - 190, y - 4, 190));
+  };
+
+  // The pockets, few and large; more of them, on a server that has more, get smaller in the same place.
+  const [x1, w1, y] = [152, 352, 206];
+  const n = player.slots;
+  const cols = n <= 6 ? 3 : 5;
+  const rows = Math.ceil(n / cols);
+  const tall = Math.min(84, Math.floor((player.rooms?.length ? 184 : 400) / rows) - GAP);
+  head(T.pockets, x1, y - 38, w1, 'player', player.items.filter((item) => item.slot <= n).length, n);
+  out.push(...tiles('player', upTo(n), x1, y, Math.floor((w1 + GAP) / cols) - GAP, tall, cols));
+
+  // On them: what is there, then free places to the end of the row.
+  const worn = (player.rooms ?? []).find((r) => r.name === 'wear');
+  if (worn) {
+    const has = player.items.filter((item) => item.slot >= worn.first && item.slot < worn.first + worn.slots).map((item) => item.slot).sort((a, b) => a - b);
+    const free = upTo(worn.slots, worn.first).filter((slot) => !has.includes(slot));
+    const cells = Math.min(worn.slots, Math.max(8, Math.ceil((has.length + 1) / 4) * 4));
+    const lines = Math.ceil(cells / 4);
+    const top = y + rows * (tall + GAP) + 44;
+    head(T.on, x1, top - 36, w1);
+    out.push(...tiles('player', [...has, ...free].slice(0, cells), x1, top, 82, Math.min(62, Math.floor((590 - top) / lines) - GAP), 4));
   }
+
+  // The bag: most of the room.
+  const [x2, w2] = [560, 688];
+  if (bag) {
+    const wide = bag.slots <= 24 ? 6 : 8;
+    const deep = Math.ceil(bag.slots / wide);
+    head(T.bag, x2, y - 38, w2, 'other', bag.items.length, bag.slots);
+    out.push(...tiles('other', upTo(bag.slots), x2, y, Math.floor((w2 + GAP) / wide) - GAP, Math.min(88, Math.floor(388 / deep) - GAP), wide));
+  } else {
+    head(T.bag, x2, y - 38, w2);
+    const none = el('nobag', undefined, { left: x2, top: y, width: w2, height: 376 });
+    none.append(icon('bag'), T.nobag);
+    out.push(none);
+  }
+
   const item = itemAt(at);
   if (item) {
-    const name = el('name', item.label, { left: foot[0], top: foot[1] });
-    name.append(Object.assign(document.createElement('small'), { textContent: `${kilos(item.weight)} ${T.kg}${item.count > 1 ? ` · ${item.count}` : ''}` }));
+    const name = el('name', item.label, { left: x1, top: 622 });
+    const more = [`${kilos(item.weight)} ${T.kg}`, item.count > 1 ? `x${item.count}` : '', item.description].filter(Boolean).join(' · ');
+    name.append(Object.assign(document.createElement('small'), { textContent: more }));
     const acts = el('acts');
     const add = (label, run) => { const s = Object.assign(document.createElement('span'), { textContent: label }); s.onclick = run; acts.append(s); };
     if (at.side === 'player') {
       if (S.view.drop) add(T.drop, () => post('act', { what: 'drop', slot: item.slot, count: item.count }));
-      if (item.usable) add(item.held ? T.away : T.use, () => post('act', { what: 'use', slot: item.slot }));
+      if (item.usable) add(item.held ? T.away : item.worn ? T.off : item.wear ? T.put : T.use, () => post('act', { what: 'use', slot: item.slot }));
     }
     out.push(name, acts);
   }
@@ -237,7 +272,7 @@ async function behind(png) {
     ink.fillStyle = colour;
     ink.fillRect(0, 0, w, h);
     pane.globalAlpha = 0.67;
-    pane.drawImage(layer, dx * (w / 320), 0);
+    pane.drawImage(layer, -2 + dx * (w / 320), -1, w + 4, h + 2); // a little larger: no edge without one of the three
   }
   pane.globalAlpha = 1;
   document.body.classList.add('glass');
@@ -277,7 +312,11 @@ addEventListener('message', ({ data: m }) => {
   }
   if (m.text) S.text = m.text;
   if (m.keys) S.keys = m.keys;
-  if (m.view) S.view = m.view;
+  if (m.view) {
+    S.view = m.view;
+    // An empty list comes as {}.
+    for (const box of [m.view.player, m.view.other]) if (box) for (const k of ['items', 'rooms']) box[k] = Object.values(box[k] ?? {});
+  }
   if ('rounds' in m) S.rounds = m.rounds;
   if (m.open === true) {
     Object.assign(S, { open: true, tab: m.tab ?? 1 });

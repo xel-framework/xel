@@ -7,11 +7,13 @@ Config = {
 	text = {
 		en = {
 			weapons = "Weapons", items = "Items", none = "None", empty = "Empty", hand = "In hand", pockets = "Pockets", bag = "Bag",
+			all = "All", on = "On me", arms = "Weapons", wear = "Clothes", nobag = "No bag: one carries far more than the pockets", off = "Take off", put = "Put on",
 			food = "Food", care = "Care", gear = "Gear", other = "Other", use = "Use", drop = "Drop", away = "Put away", kg = "kg",
 			slots = { "Handgun", "Handgun", "In hand", "Equipment", "Shoulder weapon", "Melee", "Shoulder weapon", "Explosives" },
 		},
 		fr = {
 			weapons = "Armes", items = "Objets", none = "Aucune", empty = "Vide", hand = "En main", pockets = "Poches", bag = "Sac",
+			all = "Tout", on = "Sur moi", arms = "Armes", wear = "Tenue", nobag = "Pas de sac : on y met bien plus que dans les poches", off = "Enlever", put = "Mettre",
 			food = "Nourriture", care = "Soins", gear = "Outils", other = "Divers", use = "Utiliser", drop = "Jeter", away = "Ranger", kg = "kg",
 			slots = { "Arme de poing", "Arme de poing", "En main", "Équipement", "Arme d'épaule", "Corps à corps", "Arme d'épaule", "Explosifs" },
 		},

@@ -36,6 +36,36 @@ local function holds(name: any)
 	return def and def.holds or nil
 end
 
+-- What somebody has on them and not in their pockets: things to wear and the bag, and with the wheel the weapons
+-- (`inventory.apart`). It is all one inventory, so whoever counts, searches or takes finds everything. Such a thing only has
+-- a slot of another room, and its weight isn't the pockets'.
+local ROOMS = { { name = "wear", first = 1001 }, { name = "weapons", first = 2001 } }
+local PAST = 1000 -- slots of the pockets are all below
+
+local function room_of(inv, def): any?
+	local apart = inv.owner and def and Config.inventory.apart
+	if type(apart) ~= "table" then
+		return nil
+	end
+	local which = if def.wear or def.holds then 1 elseif def.weapon and Config.weapons.wheel == true then 2 else nil
+	local r = which and ROOMS[which]
+	local size = r and XEL.int(apart[r.name], 1, 200)
+	return size and { name = r.name, first = r.first, last = r.first + size - 1 } or nil
+end
+
+-- The first and the last slot a thing can have there.
+local function range(inv, def): (number, number)
+	local r = room_of(inv, def)
+	if r then
+		return r.first, r.last
+	end
+	return 1, inv.slots
+end
+
+local function weigh(inv, def): number
+	return if not def or room_of(inv, def) then 0 else def.weight or 0
+end
+
 -- What a weapon is, as the game's wheel sorts them: "handguns", "longGuns", "melee", "thrown" or "tools" (binoculars and the like).
 local function weapon_kind(def): string?
 	local w = def and def.weapon and Config.weaponHashes[def.weapon]
@@ -164,10 +194,39 @@ end
 function Inventory.weight(inv): number
 	local total = 0
 	for _, item in inv.items do
-		local def = definition(item.name)
-		total += (def and def.weight or 0) * item.count
+		total += weigh(inv, definition(item.name)) * item.count
 	end
 	return total
+end
+
+-- Each thing in its room: those from before there were any, or from before a change of the settings. One without a place left
+-- stays where it is; pockets that are full keep it in a slot past their size, to be taken out of. Whether something moved.
+local function tidy(inv): boolean
+	if not inv.owner or inv.frozen then
+		return false
+	end
+	local slots, moved = {}, false
+	for slot in inv.items do
+		table.insert(slots, slot)
+	end
+	table.sort(slots)
+	for _, slot in slots do
+		local def = definition(inv.items[slot].name)
+		local first, last = range(inv, def)
+		if first == 1 then
+			last = PAST
+		end
+		if (slot < first or slot > last) and (def or slot > PAST) then
+			for to = first, last do
+				if not inv.items[to] then
+					inv.items[to], inv.items[slot] = inv.items[slot], nil
+					moved = true
+					break
+				end
+			end
+		end
+	end
+	return moved
 end
 
 function Inventory.count(inv, name: string): number
@@ -298,13 +357,22 @@ end
 local function for_screen(inv, name: string)
 	local view = Inventory.public(inv)
 	view.id = name
+	view.rooms = {}
+	for _, r in ROOMS do
+		local size = inv.owner and type(Config.inventory.apart) == "table" and XEL.int(Config.inventory.apart[r.name], 1, 200)
+		if size and (r.name ~= "weapons" or Config.weapons.wheel == true) then
+			table.insert(view.rooms, { name = r.name, first = r.first, slots = size })
+		end
+	end
 	for _, item in view.items do
 		item.metadata = for_page(item.metadata)
 		local def = definition(item.name)
 		item.weaponKind = weapon_kind(def)
 		item.weapon = item.weaponKind and Config.weaponHashes[def.weapon].hash or nil
 		item.held = item.drawn and Core.weapons.held(inv.owner, definition(item.name).weapon) or nil
-		view.slots = math.max(view.slots, item.slot)
+		if item.slot <= PAST then
+			view.slots = math.max(view.slots, item.slot)
+		end
 	end
 	return view
 end
@@ -397,12 +465,14 @@ local function plan(inv, name: string, count: number, metadata, slot: number?)
 	if why then
 		return nil, why
 	end
-	if Inventory.weight(inv) + def.weight * count > inv.maxWeight then
+	local heavy = weigh(inv, def) * count
+	if heavy > 0 and Inventory.weight(inv) + heavy > inv.maxWeight then
 		return nil, "too_heavy"
 	end
+	local first, last = range(inv, def)
 	if slot then
 		local there = inv.items[slot]
-		if slot < 1 or slot > inv.slots then
+		if slot < first or slot > last then
 			return nil, "no_room"
 		end
 		if there and not (def.stack and there.name == name and Core.same(there.metadata, metadata)) then
@@ -414,7 +484,7 @@ local function plan(inv, name: string, count: number, metadata, slot: number?)
 		return { { slot = slot, count = count, metadata = metadata } }
 	end
 	if def.stack then
-		for s = 1, inv.slots do
+		for s = first, last do
 			local item = inv.items[s]
 			if item and item.name == name and Core.same(item.metadata, metadata) then
 				return { { slot = s, count = count, metadata = metadata } }
@@ -423,7 +493,7 @@ local function plan(inv, name: string, count: number, metadata, slot: number?)
 	end
 	local steps = {}
 	local left = def.stack and 1 or count
-	for s = 1, inv.slots do
+	for s = first, last do
 		if left == 0 then
 			break
 		end
@@ -640,7 +710,17 @@ function Inventory.stow(into, name, count)
 		return nil, if n then "unknown_item" else "invalid_amount"
 	end
 	local left = n
-	for _, inv in into do
+	-- What is worn or carried on them goes there, not in the bag.
+	local def = definition(name)
+	local order = table.clone(into)
+	table.sort(order, function(a, b)
+		local on_a, on_b = room_of(a, def) ~= nil, room_of(b, def) ~= nil
+		if on_a ~= on_b then
+			return on_a
+		end
+		return table.find(into, a) < table.find(into, b)
+	end)
+	for _, inv in order do
 		local part = most(inv, name, left)
 		if part > 0 then
 			place(inv, name, plan(inv, name, part))
@@ -699,7 +779,7 @@ function Inventory.exchange(inv, takes, gives, bag)
 		if metadata and next(metadata) == nil then
 			metadata = nil
 		end
-		local part = if inside and definition(entry.name) then most(inside, entry.name, n, metadata) else 0
+		local part = if inside and definition(entry.name) and not room_of(trial, definition(entry.name)) then most(inside, entry.name, n, metadata) else 0
 		if part > 0 then
 			place(inside, entry.name, plan(inside, entry.name, part, metadata))
 		end
@@ -761,6 +841,8 @@ local function exactly(a, b, fn, ...)
 	return nil, "failed"
 end
 
+local give
+
 -- Moves part or all of a slot, within one inventory or to another. Onto a
 -- different item: the two change places, if both fit.
 local function move(from, from_slot, to, to_slot, count)
@@ -772,14 +854,30 @@ local function move(from, from_slot, to, to_slot, count)
 	if not n or n > item.count then
 		return nil, "invalid_amount"
 	end
-	local target = type(to_slot) == "number" and XEL.int(to_slot, 1, to.slots)
+	local target = type(to_slot) == "number" and XEL.int(to_slot, 1, 3000)
 	if not target or (from == to and from_slot == target) then
 		return nil, "no_room"
 	end
 	if to.frozen then
 		return nil, "database"
 	end
+	local first, last = range(to, definition(item.name))
+	if target < first or target > last then
+		-- Let go of over the pockets, a thing of another room finds its own place there.
+		if from ~= to and first > PAST and target <= to.slots then
+			return give(from, from_slot, to, n)
+		end
+		return nil, "no_room"
+	end
 	local there = to.items[target]
+	if there then
+		-- What was there has to be able to go where this one came from.
+		local low, high = range(from, definition(there.name))
+		local same = there.name == item.name
+		if not same and (from_slot < low or from_slot > high) then
+			return nil, "no_room"
+		end
+	end
 	-- One this server has no more can be put elsewhere in the same place, so that it is in nobody's way.
 	local def = definition(item.name) or (from == to and { weight = 0 } or nil)
 	if not def or (there and from ~= to and not definition(there.name)) then
@@ -798,10 +896,11 @@ local function move(from, from_slot, to, to_slot, count)
 		end
 		if from ~= to then
 			local other = definition(there.name)
-			local mine, theirs = def.weight * item.count, (other and other.weight or 0) * there.count
+			local mine, theirs = weigh(to, def) * item.count - weigh(to, other) * there.count, weigh(from, other) * there.count - weigh(from, def) * item.count
+			-- Only what makes it heavier can be too much: somebody who has more than fits may still put things away.
 			if
-				Inventory.weight(to) - theirs + mine > to.maxWeight
-				or Inventory.weight(from) - mine + theirs > from.maxWeight
+				mine > 0 and Inventory.weight(to) + mine > to.maxWeight
+				or theirs > 0 and Inventory.weight(from) + theirs > from.maxWeight
 			then
 				return nil, "too_heavy"
 			end
@@ -810,7 +909,8 @@ local function move(from, from_slot, to, to_slot, count)
 		settle(from, there)
 		settle(to, item)
 	else
-		if from ~= to and Inventory.weight(to) + def.weight * n > to.maxWeight then
+		local heavy = weigh(to, def) * n
+		if from ~= to and heavy > 0 and Inventory.weight(to) + heavy > to.maxWeight then
 			return nil, "too_heavy"
 		end
 		take(from, from_slot, n)
@@ -833,7 +933,7 @@ function Inventory.move(from, from_slot, to, to_slot, count)
 end
 
 -- To the first place that takes it, whole or not at all.
-local function give(from, slot, to, count)
+function give(from, slot, to, count)
 	local item = type(slot) == "number" and from.items[slot]
 	local n = item and good_count(count or item.count)
 	if not item or not n or n > item.count then
@@ -999,6 +1099,7 @@ function Inventory.acquire(id: string, options)
 	if not why then
 		inv = new(id, options or {})
 		fill(inv, text)
+		tidy(inv)
 		open[id], alive[id] = inv, inv
 		if inv.cleaned then
 			inv.cleaned = nil
@@ -1141,6 +1242,10 @@ function Inventory.show(source: number)
 		local s = Core.sessions[source]
 		if not s or not s.character or not s.looking then
 			return
+		end
+		tidy(s.character.inventory)
+		if s.looking.other then
+			tidy(s.looking.other)
 		end
 		local people, ids = near(source)
 		s.looking.near = ids
