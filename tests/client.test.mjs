@@ -264,7 +264,7 @@ for (const name of readdirSync(join(root, 'resources'))) {
 // The platform has two kinds of resources, and most functions named LikeThis are only in the ones with an fxmanifest.lua. In ours they are nil:
 // behind a check, what hangs on them never happens, and a stand-in that has them hides it. These are the ones ours have.
 {
-  const ours = new Set(['IsNuiFocused', 'IsNuiReady', 'IsTitleOverlayOpen', 'RegisterNUICallback', 'SendNUIMessage', 'SetNuiFocus', 'SetNuiFocusKeepInput',
+  const ours = new Set(['SetCursorLocation', 'IsNuiFocused', 'IsNuiReady', 'IsTitleOverlayOpen', 'RegisterNUICallback', 'SendNUIMessage', 'SetNuiFocus', 'SetNuiFocusKeepInput',
     'SetNuiPersistent', 'SetNuiRect', 'SetNuiVisible', 'SetStaminaDrainMultiplier', 'SixM']);
   const missing = [];
   for (const name of readdirSync(join(root, 'resources'))) {

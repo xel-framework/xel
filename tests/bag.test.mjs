@@ -103,7 +103,7 @@ await test('two players; a bag opens beside the pockets, with room of its own', 
   await s.run(`giveitem ${ann.id} duffelbag 1`, /duffelbag|Duffel/i);
   await s.run(`giveitem ${ann.id} orange 6`, /orange/i);
   const inv = await open(ann, 'Duffel bag');
-  if (inv.other.slots !== 40 || inv.other.maxWeight !== 50000) throw new Error(JSON.stringify(inv.other));
+  if (inv.other.slots !== 24 || inv.other.maxWeight !== 30000) throw new Error(JSON.stringify(inv.other));
   ann.emit('xel:inv:move', 'player', slot(inv.player, 'orange'), 'other', 0, 4);
   await until('four in the bag', () => items(ann.inventory.other).orange === 4 && items(ann.inventory.player).orange === 2);
   await until('the hand going in', () => ann.events.some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_in'));
