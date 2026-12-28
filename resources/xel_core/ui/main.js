@@ -409,6 +409,7 @@ const UI = (() => {
     if (drawn && document.documentElement.dataset.style === 'game') return art(drawn);
     return icon(known ? name : itemIcon(name));
   }
+  const itemPicture = (name) => (document.documentElement.dataset.style === 'game' && itemShot(name)) || picture(name);
   const hint = (action, label) => h('span', { class: 'hint' }, cap(action), label);
 
   // ---------------------------------------------------------------- the Luau side
@@ -922,7 +923,7 @@ const UI = (() => {
     for (const el of document.querySelectorAll('#notes > [data-sample], #news > [data-sample]')) el.remove();
     if (on) {
       notes.append(h('div', { class: 'note card', 'data-type': 'info', 'data-sample': true }, h('span', { class: 'badge' }, icon('info')), h('div', { class: 'body' }, h('p', {}, t('edit_sample_note')))));
-      news.append(h('div', { class: 'got', 'data-sign': 'up', 'data-sample': true }, picture('water'), h('b', { class: 'by' }, '+1'), h('span', { class: 'name' }, t('edit_sample_item'))));
+      news.append(h('div', { class: 'got', 'data-sign': 'up', 'data-sample': true }, itemPicture('water'), h('b', { class: 'by' }, '+1'), h('span', { class: 'name' }, t('edit_sample_item'))));
       drawPrompt({ visible: true, text: t('edit_sample_prompt') });
     } else drawPrompt(lastPrompt);
   }
@@ -1010,7 +1011,7 @@ const UI = (() => {
       if (!tile) {
         tile = { by: 0, sum: h('b', { class: 'by' }) };
         tile.el = h('div', { class: 'got', 'data-sign': by > 0 ? 'up' : 'down' },
-          picture(text(item.name)), tile.sum, h('span', { class: 'name' }, text(item.label) || text(item.name)));
+          itemPicture(text(item.name)), tile.sum, h('span', { class: 'name' }, text(item.label) || text(item.name)));
         tiles.set(key, tile);
         news.append(tile.el);
         while (news.children.length > 6) news.firstChild.remove();
@@ -1267,7 +1268,7 @@ const UI = (() => {
   });
 
   return {
-    t, has, list, number, text, count, money, weight, date, h, cap, picture, hint, post, errorText, handlers, onInit,
+    t, has, list, number, text, count, money, weight, date, h, cap, picture, itemPicture, hint, post, errorText, handlers, onInit,
     layer, focus, stops, step, choice, notify, setInput, svg,
     redrawHud: drawHud, samples,
     get hudOff() { return hudMode === 'off'; },

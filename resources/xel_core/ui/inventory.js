@@ -86,7 +86,7 @@
   }
 
   const contents = (item, n) => [
-    UI.picture(text(item.name)),
+    UI.itemPicture(text(item.name)),
     h('span', { class: 'name' }, text(item.label) || text(item.name)),
     ...(n > 1 ? [h('span', { class: 'count' }, UI.count(n))] : [])];
   // An item in the hand: under the pointer, or over the slot it would go to.
@@ -117,7 +117,7 @@
       button.toggleAttribute('data-apart', i >= (box.pockets ?? box.slots));
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
-      button.replaceChildren(...(place ? [UI.picture(text(item?.name ?? place.item))] : item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
+      button.replaceChildren(...(place ? [UI.itemPicture(text(item?.name ?? place.item))] : item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
       if (place) button.title = text(place.label);
       button.classList.toggle('empty', !item);
       if (item) button.dataset.kind = itemKind(item);
@@ -237,7 +237,7 @@
   function describe(item, n) {
     const kind = itemKind(item);
     return h('div', { class: 'what' },
-      h('span', { class: 'portrait chosen' }, UI.picture(text(item.name))),
+      h('span', { class: 'portrait chosen' }, UI.itemPicture(text(item.name))),
       h('h2', {}, text(item.label) || text(item.name)),
       h('span', { class: 'kind' }, t(`kind_${kind}`)),
       text(item.description) ? h('p', { class: 'about' }, text(item.description)) : null,

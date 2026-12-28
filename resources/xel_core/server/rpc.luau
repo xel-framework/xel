@@ -185,6 +185,7 @@ Methods["inventory.openStash"] = function(_, source, id, options)
 		inv.label = Core.cleanText(options.label, 1, 60) or inv.label
 		inv.slots = XEL.int(options.slots, 1, 200) or inv.slots
 		inv.maxWeight = XEL.int(options.maxWeight, 1, 1000000000) or inv.maxWeight
+		inv.only = if options.only == "weapons" then "weapons" else nil
 	end
 	local s = Core.sessions[source]
 	if s and s.character and s.character.inventory == inv then

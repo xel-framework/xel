@@ -128,6 +128,9 @@ local function away()
 		painted = false
 		act("close")
 	end
+	if view and view.other and not view.carried then
+		view.other, view.carried, view.bag = view.bag, view.bag and true, nil -- what the wheel shows until its own answer comes
+	end
 	set_timeout(400, function() -- the key that closed it is still down
 		if not mode then
 			pause(false)
@@ -159,14 +162,38 @@ local function choose()
 	away()
 end
 
+-- A full container with a bag beside it is more than one message holds.
+local function show(more)
+	local text = json.encode(view)
+	for at = 1, #text, PART do
+		SendNUIMessage({ view = text:sub(at, at + PART - 1), first = at == 1, last = at + PART > #text })
+	end
+	SendNUIMessage(more)
+end
+
+-- Straight to the items: a boot, a storage, somebody's bag. The weapons' half isn't there meanwhile.
+local function box(message): boolean
+	return message.other ~= nil and not message.carried
+end
+
 provide("showInventory", function(message)
-	if not mode and now() - asked > 3 then
-		return false -- opened by its own key, a boot, a search: XEL's page
+	local ours = mode or now() - asked <= 3
+	if not ours and not box(message) then
+		return false -- opened by its own key: XEL's page
 	end
 	view, asked = message, -10 -- one answer to one question: the next may be to XEL's own key
 	if mode then
 		painted = true
-		SendNUIMessage({ view = view, rounds = rounds() })
+		if box(message) then
+			mode = "stay"
+		end
+		show({ rounds = rounds() })
+	elseif box(message) then
+		mode, painted, aim = "stay", true, nil
+		next_photo = 0
+		hands(true)
+		pause(true)
+		show({ open = true, tab = 2, text = words(), rounds = rounds(), keys = { switch = Config.switch } })
 	else
 		-- Let go before the answer came. XEL has it as open once this has returned, and not before: asked again until then.
 		local left = 20
@@ -193,7 +220,7 @@ local function open()
 	next_photo = 0
 	hands(true)
 	pause(true)
-	SendNUIMessage({ open = true, tab = 1, view = view, rounds = rounds(), text = words(), keys = { switch = Config.switch } })
+	show({ open = true, tab = 1, rounds = rounds(), text = words(), keys = { switch = Config.switch } })
 end
 
 on("tick", function()
@@ -219,7 +246,7 @@ on("tick", function()
 	if input.pressed("escape") or (mode == "stay" and input.pressed(Config.key)) then
 		return away()
 	end
-	if input.pressed(Config.switch) then
+	if input.pressed(Config.switch) and not (view and box(view)) then
 		SendNUIMessage({ switch = true })
 	end
 	if mode == "hold" and not input.down(Config.key) then
@@ -258,6 +285,10 @@ route("act", function(d)
 		act("use", d.slot)
 	elseif d.what == "drop" then
 		act("drop", d.slot, d.count)
+	elseif d.what == "give" then
+		act("give", d.slot, d.count, d.to)
+	elseif d.what == "destroy" then
+		act("destroy", d.slot, d.count)
 	elseif d.what == "move" then
 		act("move", d.from, d.fromSlot, d.to, d.toSlot, d.count)
 	end

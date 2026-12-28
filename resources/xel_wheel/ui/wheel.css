@@ -58,3 +58,14 @@ body.open.glass { background: none; }
 .acts span { cursor: pointer; }
 .lift { pointer-events: none; z-index: 9; width: 60px; height: 60px; }
 .lift svg { width: 60px; height: 60px; }
+.title { left: 0; right: 0; top: 62px; text-align: center; font-size: 27px; font-weight: 700; letter-spacing: .4px; text-shadow: 0 1px 3px #000; }
+.zone { background: #25243a3d; }
+.scroll { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #ffffff80 transparent; }
+.scroll > .tile, #stage > .tile { position: absolute; }
+.box { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acts .step { min-width: 20px; text-align: center; background: #25243ad0; padding: 0 8px; }
+.shot { background: url(items.webp) 0 0 / 1300% 1200%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 1px 1px #0007); }
+/* A long thing is as wide as its place lets it be; its square is higher than the place, and empty there. */
+.tile .shot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(calc(var(--art) * 1.22 * var(--long, 1)), calc(var(--w) * .9)); }
+.tile.foot-on .shot { top: 38%; }
+.lift .shot { display: block; width: 74px; }

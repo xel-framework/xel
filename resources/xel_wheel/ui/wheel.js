@@ -11,7 +11,7 @@ const el = (cls, text, style) => {
   if (style) for (const [k, v] of Object.entries(style)) e.style[k] = typeof v === 'number' ? `${v}px` : v;
   return e;
 };
-const drawing = (name) => (itemArt(name) ? art(itemArt(name)) : icon(itemIcon(name)));
+const drawing = (name) => itemShot(name) ?? (itemArt(name) ? art(itemArt(name)) : icon(itemIcon(name)));
 
 // The eight places of the game's wheel, from the top, clockwise: where their middle is on 1400 x 788.
 const PLACES = [[700, 186], [868, 266], [912, 384], [868, 502], [700, 582], [532, 502], [488, 384], [532, 266]];
@@ -33,6 +33,9 @@ let moved = false; // since it opened: until then it stands on what is in the ha
 let kind = 'all';
 let at = null; // {side, slot} in the grid
 let drag = null;
+let amount = 0; // of the thing chosen, for what is done with it; 0: all of it
+let asking = ''; // 'give': to whom; 'destroy': whether they mean it
+let scrolled = 0; // how far down the container is
 
 ART.fist = [['#e3a27f', 'M2.6 9.4Q2.4 6.6 5 6l5.6-1.2q3-.6 5 1.2l2.4 2H22v8.6h-4.6l-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
   ['#c67d5d', 'M19.4 8H22v8.6h-3.4q1.4-4 .8-8.6zM3.4 14.6q1.4 2 4.4 2h5q2.6 0 4.2-1.6l.4 1.6-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
@@ -88,6 +91,7 @@ function wheel() {
     const on = p === place;
     const t = el(`tile${on ? ' on' : ''}`, undefined, { left: x - 69, top: y - 44, width: 138, height: 88 });
     t.style.setProperty('--art', '54px');
+    t.style.setProperty('--w', '138px');
     if (p === HANDS ? !inHand : item?.held) t.classList.add('held');
     if (p === HANDS) {
       t.append(art('fist'));
@@ -123,7 +127,8 @@ function tiles(side, slots, x, y, w, h, cols) {
     const on = at?.side === side && at.slot === slot;
     const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}${item && kind !== 'all' && kindOf(item) !== kind ? ' faded' : ''}`, undefined,
       { left: x + (i % cols) * (w + GAP), top: y + Math.floor(i / cols) * (h + GAP), width: w, height: h });
-    t.style.setProperty('--art', `${Math.min(52, h - 18)}px`);
+    t.style.setProperty('--art', `${Math.min(52, h - 16)}px`);
+    t.style.setProperty('--w', `${w}px`);
     t.dataset.side = side;
     t.dataset.slot = slot;
     if (item) {
@@ -151,17 +156,32 @@ function gauge(side, x, y, w) {
   return [el('kg', `${kilos(inv.weight)} / ${kilos(inv.maxWeight)} ${S.text.kg}`, { left: x, top: y, width: w }), load];
 }
 
-const bagged = () => S.view?.carried && S.view.other;
+// Something is open beside them: a boot, a storage, a locker. Only the items then.
+const boxed = () => Boolean(S.view?.other && !S.view.carried);
+const bagSide = () => (boxed() ? S.view.bag && 'bag' : S.view?.carried && S.view.other && 'other');
 const itemAt = (spot) => spot && S.view?.[spot.side]?.items.find((item) => item.slot === spot.slot);
+const inRoom = (item, name) => {
+  const room = S.view.player.rooms.find((r) => r.name === name);
+  return Boolean(room && item.slot >= room.first && item.slot < room.first + room.slots);
+};
+const many = (item) => (amount ? Math.min(amount, item.count) : item.count);
+const act = (what, data) => { post('act', { what, ...data }); amount = 0; asking = ''; };
+// To the other side: into what is open; out of it into the bag first, and what is worn or carried onto them.
+function across(side, item) {
+  const onThem = item.wear || item.weaponKind || !bagSide();
+  const to = side === 'player' ? (boxed() ? 'other' : bagSide()) : boxed() && side === 'other' && !onThem ? 'bag' : boxed() && side === 'bag' ? 'other' : 'player';
+  if (to) act('move', { from: side, fromSlot: item.slot, to, toSlot: 0, count: many(item) });
+}
+
 function grid() {
   if (!S.view) return [];
   const T = S.text;
-  const { player, other } = S.view;
-  const bag = bagged() ? other : null;
-  // What the wheel's other half shows isn't shown here again.
-  const arms = (player.rooms ?? []).find((r) => r.name === 'weapons');
-  const inArms = (item) => arms && item.slot >= arms.first && item.slot < arms.first + arms.slots;
-  const all = [...player.items.filter((item) => !inArms(item)), ...(bag?.items ?? [])];
+  const { player } = S.view;
+  const box = boxed();
+  const side = bagSide();
+  const bag = side && S.view[side];
+  // What the wheel's other half shows isn't shown here again; without that half, it is here.
+  const all = [...player.items.filter((item) => box || !inRoom(item, 'weapons')), ...(bag?.items ?? []), ...(box ? S.view.other.items : [])];
 
   const kinds = el('kinds');
   for (const id of ['all', ...Object.keys(KINDS_ON)]) {
@@ -173,58 +193,84 @@ function grid() {
     kinds.append(s);
   }
   const out = [kinds];
+  const TOP = 206;
+  const LOW = 590;
+  // Anywhere in a column is a place to let something go.
+  const column = (of, x, w) => { const z = el('zone', undefined, { left: x - 14, top: TOP - 48, width: w + 28, height: LOW - TOP + 58 }); z.dataset.side = of; z.dataset.slot = 0; out.push(z); };
   const head = (label, x, y, w, inv, used, most) => {
-    const h = el('box', `${label} `, { left: x, top: y });
+    const h = el('box', `${label} `, { left: x, top: y, maxWidth: w });
     if (most) h.append(Object.assign(document.createElement('i'), { textContent: `${used} / ${most}` }));
     out.push(h);
-    if (inv) out.push(...gauge(inv, x + w - 190, y - 4, 190));
+    if (inv) out.push(...gauge(inv, x + w - 130, y - 4, 130));
   };
 
+  const [x1, w1] = box && bag ? [70, 324] : [152, 352];
+  const [x2, w2] = box ? [440, 390] : [560, 688];
+  const [x3, w3] = bag ? [876, 454] : [560, 688];
+
   // The pockets, few and large; more of them, on a server that has more, get smaller in the same place.
-  const [x1, w1, y] = [152, 352, 206];
+  column('player', x1, w1);
   const n = player.slots;
   const cols = n <= 6 ? 3 : 5;
   const rows = Math.ceil(n / cols);
-  const tall = Math.min(84, Math.floor((player.rooms?.length ? 184 : 400) / rows) - GAP);
-  head(T.pockets, x1, y - 38, w1, 'player', player.items.filter((item) => item.slot <= n).length, n);
-  out.push(...tiles('player', upTo(n), x1, y, Math.floor((w1 + GAP) / cols) - GAP, tall, cols));
+  const tall = Math.min(box ? 66 : 84, Math.floor((player.rooms.length ? 184 : 400) / rows) - GAP);
+  head(T.pockets, x1, TOP - 38, w1, 'player', player.items.filter((item) => item.slot <= n).length, n);
+  out.push(...tiles('player', upTo(n), x1, TOP, Math.floor((w1 + GAP) / cols) - GAP, tall, cols));
 
   // On them: what is there, then free places to the end of the row.
-  const worn = (player.rooms ?? []).find((r) => r.name === 'wear');
+  const worn = player.rooms.find((r) => r.name === 'wear');
   if (worn) {
-    const has = player.items.filter((item) => item.slot >= worn.first && item.slot < worn.first + worn.slots).map((item) => item.slot).sort((a, b) => a - b);
+    const has = player.items.filter((item) => inRoom(item, 'wear') || (box && inRoom(item, 'weapons'))).map((item) => item.slot).sort((a, b) => a - b);
     const free = upTo(worn.slots, worn.first).filter((slot) => !has.includes(slot));
-    const cells = Math.min(worn.slots, Math.max(8, Math.ceil((has.length + 1) / 4) * 4));
+    const cells = Math.max(8, Math.ceil((has.length + 1) / 4) * 4);
     const lines = Math.ceil(cells / 4);
-    const top = y + rows * (tall + GAP) + 44;
+    const top = TOP + rows * (tall + GAP) + 44;
     head(T.on, x1, top - 36, w1);
-    out.push(...tiles('player', [...has, ...free].slice(0, cells), x1, top, 82, Math.min(62, Math.floor((590 - top) / lines) - GAP), 4));
+    out.push(...tiles('player', [...has, ...free].slice(0, cells), x1, top, Math.floor((w1 + GAP) / 4) - GAP, Math.min(62, Math.floor((LOW + GAP - top) / lines) - GAP), 4));
   }
 
-  // The bag: most of the room.
-  const [x2, w2] = [560, 688];
-  if (bag) {
-    const wide = bag.slots <= 24 ? 6 : 8;
-    const deep = Math.ceil(bag.slots / wide);
-    head(T.bag, x2, y - 38, w2, 'other', bag.items.length, bag.slots);
-    out.push(...tiles('other', upTo(bag.slots), x2, y, Math.floor((w2 + GAP) / wide) - GAP, Math.min(88, Math.floor(388 / deep) - GAP), wide));
-  } else {
-    head(T.bag, x2, y - 38, w2);
-    const none = el('nobag', undefined, { left: x2, top: y, width: w2, height: 376 });
+  // Many places: as many as fit, and the rest further down.
+  const room = (of, label, x, w, across_) => {
+    const inv = S.view[of];
+    const lines = Math.ceil(inv.slots / across_);
+    const h = Math.max(54, Math.min(88, Math.floor((LOW + GAP - TOP) / lines) - GAP));
+    column(of, x, w);
+    head(label, x, TOP - 38, w, of, inv.items.length, inv.slots);
+    const wide = Math.floor((w + GAP) / across_) - GAP;
+    if (lines * (h + GAP) - GAP <= LOW - TOP) return out.push(...tiles(of, upTo(inv.slots), x, TOP, wide, h, across_));
+    const pane_ = el('scroll', undefined, { left: x - 4, top: TOP - 4, width: w + 16, height: LOW - TOP + 8 });
+    pane_.append(...tiles(of, upTo(inv.slots), 4, 4, wide, h, across_));
+    pane_.onscroll = () => { scrolled = pane_.scrollTop; };
+    out.push(pane_);
+  };
+  if (bag) room(side, T.bag, x2, w2, box ? 4 : bag.slots <= 24 ? 6 : 8);
+  else if (!box) {
+    head(T.bag, x2, TOP - 38, w2);
+    const none = el('nobag', undefined, { left: x2, top: TOP, width: w2, height: 376 });
     none.append(icon('bag'), T.nobag);
     out.push(none);
   }
+  if (box) room('other', S.view.other.label, x3, w3, bag ? 5 : 7);
 
   const item = itemAt(at);
   if (item) {
-    const name = el('name', item.label, { left: x1, top: 622 });
+    const name = el('name', item.label, { left: x1, top: 622, maxWidth: 560 });
     const more = [`${kilos(item.weight)} ${T.kg}`, item.count > 1 ? `x${item.count}` : '', item.description].filter(Boolean).join(' · ');
     name.append(Object.assign(document.createElement('small'), { textContent: more }));
     const acts = el('acts');
-    const add = (label, run) => { const s = Object.assign(document.createElement('span'), { textContent: label }); s.onclick = run; acts.append(s); };
-    if (at.side === 'player') {
-      if (S.view.drop) add(T.drop, () => post('act', { what: 'drop', slot: item.slot, count: item.count }));
-      if (item.usable) add(item.held ? T.away : item.worn ? T.off : item.wear ? T.put : T.use, () => post('act', { what: 'use', slot: item.slot }));
+    const add = (label, run, cls = '') => { const s = Object.assign(document.createElement('span'), { textContent: label, className: cls }); s.onclick = run; acts.append(s); };
+    const set = (by) => () => { amount = Math.max(1, Math.min(item.count, many(item) + by)); draw(); };
+    if (item.count > 1) { add('−', set(-1), 'step'); add(String(many(item)), () => { amount = 0; draw(); }, 'step'); add('+', set(1), 'step'); }
+    const near = S.view.nearby;
+    if (asking === 'give') near.forEach((who) => add(who.name, () => act('give', { slot: item.slot, count: many(item), to: who.id })));
+    else {
+      if (at.side !== 'player' || box || side) add(at.side === 'player' || (box && at.side === 'bag') ? T.store : T.take, () => across(at.side, item));
+      if (at.side === 'player') {
+        if (item.usable) add(item.held ? T.away : item.worn ? T.off : item.wear ? T.put : T.use, () => act('use', { slot: item.slot }));
+        if (near.length) add(T.give, () => { asking = 'give'; draw(); });
+        if (S.view.drop) add(T.drop, () => act('drop', { slot: item.slot, count: many(item) }));
+        else add(asking === 'destroy' ? T.sure : T.destroy, () => { if (asking === 'destroy') act('destroy', { slot: item.slot, count: many(item) }); else { asking = 'destroy'; draw(); } });
+      }
     }
     out.push(name, acts);
   }
@@ -283,14 +329,18 @@ function draw() {
   document.body.classList.toggle('open', S.open);
   if (!S.open) document.body.classList.remove('glass');
   if (!S.open) return;
-  stage.className = S.tab === 1 ? 'wheel' : 'grid';
+  if (boxed()) S.tab = 2;
+  stage.className = S.tab === 1 ? 'wheel' : boxed() ? 'grid boxed' : 'grid';
   const halves = [S.text.weapons, S.text.items].map((label, i) => {
     const h = el('half', label);
     h.classList.toggle('on', S.tab === i + 1);
     h.onclick = (e) => { e.stopPropagation(); go(i + 1); };
     return h;
   });
-  stage.replaceChildren(...halves, mouse(), ...(S.tab === 1 ? wheel() : grid()));
+  if (boxed()) stage.replaceChildren(el('title', S.view.other.label), ...grid());
+  else stage.replaceChildren(...halves, mouse(), ...(S.tab === 1 ? wheel() : grid()));
+  const down = stage.querySelector('.scroll');
+  if (down) down.scrollTop = scrolled;
 }
 function go(tab) {
   S.tab = tab;
@@ -304,6 +354,8 @@ function fit() { stage.style.transform = `translate(-50%, -50%) scale(${innerHei
 addEventListener('resize', fit);
 fit();
 
+let told = ''; // the parts of what is open, until the last one
+let chosen; // the name of what stood where they chose
 addEventListener('message', ({ data: m }) => {
   if (m.photo) {
     parts = m.first ? m.photo : parts + m.photo;
@@ -313,14 +365,20 @@ addEventListener('message', ({ data: m }) => {
   if (m.text) S.text = m.text;
   if (m.keys) S.keys = m.keys;
   if (m.view) {
-    S.view = m.view;
+    told = m.first ? m.view : told + m.view;
+    if (!m.last) return;
+    S.view = JSON.parse(told);
     // An empty list comes as {}.
-    for (const box of [m.view.player, m.view.other]) if (box) for (const k of ['items', 'rooms']) box[k] = Object.values(box[k] ?? {});
+    if (S.view) S.view.nearby = Object.values(S.view.nearby ?? {});
+    for (const box of [S.view?.player, S.view?.other, S.view?.bag]) if (box) for (const k of ['items', 'rooms']) box[k] = Object.values(box[k] ?? {});
+    if (itemAt(at)?.name !== chosen) { amount = 0; asking = ''; }
+    chosen = itemAt(at)?.name;
   }
   if ('rounds' in m) S.rounds = m.rounds;
   if (m.open === true) {
     Object.assign(S, { open: true, tab: m.tab ?? 1 });
-    place = HANDS; pull = [0, 0]; last = null; kind = 'all'; at = null; drag = null;
+    place = HANDS; pull = [0, 0]; last = null; at = null; drag = null; amount = 0; asking = ''; scrolled = 0;
+    kind = boxed() && S.view.other.only === 'weapons' ? 'arms' : 'all';
     turn = PLACES.map(() => 0);
     moved = false;
   } else if (m.open === false) { S.open = false; drop(); }
@@ -330,7 +388,7 @@ addEventListener('message', ({ data: m }) => {
     place = HANDS;
     weapons().forEach((list, p) => { const i = list.findIndex((item) => item.held); if (i >= 0) { place = p; turn[p] = i; } });
   }
-  if (m.switch && S.open) return go(S.tab === 1 ? 2 : 1);
+  if (m.switch && S.open && !boxed()) return go(S.tab === 1 ? 2 : 1);
   draw();
   if (still) aimed();
 });
@@ -365,7 +423,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousedown', (e) => {
   if (!S.open) return;
   moved = true;
-  if (e.button === 2) return go(S.tab === 1 ? 2 : 1);
+  if (e.button === 2 && !boxed()) return go(S.tab === 1 ? 2 : 1);
   if (S.tab === 1) {
     if (e.target.closest('.half')) return;
     const list = weapons()[place];
@@ -376,21 +434,39 @@ addEventListener('mousedown', (e) => {
   }
   const tile = e.target.closest('.tile');
   if (!tile) return;
-  at = { side: tile.dataset.side, slot: Number(tile.dataset.slot) };
+  const spot = { side: tile.dataset.side, slot: Number(tile.dataset.slot) };
+  if (at?.side !== spot.side || at.slot !== spot.slot) { amount = 0; asking = ''; }
+  at = spot;
   const item = itemAt(at);
+  chosen = item?.name;
+  if (item && boxed() && (e.button === 2 || e.detail === 2)) return across(at.side, item);
   if (item && e.button === 0) {
-    if (e.detail === 2 && item.usable && at.side === 'player') return post('act', { what: 'use', slot: item.slot });
-    drag = { ...at, item, x: e.clientX, y: e.clientY };
+    if (e.detail === 2) return at.side === 'player' && item.usable ? act('use', { slot: item.slot }) : across(at.side, item);
+    drag = { ...at, item, count: many(item), x: e.clientX, y: e.clientY };
   }
   draw();
 });
+// How many of it, with the wheel of the mouse over what was chosen.
+addEventListener('wheel', (e) => {
+  const item = S.open && S.tab === 2 && itemAt(at);
+  const on = e.target.closest('.tile');
+  if (!item || item.count < 2 || !on?.classList.contains('on')) return;
+  e.preventDefault();
+  amount = Math.max(1, Math.min(item.count, many(item) + (e.deltaY < 0 ? 1 : -1)));
+  draw();
+}, { passive: false });
 addEventListener('mouseup', (e) => {
   const from = drag;
   const lifted = drag?.el;
   drop();
   if (!lifted) return;
-  const tile = document.elementFromPoint(e.clientX, e.clientY)?.closest('.tile');
-  if (!tile || (tile.dataset.side === from.side && Number(tile.dataset.slot) === from.slot)) return;
-  at = { side: tile.dataset.side, slot: Number(tile.dataset.slot) };
-  post('act', { what: 'move', from: from.side, fromSlot: from.slot, to: at.side, toSlot: at.slot, count: from.item.count });
+  const there = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches('.tile, .zone'));
+  if (!there) return;
+  const to = there.dataset.side;
+  let slot = Number(there.dataset.slot);
+  if (to === from.side && (slot === from.slot || !slot)) return;
+  // What is worn or carried has its own places on them: found by the server, wherever it is let go.
+  if (to === 'player' && to !== from.side && (from.item.wear || from.item.weaponKind || slot > S.view.player.slots)) slot = 0;
+  at = slot ? { side: to, slot } : null;
+  act('move', { from: from.side, fromSlot: from.slot, to, toSlot: slot, count: from.count });
 });

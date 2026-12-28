@@ -492,6 +492,7 @@ Locales.fr = {
 	["error.handguns_full"] = "Vous ne pouvez pas porter une arme de poing de plus.",
 	["error.long_guns_full"] = "Vous ne pouvez pas porter une arme longue de plus.",
 	["error.bag_in_bag"] = "Un sac n'entre pas dans un sac.",
+	["error.only_weapons"] = "On n'y range que des armes et ce qui va avec.",
 	["error.bag_not_empty"] = "Videz-le d'abord.",
 	["error.no_room"] = "Pas de place pour ça.",
 	["error.unknown_item"] = "Objet inconnu.",

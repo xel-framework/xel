@@ -89,6 +89,8 @@ files = [
     "ui/index.html",
     "ui/main.css",
     "ui/icons.js",
+    "ui/items.js",
+    "ui/items.webp",
     "ui/main.js",
     "ui/drive.js",
     "ui/characters.js",

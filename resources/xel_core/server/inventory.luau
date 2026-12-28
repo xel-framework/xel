@@ -95,6 +95,13 @@ end
 -- Why something can't go into `inv`, or nil. A bag: not into another bag, and one on each back. A gun: so many in the pockets;
 -- what was there before the limit stays. `leaving`: what makes room for it.
 local function misfit(inv, name: string, leaving: any?, count: number?): string?
+	-- A weapon locker: guns, blades, their rounds and parts.
+	if inv.only == "weapons" then
+		local def = definition(name)
+		if not (def and (def.kind == "weapon" or def.weapon or (type(def.use) == "table" and (def.use.weapon or def.use.ammo)))) then
+			return "only_weapons"
+		end
+	end
 	local kind, limit = gun_limit(name)
 	if kind and limit and inv.owner then
 		local n = count or 1
@@ -140,6 +147,7 @@ local function new(id: string, options)
 		label = options.label or id,
 		slots = options.slots or Config.inventory.slots,
 		maxWeight = options.maxWeight or Config.inventory.maxWeight,
+		only = options.only, -- "weapons": it takes nothing else
 		items = {}, -- slot number -> {name, count, metadata}
 		owner = options.owner, -- the character whose pockets these are
 		inBag = id:sub(1, #IN_BAG) == IN_BAG or nil,
@@ -357,6 +365,7 @@ end
 local function for_screen(inv, name: string)
 	local view = Inventory.public(inv)
 	view.id = name
+	view.only = inv.only
 	view.rooms = {}
 	for _, r in ROOMS do
 		local size = inv.owner and type(Config.inventory.apart) == "table" and XEL.int(Config.inventory.apart[r.name], 1, 200)
@@ -591,7 +600,7 @@ end
 -- there stops it all (the money of a purchase).
 function Inventory.addAll(inv, list, before)
 	-- Tried on a copy: later items have to fit beside the earlier ones.
-	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag }
+	local trial = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag, only = inv.only }
 	local all = {}
 	for _, entry in list do
 		local n = good_count(entry.count)
@@ -965,7 +974,7 @@ function Inventory.collect(from, into)
 	local copies = {}
 	for i, inv in into do
 		-- No id, as for addAll's trial: what is placed on a copy isn't written down as being anywhere.
-		copies[i] = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag }
+		copies[i] = { slots = inv.slots, maxWeight = inv.maxWeight, items = Core.copy(inv.items), frozen = inv.frozen, owner = inv.owner, inBag = inv.inBag, only = inv.only }
 	end
 	local slots = {}
 	for slot in from.items do
@@ -1085,6 +1094,7 @@ function Inventory.acquire(id: string, options)
 			inv.label = options.label or inv.label
 			inv.slots = options.slots or inv.slots
 			inv.maxWeight = options.maxWeight or inv.maxWeight
+			inv.only = options.only or inv.only
 		end
 		return inv
 	end
@@ -1191,6 +1201,9 @@ function Inventory.gone(inv)
 		if s and s.looking and s.looking.other == inv then
 			s.looking.other = nil
 			Inventory.show(source)
+		elseif s and s.looking and s.looking.bag == inv then
+			s.looking.bag = nil
+			Inventory.show(source)
 		end
 	end
 	table.clear(inv.viewers)
@@ -1247,6 +1260,10 @@ function Inventory.show(source: number)
 		if s.looking.other then
 			tidy(s.looking.other)
 		end
+		local bag = Inventory.beside(s)
+		if bag then
+			tidy(bag)
+		end
 		local people, ids = near(source)
 		s.looking.near = ids
 		net.emit(source, "xel:client:inventory", {
@@ -1255,6 +1272,7 @@ function Inventory.show(source: number)
 			player = for_screen(s.character.inventory, "pockets"),
 			other = s.looking.other and for_screen(s.looking.other, `other-{s.looking.n}`) or nil,
 			carried = s.looking.carried ~= nil or nil, -- `other` is the bag they wear
+			bag = bag and for_screen(bag, `bag-{s.looking.n}`) or nil, -- the bag they wear, beside a container
 			nearby = people,
 			drop = Core.drops.enabled() or nil,
 			wear = wear_parts(s.character),
@@ -1295,6 +1313,16 @@ local function within(source: number, looking): boolean
 	return me.zone == looking.zone and XEL.distance(me.pos, looking.at) <= (looking.reach or REACH)
 end
 
+-- What is in the bag they wear, while they have a container open: as long as it is still on them.
+function Inventory.beside(s)
+	local looking = s.looking
+	if not looking or not looking.bag then
+		return nil
+	end
+	local bag = s.character and Inventory.bag(s.character.inventory)
+	return if bag and bag.uid == looking.bagUid then looking.bag else nil
+end
+
 local opened = 0
 -- `far`: for the staff, who may look from anywhere. They still have to go there to move something.
 -- `spot`: {at, zone, reach, still?}, where it is, when that isn't where they stand; {object}, the shared car or prop it is in;
@@ -1327,6 +1355,18 @@ function Inventory.open(source: number, other, far: boolean?, spot)
 		other.viewers[source] = true
 	end
 	Inventory.show(source)
+	-- Their bag comes too, a moment later: it may have to be read.
+	local worn = other and not looking.carried and Inventory.bag(s.character.inventory)
+	if worn then
+		XEL.thread(function()
+			local inside = Inventory.contents(worn)
+			if inside and inside ~= other and s.looking == looking then
+				looking.bag, looking.bagUid = inside, worn.uid
+				inside.viewers[source] = true
+				Inventory.show(source)
+			end
+		end)
+	end
 	return true
 end
 
@@ -1361,8 +1401,11 @@ function Inventory.close(source: number, quiet: boolean?)
 	if not s or not s.looking then
 		return
 	end
-	local other = s.looking.other
+	local other, bag = s.looking.other, s.looking.bag
 	s.looking = nil
+	if bag then
+		bag.viewers[source] = nil
+	end
 	if s.character then
 		s.character.inventory.viewers[source] = nil
 	end
@@ -1467,10 +1510,13 @@ net.on("xel:inv:close", function(source)
 	Inventory.close(source, true)
 end)
 
--- "player" or "other", for this player, as long as they stand where they opened it.
+-- "player", "other" or "bag", for this player, as long as they stand where they opened it.
 local function side(s, source: number, which: any)
 	if which == "player" then
 		return s.character.inventory
+	end
+	if which == "bag" then
+		return Inventory.beside(s)
 	end
 	local looking = s.looking
 	if which ~= "other" or not looking or not looking.other then
