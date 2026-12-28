@@ -1,6 +1,6 @@
 # xel_emotes
 
-Gestures: 1,982 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
+Gestures: 1,994 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
 sitting, lying down, leaning, eating, phoning, working out, playing, working, being drunk, hurt or scared.
 
 They play on the whole body, so walking ends them. [Hands up](#hands-up) is the exception. Everyone around sees them.
