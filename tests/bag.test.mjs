@@ -566,6 +566,25 @@ await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" mak
   await p.leave();
 });
 
+await test('a throwable: its rounds first, then the hand; one the game had not yet, once they are in; an old request gives nothing', async () => {
+  const GRENADE = 'c24e18bf', PISTOL = '362c337e';
+  const p = await arrive('gil', 'Gil', [860, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const mine = async (who, name) => list((await open(who)).player).filter(i => i.name === name);
+  const use = async () => { p.given.length = 0; const slot = (await mine(p, 'grenade'))[0].slot; const from = p.events.length; p.emit('xel:inv:use', slot); return (await p.next('xel:rounds:stock', () => true, 4000, from)).args; };
+  let [hash, n] = await use(); if (hash !== GRENADE || n !== 2) throw new Error(`${hash} ${n}`);
+  if (p.given.includes(GRENADE)) throw new Error('in the hand before its rounds');
+  p.emit('xel:rounds:stocked', GRENADE); await until('in the hand', () => p.holds === GRENADE, 700);
+  // Used again, it goes, and stays in the pockets.
+  await sleep(600); p.emit('xel:inv:use', (await mine(p, 'grenade'))[0].slot); await until('away', () => p.holds !== GRENADE, 5000);
+  if ((await mine(p, 'grenade'))[0].count !== 2) throw new Error('one is missing');
+  // Never confirmed by the game the first time: asked for again, once.
+  await sleep(1000); p.mute = new Set([GRENADE]); p.order({ do: 'hold', weapon: BARE }); p.holds = BARE; await sleep(600);
+  await use(); for (let i = 0; i < 4; i++) { p.emit('xel:rounds:stocked', GRENADE); await sleep(150); }
+  const asked = p.given.filter(g => g === GRENADE || g === 's' + GRENADE); if (asked.join() !== `${GRENADE},s${GRENADE}`) throw new Error(asked.join());
+  p.emit('xel:rounds:stocked', PISTOL); await sleep(300); if (p.given.some(g => g.includes(PISTOL))) throw new Error('a pistol out of nowhere');
+  await p.leave();
+});
+
 await test('two of the same weapon: only the one taken out is marked as out', async () => {
   const p = await arrive('max', 'Max', [900, 0, 10]); await sleep(1500);
   await s.run(`giveitem ${p.id} pistol 2`, /./); await sleep(800);
