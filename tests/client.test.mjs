@@ -155,6 +155,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// What the platform lacks, in words.
+{
+  const file = join(dir, 'platform.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function PLATFORM()\n${text('resources/xel_core/platform.luau')}\nend\n${text('tests/platform_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The rounds of a gun, with a small stand-in of their own.
 {
   const file = join(dir, 'rounds.luau'), text = f => readFileSync(join(root, f), 'utf8');

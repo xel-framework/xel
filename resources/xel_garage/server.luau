@@ -98,9 +98,10 @@ local function spots(place)
 			close = close or not list[#list].far
 		end
 	end
-	-- A dealership elsewhere can have the same number: its spots are too far to be this garage's, which has some of its own.
+	-- A dealership elsewhere can have the same number: its spots are too far to be this garage's. One that far counts only
+	-- with a name somebody gave it, and where there is none beside the place.
 	for i = #list, 1, -1 do
-		if close and list[i].far then
+		if list[i].far and (close or not list[i].label) then
 			table.remove(list, i)
 		end
 	end

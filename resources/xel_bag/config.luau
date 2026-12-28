@@ -20,7 +20,7 @@ Config = {
 
 	-- The bag of who carries one, for everyone to see: the game's own. A platform that can has the game carry it, its strap
 	-- over the shoulder, and the game's wheel puts it down. Others hang it on this bone: metres from it, and degrees.
-	back = { model = "cc8b2ec5037e818d", bone = 61625, offset = { x = 0, y = 0.17, z = -0.06 }, rotation = { x = -90, y = 0, z = 0 } },
+	back = { model = "cc8b2ec5037e818d", bone = 61625, offset = { x = 0, y = 0.12, z = 0.1 }, rotation = { x = -112, y = 0, z = 0 } },
 	handMs = 650, -- how long after it changed hands it is seen to: when the hand reaches it, in the game's gesture
 }
 

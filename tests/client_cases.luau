@@ -206,6 +206,47 @@ case("places: up to blips.max on the map, nearest first, the 12 nearest listed; 
 	HOST.wait(2.5)
 end)
 
+case("places: the list beside the map has the nearest of each kind first, then the nearest of the rest", function()
+	local settings = table.clone(INIT)
+	settings.blips = { enabled = true, max = 70, style = "icon", listed = true }
+	HOST.server("xel:client:init", settings)
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	local list = {}
+	local function at(x, label)
+		table.insert(list, { id = #list + 1, type = "x", label = label, prompt = "x", x = x, y = 0, z = 10, radius = 1, blip = true })
+	end
+	for n = 1, 20 do at(n * 10, "Clothes") end
+	at(900, "Police") at(500, "Bank") at(700, "Bank")
+	local function rows()
+		HOST.server("xel:client:places", list) HOST.wait(2.5)
+		local got = {}
+		for _, m in HOST.marks do
+			if m.listed then table.insert(got, m.label .. m.x) end
+		end
+		table.sort(got)
+		return got
+	end
+	local got = rows()
+	eq(#got, 12, "rows")
+	assert(table.find(got, "Police900"), "the only one of its kind, far away")
+	assert(table.find(got, "Bank500") and not table.find(got, "Bank700"), "the nearest bank alone")
+	assert(table.find(got, "Clothes100") and not table.find(got, "Clothes110"), "the rest go to the nearest")
+	HOST.pos = { x = 1000, y = 0, z = 10 }
+	HOST.wait(2.5)
+	local there = {}
+	for _, m in HOST.marks do
+		if m.listed then there[m.label .. m.x] = true end
+	end
+	assert(there.Police900 and there.Clothes200 and not there.Clothes10, "the rows follow the player")
+	HOST.pos = { x = 0, y = 0, z = 10 }
+	for n = 1, 15 do at(20 + n * 10 + 1, "Kind" .. n) end
+	got = rows()
+	eq(#got, 12, "more kinds than rows")
+	assert(table.find(got, "Clothes10") and not table.find(got, "Clothes20"), "one of each")
+	assert(table.find(got, "Kind11131") and not table.find(got, "Kind12141") and not table.find(got, "Police900"), "the nearest kinds")
+	HOST.server("xel:client:init", INIT) HOST.server("xel:client:places", {}) HOST.wait(2.5)
+end)
+
 case("places all over a big map: as many as the server allows, and the nearest 100 where it doesn't", function()
 	local settings = table.clone(INIT)
 	settings.blips = { enabled = true, max = 300, style = "icon" }
@@ -358,6 +399,8 @@ case("what lies on the ground: a prompt next to it, and nothing in the world", f
 	eq(HOST.shown("prompt").visible, false, "from too far")
 	HOST.pos = { x = 102, y = 50, z = 10 } HOST.wait(0.6)
 	eq(HOST.shown("prompt").text, "Look through 2 things")
+	HOST.car = { model = "aa" } HOST.wait(0.6) eq(HOST.shown("prompt").visible, false, "from the seat of a car")
+	HOST.car = nil HOST.wait(0.6) eq(HOST.shown("prompt").text, "Look through 2 things", "out of it again")
 	HOST.server("xel:client:drops", "x") HOST.wait(0.6) eq(HOST.shown("prompt").visible, false)
 end)
 
@@ -730,8 +773,50 @@ case("one action of a preset given back to a script, for as long as one needs it
 	eq(held.aaaaaaaa, nil, "not one the server switched off")
 	free("a", "aaaaaaaa", false)
 	eq(free("a", "pickup", true), false, "one action, never a whole preset") eq(free(nil, "cbea2bf0", true), false)
+	-- A bat somebody threw lies near: the one that picks a weapon up, until the server says it is over.
+	HOST.server("xel:body:pickup", true) eq(held["35bf351f"], false, "the game's own pickup, for the bat")
+	HOST.server("xel:body:pickup", false) eq(held["35bf351f"], true, "off again")
 	HOST.server("xel:client:init", INIT)
 	interaction = nil
+end)
+
+case("a bat thrown: its place is told once it lies still, and the game's own one is hidden on the server's word", function()
+	local model, x, hid = "1b2f3b04d7780028", 5, nil
+	local was = ped
+	ped = setmetatable({ weapon_model = function() return model end, weapon = function() return "29e48687" end }, { __index = was })
+	objects = {
+		nearest = function(list, radius) eq(list[1], "1b2f3b04d7780028") return x, 2, 3 end,
+		hide = function(list) hid = list return true end,
+	}
+	HOST.wait(0.6)
+	model = nil
+	local n = HOST.count("xel:body:lies")
+	HOST.server("xel:body:slipped", 7, "29e48687")
+	HOST.wait(0.6) x = 9 HOST.wait(0.5)
+	eq(HOST.count("xel:body:lies"), n, "still in the air")
+	HOST.wait(0.6)
+	eq(HOST.count("xel:body:lies"), n, "it may roll on yet")
+	x = 9.02 HOST.wait(0.5) x = 9.05 HOST.wait(1)
+	eq(HOST.count("xel:body:lies"), n, "slowly, but it rolls")
+	x = 9 HOST.wait(2.1)
+	eq(HOST.count("xel:body:lies"), n + 1)
+	local e = HOST.last("xel:body:lies")
+	eq(e and e[1], 7) eq(e and e[2], 9) eq(hid, nil, "not before the server's word")
+	HOST.server("xel:body:hidden", 7)
+	eq(hid and hid[1].x, 9) eq(hid and hid[1].model, "1b2f3b04d7780028")
+	HOST.server("xel:body:hidden", 8) eq(#hid, 1, "one nobody told of")
+	HOST.wait(3) eq(HOST.count("xel:body:lies"), n + 1, "told once")
+	-- Thrown again: the first one, out of sight, is still what their game finds until they come nearer to the new one.
+	HOST.server("xel:body:slipped", 9, "29e48687")
+	HOST.wait(5) eq(HOST.count("xel:body:lies"), n + 1, "not the one thrown before")
+	x = 20 HOST.wait(2.6) eq(HOST.count("xel:body:lies"), n + 2) eq(HOST.last("xel:body:lies")[2], 20)
+	HOST.server("xel:body:hidden", 9) eq(#hid, 2) HOST.wait(1)
+	-- Right on one thrown before: never found, so the server is told that, once.
+	HOST.server("xel:body:slipped", 10, "29e48687")
+	HOST.wait(29) eq(HOST.count("xel:body:lies"), n + 2)
+	HOST.wait(5) eq(HOST.count("xel:body:lies"), n + 3) eq(HOST.last("xel:body:lies")[1], 10) eq(HOST.last("xel:body:lies")[2], nil)
+	objects = nil
+	ped = was
 end)
 
 case("the game's buttons the server hides: asked of the platform where it can, nothing elsewhere", function()

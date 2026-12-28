@@ -226,6 +226,17 @@ function Drops.look()
 	Drops.tell()
 end
 
+-- Whether one of these lies on the ground that near to there.
+function Drops.at(pos, zone, reach: number, name: string): boolean
+	local pile = nearest(pos, zone, reach)
+	for _, item in pile and pile.inv.items or {} do
+		if item.name == name then
+			return true
+		end
+	end
+	return false
+end
+
 -- One item, from nobody's pockets, to the ground at `pos` (a thrown weapon nobody picked up). Whether it lies there.
 function Drops.place(pos, zone, by: string, name: string, metadata): boolean
 	local all = 0

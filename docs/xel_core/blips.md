@@ -98,8 +98,8 @@ place of yours left out.
 
 ## In the list of the map
 
-The 12 marks nearest to a player, places or blips, also have a row in the list beside the game's map, under *Personal*: they pick one there and the
-map goes to it. The game keeps its other categories for its own places. `blips.listed = false` in the
+12 marks, places or blips, also have a row in the list beside the game's map, under *Personal*: a player picks one there and the map goes to it.
+The nearest of each kind come first (a bank, a garage, a clothes shop...), a kind being what its marks are called, then the nearest of the rest. The game keeps its other categories for its own places. `blips.listed = false` in the
 [configuration](configuration/main.md) takes them out. In that list a coloured place can show another icon, its colour's.
 
 ## Zooming out

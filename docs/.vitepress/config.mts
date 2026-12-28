@@ -79,6 +79,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Job menu', link: '/xel_core/jobmenu' },
       { text: 'Inventory', link: '/xel_core/inventory' },
       { text: 'Blips', link: '/xel_core/blips' },
+      { text: 'Animations', link: 'https://xel-anims.37-27-148-191.sslip.io/' },
       { text: 'Vehicles', link: '/xel_core/vehicles' },
       { text: 'Speedometer', link: '/xel_core/speedometer' },
       { text: 'Database', link: '/xel_core/database' },
@@ -161,7 +162,7 @@ function forAssistants(out: string) {
   const docs = join(out, '../..')
   const pages: { text: string, link: string }[] = []
   const walk = (items: DefaultTheme.SidebarItem[]) => items.forEach((i) => {
-    if (i.link) pages.push({ text: i.text ?? '', link: i.link })
+    if (i.link?.startsWith('/')) pages.push({ text: i.text ?? '', link: i.link })
     if (i.items) walk(i.items)
   })
   walk(sidebar)

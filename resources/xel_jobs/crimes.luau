@@ -54,6 +54,12 @@ net.on("xel_jobs:crime", function(source, stage)
 	})
 end)
 
+-- Their game asks as it starts: does the game's own star stay, and is anybody listening for crimes?
+net.limit("xel_jobs:stars", 5, 5000)
+net.on("xel_jobs:stars", function(source)
+	net.emit(source, "xel_jobs:stars", rule.stars == true, rule.on == true)
+end)
+
 on("player_left", function(p)
 	began[type(p) == "table" and p.id or p] = nil
 end)

@@ -7,7 +7,7 @@ import { boot, play, bar, own, out, sit, getOut } from './cars.mjs';
 const s = await boot({
   ours: ['xel_core', 'xel_emotes', 'xel_carry'],
   config: 'Config.death.seconds = 60',
-  settings: { xel_carry: t => t + '\nConfig.ms, Config.askSeconds, Config.pause, Config.askedPause = 300, 2, 0.2, 0.2\nConfig.hold.offset = { x = 0.3, y = 0.1, z = 0.6 }\n' },
+  settings: { xel_carry: t => t + '\nConfig.ms, Config.askSeconds, Config.pause, Config.askedPause = 300, 2, 0.2, 0.2\nConfig.shoulder = false\nConfig.hold.offset = { x = 0.3, y = 0.1, z = 0.6 }\n' },
   probe: `
 go("t_onto", function(w) local to, mode = attached_to(tonumber(w[1])) return to and to .. " " .. mode or "nobody" end)
 go("t_cuff", function(w) return (XEL.getPlayer(tonumber(w[1])):setMeta("cuffed", w[2] == "1" and "rope" or false)) end)
@@ -113,6 +113,7 @@ await test('the resource restarted while somebody is carried: let go, and it can
 
 await test('the game\'s own carry forbidden on this server: carried the other way', async () => {
   await s.change('xel_carry', t => t + `
+Config.shoulder = true
 local real = attach_player
 attach_player = function(id, to, o)
 	if o.mode == "shoulder" then
@@ -125,6 +126,16 @@ end
   const h = bob.events.slice(mine).findLast(e => e.name === 'xel_carry:held').args;
   if (!h[2] || h[2].clip !== 'base') throw new Error('no pose');
   bob.emit('xel_carry:down'); await carried(bob, null);
+});
+
+await test('the game\'s own carry, where the platform has it: no pose of ours with it; elsewhere ours', async () => {
+  await s.change('xel_carry', t => t.replace('return false, "the game\'s own carry is forbidden here"', 'local ok, why = real(id, to, o) print("t_mode: " .. tostring(ok) .. " " .. tostring(why)) return ok, why'));
+  const mine = bob.events.length, from = await ask({}); await bar(ann, from);
+  const how = await until('held', async () => { const w = await onto(bob); return w !== 'nobody' && w; }, 4000);
+  const h = bob.events.slice(mine).findLast(e => e.name === 'xel_carry:held').args;
+  if (how === `${ann.id} shoulder` ? h[2] : how !== `${ann.id} carry` || h[2].clip !== 'base') throw new Error(`${how} ${JSON.stringify(h)}`);
+  bob.emit('xel_carry:down'); await carried(bob, null);
+  await s.change('xel_carry', t => t + '\nConfig.shoulder = false\n');
 });
 
 await test('nobody near, oneself, gone before the end: nothing, and it can be done again', async () => {

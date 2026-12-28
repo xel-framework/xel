@@ -1,6 +1,6 @@
 # xel_emotes
 
-Gestures: 1,982 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
+Gestures: 1,994 things the people of the game do in the street, for players. Talking with the hands, greeting, dancing,
 sitting, lying down, leaning, eating, phoning, working out, playing, working, being drunk, hurt or scared.
 
 They play on the whole body, so walking ends them. [Hands up](#hands-up) is the exception. Everyone around sees them.
@@ -16,7 +16,7 @@ gesture that begins standing looks like nothing. There is nothing to change here
 On a platform build without `anim.playing`, the end of a gesture can't be seen: it is told over at once, so nobody counts as
 hands up for [`xel_bag`](xel_bag.md) there, and the stop key stops whatever plays. Nothing raises.
 
-The names come from a public list of the game's clips. Some 390 of them were played in the game: they do what they say. If
+They were read in the game: see [all its animations](https://xel-anims.37-27-148-191.sslip.io/). Some 390 of them were played in the game: they do what they say. If
 one does nothing, leave it out with `hidden` and [tell us](https://github.com/xel-framework/xel/issues).
 
 ## Commands
@@ -50,8 +50,8 @@ Plays one by its name, which the menu shows under each label and the [list](xel_
 **G** puts the hands up, and down again (`handsKey`). It is `/e handsup`, and [`xel_bag`](xel_bag.md) sees it.
 
 One **walks with the hands up**, runs and turns, until **G** again or `stopKey`. Getting into a vehicle, being handcuffed or going down
-brings them down too. This needs a platform whose `anim.play` takes `upper`: with build 198 the gesture takes the whole body, and
-walking ends it.
+brings them down too. The arms alone hold the gesture where `anim.play` of the platform takes `upper = "arms"`; where it only takes
+`true`, the back stays stiff; with build 198 it takes the whole body, and walking ends it.
 
 Other gestures of the arms can be walked with too: put their names in `walking`. What moves the legs, such as a dance or a seat, looks
 wrong there.
@@ -104,7 +104,7 @@ Emotes = {
 
 The words are in `EmoteWords`, at the end of the same file, in each language. A group without a part works too.
 
-`node tools/emotes-pick.mjs path/to/anims.tsv` adds gestures from such a list by rules, and keeps what is there. It leaves out
+`node tools/emotes-pick.mjs path/to/animations.txt.gz` adds gestures from such a list by rules, and keeps what is there. It leaves out
 walking, fighting, weapons, what happens inside a vehicle or in the water, animals, clips for a part of the body, and
 everything sexual.
 

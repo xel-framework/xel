@@ -165,8 +165,11 @@ await test('the doors: whoever has a key, from close by; the police from beside 
   await press(cop, /No vehicle you have a key for/);
   cop.move([2, 1, 10]); await sleep(300);
   await press(cop, /^Open: /); await press(cop, /^Locked: /);
+  // Its owner is told why not, and no bar runs.
+  await s.run(`giveitem ${bob.id} lockpick 1`, /lockpick/);
+  await sleep(1100); let from = bob.events.length; await useItem(bob, 'lockpick'); await bob.told(/already have the key/, from);
   await s.run(`giveitem ${ann.id} lockpick 1`, /lockpick/);
-  let from = ann.events.length;
+  from = ann.events.length;
   await sleep(1100); await useItem(ann, 'lockpick'); await bar(ann, from); await ann.told(/The door opens/, from);
   if (await shut()) throw new Error('still locked');
   from = ann.events.length; sit(ann, car); await off(ann, from); getOut(ann); await sleep(700);

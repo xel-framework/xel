@@ -103,5 +103,17 @@ await test('taken off from the actions, it is back in the pockets', async () => 
   same(await on(bob, 'pistol_k17'), 'gunlight/true', 'the gun'); same(has(bob, 'suppressor'), 1, 'suppressors');
 });
 
+await test('from the pockets: the gun in the hand with parts on has a button, the others none', async () => {
+  const gun = async () => { bob.inventory = null; await sleep(600); bob.emit('xel:inv:open'); return (await until('the pockets', () => bob.inventory?.player)).items.find(i => i.name === 'pistol_k17'); };
+  let it = await gun();
+  if (!it.drawn) { bob.emit('xel:inv:use', it.slot); await sleep(700); bob.emit('xel:inv:close'); await hold(bob, K17); it = await gun(); }
+  if (it.drawn !== true || it.partoff !== true) throw new Error(JSON.stringify(it));
+  if ((bob.inventory.player.items).some(i => i.name !== 'pistol_k17' && i.partoff)) throw new Error('on something else');
+  await told(bob, /Flashlight back in your pockets|back in your pockets/, () => bob.emit('xel:inv:partoff'));
+  same(await on(bob, 'pistol_k17'), 'bare/true', 'the gun');
+  it = await gun(); if (it.partoff) throw new Error('still offered');
+  bob.emit('xel:inv:close');
+});
+
 await s.remove();
 finish();

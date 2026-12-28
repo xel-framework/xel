@@ -88,6 +88,27 @@ if GAME and not OFF then
 		eq(HOST.provided.menuOpen(), false, "menuOpen")
 	end)
 
+	case("where the game says which row is lit, it is never told one: no flicker, and that row is chosen", function()
+		local sent, highlight = 0, ui.list_menu_highlight
+		ui.list_menu_highlight = function(row) sent += 1 return highlight(row) end
+		ui.list_menu_row = function() return list and list.lit end
+		ask("r", SHORT)
+		HOST.held_keys = { s = true }
+		list.lit = 2
+		HOST.frame()
+		list.lit = 3
+		HOST.frame()
+		HOST.held_keys = nil
+		HOST.wait(0.5)
+		arrow("down") arrow("down")
+		eq(list.lit, 2, "round, and one more")
+		eq(sent, 0, "told")
+		key("accept")
+		ui.list_menu_highlight, ui.list_menu_row = highlight, nil
+		eq(select(2, told()), 2)
+		HOST.wait(0.5)
+	end)
+
 	case("S, or a controller's stick, moves the game's row unheard: what is lit is what is chosen", function()
 		ask("s", SHORT)
 		HOST.held_keys = { s = true }
@@ -188,31 +209,28 @@ if GAME and not OFF then
 	end)
 
 	local PLACE = { id = 4, type = "garage", label = "Garage", prompt = "Garage", x = 100, y = 0, z = 10, radius = 4 }
-	case("a place's prompt is the game's button: on it when near, else towards it, and it follows", function()
+	case("a place's prompt is the game's button: on its mark, wherever they stand around it", function()
 		HOST.server("xel:client:places", { PLACE })
 		HOST.pos = { x = 101, y = 0, z = 10 } HOST.wait(0.5)
 		assert(button, "no button")
 		eq(button.words, "Garage") eq(button.x, 100, "on the place")
 		eq(HOST.shown("prompt") ~= nil and HOST.shown("prompt").visible == true, false, "the page's too")
 		HOST.pos = { x = 103.5, y = 0, z = 10 } HOST.wait(0.5)
-		assert(math.abs(button.x - 102.3) < 0.01, "towards it: " .. tostring(button.x))
+		eq(button.x, 100, "it went along with them") eq(button.y, 0)
 		local n = HOST.stood
-		HOST.wait(2)
-		eq(HOST.stood, n, "put there again while they stand still")
+		HOST.pos = { x = 100, y = 2, z = 10.2 } HOST.wait(2)
+		eq(button.x, 100) eq(button.y, 0)
+		eq(HOST.stood, n, "put there again")
 	end)
 
-	case("in a room, such as a shop, it is in front of them wherever they stand and turn", function()
+	case("so it is in a shop, which has room to walk about in", function()
 		HOST.server("xel:client:places", { { id = 6, type = "clothing", label = "Clothes", prompt = "Clothes", x = 200, y = 0, z = 10, radius = 9 } })
 		HOST.pos, HOST.heading = { x = 206, y = 2, z = 10 }, 0
 		HOST.wait(0.5)
-		assert(button and math.abs(button.x - 206) < 0.01 and math.abs(button.y - 3.1) < 0.01, "not in front")
+		assert(button and button.x == 200 and button.y == 0, "not on its mark")
 		local n = HOST.stood
-		HOST.heading = 20 HOST.wait(1)
-		eq(HOST.stood, n, "moved for a glance")
-		HOST.heading = 90 HOST.wait(0.5)
-		assert(math.abs(button.x - 204.9) < 0.01 and math.abs(button.y - 2) < 0.01, "not in front after turning")
-		HOST.pos = { x = 200.5, y = 0, z = 10 } HOST.wait(0.5)
-		eq(button.x, 200, "beside the thing itself: on it")
+		HOST.heading, HOST.pos = 90, { x = 201, y = 3, z = 10 } HOST.wait(1)
+		eq(HOST.stood, n, "it moved")
 		HOST.heading, HOST.pos = nil, { x = 0, y = 0, z = 0 } HOST.wait(0.5)
 		eq(button, nil, "still there")
 		HOST.server("xel:client:places", { PLACE })

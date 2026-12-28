@@ -6,7 +6,7 @@ import { boot, play } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs'],
-  settings: { xel_jobs: t => t + '\nConfig.dispatch.alerts.ask = 3\n' },
+  settings: { xel_jobs: t => t + '\nConfig.dispatch.alerts.ask = 3\nConfig.dispatch.crimes.on = true\n' },
   // Another resource raising alerts, as a robbery's alarm does.
   probe: `
 local function raise(w)

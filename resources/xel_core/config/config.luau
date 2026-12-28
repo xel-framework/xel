@@ -228,8 +228,8 @@ Config = {
 
 	-- Places marked on the map, the nearest first: `max` of them. The blips staff make in /admin all go in first,
 	-- then these, 400 in all on a platform whose `map.blips` has `tint`. Another takes 100 from each resource, or
-	-- `map_marks_per_resource` in server.toml, and the farthest are cut. The 12 nearest also have a row in the list
-	-- beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- `map_marks_per_resource` in server.toml, and the farthest are cut. 12 also have a row in the list beside the
+	-- map (`listed`), the nearest of each kind first. style: "icon", the game's own icon for each kind of place
 	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
 	-- game: false takes all the game's own icons off the map, its shops, gangs and strangers, so that no shop is there twice.
 	-- It is for a server without empty_world, which hides them already; it needs a platform that has `map.hide_game_icons`.

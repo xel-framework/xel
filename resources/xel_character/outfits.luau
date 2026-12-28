@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- Clothes folded into one thing: {name, sex, look = {part = piece}}. Only clothes: accessories are things of their own (wardrobe.luau).
+-- Clothes folded into one thing: {name, label?, sex, look = {part = piece}}. Only clothes: accessories are things of their own (wardrobe.luau).
 
 Outfits = {}
 Outfits.item = "outfit"
@@ -7,12 +7,12 @@ Outfits.enabled = Config.outfits ~= false
 Outfits.parts = { "top", "jacket", "dress", "legs", "socks", "shoes", "vest", "belt" }
 
 -- What they wear now, as the thing it would be.
-function Outfits.folded(sex: string, look, name: string)
+function Outfits.folded(sex: string, look, name: string, label: string?)
 	local out = {}
 	for _, part in Outfits.parts do
 		out[part] = look[part]
 	end
-	return { name = Outfits.item, count = 1, metadata = { name = name, sex = sex, look = out } }
+	return { name = Outfits.item, count = 1, metadata = { name = name, label = label, sex = sex, look = out } }
 end
 
 local function with(sex: string, look, clothes)

@@ -144,6 +144,7 @@ Waits. A list to choose from.
 | `near` | position or `false` | It closes when they are further than `reach` from there. In the function of a place: that place, unless you say otherwise |
 | `reach` | number | In metres. The radius of the place and 3 more, or 5 |
 | `timeout` | number | Seconds before it closes by itself (900) |
+| `moved` | function | `function(row, item)`, called when they stop on a row, before they choose any: to show what it is about. Not where the game's own list draws the menu, nor where it is written as text |
 | `game` | boolean | `true`: [in the game's own list](#in-the-games-own-list), where the platform has it |
 
 | In an item | Type | Meaning |

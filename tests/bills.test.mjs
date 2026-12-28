@@ -228,18 +228,16 @@ await test('from the police there is no refusing, not even by leaving', async ()
 });
 
 await test('killed right after the money moved, and right before: settled without paying twice', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
   await sleep(300);
-  const file = s.dir + '/data/db/xel_bills.db';
-  const read = () => { const db = new DatabaseSync(file); try { return db.prepare('SELECT id, amount, paying FROM xel_bills ORDER BY amount').all().map(r => ({ ...r })); } finally { db.close(); } };
-  const [a, b] = read();
+  const read = async () => { const db = await s.disk('xel_bills'); try { return db.all('SELECT id, amount, paying FROM xel_bills ORDER BY amount').map(r => ({ ...r })); } finally { db.close(); } };
+  const [a, b] = await read();
   same([a.amount, b.amount], [10, 11], 'bills on the disk');
   await s.run(`t_paid ${bob.id} 10 ${a.id}`, /t_paid: true/);
   await sleep(400);
   const bank = bob.data.money.bank;
   await s.crash();
-  const db = new DatabaseSync(file);
-  db.exec(`UPDATE xel_bills SET paying = 1 WHERE id IN ('${a.id}', '${b.id}')`);
+  const db = await s.disk('xel_bills');
+  db.run(`UPDATE xel_bills SET paying = 1 WHERE id IN ('${a.id}', '${b.id}')`);
   db.close();
   await s.start(); await s.line(/XEL .* ready/);
   const back = await s.join('bob', [1, 0, 10]);
@@ -249,13 +247,12 @@ await test('killed right after the money moved, and right before: settled withou
   await s.line(/was paid: settled/, 20000);
   await until('the other to be open again', async () => { const l = await rows(back); return l.items.length === 3 && l.items.every(i => !i.disabled); }, 8000);
   same(back.data.money.bank, bank, 'bank');
-  same(read().map(r => [r.amount, r.paying]), [[11, 0], [50, 0], [300, 0]], 'on the disk');
+  same((await read()).map(r => [r.amount, r.paying]), [[11, 0], [50, 0], [300, 0]], 'on the disk');
 });
 
 await test('old ones are forgotten, and no script error', async () => {
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(s.dir + '/data/db/xel_bills.db');
-  db.exec('UPDATE xel_bills SET at = 1000 WHERE amount < 100');
+  const db = await s.disk('xel_bills');
+  db.run('UPDATE xel_bills SET at = 1000 WHERE amount < 100');
   db.close();
   await s.run('restart xel_bills'); await sleep(900);
   const bob = s.players.find(p => p.name === 'bob');

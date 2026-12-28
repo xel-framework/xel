@@ -109,6 +109,7 @@ const DEFAULT_STRINGS = {
   "inventory_slot_empty": "Empty slot",
   "inventory_count": "Amount",
   "inventory_use": "Use",
+  "inventory_partoff": "Take a part off",
   "inventory_put_away": "Put away",
   "inventory_put_on": "Put on",
   "inventory_take_off": "Take off",

@@ -53,6 +53,10 @@ local function height(pile, model)
 	return pile.z - Config.down + (Config.lift and Config.lift[model] or 0)
 end
 
+local function tip(model)
+	return Config.tip and Config.tip[model] or 0
+end
+
 -- A slot is made anew as a whole, and what is in it blinks. So a new pile goes where its neighbours aren't.
 local function slot_for(pile, all)
 	local best, most = 1, -1
@@ -92,8 +96,8 @@ local function apply()
 		chosen[#chosen + 1] = { x = pile.x, y = pile.y, z = pile.z, model = model }
 		local n = slot_of[pile.id]
 		texts[n] = texts[n] or {}
-		table.insert(texts[n], ('{"model":"0x%s","pos":[%.3f,%.3f,%.3f],"rotation":[0,0,%d],"solid":%s,"frozen":%s,"distance":%d}'):format(
-			model, pile.x, pile.y, height(pile, model), (pile.id * 67) % 360, tostring(Config.solid), tostring(Config.frozen), Config.distance))
+		table.insert(texts[n], ('{"model":"0x%s","pos":[%.3f,%.3f,%.3f],"rotation":[%d,0,%d],"solid":%s,"frozen":%s,"distance":%d}'):format(
+			model, pile.x, pile.y, height(pile, model), tip(model), (pile.id * 67) % 360, tostring(Config.solid), tostring(Config.frozen or tip(model) ~= 0), Config.distance))
 	end
 	for n = 1, SLOTS do
 		local text = texts[n] and '{"version":1,"objects":[' .. table.concat(texts[n], ',') .. ']}' or nil
@@ -148,8 +152,8 @@ local function place_all()
 		else
 			unplace(pile.id)
 			local spec = {
-				model = '0x' .. model, x = pile.x, y = pile.y, z = height(pile, model), heading = (pile.id * 67) % 360,
-				solid = Config.solid, frozen = Config.frozen, distance = Config.distance, zone = pile.zone,
+				model = '0x' .. model, x = pile.x, y = pile.y, z = height(pile, model), rx = tip(model), heading = (pile.id * 67) % 360,
+				solid = Config.solid, frozen = Config.frozen or tip(model) ~= 0, distance = Config.distance, zone = pile.zone,
 				interact = words, data = { pile = pile.id },
 			}
 			local ok, id = pcall(prop.place, spec)

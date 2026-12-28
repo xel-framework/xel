@@ -18,6 +18,7 @@ local started = now()
 local shown = false -- a screen was put up on this visit
 local joined = false -- xel_core has said the game is ready behind it
 local told = false -- the player was told the screen gave up
+local unheard = 0 -- times xel_core was asked, and it has never answered yet; -1 once it has
 local language = nil
 -- What the server shows of what it has: Config.show.
 local show_logo, show_clip = Config.show ~= "clip", Config.show ~= "logo"
@@ -58,7 +59,9 @@ local function core(up)
 	else
 		ok, answer = pcall(call, "xel_core", "loadingScreen", up, tonumber(Config.quiet) or 0)
 	end
-	return if ok and type(answer) == "table" then answer else nil
+	answer = if ok and type(answer) == "table" then answer else nil
+	unheard = if answer or unheard < 0 then -1 else unheard + 1
+	return answer
 end
 
 -- What the player chose here before, kept on their own disk: { volume, muted, keep }. The platform
@@ -212,30 +215,39 @@ end
 -- ("core"), the server never sent it its settings ("server"), its page never answered
 -- ("page"), or the page did and the list of characters never came ("list").
 local CAUSES = {
-	core = "xel_core doesn't answer in this game: it isn't running, or its client scripts failed (see the lines above)",
+	core = "xel_core doesn't answer in this game: it isn't running, or its client scripts failed or were stopped as too slow (see the lines above). Joining again may be enough",
 	server = "the server never answered xel_core: look in the server's console for xel_core's errors (its database?)",
 	page = "xel_core's page never loaded: check that every file of resources/xel_core/ui is on the server, whole",
 	list = "the server never sent the list of characters: look in the server's console for xel_core's errors",
 }
 
+local SILENT = 30 -- seconds without a word from xel_core, ever
+
 -- `giveUp` seconds and the game still isn't ready: something is broken on the server, and a
 -- screen that stays would hide it for good. The screen goes, the game is theirs again, and the
 -- player, their console and the server's console say why.
+-- An xel_core that never said a word is told sooner: every resource starts within seconds of the
+-- others, so the platform left it out of this visit (its files took too long to start on a busy
+-- computer) and only joining again brings it. Counted in times asked too: a game that stood still
+-- asked nobody.
 local function give_up(answer): boolean
 	local limit = number(Config.giveUp, 0, 3600, 90)
-	if told or joined or not shown or limit <= 0 or now() - started < limit then
+	local out = unheard >= SILENT -- asked twice a second: at least half of the times
+	if told or joined or not shown or limit <= 0 or now() - started < (if out then math.min(limit, SILENT) else limit) then
 		return false
 	end
+	local waited = math.floor(now() - started)
 	told = true
 	close()
 	SetNuiFocus(false, false)
 	local cause = if not answer then "core" elseif answer.settings == false then "server" elseif answer.page == false then "page" else "list"
-	print(`xel_loading: {math.floor(limit)} s and xel_core never said the game is ready, so the loading screen went. Likely cause: {CAUSES[cause]}.`)
+	print(`xel_loading: {waited} s and xel_core never said the game is ready, so the loading screen went. Likely cause: {CAUSES[cause]}.`)
 	if type(ui) == "table" and type(ui.notify) == "function" then
-		pcall(ui.notify, words().gaveUp, 30000)
+		local text = words()
+		pcall(ui.notify, if out and type(text.rejoin) == "string" then text.rejoin else text.gaveUp, 30000)
 	end
 	if type(net) == "table" and type(net.emit) == "function" then
-		pcall(net.emit, "xel_loading:gaveUp", cause, math.floor(limit))
+		pcall(net.emit, "xel_loading:gaveUp", cause, waited)
 	end
 	return true
 end

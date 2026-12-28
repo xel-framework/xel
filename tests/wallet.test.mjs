@@ -6,6 +6,7 @@ import { Server, test, finish, until, sleep } from './harness.mjs';
 
 const s = await new Server({ ours: ['xel_core', 'xel_shops'], config: 'Config.money.game = true\nConfig.start.money = { cash = 500, bank = 2500, dirty = 40 }\n' + `
 if register_command then
+	register_command("t_owners", function() print("owners " .. tostring(type(net.ask) == "function" or type(vehicle_ids) == "function")) end)
 	register_command("t_needs", function(_, w)
 		local c = Core.sessions[tonumber(w[1])].character
 		Core.characters.setMeta(c, "hunger", tonumber(w[2]))
@@ -95,6 +96,11 @@ await test('more than they have: down to nothing, never below, and no money made
 
 await test('all they have, to the dollar, is a payment like another: nothing comes back', async () => {
   const left = await game(-300, 0);
+  // The oldest platform tells a new body the same way: there it is put back (wallet.luau), and nothing is booked.
+  if ((await s.run('t_owners', /owners (\w+)/))[1] === 'false') {
+    if (left.cash !== 300) throw new Error(`not put back: ${JSON.stringify(left)}`);
+    return has(300, 0, 'the same money');
+  }
   if (left.cash !== 0) throw new Error(JSON.stringify(left));
   await has(0, 0, 'the last dollar spent');
   await s.run(`addmoney ${ann.id} cash 300`, /\+\$300 cash/);

@@ -78,6 +78,20 @@ case("a platform with it: walking doesn't end the hands up", function()
 	HOST.press("x")
 	eq(HOST.anim, nil, "after the stop key")
 end)
+case("the arms alone where the platform can, whatever it had before", function()
+	local older = anim.play
+	anim.play = function(dict, clip, how)
+		if how.upper ~= nil and type(how.upper) ~= "boolean" and how.upper ~= "arms" then error('upper: true, false or "arms"') end
+		return plays(dict, clip, how)
+	end
+	HOST.car = nil
+	XEL.player.metadata = {}
+	HOST.server("xel_emotes:play", "surrender@idle", "idle", nil, true)
+	anim.play = older
+	eq(HOST.anim and HOST.anim.how.upper, "arms")
+	eq(HOST.anim.how.cancel_on_move, nil)
+	HOST.press("x")
+end)
 case("a gesture of the whole body still ends with walking", function()
 	HOST.server("xel_emotes:play", "dance@club", "base")
 	eq(HOST.anim.how.cancel_on_move, true)

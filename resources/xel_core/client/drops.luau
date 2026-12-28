@@ -15,7 +15,8 @@ local function take(id)
 end
 
 set_interval(250, function()
-	local self = #list > 0 and XEL.player and me()
+	-- On foot only: the server gives nothing to who sits in a vehicle.
+	local self = #list > 0 and XEL.player and Body.onFoot() and me()
 	local p = self and player(self.id)
 	local best, least = nil, REACH
 	for _, pile in p and p.pos and list or {} do

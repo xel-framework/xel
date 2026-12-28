@@ -8,7 +8,7 @@ GameMenu = {}
 local ROWS = 12 -- the most the game's list takes
 local WORDS = 100 -- bytes of a row; a prompt takes 60
 
-local open = nil -- {def, map: row of the list -> row of the menu, at, count, answer, instead, since, done}
+local open = nil -- {def, map: row of the list -> row of the menu, at, told: the row the game was told last, count, answer, instead, since, done}
 
 local function wanted(): boolean
 	return Page.settings ~= nil and Page.settings.gameMenus == true
@@ -61,11 +61,14 @@ local function row_of(item): string
 	return cut(tostring(item.label) .. (if right ~= "" then ` ({right})` else ""), WORDS)
 end
 
--- The game keeps its own row, and passes over being told the one it was told last: another one first.
+-- The game keeps its own row, and passes over being told the one it was told last: another one first, only then.
 local function hold_row()
 	if open and open.count > 1 then
-		ui.list_menu_highlight(open.at % open.count + 1)
+		if open.told == open.at then
+			ui.list_menu_highlight(open.at % open.count + 1)
+		end
 		ui.list_menu_highlight(open.at)
+		open.told = open.at
 	end
 end
 
@@ -84,7 +87,7 @@ function GameMenu.open(def, answer, instead: () -> ()): boolean
 		return false
 	end
 	GameMenu.unprompt()
-	open = { def = def, map = map, at = at, count = #rows, answer = answer, instead = instead, since = now() }
+	open = { def = def, map = map, at = at, told = at, count = #rows, answer = answer, instead = instead, since = now() }
 	return true
 end
 
@@ -100,8 +103,14 @@ function GameMenu.menuOpen()
 	return open and open.def or nil
 end
 
--- W and S, and a controller's left stick, move the game's own row, and no script hears of it: what is lit would not be
--- what is chosen. They are read here, moved with, and the game's row is put on ours until a moment after.
+-- The row the game has lit, whatever moved it. Nil: a build that can't tell.
+local function lit(): number?
+	return type(ui.list_menu_row) == "function" and ui.list_menu_row() or nil
+end
+
+-- W and S, and a controller's left stick, move the game's own row, and no script hears of it. Where the game says which row
+-- is lit, that is all there is to it. On a build that can't tell, what is lit would not be what is chosen: they are read
+-- here, moved with, and the game's row is put on ours until a moment after (it flickers).
 local DELAY, EVERY = 0.4, 0.12
 local way, due, until_ = 0, 0, 0
 local function leaning(): number
@@ -120,10 +129,9 @@ local function move(by: number)
 	hold_row()
 end
 
--- The row the game has lit, whatever moved it: what the player sees is what is chosen. A build that can't tell: ours.
+-- What the player sees is what is chosen.
 local function chosen()
-	local row = type(ui.list_menu_row) == "function" and ui.list_menu_row() or nil
-	return open.map[row or open.at] or open.map[open.at]
+	return open.map[lit() or open.at] or open.map[open.at]
 end
 
 local function finish(value)
@@ -136,7 +144,7 @@ on("tick", function()
 	if not open or open.done then
 		return
 	end
-	local b, lean = ui.list_menu_pressed(), leaning()
+	local b, lean = ui.list_menu_pressed(), if lit() then 0 else leaning()
 	if b == "gone" then
 		-- At once: this build can't show it after all (it says no from then on). Later: another resource's list took its place.
 		local instead, answer, young = open.instead, open.answer, now() - open.since < 1
@@ -146,6 +154,9 @@ on("tick", function()
 		end
 		return answer(false)
 	elseif b == "up" or b == "down" then
+		if lit() then
+			return -- the game has moved it
+		end
 		way, due = lean, now() + DELAY -- told of it after all: not twice
 		return move(if b == "down" then 1 else -1)
 	elseif b == "accept" then
@@ -181,7 +192,7 @@ local up = nil -- {text, at, point, riding}
 local function position()
 	local self = me()
 	local p = self and player(self.id)
-	return p and p.pos, p and tonumber(p.heading) or 0
+	return p and p.pos
 end
 
 local function riding(): boolean
@@ -191,20 +202,16 @@ local function riding(): boolean
 	return type(car) == "table" and type(car.model) == "function" and car.model() ~= nil
 end
 
--- What has room to walk about in, as a shop: its button is in front of who is in there, wherever they turn.
-local ROOM = 5 -- metres of radius: more than this is no spot any more
-local function before(from, heading: number)
-	local h = math.rad(heading)
-	return { x = from.x - math.sin(h) * 1.1, y = from.y + math.cos(h) * 1.1, z = from.z + 0.3 }
+-- A place has a radius: its button stands on its mark, and shows once they are at it. Somebody has none, and may stand
+-- behind a counter: theirs is as near to them as the game still shows it.
+local function mark(at): boolean
+	return tonumber(at.radius) ~= nil
 end
 
--- On the thing itself, or as near to it as the game still shows it.
-local function point_for(at, from, heading: number)
+local function point_for(at, from)
 	local away = XEL.distance(at, from)
 	local x, y = at.x, at.y
-	if away > REACH and (tonumber(at.radius) or 0) > ROOM then
-		return before(from, heading)
-	elseif away > REACH then
+	if away > REACH and not mark(at) then
 		local share = 1.2 / away
 		x, y = from.x + (at.x - from.x) * share, from.y + (at.y - from.y) * share
 	end
@@ -219,28 +226,27 @@ function GameMenu.prompt(text: string, at): boolean
 		return false
 	end
 	local inside = riding()
-	local from, heading
-	if at and not inside then
-		from, heading = position()
-	end
+	local from = at and not inside and position() or nil
 	if up and up.text == text and up.at == at and up.riding == inside then
-		local seen = not from or not up.room or XEL.distance(up.point, before(from, heading)) <= 0.9
-		if not from or (seen and XEL.distance(up.point, from) <= REACH + 0.2 and XEL.distance(up.was, at) <= 0.4) then
+		if not from then
+			return true
+		end
+		local fits = if mark(at) then math.abs(up.point.z - from.z - 0.3) <= 0.5 else XEL.distance(up.point, from) <= REACH + 0.2
+		if fits and XEL.distance(up.was, at) <= 0.4 then
 			return true
 		end
 	end
 	if not up then
 		ui.prompt_pressed() -- a press from before this one
 	end
-	local point = from and point_for(at, from, heading) or nil
-	local room = from ~= nil and XEL.distance(at, from) > REACH and (tonumber(at.radius) or 0) > ROOM
+	local point = from and point_for(at, from) or nil
 	local words = cut(text, 60)
 	local ok = if point then ui.prompt(words, nil, point.x, point.y, point.z) else ui.prompt(words)
 	if ok ~= true then
 		GameMenu.unprompt()
 		return false
 	end
-	up = { text = text, at = at, was = at and { x = at.x, y = at.y, z = at.z }, point = point, room = room, riding = inside }
+	up = { text = text, at = at, was = at and { x = at.x, y = at.y, z = at.z }, point = point, riding = inside }
 	return true
 end
 

@@ -187,6 +187,7 @@
     return {
       main: [
         item.usable ? ['use', t(item.held ? 'inventory_put_away' : item.worn ? 'inventory_take_off' : item.wear ? 'inventory_put_on' : 'inventory_use'), 'check', use] : null,
+        item.partoff ? ['partoff', t('inventory_partoff'), 'tool', () => request('inventoryPartoff', {})] : null,
         ['give', t('inventory_give'), 'people', () => openPanel('give', 1)],
         data.drop ? ['drop', t('inventory_drop'), 'parcel', () => (item.count > 1 ? openPanel('drop', item.count) : drop(1))] : null,
         ['destroy', t('inventory_destroy'), 'trash', () => openPanel('destroy', item.count)]].filter(Boolean),

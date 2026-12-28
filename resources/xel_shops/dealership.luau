@@ -108,6 +108,7 @@ local function buy(player, place, vehicle, account: string)
 	if not Shop.here(player, place) or not Shop.ready(player) then
 		return
 	end
+	Shop.showroom.stop(player.source) -- back among the others: what they buy is handed over there
 	local bought, reason = player:buyVehicle(vehicle.model, vehicle.price, account, { label = vehicle.label, garage = garage.name })
 	if not bought then
 		return player:notify(Shop.why(reason), "error")
@@ -129,7 +130,8 @@ local function counter(player, place, vehicle)
 			short = `{say(account == "bank" and "payBank" or "payCash")} ({XEL.money(vehicle.price)})`,
 		})
 	end
-	local account = player:menu({ title = vehicle.label, subtitle = XEL.money(vehicle.price), items = ways, game = true })
+	-- The game's own list stands beside the player, whom they don't see in the showroom: there, one like the list before it.
+	local account = player:menu({ title = vehicle.label, subtitle = XEL.money(vehicle.price), items = ways, game = not Shop.showroom.open(player.source) })
 	if account and Shop.here(player, place) then
 		buy(player, place, vehicle, account)
 	end
@@ -341,33 +343,64 @@ local function confirm(player, place, vehicle): boolean?
 	return nil
 end
 
+-- With a showroom they see the vehicle of the row they are on. Not a dealer at work: he is there for his customer, who
+-- stays in the world they are both in.
+local function view(player, place, vehicle, soon): boolean
+	if seller(player) or not Shop.showroom.start(player, place) then
+		return false
+	end
+	Shop.showroom.see(player, vehicle, soon)
+	return true
+end
+
+-- The vehicles around row `at`, those below first: people go down a list.
+local function around(vehicles, at: number)
+	local out = {}
+	for _, step in { 1, 2, 3, -1, -2 } do
+		table.insert(out, vehicles[at + step])
+	end
+	return out
+end
+
+-- The first of each category around this one, then what comes next in it.
+local function around_category(at: number)
+	local out = {}
+	for _, step in { 1, 2, -1 } do
+		local category = Config.vehicles[at + step]
+		table.insert(out, category and category.vehicles[1])
+	end
+	return table.move(around(Config.vehicles[at].vehicles, 1), 1, 3, #out + 1, out)
+end
+
 -- True when a sale ended it all.
 local function browse(player, place, category): boolean?
+	local at = 1
 	while Shop.near(player, place) do
 		local items = {}
 		for i, vehicle in category.vehicles do
 			items[i] = { label = vehicle.label, right = XEL.money(vehicle.price), value = i }
 		end
-		local choice = player:menu({ title = Shop.name("categories", category.id), subtitle = Shop.purse(player), items = items })
+		local seen = view(player, place, category.vehicles[at], around(category.vehicles, at))
+		local choice = player:menu({
+			title = Shop.name("categories", category.id), subtitle = Shop.purse(player), items = items, at = at,
+			timeout = seen and Config.dealership.showroomTime or nil,
+			moved = seen and function(i)
+				Shop.showroom.see(player, category.vehicles[i], around(category.vehicles, i))
+			end or nil,
+		})
 		if not choice or not Shop.here(player, place) then
 			return nil
 		end
-		-- With a showroom they see it first, and may have gone on to another. Not a dealer at work: he is
-		-- there for his customer, who stays in the world they are both in.
-		if Shop.showroom.at(place) and not seller(player) then
-			choice = Shop.showroom.show(player, place, category, choice)
-			if choice and not Shop.here(player, place) then
-				return nil
-			end
-		end
-		if choice and confirm(player, place, category.vehicles[choice]) then
+		at = choice
+		Shop.showroom.see(player, category.vehicles[at])
+		if confirm(player, place, category.vehicles[at]) then
 			return true
 		end
 	end
 	return nil
 end
 
-local function open(player, place)
+local function catalogue(player, place)
 	-- `category` in the place's data: a dealership that sells only those.
 	local only = place.data.category
 	local items = {}
@@ -380,14 +413,33 @@ local function open(player, place)
 	if only then
 		print(`dealership "{place.name}": no category called "{only}" in vehicles.luau`)
 	end
+	local at = 1
 	while Shop.near(player, place) do
-		local choice = player:menu({ title = place.label, subtitle = Shop.purse(player), items = items })
+		-- The first vehicle of the category they are on.
+		local seen = view(player, place, Config.vehicles[at].vehicles[1], around_category(at))
+		local choice = player:menu({
+			title = place.label, subtitle = Shop.purse(player), items = items, at = at,
+			timeout = seen and Config.dealership.showroomTime or nil,
+			moved = seen and function(i)
+				Shop.showroom.see(player, Config.vehicles[i].vehicles[1], around_category(i))
+			end or nil,
+		})
 		if not choice or not Shop.here(player, place) then
 			return
 		end
-		if browse(player, place, Config.vehicles[choice]) then
+		at = choice
+		if browse(player, place, Config.vehicles[at]) then
 			return
 		end
+	end
+end
+
+local function open(player, place)
+	local source = player.source
+	local ok, problem = pcall(catalogue, player, place)
+	Shop.showroom.stop(source) -- whatever ended it
+	if not ok then
+		error(problem, 0)
 	end
 end
 

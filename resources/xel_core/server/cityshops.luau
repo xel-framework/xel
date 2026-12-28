@@ -60,7 +60,7 @@ function City.put(kind): number
 	for _, spot in City.look(kind) do
 		local data = table.clone(kind.data or {})
 		data.city = kind.id
-		data.ped = data.ped or "none" -- these are the shops' doors: someone standing there would be in the way
+		data.ped = data.ped or "none" -- this is where a customer stands, and the game has somebody behind the counter
 		local place, why = Core.places.add({ type = kind.type, name = spot.name, x = spot.x, y = spot.y, z = spot.z, data = data })
 		if not place and why == "name_taken" then -- one of that name was moved away
 			place = Core.places.add({ type = kind.type, name = `{spot.name}-{math.floor(spot.x)}`, x = spot.x, y = spot.y, z = spot.z, data = data })

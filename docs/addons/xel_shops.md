@@ -39,17 +39,20 @@ More on putting places down: [Places](../xel_core/places.md).
 
 ## The showroom
 
-Whoever picks a vehicle can see it before they pay. Put down one place more: stand where the vehicle should be shown, facing the
+Whoever opens the list sees the vehicle of the row they are on, from the first list on (there, the first one of each
+category). Put down one place more: stand where the vehicle should be shown, facing the
 way it should point, and type `/place add showroom dealer`. It goes to the nearest dealership (within 100 m); in the menu of
 `/place`, it is offered right after the dealership.
 
-They are then alone in a world of their own, with the vehicle and a camera that goes slowly round it, and can go on to the next
-one, buy the one they see, or step back to the list. Several people can look at once. The vehicle is locked, belongs to the
-server and goes when they are done, walk off, are hurt or leave: nobody can keep it. Before they pay they are back where they
-stood.
+They are alone there in a world of their own, with the vehicle and a camera that goes slowly round it, until they have paid or
+close the list. Several people can look at once. The vehicle is locked and goes when they are done, walk
+off, are hurt or leave: nobody can keep it.
 
-Leave about 7 m free around the spot, for the camera. It can be the spot bought vehicles appear on. Without this place, or with
-`dealership.showroom = false`, the price comes at once. A car dealer on duty doesn't get it when he sells: his customer couldn't see it.
+From one row to the next the vehicle stands a little further along, about 2 m from the spot, on one of four sides: that is what lets each
+one show at once.
+
+Leave about 8 m free around the spot, for the camera. It can be the spot bought vehicles appear on. Without this place, or with
+`dealership.showroom = false`, there is the list alone. A car dealer on duty doesn't get it when he sells: his customer couldn't see it.
 
 ## Sales by a car dealer
 
@@ -98,9 +101,9 @@ just got. Sold at the list price, the company gets its share and the seller his 
 | `dealership.society` | string | `"cardealer"` | That company |
 | `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid, at a `vehiclespawn` place with the name of the dealership, or of a garage close by. `false`, no such place, or no room: it waits in the garage |
 | `dealership.spotReach` | number | `80` | How far from the dealership, in metres, the spots of a garage are used too. `0`: only its own |
-| `dealership.showroom` | boolean | `true` | Who picks a vehicle sees it first, at the `showroom` place with the name of the dealership. `false`, or no such place: the price at once |
+| `dealership.showroom` | boolean | `true` | The vehicle of the row they are on is shown at the `showroom` place with the name of the dealership. `false`, or no such place: the list alone |
 | `dealership.showroomReach` | number | `120` | Metres from the dealership to its showroom, at most |
-| `dealership.showroomTime` | number | `180` | Seconds one may look at a vehicle without choosing anything |
+| `dealership.showroomTime` | number | `180` | Seconds a list may stay open there without a choice |
 | `dealership.sale.grade` | number | `0` | The lowest grade of the company that sells to others |
 | `dealership.sale.margins` | list | `{ 0, 10, 20, 30 }` | Percent above the list price: the rows of the price menu. Those out of bounds aren't shown |
 | `dealership.sale.minMargin` | number | `0` | Percent: the lowest price. Never below `0`, the list price |

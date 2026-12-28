@@ -455,7 +455,7 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   if (!/@cower@male@normal@direct@zip_tied@1@idle$/.test(e.args[0]) || e.args[1] !== 'idle' || e.args[2] != null) throw new Error(JSON.stringify(e.args));
   // The key of the hands: up, then down again.
   mark = bob.events.length; await sleep(600);
-  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:play', l => l[0] === 'gameplay@interaction_ped@surrender@idle' && l[1] === 'idle', 3000, mark);
+  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:play', l => /^gameplay@locomotion@(fe)?male_type@arrest@handsup@unarmed@normal$/.test(l[0]) && l[1] === 'loop', 3000, mark);
   await sleep(600); if (bob.events.slice(mark).some(e => e.name === 'xel_emotes:stop')) throw new Error('down by itself');
   bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:stop', () => true, 3000, mark);
   bob.emit('xel_emotes:ended'); await sleep(600);
@@ -899,6 +899,18 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   cop.say(`/fine ${ann.id} 250 parked on the beach`);
   await ann.fill({});
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
+  // Refused: nothing is taken, and it is in their bills. (Ten seconds between two fines of one officer.)
+  await sleep(10200);
+  ann.ui = {};
+  cop.say(`/fine ${ann.id} 90 loud music`);
+  const paper = await until('the second fine', () => ann.ui.kind === 'dialog' && ann.ui);
+  ann.emit('xel:ui:result', paper.id, false);
+  await cop.told(/won't pay now: .*90.* is in their bills/);
+  if (ann.data.money.bank !== bank - 250) throw new Error('taken all the same');
+  ann.ui = {}; ann.say('/bills');
+  const owed = await until('the bills', () => ann.ui.kind === 'menu' && ann.ui);
+  if (!JSON.stringify(owed.def).includes('90')) throw new Error(JSON.stringify(owed.def));
+  await ann.shut();
   // Too early to be true.
   cop.inventory = null;
   ann.ui = {};

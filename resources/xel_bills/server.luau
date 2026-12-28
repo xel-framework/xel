@@ -317,6 +317,26 @@ local function may(player, target): boolean
 	return no == nil
 end
 
+-- What someone owes a job's company without having been asked here: a fine they wouldn't pay (xel_jobs). It is in their
+-- bills from now on. Whether it could be taken.
+provide("owe", function(writer, target, amount, what)
+	local from, to = XEL.getPlayer(writer), XEL.getPlayer(target)
+	local job = from and from.job.name
+	local def = job and XEL.shared.jobs[job]
+	if not loaded or not from or not to or not def or not def.society then
+		return false
+	elseif type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > 1e9 or type(what) ~= "string" then
+		return false
+	end
+	local bill = {
+		id = new_id(), citizenid = to.citizenid, name = to.fullname, job = job, writer = from.citizenid,
+		writerName = from.fullname, amount = amount, what = what, at = os.time(),
+	}
+	bills[bill.id] = bill -- before the wait: its number is taken
+	XEL.thread(keep, bill)
+	return true
+end)
+
 -- Waits for what they do with it. `must`: it counts already, and there is no way to say no.
 local function present(player, target, bill, must: boolean)
 	local items = ways(target, bill)

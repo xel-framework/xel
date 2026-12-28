@@ -1190,7 +1190,7 @@ end
 -- Server: what a player sees. No page of your own needed.
 ---------------------------------------------------------------------------
 
-local asked = {} -- request id -> {source, kind, resolve}
+local asked = {} -- request id -> {source, kind, resolve, moved}
 
 -- One question at a time for each player, and one progress bar: a newer one closes
 -- the older, as it does on their screen. Nothing piles up for who never answers.
@@ -1218,6 +1218,14 @@ net.on("xel:ui:result", function(source, id, ...)
 	if a and a.source == source then
 		asked[id] = nil
 		a.resolve(...)
+	end
+end)
+
+-- The row they are on, while a menu with `moved` is open.
+net.on("xel:ui:at", function(source, id, index)
+	local a = type(id) == "string" and asked[id]
+	if a and a.source == source and a.moved then
+		a.moved(index)
 	end
 end)
 
@@ -1366,6 +1374,8 @@ end
 -- value is true when they went one step back rather than closed it all.
 -- An item with onSelect has it called first. `at`: the row it opens on, from 1.
 -- The player goes on walking meanwhile; `hold = true` keeps them there, with the mouse.
+-- `moved`: called with the number of the row they stop on, and its item, before they choose any. Not where the game's own
+-- list draws the menu, nor where it is written as text.
 -- `game`: true and the game's own list draws it where it can (Config.interaction): the rows alone, 12 at most, those that are
 -- disabled left out. An item's `short` is what its row says there, instead of its label and what is at its right.
 -- `near`: a position, or false; further than `reach` metres from it the menu closes. In
@@ -1480,20 +1490,28 @@ function Player:menu(def, cb)
 		back = before == true,
 		hold = def.hold == true,
 		game = def.game == true or nil,
+		tells = def.moved ~= nil or nil,
 		near = near and { x = near.x, y = near.y, z = near.z } or nil,
 		reach = near and (tonumber(def.reach) or (tonumber(near.radius) or 2) + 3) or nil,
 	}
+	local function show(resolve)
+		local id = ask(self.source, "xel:ui:menu", public, resolve, def.timeout)
+		asked[id].moved = def.moved and function(index)
+			local i = XEL.int(index, 1, #def.items)
+			local item = i and def.items[i]
+			if item and not item.disabled and not item.page then
+				def.moved(item._row or i, item)
+			end
+		end
+	end
 	if cb then
-		ask(self.source, "xel:ui:menu", public, function(index)
+		return show(function(index)
 			follow(trail, function()
 				cb(choose(index))
 			end)
-		end, def.timeout)
-		return
+		end)
 	end
-	return choose((await(function(resolve)
-		ask(self.source, "xel:ui:menu", public, resolve, def.timeout)
-	end)))
+	return choose((await(show)))
 end
 
 -- What the player sent for `fields`, each value checked; nil if any is wrong.

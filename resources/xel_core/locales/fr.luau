@@ -706,6 +706,7 @@ Locales.fr = {
 	["ui.inventory_slot_empty"] = "Emplacement vide",
 	["ui.inventory_count"] = "Quantité",
 	["ui.inventory_use"] = "Utiliser",
+	["ui.inventory_partoff"] = "Enlever une pièce",
 	["ui.inventory_put_away"] = "Ranger",
 	["ui.inventory_put_on"] = "Mettre",
 	["ui.inventory_take_off"] = "Enlever",

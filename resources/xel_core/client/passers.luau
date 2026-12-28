@@ -21,7 +21,7 @@ local function keep(controls, on_: boolean)
 	end
 end
 
--- Whether the one aimed at now is one of the game's own people, alive, and this player may talk to them.
+-- Whether the one aimed at now is one of the game's own people or animals, alive, and this player may talk to them.
 local function passer(): boolean
 	if not can_see or not (Page.settings and Page.settings.passers == true) or not XEL.player then
 		return false
@@ -29,7 +29,7 @@ local function passer(): boolean
 		return false
 	end
 	local ok, who = pcall(peds.focus)
-	return ok and type(who) == "table" and who.kind == "person" and not who.dead
+	return ok and type(who) == "table" and (who.kind == "person" or who.kind == "animal") and not who.dead
 end
 
 if can_block then
