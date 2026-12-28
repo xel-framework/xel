@@ -227,10 +227,11 @@ addEventListener('message', ({ data: m }) => {
 // The wheel takes how far the mouse was moved, not where the pointer is: that may be anywhere when it opens.
 addEventListener('mousemove', (e) => {
   if (!S.open) return;
-  const by = last ? [e.clientX - last[0], e.clientY - last[1]] : [0, 0];
+  // The first one only says where the pointer was put.
+  const by = last ? [e.movementX || e.clientX - last[0], e.movementY || e.clientY - last[1]] : [0, 0];
   last = [e.clientX, e.clientY];
   if (S.tab === 1) {
-    pull = [pull[0] + (e.movementX || by[0]), pull[1] + (e.movementY || by[1])];
+    pull = [pull[0] + by[0], pull[1] + by[1]];
     const far = Math.hypot(...pull);
     if (far > 120) pull = pull.map((v) => (v / far) * 120);
     if (far < 40) return;

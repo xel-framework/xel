@@ -11,7 +11,8 @@ if not can then
 	return
 end
 
-local STILL = { "attack", "aim", "punch", "grapple" } -- while it is open
+-- While it is open. The look too: the mouse is the wheel's, and the view stays where it was.
+local STILL = { "attack", "aim", "punch", "grapple", "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
 local down = nil -- since when the key is down, before the wheel opens
@@ -53,6 +54,9 @@ local function hands(on_: boolean)
 	end
 	SetNuiFocusKeepInput(on_) -- they walk on: only the pointer is the page's
 	SetNuiFocus(false, on_)
+	if on_ and type(SetCursorLocation) == "function" then
+		SetCursorLocation(0.5, 0.5) -- left at an edge, it would not move any further that way
+	end
 end
 
 -- The rounds of each gun: all of them, and those in its magazine. The game says the magazine of the one in the hand only, so
