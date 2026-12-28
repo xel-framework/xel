@@ -21,15 +21,16 @@ Config = {
 	--   units: it is a building, whose flats are bought one by one
 	--   business: the types of place whose sales are its owner's, and share: the owner's part of each sale
 	kinds = {
-		house = { icon = "blip_house", price = 150000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
-		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
-		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
+		house = { icon = "blip_house", price = 150000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
+		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
 		store = { icon = "blip_store_convenience", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
 		clothes = { icon = "blip_store_clothes", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
 		tattoo = { icon = "blip_store_tattoo", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
-		area = { icon = "blip_house", price = 100000, points = { "stash", "wardrobe", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		area = { icon = "blip_house", price = 100000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
 	},
 	wardrobe = { slots = 40, weight = 50000 }, -- for clothes and accessories, beside the storage
+	locker = { slots = 30, weight = 80000 }, -- for weapons, their rounds and parts: it takes nothing else
 	businessReach = 40, -- metres: how far from its entrance a shop is still the property's, when it has no zone
 }
 
@@ -37,9 +38,9 @@ Config = {
 Config.text = {
 	en = {
 		kinds = { house = "House", building = "Building", hangar = "Hangar", store = "Convenience store", clothes = "Clothes shop", tattoo = "Tattoo parlour", area = "Private area" },
-		points = { stash = "Storage", wardrobe = "Wardrobe", garage = "Garage", inside = "Inside" },
+		points = { stash = "Storage", wardrobe = "Wardrobe", locker = "Weapon locker", garage = "Garage", inside = "Inside" },
 		promptBuy = "{name}: for sale", promptMine = "{name}", promptOther = "Ring: {name}", promptUnits = "{name}",
-		promptStash = "Open the storage", promptWardrobe = "Open the wardrobe", wardrobe = "Wardrobe: {name}", promptGarage = "Garage", promptLeave = "Go out",
+		promptStash = "Open the storage", promptWardrobe = "Open the wardrobe", wardrobe = "Wardrobe: {name}", promptLocker = "Open the weapon locker", locker = "Weapon locker: {name}", ownLocker = "Your weapon locker", promptGarage = "Garage", promptLeave = "Go out",
 		forSale = "For sale", owned = "Sold", yours = "Yours", keyOf = "You have a key",
 		buy = "Buy it", buyAsk = "Buy {name}?", buyText = "{price}, from your {account}.", bank = "bank account", cash = "cash",
 		bought = "{name} is yours.", buyReason = "Property: {name}", refund = "Property not bought: {name}",
@@ -64,9 +65,9 @@ Config.text = {
 	},
 	fr = {
 		kinds = { house = "Maison", building = "Immeuble", hangar = "Hangar", store = "Supérette", clothes = "Magasin de vêtements", tattoo = "Salon de tatouage", area = "Zone privée" },
-		points = { stash = "Rangement", wardrobe = "Garde-robe", garage = "Garage", inside = "Intérieur" },
+		points = { stash = "Rangement", wardrobe = "Garde-robe", locker = "Casier d'armes", garage = "Garage", inside = "Intérieur" },
 		promptBuy = "{name} : à vendre", promptMine = "{name}", promptOther = "Sonner : {name}", promptUnits = "{name}",
-		promptStash = "Ouvrir le rangement", promptWardrobe = "Ouvrir la garde-robe", wardrobe = "Garde-robe : {name}", promptGarage = "Garage", promptLeave = "Sortir",
+		promptStash = "Ouvrir le rangement", promptWardrobe = "Ouvrir la garde-robe", wardrobe = "Garde-robe : {name}", promptLocker = "Ouvrir le casier d'armes", locker = "Casier d'armes : {name}", ownLocker = "Votre casier d'armes", promptGarage = "Garage", promptLeave = "Sortir",
 		forSale = "À vendre", owned = "Vendu", yours = "À vous", keyOf = "Vous avez une clé",
 		buy = "Acheter", buyAsk = "Acheter {name} ?", buyText = "{price}, avec votre {account}.", bank = "compte en banque", cash = "argent liquide",
 		bought = "{name} est à vous.", buyReason = "Propriété : {name}", refund = "Propriété non achetée : {name}",

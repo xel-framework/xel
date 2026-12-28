@@ -102,9 +102,9 @@ local function at_point(player, p, name: string): boolean
 	return who.zone == world_of(p, point) and XEL.distance(who.pos, point) <= Config.reach + GRACE
 end
 
--- "stash", or "wardrobe": each has its own, for clothes and what goes with them.
+-- "stash", "wardrobe" for clothes and what goes with them, or "locker" for weapons: each has its own.
 local function stash_of(p, which: string?): string
-	return `property:{p.id}:{p.turn}{which == "wardrobe" and ":wardrobe" or ""}`
+	return `property:{p.id}:{p.turn}{if which and which ~= "stash" then ":" .. which else ""}`
 end
 
 -- One of the game's gestures (xel_core's config/anims.luau), for everyone to see.
@@ -173,7 +173,7 @@ local function entry_text(p, player): string?
 	return p.points.inside and worlds and say("promptOther", { name = p.name }) or nil
 end
 
-local PROMPTS = { stash = "promptStash", wardrobe = "promptWardrobe", garage = "promptGarage" }
+local PROMPTS = { stash = "promptStash", wardrobe = "promptWardrobe", locker = "promptLocker", garage = "promptGarage" }
 
 local function tell(player)
 	local source = player.source
@@ -198,7 +198,7 @@ local function tell(player)
 			elseif here == p.id and base.points.inside then
 				add(p, "inside", base.points.inside, say("promptLeave"))
 			end
-			for _, name in mine and { "stash", "wardrobe", "garage" } or {} do
+			for _, name in mine and { "stash", "wardrobe", "locker", "garage" } or {} do
 				local point = base.points[name]
 				if point and who.zone == world_of(p, point) then
 					add(p, name, point, say(PROMPTS[name]))
@@ -426,7 +426,7 @@ local function cleared(player, p): boolean
 		player:notify(say("tillFirst"), "warning")
 		return false
 	end
-	for _, which in { "stash", "wardrobe" } do
+	for _, which in { "stash", "wardrobe", "locker" } do
 		local storage, why = XEL.call("inventory.get", stash_of(p, which))
 		if storage and type(storage.items) == "table" and next(storage.items) then
 			player:notify(say("notEmpty"), "warning")
@@ -750,10 +750,10 @@ net.on("xel_housing:use", function(source, id, point)
 				local size = kind_of(p).stash or {}
 				gesture(player, "storage")
 				player:openStash(stash_of(p), { label = p.name, slots = size.slots, maxWeight = size.weight })
-			elseif point == "wardrobe" and may(p, player.citizenid) then
-				local size = Config.wardrobe
+			elseif (point == "wardrobe" or point == "locker") and may(p, player.citizenid) then
+				local size = Config[point]
 				gesture(player, "storage")
-				player:openStash(stash_of(p, "wardrobe"), { label = say("wardrobe", { name = p.name }), slots = size.slots, maxWeight = size.weight })
+				player:openStash(stash_of(p, point), { label = say(point, { name = p.name }), slots = size.slots, maxWeight = size.weight, only = point == "locker" and "weapons" or nil })
 			elseif point == "garage" and may(p, player.citizenid) then
 				garage(player, p)
 			end
@@ -916,4 +916,18 @@ end)
 
 on("player_left", function(who)
 	inside[who.id], shown[who.id], marked[who.id], using[who.id] = nil, nil, nil, nil
+end)
+
+-- Put down anywhere with /place: everyone has their own weapons in it.
+XEL.registerPlaceType("locker", {
+	label = function()
+		return say("ownLocker")
+	end,
+	prompt = function()
+		return say("promptLocker")
+	end,
+}, function(player)
+	local size = Config.locker
+	gesture(player, "storage")
+	player:openStash("locker:" .. player.citizenid, { label = say("ownLocker"), slots = size.slots, maxWeight = size.weight, only = "weapons" })
 end)
