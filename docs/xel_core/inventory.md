@@ -29,6 +29,8 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
+[`xel_wheel`](../addons/xel_wheel.md) shows all of this another way: the weapons on a wheel, as in the game, and the rest in a grid.
+
 ## What they wear
 
 A small shirt in the head of the pockets opens one line of places: the hat, the glasses, the mask, the piercing, the necklace, the
@@ -122,6 +124,8 @@ end)
   person. Staff who look into pockets with `/openinv` may do so from anywhere, but have to go there to move something.
 - Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
 - One that doesn't say its size has 30 slots and 30 kg.
+- With `only = "weapons"` it is a weapon locker: weapons, their rounds and their parts, and nothing else.
+- Whoever carries a bag has it beside the stash too, and can move things straight between the two.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
 - [`xel_trunk`](../addons/xel_trunk.md) makes the trunks and gloveboxes of vehicles: `"trunk:<plate>"`, `"glovebox:<plate>"`.

@@ -975,7 +975,7 @@ Who may open it is your business: anyone you call this for can.
 - `options`: `table?`. `label` (the name shown; the id without it), `slots` (1 to 200), `maxWeight` (grams).
   Without the last two, those of the `inventory` settings. They don't apply to someone's pockets. `object`: the number of
   the shared vehicle or object the stash is in. It goes where that goes and closes when it is gone; without it, the stash
-  stays where the player opened it
+  stays where the player opened it. `only = "weapons"`: it takes weapons, their rounds and [`arms`](../configuration/items.md), and nothing else
 
 **Returns**
 

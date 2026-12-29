@@ -118,6 +118,9 @@ where they play).
 In the player's game, `call("xel_core", "inventoryScreen", name)` says that the resource `name` draws the inventory, for 3
 seconds. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
 that doesn't answer `true`. `inventoryAct` brings back what the player did, and `call(name, "closeInventory")` takes its page off.
+A notice goes to `call(name, "inventoryNotice", {text, type, title})` while its page is up, and to the core's own when that doesn't answer `true`.
+`call("xel_core", "glass", name, on)` draws the game out of focus in the core's page, under its HUD (`client/glass.luau`, `ui/glass.js`). The page
+a player acts in is above every other, so what must stay sharp over the blur has to be drawn by the core.
 See [an inventory of your own look](../xel_core/client/functions.md#an-inventory-of-your-own-look).
 
 ## 4. The player mirror
@@ -174,6 +177,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`), `customize?` (false: no edit mode), `ui?` (what this player chose, below). It may come again at any time: what is open stays open. |
 | `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key), `along` (true while the game's own HUD shows: the same, without the player's number) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
+| `glass` | `photo, first, last`: a picture of the game, in parts. Or `on, health, stamina`: drawn out of focus, with the two bars of the game that it covers |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
 | `task` | `open, title, text?, note?, done?, count?, seconds?`: the work in hand of another resource, under the money |
@@ -181,7 +185,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `worldLabelsAt` | `at`: three numbers for each of `list`, up to thirty times a second and only when they change: from the middle of the screen in half-heights, right and up, then how solid from 0 to 1 (0: not shown) |
 | `characters` | `open, max, canDelete, canLook?, onlyMade?, list = [{citizenid, fullname, dob, sex, job, cash, bank, lastPlayed}], models = {m:[{id,label,made?}], f:[{id,label,made?}]}`. `canLook`: `xel_character` runs, a look can be changed from the list. `onlyMade`: only the looks with `made` are offered |
 | `charactersError` | `text` |
-| `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
+| `inventory` | `open, player = Inv, other = Inv or null, bag = Inv or null (the bag they carry, while `other` is something else), nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
 | `edit` | `open, scene` (`inventory`, `hud`, `map`): the player arranges their screen (`edit.js`). `map`: the blips there are; `options`: the tabs of other resources, `{{owner, title, fields}}` (`client/options.luau`) |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |

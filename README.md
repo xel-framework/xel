@@ -133,6 +133,7 @@ get wrong most often.
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
 | [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
+| [`xel_wheel`](docs/addons/xel_wheel.md) | The weapons on a wheel as in the game, the pockets, the bag and every container in a grid |
 | [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
@@ -183,5 +184,8 @@ as your own work. What that means in plain words is in [NOTICE](NOTICE).
 - The interface uses the fonts [Figtree](https://github.com/erikdkennedy/figtree),
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
   License. Their licences are next to them, in `resources/xel_core/ui/fonts`.
+- The pictures of the items were made for XEL. Some are renders of 3D models under CC0 by the authors of [Poly Haven](https://polyhaven.com),
+  [3dmodelscc0](https://3dmodelscc0.itch.io) and [MakeHuman](https://static.makehumancommunity.org). The revolver is rendered from
+  [Revolver](https://loafbrr.itch.io/revolver) by loafbrr, under [CC BY 1.0](https://creativecommons.org/licenses/by/1.0/).
 
 XEL is not affiliated with the platform it runs on, nor with the makers of the game.

@@ -79,10 +79,10 @@ what a player with a gamepad gets.
 
 The mouse doesn't turn the view while your page is up, and the view comes along when they walk: nothing to do for it.
 
-`view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
+`view` is `{ player, other?, carried?, bag?, only?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
 an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, weapon?, weaponKind?, metadata? }`. `weapon`: its number in
 the game, and `weaponKind` what it is: `"handguns"`, `"longGuns"`, `"melee"`, `"thrown"` or `"tools"`. `carried`: `other` is the bag they
-wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
+wear. `bag`: that bag, shaped like `other`, while `other` is something else. `only`, in `other`: `"weapons"` for a weapon locker. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
 for each place, where an item whose `wear` is that `part` goes. It comes again, whole, after
 every change.
 
@@ -92,13 +92,22 @@ What the player does on your page goes back with `call("xel_core", "inventoryAct
 |---|---|
 | `"open"` | |
 | `"close"` | when they closed your page |
-| `"move"` | `from, fromSlot, to, toSlot, count`, with `"player"` or `"other"`. `toSlot` 0: wherever it fits |
+| `"move"` | `from, fromSlot, to, toSlot, count`, with `"player"`, `"other"` or `"bag"`. `toSlot` 0: wherever it fits |
 | `"use"` | `slot`. Also with nothing open, for a key of your own |
 | `"hand"` | with nothing open: puts the weapon in the hand away, or takes the last one again |
 | `"give"` | `slot, count, player` |
 | `"drop"`, `"destroy"` | `slot, count` |
 
 `true`: it was sent. The server decides, and the next `view` shows what became of it.
+
+Your page lies over XEL's notices. To show them on it, provide `inventoryNotice`: it gets `{ text, type, title }`, and `true` says that you
+showed it. Anything else, and XEL shows it as usual.
+
+### Frosted glass behind it
+
+`call("xel_core", "glass", "my_inventory", true)` puts the game out of focus, as its own wheel does, with XEL's HUD sharp over it. It is made of
+small pictures of the game, one after the other. `true` as the answer: it is drawn. `false` when the platform can't take one, or another resource has it.
+Say it again at least every three seconds, and `false` at the end.
 
 ## Not over XEL's menus
 

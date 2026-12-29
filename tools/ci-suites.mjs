@@ -76,6 +76,7 @@ export const RESOURCES = {
   xel_taxi: ['taxi', 'jobmenu'],
   xel_template: ['core'],
   xel_trunk: ['trunk'],
+  xel_wheel: ['pockets'],
   xel_vitals: ['core'],
 };
 
