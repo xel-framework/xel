@@ -30,7 +30,7 @@ end
 -- The driver and their game
 ---------------------------------------------------------------------------
 
-local BESIDE = 7 -- metres from the middle of a vehicle, as the server measures it: a little more than their game asks for
+local BESIDE = 7 -- metres from the middle of a vehicle
 
 local function able(player): boolean
 	return player:isStillHere()
@@ -101,18 +101,31 @@ local function their_game(player, action: string): string
 	return said
 end
 
--- An empty vehicle near where they stand on foot, as the server sees it: their game only names it.
-local function stands_beside(player, object: any): boolean
+-- The nearest vehicle to where they stand on foot, and whether somebody sits in it. Nil: none.
+local function vehicle_beside(player): (number?, boolean?)
 	local p = player.source and record(player.source)
-	if not p or type(p.car) == "table" or type(object) ~= "number" or type(objects) ~= "function" then
-		return false
+	if not p or not p.pos or type(p.car) == "table" or type(objects) ~= "function" then
+		return nil
 	end
+	local best, least = nil, BESIDE
 	for _, o in objects() do
-		if o.id == object then
-			return o.kind == "vehicle" and o.zone == p.zone and next(o.occupants or {}) == nil and XEL.distance(o.pos, p.pos) <= BESIDE
+		if o.kind == "vehicle" and o.zone == p.zone and type(o.pos) == "table" then
+			local d = XEL.distance(o.pos, p.pos)
+			if d <= least then
+				best, least = o, d
+			end
 		end
 	end
-	return false
+	if not best then
+		return nil
+	end
+	return best.id, next(best.occupants or {}) ~= nil
+end
+
+-- Whether that one still stands empty beside them.
+local function stands_beside(player, object: number): boolean
+	local id, taken = vehicle_beside(player)
+	return id == object and not taken
 end
 
 -- For other scripts (xel_mechanic): repairs the vehicle this player drives. Gives a number at once, then the
@@ -158,12 +171,17 @@ local function broken_car(player, outside: boolean?)
 	end
 	local said = their_game(player, "look")
 	if said == "noCar" and object == 0 and outside then
-		local body, parts, beside
-		said, body, parts, beside = player:ask("beside", 6)
-		if type(said) ~= "string" or not WORDS[said] then
-			said = "cant"
-		elseif said == "ok" then
-			if not stands_beside(player, beside) then
+		local beside, taken = vehicle_beside(player)
+		if beside and taken then
+			said = "occupied"
+		elseif beside then
+			local body, parts
+			said, body, parts = player:ask("lookBeside", 6, beside)
+			if type(said) ~= "string" or not WORDS[said] then
+				said = "cant"
+			elseif said ~= "ok" then
+				-- told below
+			elseif not stands_beside(player, beside) then
 				said = "noCar"
 			elseif type(body) == "number" and body >= 0.999 and broken(beside, parts) == 0 then
 				said = "whole"

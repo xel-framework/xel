@@ -36,7 +36,8 @@ local SEATED = 0.75
 local function seated(): boolean
 	if type(world) ~= "table" or type(world.ground) ~= "function" then
 		return false
-	elseif type(seat) == "table" and type(seat.current) == "function" and seat.current() then
+	elseif type(seat) == "table" and type(seat.current) == "function" and seat.current()
+		or type(car) == "table" and type(car.model) == "function" and car.model() then
 		return false -- in a vehicle
 	end
 	local self = me()

@@ -10,13 +10,12 @@ local function eq(a, b, what)
 end
 
 local state, repaired, why = nil, true, nil
-local there, asks, refusal = nil, 0, nil -- the vehicle beside them; how often it is asked for before it is theirs
+local there, asks, refusal = nil, 0, nil -- the vehicle the server names; how often it is asked for before it is theirs
 if OLD then
 	car = nil
 else
 	car = {
-		health = function() return state end,
-		nearest = function(far) return there and there.away <= far and there or nil end,
+		health = function(id) if id then return there and there.id == id and there or nil end return state end,
 		take = function(id)
 			if refusal then return false, refusal end
 			asks -= 1
@@ -70,24 +69,22 @@ case("a repair, how it went, and the windows told of a moment later", function()
 end)
 
 case("on foot beside a vehicle: which one, and its repair once this game has it", function()
-	local function beside(id)
+	local function beside(id, name)
 		number += 1
-		HOST.server("xel:ask:xel_repair", "r-" .. number, { name = "beside", data = id })
+		HOST.server("xel:ask:xel_repair", "r-" .. number, { name = name or "beside", data = id })
 		HOST.wait(4)
 		local said = HOST.last("xel:ui:result")
 		eq(said and said[1], "r-" .. number, "answered") eq(said[2], true)
-		return said[3], said[4], said[5], said[6]
+		return said[3], said[4], said[5]
 	end
-	eq(beside(), "noCar")
-	there = { id = 7, away = 8, body = 0.5, parts = 1, driven = false }
-	eq(beside(), "noCar", "too far")
-	there.away = 3
-	local said, body, parts, id = beside()
-	eq(said, "ok") eq(body, 0.5) eq(parts, 1) eq(id, 7)
-	there.driven = true
-	eq(beside(), "occupied")
-	there.driven, there.body, there.parts = false, 1, 0
-	eq(beside(), "whole")
+	local function look(id) return beside(id, "lookBeside") end
+	eq(look(7), "noCar") eq(look("7"), "noCar") eq(beside("7"), "noCar", "rubbish")
+	there = { id = 7, body = 0.5, parts = 1 }
+	local said, body, parts = look(7)
+	eq(said, "ok") eq(body, 0.5) eq(parts, 1)
+	eq(look(8), "noCar", "another one")
+	there.body, there.parts = 1, 0
+	eq(look(7), "whole")
 	repaired, why, asks = true, nil, 2
 	eq(beside(7), "ok", "asked for twice, then repaired")
 	refusal = "Someone is in the car."

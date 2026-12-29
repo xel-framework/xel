@@ -18,9 +18,9 @@ const game = p => {
     take(e);
     if (e.name !== 'xel:ask:xel_repair') return;
     const [id, { name, data }] = e.args;
-    // On foot: the vehicle their game finds beside them, then its repair.
+    // On foot: what is broken on the vehicle the server names, then its repair.
+    if (name === 'lookBeside') return p.emit('xel:ui:result', id, true, ...(p.beside?.[data] ?? ['noCar']));
     if (name === 'beside') {
-      if (data === undefined || data === null) return p.emit('xel:ui:result', id, true, ...(p.beside ?? ['noCar']));
       if ((p.outside ?? 'ok') === 'ok') p.repaired = data;
       return p.emit('xel:ui:result', id, true, p.outside ?? 'ok');
     }
@@ -63,12 +63,13 @@ await test('a kit on foot: beside an empty vehicle that the server sees there to
   const had = kits(), look = bob.says.look, use = async words => { const from = bob.events.length; await useItem(bob, 'repairkit'); await bob.told(words, from); };
   getOut(bob); await sleep(300);
   bob.says.look = 'noCar';
-  await use(/right beside it/); // nothing there
-  bob.beside = ['occupied', 0.4, 1, car.object]; await use(/Someone is in it/);
-  bob.beside = ['ok', 0.4, 1, 999]; await use(/right beside it/); // one that isn't there
-  bob.beside = ['ok', 0.4, 1, car.object];
+  await use(/right beside it/); // not in their game, or a wreck
+  bob.beside = { [car.object]: ['ok', 0.4, 1] };
+  const [x, y, z] = bob.at ?? [0, 0, 10];
+  bob.move([x + 30, y, z]); await sleep(400); await use(/right beside it/); // too far from it
+  bob.move([x, y, z]); await sleep(400);
   meg.says.look = 'ok'; sit(meg, car); await sleep(300);
-  await use(/right beside it/); // somebody sits in it, whatever their game says
+  await use(/Someone is in it/); // whatever their game says
   getOut(meg); await sleep(2300);
   same(kits(), had, 'kits so far');
   let from = bob.events.length;

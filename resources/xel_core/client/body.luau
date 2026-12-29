@@ -55,13 +55,13 @@ local function sound(): boolean
 	return type(car) == "table" and type(car.health) == "function" and car.health() ~= nil
 end
 
--- Whether they sit in a car. `car.health` is nil on foot and in a wrecked one: a later platform says where they sit.
+-- Whether they sit in a car. `car.health` is nil on foot and in a wrecked one, `car.model` only on foot.
 local can_sit = type(seat) == "table" and type(seat.current) == "function"
 local function in_car(): boolean
 	if can_sit then
 		return seat.current() ~= nil
 	end
-	return sound()
+	return type(car) == "table" and type(car.model) == "function" and car.model() ~= nil or sound()
 end
 
 -- Whether a move takes the car they sit in along. The platform cancels it without a word with a wreck, or with a car it
@@ -1276,9 +1276,29 @@ local function out_of_sight(o): boolean
 	end
 	return false
 end
+-- Platforms have the two calls under `prop`, or under `objects`.
+local function by_prop(): boolean
+	return type(prop) == "table" and type(prop.nearest) == "function" and type(prop.hide) == "function"
+end
 local function finds(): boolean
-	return type(objects) == "table" and type(objects.nearest) == "function" and type(objects.hide) == "function"
+	return (by_prop() or type(objects) == "table" and type(objects.nearest) == "function" and type(objects.hide) == "function")
 		and type(ped) == "table" and type(ped.weapon_model) == "function"
+end
+-- The nearest object of that model in their game, and those out of sight.
+local function find(model: string)
+	if by_prop() then
+		return prop.nearest(model, 60)
+	end
+	local x, y, z = objects.nearest({ model }, 60)
+	return x and { model = model, x = x, y = y, z = z } or nil
+end
+local function keep_hidden()
+	if not by_prop() then
+		return objects.hide(hidden)
+	end
+	for i, o in hidden do
+		prop.hide(`thrown{i}`, { model = o.model, x = o.x, y = o.y, z = o.z, radius = SAME })
+	end
 end
 set_interval(500, function()
 	if finds() then
@@ -1306,8 +1326,7 @@ net.on("xel:body:slipped", function(id, weapon)
 			end
 			return
 		end
-		local x, y, z = objects.nearest({ model }, 60)
-		local o = x and { model = model, x = x, y = y, z = z } or nil
+		local o = find(model)
 		if o and out_of_sight(o) then
 			o = nil -- one thrown before: the new one is further off. They may still walk up to it
 		end
@@ -1316,7 +1335,7 @@ net.on("xel:body:slipped", function(id, weapon)
 			before = o -- the place it is measured from: a bat that rolls slowly is not one that lies there
 		elseif still % LIES == 0 then
 			lying[id] = o
-			net.emit("xel:body:lies", id, x, y, z)
+			net.emit("xel:body:lies", id, o.x, o.y, o.z)
 		end
 	end)
 end)
@@ -1329,7 +1348,7 @@ net.on("xel:body:hidden", function(id)
 		if #hidden > MOST_HIDDEN then
 			table.remove(hidden, 1)
 		end
-		objects.hide(hidden)
+		keep_hidden()
 	end
 end)
 on("resource_stopped", function(name)

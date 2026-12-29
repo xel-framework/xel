@@ -712,6 +712,7 @@ do
 	local body, had, missed = nil, {}, {}
 	local function riding(): boolean -- the game may take a hat off in there, and gives it back
 		return type(seat) == "table" and type(seat.current) == "function" and seat.current() ~= nil
+			or type(car) == "table" and type(car.model) == "function" and car.model() ~= nil
 	end
 	if can and type(skin.pieces) == "function" then
 		set_interval(1000, function()
