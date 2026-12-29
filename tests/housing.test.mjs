@@ -26,7 +26,7 @@ call = function(to, what, ...)
 	return really(to, what, ...)
 end
 register_command("t_locked", function() print("t_locked: [" .. table.concat(locked, " ") .. "]") table.clear(locked) end)
-register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1])], tonumber(w[2]) XEL.thread(function() p.owner = who > 0 and XEL.getPlayer(who).citizenid or nil print("t_own: done") end) end)
+register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1])], tonumber(w[2]) XEL.thread(function() p.owner = who > 0 and XEL.getPlayer(who).citizenid or nil Housing.save(p) print("t_own: done") end) end)
 register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
 register_command("t_phone", function(_, w) XEL.thread(function() print("t_phone: " .. json.encode(Housing.phone(XEL.getPlayer(tonumber(w[1])), w[2]))) end) end)
@@ -48,7 +48,7 @@ await s.start(); await s.line(/XEL .* ready/);
 const same = (a, b, what) => { if (String(a) !== String(b)) throw new Error(`${what}: ${a} instead of ${b}`); };
 const play = async (name, at) => {
   const p = await s.join(name, at); await p.hello(); await p.create(name[0].toUpperCase() + name.slice(1), 'Dale');
-  const take = p.take.bind(p); p.take = e => { take(e); if (e.name === 'xel_housing:near') p.near = Object.values(e.args[0]); if (e.name === 'xel_housing:marks') p.marks = Object.values(e.args[0]); };
+  const take = p.take.bind(p); p.take = e => { take(e); if (e.name === 'xel_housing:near') p.near = Object.values(e.args[0]); if (e.name === 'xel_housing:signs') p.signs = Object.values(e.args[0]); if (e.name === 'xel_housing:marks') p.marks = Object.values(e.args[0]); };
   p.emit('xel_housing:hello'); return p;
 };
 const props = async () => JSON.parse((await s.run('t_props', /t_props: (.*)/))[1]);
@@ -311,6 +311,37 @@ await test('a key taken back while the storage is open: it closes', async () => 
   await s.run(`t_own ${id} ${ann.id}`, /t_own: done/); await press(ann, id); await pick(ann, /^Keys/); await pick(ann, /Give a key/); await until('given', async () => (await prop(id)).keys === 1, 3000);
   const from = await press(owner, id, 'stash'); await until('open', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open), 4000);
   await pick(ann, /Dale/); await until('closed', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open === false), 4000); await shut(ann);
+});
+
+await test('a sign: it stands while it is for sale, one buys at it and no longer at the door', async () => {
+  ann.move([1500, 0, 10]); owner.move([1500, 0, 10]); await sleep(400);
+  const id = await make(ann, /^House/, 'Signed', 1000); await until('at the door', () => /Signed: for sale/.test(text(owner)), 4000);
+  await pick(ann, /for sale sign here/); same(Object.values((await menu(ann)).items)[0].label, 'Small, on a post', 'the first proposed to a house');
+  await pick(ann, /Small, on a post/); await until('the sign', () => owner.signs?.some(x => x.id === id), 4000); await shut(ann);
+  const sign = owner.signs.find(x => x.id === id), far = Math.hypot(sign.x - 1500, sign.y); if (Math.abs(far - 1.5) > 0.1) throw new Error(`put down at ${far} m`);
+  const points = () => (owner.near ?? []).filter(d => d.id === id).map(d => d.point).join(); await until('the point moved', () => points() === 'sign' && /Buy Signed \(\$1,000\)/.test(text(owner)), 4000);
+  // From too far, nothing.
+  owner.move([1520, 0, 10]); await sleep(400); await press(owner, id, 'sign'); await sleep(400); if (owner.ui.kind === 'menu') throw new Error('from 20 m');
+  // Too near another one.
+  await make(ann, /^House/, 'Beside', 1000); const from = ann.events.length; await pick(ann, /for sale sign here/); await pick(ann, /Small, on a post/); await ann.told(/Another sign is too close/, from); await pick(ann, /^Remove it/); await form(ann); answer(ann, {}); await shut(ann);
+  for (const p of (await props()).filter(p => p.owner === owner.data.citizenid)) await s.run(`t_own ${p.id} 0`, /t_own: done/);
+  owner.move([sign.x, sign.y, 10]); await sleep(400);
+  const bank = owner.data.money.bank; await press(owner, id, 'sign'); await pick(owner, /bank/); await form(owner); answer(owner, {});
+  await until('bought', async () => (await prop(id)).owner === owner.data.citizenid, 4000); await sleep(400); same(owner.data.money.bank, bank - 1000, 'paid');
+  await until('the sign gone', () => !owner.signs.some(x => x.id === id) && points() === 'entry', 4000);
+  await press(owner, id, 'sign'); await sleep(400); if (owner.ui.kind === 'menu') throw new Error('its sign still answers');
+  await s.run(`t_own ${id} 0`, /t_own: done/); await until('back', () => owner.signs.some(x => x.id === id), 4000);
+  ann.say('/property'); await pick(ann, /^Signed/); await pick(ann, /^For sale sign/); await menu(ann); await shut(ann); await until('taken away', () => !owner.signs.some(x => x.id === id) && points() === 'entry', 4000);
+});
+
+await test("a building's sign: the flats left, and gone with the last", async () => {
+  ann.move([1700, 0, 10]); owner.move([1700, 0, 10]); await sleep(400);
+  const block = await make(ann, /^Building/, 'Block', 100); await pick(ann, /for sale sign here/); same(Object.values((await menu(ann)).items)[0].label, 'Medium, low', 'the first proposed to a building'); await pick(ann, /Medium/); await menu(ann);
+  if (owner.signs.some(x => x.id === block)) throw new Error('nothing is for sale in it yet');
+  await pick(ann, /Add flats/); await fill(ann, { count: 2, price: 100 }); await menu(ann); await shut(ann); await until('the sign', () => owner.signs.some(x => x.id === block), 4000);
+  const flats = (await props()).filter(p => p.parent === block); await s.run(`t_own ${flats[0].id} ${ann.id}`, /t_own: done/); await sleep(1200);
+  await press(owner, block, 'sign'); const m = await menu(owner); same(Object.values(m.items).map(i => i.label).join(), 'Block 2', 'what it offers'); await shut(owner);
+  await s.run(`t_own ${flats[1].id} ${ann.id}`, /t_own: done/); await until('gone', () => !owner.signs.some(x => x.id === block), 4000);
 });
 
 await test('a restart keeps everything', async () => {

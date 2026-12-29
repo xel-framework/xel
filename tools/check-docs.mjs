@@ -166,7 +166,7 @@ function settings(luau) {
 }
 
 // The tables an owner fills with their own names: the table is documented, not each line.
-const FREE = /^(Config\.\w+|kinds|icons|decors|bench|back|takes|searches|gives|licences|armouries|start\.\w+|duty\.never|fleet\.jobs|jobless|people|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts|knives|companies|color|companyJob|\w+\.(chips|bets|pays|reels|parts|croupiers|buyWith|cashInto))$/;
+const FREE = /^(Config\.\w+|kinds|signs|icons|decors|bench|back|takes|searches|gives|licences|armouries|start\.\w+|duty\.never|fleet\.jobs|jobless|people|characters\.spawn|characters\.scene\.at|\w+\.(items|accounts|call|down)|accounts|knives|companies|color|companyJob|\w+\.(chips|bets|pays|reels|parts|croupiers|buyWith|cashInto))$/;
 // A list ({"a", "b"}) is one setting too.
 const list = v => Object.keys(v).every(k => /^\d+$/.test(k));
 function paths(values, before = '') {

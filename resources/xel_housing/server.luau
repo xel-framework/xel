@@ -10,20 +10,22 @@ local WORLDS = 70000 -- plus the property's number: the world of its inside
 local AROUND = 25 -- metres: the points a game is told of
 local TOLD = 12 -- and how many
 local GRACE = 1.5 -- metres more: positions come a moment late
+local SEEN = 200 -- metres: the signs a game is told of
 local OUTSIDE = 80 -- metres from its inside: someone further was taken away, by a hospital or the staff
 local ARRIVE = 45 -- seconds to get there
 
 local worlds = type(set_zone) == "function"
 
--- id -> {id, name, kind, price, entry = {x, y, z}, points = {[name] = {x, y, z, own}}, doors = {ids}, keys = {{id, name}}, zone?, parent?,
+-- id -> {id, name, kind, price, entry = {x, y, z}, points = {[name] = {x, y, z, own}}, doors = {ids}, keys = {{id, name}}, zone?, parent?, sign?,
 --   owner?, ownerName?, paid?, till, part, turn}. `own`: the point is in the world of its inside. `turn`: another number for each
 -- owner, never used before, so that a new one doesn't open the old one's storage. `part`: of the till, less than 1.
+-- `sign`: {x, y, z, heading, kind}, the board that stands there as long as it is for sale. It is bought there, no longer at its door.
 local all = {}
 local zones = {} -- id -> its zone
 local inside = {} -- source -> id of the property whose inside they are in
 local coming = {} -- source -> when they were sent in, until they are seen there: their game loads the place first
 local busy = {} -- id -> true: it is being bought or sold
-local shown, marked = {}, {} -- source -> what their game was told last
+local shown, marked, signed = {}, {}, {} -- source -> what their game was told last
 
 Housing = { all = all, say = say, words = words, last = 0, worlds = worlds, WORLDS = WORLDS }
 
@@ -72,6 +74,24 @@ local function may(p, citizenid: string): boolean
 	return false
 end
 
+-- Whether there is something to buy: itself, or one of its flats.
+local function for_sale(p): boolean
+	if not kind_of(p).units or p.parent then
+		return not p.owner
+	end
+	for _, u in all do
+		if u.parent == p.id and not u.owner then
+			return true
+		end
+	end
+	return false
+end
+
+-- Its sign as config.luau has it; nil without one, or when that kind was taken out.
+local function sign_of(p)
+	return p.sign and Config.signs and Config.signs[p.sign.kind]
+end
+
 local function owned_by(citizenid: string): number
 	local n = 0
 	for _, p in all do
@@ -94,12 +114,14 @@ end
 local function at_point(player, p, name: string): boolean
 	local who = player.source and record(player.source)
 	local base = base_of(p)
-	local point = if name == "entry" then base.entry else base.points[name]
+	local point = if name == "entry" then base.entry elseif name == "sign" then sign_of(base) and base.sign else base.points[name]
 	if not who or not who.pos or not point or not free(player) then
 		return false
 	end
 	if name == "inside" then
 		return who.zone == WORLDS + p.id and XEL.distance(who.pos, point) <= Config.reach + GRACE
+	elseif name == "sign" then
+		return who.zone == 0 and XEL.distance(who.pos, point) <= (sign_of(base).reach or Config.reach) + GRACE
 	end
 	return who.zone == world_of(p, point) and XEL.distance(who.pos, point) <= Config.reach + GRACE
 end
@@ -131,7 +153,7 @@ end
 local function plain(p): string
 	return json.encode({
 		name = p.name, kind = p.kind, price = p.price, entry = p.entry, points = p.points, doors = p.doors, keys = p.keys, zone = p.zone,
-		parent = p.parent, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, part = p.part, turn = p.turn,
+		parent = p.parent, sign = p.sign, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, part = p.part, turn = p.turn,
 	})
 end
 
@@ -202,7 +224,7 @@ local function entry_text(p, player): string?
 	elseif may(p, player.citizenid) then
 		return say("promptMine", { name = p.name })
 	elseif not p.owner then
-		return say("promptBuy", { name = p.name })
+		return not sign_of(p) and say("promptBuy", { name = p.name }) or nil
 	end
 	return p.points.inside and worlds and say("promptOther", { name = p.name }) or nil
 end
@@ -213,11 +235,11 @@ local function tell(player)
 	local source = player.source
 	local who = source and record(source)
 	local at = who and who.pos
-	local list = {}
-	local function add(p, name: string, point, text: string?)
+	local list, signs, board = {}, {}, ""
+	local function add(p, name: string, point, text: string?, reach: number?)
 		local far = text and XEL.distance(point, at)
 		if far and far <= AROUND then
-			table.insert(list, { far = far, id = p.id, point = name, x = point.x, y = point.y, z = point.z, reach = Config.reach, text = text })
+			table.insert(list, { far = far, id = p.id, point = name, x = point.x, y = point.y, z = point.z, reach = reach or Config.reach, text = text })
 		end
 	end
 	if at and free(player) then
@@ -227,6 +249,11 @@ local function tell(player)
 			if who.zone == 0 then
 				if not p.parent and XEL.distance(p.entry, at) <= AROUND then
 					add(p, "entry", p.entry, entry_text(p, player))
+				end
+				local sign = not p.parent and sign_of(p)
+				if sign and XEL.distance(p.sign, at) <= SEEN and for_sale(p) then
+					add(p, "sign", p.sign, if kind_of(p).units then say("promptBuy", { name = p.name }) else say("promptSign", { name = p.name, price = XEL.money(p.price) }), sign.reach)
+					table.insert(signs, { id = p.id, model = sign.model, x = p.sign.x, y = p.sign.y, z = p.sign.z, heading = p.sign.heading + (sign.turn or 0) })
 				end
 			elseif here == p.id and base.points.inside then
 				add(p, "inside", base.points.inside, say("promptLeave"))
@@ -258,6 +285,16 @@ local function tell(player)
 	if source and shown[source] ~= key then
 		shown[source] = key
 		net.emit(source, "xel_housing:near", out)
+	end
+	table.sort(signs, function(a, b)
+		return a.id < b.id
+	end)
+	for _, s in signs do
+		board ..= `{s.id},{s.model},{s.x},{s.y},{s.z},{s.heading}|`
+	end
+	if source and at and signed[source] ~= board then
+		signed[source] = board
+		net.emit(source, "xel_housing:signs", signs)
 	end
 end
 
@@ -424,7 +461,8 @@ local function city_price(p): number
 	return math.floor(math.min(p.paid or p.price, p.price) * Config.resale)
 end
 
-local function buy(player, p)
+-- `where`: the point they stand at, "entry" or "sign".
+local function buy(player, p, where: string)
 	if Config.most > 0 and owned_by(player.citizenid) >= Config.most then
 		return player:notify(say("tooMany", { most = Config.most }), "warning")
 	end
@@ -434,14 +472,14 @@ local function buy(player, p)
 	end
 	local price = p.price
 	local account = player:menu({ title = p.name, subtitle = XEL.money(price), items = ways, game = true })
-	if not account or not at_point(player, p, "entry") then
+	if not account or not at_point(player, p, where) then
 		return
 	end
 	if not player:confirm(say("buyAsk", { name = p.name }), say("buyText", { price = XEL.money(price), account = say(account) })) then
 		return
 	end
 	-- They took their time: look again.
-	if not at_point(player, p, "entry") then
+	if not at_point(player, p, where) then
 		return player:notify(say("walked"), "warning")
 	elseif all[p.id] ~= p or p.owner or p.price ~= price then
 		return player:notify(say("taken"), "warning")
@@ -661,7 +699,14 @@ end
 -- The points
 ---------------------------------------------------------------------------
 
-local function door_menu(player, p)
+local function door_menu(player, p, where: string)
+	if where == "sign" then
+		if p.owner then
+			return player:notify(say("taken"), "warning")
+		end
+		buy(player, p, "sign") -- there is nothing else to do there
+		return
+	end
 	while at_point(player, p, "entry") and all[p.id] == p do
 		local items = {}
 		local mine, owner = may(p, player.citizenid), is_owner(p, player.citizenid)
@@ -695,7 +740,7 @@ local function door_menu(player, p)
 		-- What they may do is asked again: the menu may have been open a while.
 		mine, owner = may(p, player.citizenid), is_owner(p, player.citizenid)
 		if choice == "buy" and not p.owner then
-			return buy(player, p)
+			return buy(player, p, "entry")
 		elseif choice == "ring" then
 			return ring(player, p)
 		elseif choice == "enter" and mine then
@@ -715,14 +760,17 @@ local function door_menu(player, p)
 	end
 end
 
-local function building(player, p)
-	while at_point(player, p, "entry") do
+-- At its sign: the flats for sale only.
+local function building(player, p, where: string)
+	while at_point(player, p, where) do
 		local items, open = {}, 0
 		local units = units_of(p)
 		for _, u in units do
 			local state = if is_owner(u, player.citizenid) then say("yours") elseif may(u, player.citizenid) then say("keyOf") elseif u.owner then say("owned") else XEL.money(u.price)
 			open += u.owner and 0 or 1
-			table.insert(items, { label = u.name, right = state, value = u.id, first = may(u, player.citizenid) })
+			if where == "entry" or not u.owner then
+				table.insert(items, { label = u.name, right = state, value = u.id, first = may(u, player.citizenid) })
+			end
 		end
 		table.sort(items, function(a, b)
 			return a.first ~= b.first and a.first or a.first == b.first and a.value < b.value
@@ -732,7 +780,7 @@ local function building(player, p)
 		if not u or u.parent ~= p.id then
 			return
 		end
-		door_menu(player, u)
+		door_menu(player, u, where)
 	end
 end
 
@@ -827,11 +875,11 @@ net.on("xel_housing:use", function(source, id, point)
 	using[source] = true
 	XEL.thread(function()
 		local ok, problem = pcall(function()
-			if point == "entry" and not p.parent then
+			if (point == "entry" or point == "sign" and for_sale(p)) and not p.parent then
 				if kind_of(p).units then
-					building(player, p)
+					building(player, p, point)
 				else
-					door_menu(player, p)
+					door_menu(player, p, point)
 				end
 			elseif point == "inside" and inside[source] == p.id then
 				go_out(player, base_of(p).entry)
@@ -991,12 +1039,12 @@ set_interval(5000, function()
 end)
 
 net.on("xel_housing:hello", function(source)
-	shown[source], marked[source] = nil, nil
+	shown[source], marked[source], signed[source] = nil, nil, nil
 end)
 
 XEL.on("playerLoaded", function(player)
 	local source = player.source
-	shown[source], marked[source] = nil, nil
+	shown[source], marked[source], signed[source] = nil, nil, nil
 	-- They left the game in there: back at the entrance, or they would stand in the same rooms in everyone's world.
 	local id = player:getMeta("housing")
 	if not id then
@@ -1027,11 +1075,11 @@ XEL.on("playerUnloaded", function(_, _, source)
 	if inside[source] and worlds then
 		set_zone(source, 0)
 	end
-	inside[source], coming[source], shown[source], marked[source] = nil, nil, nil, nil
+	inside[source], coming[source], shown[source], marked[source], signed[source] = nil, nil, nil, nil, nil
 end)
 
 on("player_left", function(who)
-	inside[who.id], coming[who.id], shown[who.id], marked[who.id], using[who.id] = nil, nil, nil, nil, nil
+	inside[who.id], coming[who.id], shown[who.id], marked[who.id], signed[who.id], using[who.id] = nil, nil, nil, nil, nil, nil
 end)
 
 -- A lock that is gone: its number may be another door's one day.
@@ -1103,7 +1151,8 @@ function Housing.phone(player, go)
 		local p = all[tonumber(go) or 0]
 		-- The way to one that isn't theirs and isn't for sale is nobody's business.
 		if p and (may(p, player.citizenid) or not p.owner) then
-			local entry = base_of(p).entry
+			local base = base_of(p)
+			local entry = not may(p, player.citizenid) and sign_of(base) and base.sign or base.entry
 			route = { x = entry.x, y = entry.y, z = entry.z }
 		elseif player.source then
 			player:notify(say("phoneNoSale"), "info")

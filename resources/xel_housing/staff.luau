@@ -91,6 +91,47 @@ function change.entry(player, p)
 	done(player, p)
 end
 
+-- In front of them, its written side towards them.
+function change.sign(player, p)
+	local list = {}
+	local first = Housing.kind_of(p).sign
+	for name, def in Config.signs or {} do
+		table.insert(list, { label = words.get("signs", name) or name, value = name, order = name == first and -1 or def.order or 100 })
+	end
+	table.sort(list, function(a, b)
+		return a.order < b.order or a.order == b.order and a.value < b.value
+	end)
+	for _, item in list do
+		item.order = nil
+	end
+	local kind = player:menu({ title = say("signWhich"), subtitle = p.name, items = list, near = false })
+	local def = kind and Config.signs[kind]
+	if not def or not still(player, p) then
+		return
+	end
+	local at, world, heading = here(player)
+	if not at or world ~= 0 then
+		return player:notify(say("unable"), "warning")
+	end
+	heading = heading or 0
+	local h, ahead = math.rad(heading), def.ahead or 1.5
+	at.x, at.y = at.x - math.sin(h) * ahead, at.y + math.cos(h) * ahead
+	-- The game shows no two objects of a kind within two metres.
+	for _, other in all do
+		if other ~= p and other.sign and XEL.distance(other.sign, at) < 2.5 then
+			return player:notify(say("signClose"), "warning")
+		end
+	end
+	at.heading, at.kind = (heading + 180) % 360, kind
+	p.sign = at
+	done(player, p)
+end
+
+function change.unsign(player, p)
+	p.sign = nil
+	done(player, p)
+end
+
 function change.point(player, p, line)
 	local at, world, heading = here(player)
 	if not at then
@@ -265,6 +306,11 @@ local function edit(player, p)
 		line("name", { label = say("name"), right = p.name, icon = "paper" })
 		line("price", { label = say("price"), right = XEL.money(p.price), icon = "cash" })
 		if not p.parent then
+			if p.sign then
+				line("unsign", { label = say("signAway"), icon = "trash" })
+			elseif next(Config.signs or {}) then
+				line("sign", { label = say("sign"), description = say("signHelp"), icon = "plus" })
+			end
 			line("entry", { label = say("entry"), icon = "pin" })
 			for _, name in kind.points or {} do
 				if p.points[name] then

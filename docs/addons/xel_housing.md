@@ -13,6 +13,7 @@ There is no furniture to put down: a property is a place of the game's own map.
 
 | Line | What it does |
 |---|---|
+| **Put a for sale sign here** | One of three of the game's own signs, in front of you, its written side towards you. The property is bought there and no longer at its door. It goes once it is bought, and is back when it is for sale again |
 | **Put down here: Storage** | Where its storage is opened. In the rooms of its inside too: go in first |
 | **Put down here: Wardrobe** | Where clothes and accessories are kept, apart from the rest |
 | **Put down here: Weapon locker** | Where weapons, their rounds and their parts are kept: it takes nothing else |
@@ -27,6 +28,8 @@ There is no furniture to put down: a property is a place of the game's own map.
 | **Go there**, **Remove it** | A building goes with its flats |
 
 ## For players
+
+A property for sale is bought at its sign, whose prompt gives the price, or at its door when it has none. For a building, the sign lists the flats left.
 
 XEL's prompt shows at the door. What it opens depends on who one is:
 
@@ -100,6 +103,7 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `map.own` | boolean | `true` | One's own properties on the map, and those one has a key of |
 | `map.forSale` | boolean | `true` | Those for sale on the map |
 | `map.most` | number | `40` | Icons at once, the nearest first |
+| `signs` | table | | The signs of what is for sale: see below |
 | `kinds` | table | | What a property can be: see below |
 | `wardrobe.slots`, `wardrobe.weight` | number | `40`, `50000` | The size of a wardrobe, in grams |
 | `locker.slots`, `locker.weight` | number | `30`, `80000` | The size of a weapon locker, in grams |
@@ -107,11 +111,24 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `businessReach` | number | `40` | Metres. How far from its entrance a shop is still the property's, without a zone |
 | `text` | table | | What players and staff read |
 
+Each of `signs`, whose name in the menu is in `text`:
+
+| Field | What it is |
+|---|---|
+| `model` | One of the game's objects, as `"0x"` and 16 digits |
+| `turn` | Degrees. `180` for one whose written side is its back |
+| `reach` | Metres. How close one must be to it |
+| `ahead` | Metres. How far in front of the staff it is put down |
+| `order` | Its place in the menu |
+
+Each player's game draws the signs within 150 m of them. A platform that can't still has the prompt there.
+
 Each of `kinds`:
 
 | Field | What it is |
 |---|---|
 | `icon` | Its icon on the map |
+| `sign` | Which of `signs` is proposed first |
 | `price` | The price proposed to the staff |
 | `points` | What may be put down in it: `"stash"`, `"wardrobe"`, `"locker"`, `"garage"`, `"inside"` |
 | `stash` | The size of its storage: `{ slots = 60, weight = 150000 }`, in grams |

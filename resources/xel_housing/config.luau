@@ -15,19 +15,29 @@ Config = {
 		most = 40, -- icons at once, the nearest first
 	},
 
+	-- The boards that stand in front of what is for sale: one buys at them. The staff choose which, and where, with /property.
+	--   model: one of the game's objects. turn: degrees, for one whose written side is its back. reach: metres, how close one must be
+	--   ahead: metres in front of whoever puts it down. order: in the menu
+	signs = {
+		post = { model = "0x7a8f11efb8e300da", turn = 0, reach = 1.8, ahead = 1.5, order = 1 },
+		board = { model = "0x791fe325297e8f8e", turn = 180, reach = 2.2, ahead = 1.8, order = 2 },
+		big = { model = "0xc2c32b10de010395", turn = 180, reach = 3, ahead = 2.5, order = 3 },
+	},
+
 	-- What a property can be. Take one out, change it, or add yours: the name (small letters) is what a property keeps.
 	--   icon: on the map. price: the one proposed to the staff
 	--   points: what may be put down in it, with /property. stash: its size (slots, grams)
+	--   sign: the board proposed first, one of `signs`
 	--   units: it is a building, whose flats are bought one by one
 	--   business: the types of place whose sales are its owner's, and share: the owner's part of each sale
 	kinds = {
-		house = { icon = "blip_house", price = 150000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
-		building = { icon = "blip_house", price = 60000, units = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
-		hangar = { icon = "blip_garage", price = 250000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
-		store = { icon = "blip_store_convenience", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
-		clothes = { icon = "blip_store_clothes", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
-		tattoo = { icon = "blip_store_tattoo", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
-		area = { icon = "blip_house", price = 100000, private = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		house = { icon = "blip_house", sign = "post", price = 150000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		building = { icon = "blip_house", sign = "board", price = 60000, units = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 40, weight = 100000 } },
+		hangar = { icon = "blip_garage", sign = "big", price = 250000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 120, weight = 600000 } },
+		store = { icon = "blip_store_convenience", sign = "board", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
+		clothes = { icon = "blip_store_clothes", sign = "board", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
+		tattoo = { icon = "blip_store_tattoo", sign = "board", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
+		area = { icon = "blip_house", sign = "big", price = 100000, private = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
 	},
 	wardrobe = { slots = 40, weight = 50000 }, -- for clothes and accessories, beside the storage
 	locker = { slots = 30, weight = 80000 }, -- for weapons, their rounds and parts: it takes nothing else
@@ -40,7 +50,7 @@ Config.text = {
 	en = {
 		kinds = { house = "House", building = "Building", hangar = "Hangar", store = "Convenience store", clothes = "Clothes shop", tattoo = "Tattoo parlour", area = "Private area" },
 		points = { stash = "Storage", wardrobe = "Wardrobe", locker = "Weapon locker", garage = "Garage", inside = "Inside" },
-		promptBuy = "{name}: for sale", promptMine = "{name}", promptOther = "Ring: {name}", promptUnits = "{name}",
+		promptBuy = "{name}: for sale", promptSign = "Buy {name} ({price})", promptMine = "{name}", promptOther = "Ring: {name}", promptUnits = "{name}",
 		promptStash = "Open the storage", promptWardrobe = "Open the wardrobe", wardrobe = "Wardrobe: {name}", promptLocker = "Open the weapon locker", locker = "Weapon locker: {name}", ownLocker = "Your weapon locker", promptGarage = "Garage", garagePut = "Put away: {label}", promptLeave = "Go out",
 		forSale = "For sale", mapSale = "For sale: {name}", owned = "Sold", yours = "Yours", keyOf = "You have a key",
 		buy = "Buy it", buyAsk = "Buy {name}?", buyText = "{price}, from your {account}.", bank = "bank account", cash = "cash",
@@ -58,6 +68,8 @@ Config.text = {
 		-- the staff
 		help = "The properties: make one, change it, see them all", new = "Make one here", all = "Properties", none = "No property yet.",
 		kind = "Kind", name = "Name", price = "Price", made = "{name} is for sale.", entry = "Put its entrance here", addPoint = "Put down here: {point}", removePoint = "{point}: choose it to take it away",
+		sign = "Put a for sale sign here", signHelp = "In front of you. One buys the property at it", signWhich = "Which sign", signAway = "For sale sign: choose it to take it away", signClose = "Another sign is too close.",
+		signs = { post = "Small, on a post", board = "Medium, low", big = "Large, for land and hangars" },
 		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", phoneApp = "Property", phoneMine = "Yours, and for sale", phoneNone = "Nothing is yours yet", phoneCount = "{count} yours or with a key", phoneNearest = "The nearest for sale", phoneNoSale = "Nothing is for sale", phoneTill = "{name}: {price} in the till", phoneKey = "{name}: a key", phoneSale = "For sale: {name}, {price}", private = "Private property: {name}.", stranger = "Somebody is at {name}.", zoneHelp = "One of those drawn with /zone", zoneNone = "No zone", zoneHere = "Around it", zoneOn = "Chosen", noZone = "Draw a zone first, with /zone.",
 		doors = "Doors", doorsHelp = "The locks of /door around: its owner and their keys open those chosen", noDoors = "No lock within 40 m. Make one with /door first.", doorOn = "Opens with its keys",
 		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. What is in its storage and its till is lost.", evicted = "{name} is for sale again.",
@@ -67,7 +79,7 @@ Config.text = {
 	fr = {
 		kinds = { house = "Maison", building = "Immeuble", hangar = "Hangar", store = "Supérette", clothes = "Magasin de vêtements", tattoo = "Salon de tatouage", area = "Zone privée" },
 		points = { stash = "Rangement", wardrobe = "Garde-robe", locker = "Casier d'armes", garage = "Garage", inside = "Intérieur" },
-		promptBuy = "{name} : à vendre", promptMine = "{name}", promptOther = "Sonner : {name}", promptUnits = "{name}",
+		promptBuy = "{name} : à vendre", promptSign = "Acheter {name} ({price})", promptMine = "{name}", promptOther = "Sonner : {name}", promptUnits = "{name}",
 		promptStash = "Ouvrir le rangement", promptWardrobe = "Ouvrir la garde-robe", wardrobe = "Garde-robe : {name}", promptLocker = "Ouvrir le casier d'armes", locker = "Casier d'armes : {name}", ownLocker = "Votre casier d'armes", promptGarage = "Garage", garagePut = "Ranger : {label}", promptLeave = "Sortir",
 		forSale = "À vendre", mapSale = "À vendre : {name}", owned = "Vendu", yours = "À vous", keyOf = "Vous avez une clé",
 		buy = "Acheter", buyAsk = "Acheter {name} ?", buyText = "{price}, avec votre {account}.", bank = "compte en banque", cash = "argent liquide",
@@ -84,6 +96,8 @@ Config.text = {
 		garageOut = "{label} est sorti.", garageNo = "Il ne peut pas sortir ici maintenant.", notYours = "Ce véhicule n'est pas à vous.",
 		help = "Les propriétés : en créer une, la changer, les voir toutes", new = "En créer une ici", all = "Propriétés", none = "Aucune propriété pour l'instant.",
 		kind = "Type", name = "Nom", price = "Prix", made = "{name} est à vendre.", entry = "Mettre son entrée ici", addPoint = "Poser ici : {point}", removePoint = "{point} : choisir pour l'enlever",
+		sign = "Poser un panneau à vendre ici", signHelp = "Devant vous. C'est là qu'on achète le bien", signWhich = "Quel panneau", signAway = "Panneau à vendre : choisir pour l'enlever", signClose = "Un autre panneau est trop près.",
+		signs = { post = "Petit, sur un poteau", board = "Moyen, bas", big = "Grand, pour terrains et hangars" },
 		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", phoneApp = "Immobilier", phoneMine = "Vos biens et à vendre", phoneNone = "Rien à vous pour l'instant", phoneCount = "{count} à vous ou avec une clé", phoneNearest = "Le plus proche à vendre", phoneNoSale = "Rien n'est à vendre", phoneTill = "{name} : {price} en caisse", phoneKey = "{name} : une clé", phoneSale = "À vendre : {name}, {price}", private = "Propriété privée : {name}.", stranger = "Quelqu'un est chez vous : {name}.", zoneHelp = "Une de celles dessinées avec /zone", zoneNone = "Aucune zone", zoneHere = "Autour", zoneOn = "Choisie", noZone = "Dessinez d'abord une zone, avec /zone.",
 		doors = "Portes", doorsHelp = "Les serrures de /door autour : son propriétaire et ses clés ouvrent celles choisies", noDoors = "Aucune serrure à moins de 40 m. Créez-en une avec /door d'abord.", doorOn = "S'ouvre avec ses clés",
 		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Ce qu'il y a dans son rangement et sa caisse est perdu.", evicted = "{name} est de nouveau à vendre.",
