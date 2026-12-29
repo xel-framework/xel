@@ -479,6 +479,20 @@ await test('in an inside of its own: only who is in there is told, and another s
   ann.say('/property'); await pick(ann, /^Decor 2/); await pick(ann, /^Remove it/); await form(ann); answer(ann, {}); await until('forgotten', async () => await kept(id) === null, 4000); await shut(ann);
 });
 
+await test('sold to a player it keeps its furniture, and who decorated it is done; taken by the staff it is lost', async () => {
+  const buyer = await play('dot', [3400, 0, 10]);
+  for (const p of [ann, owner]) { await shut(p); p.move([3400, 0, 10]); } await sleep(400);
+  const id = await make(ann, /^House/, 'Decor 4', 1000); await shut(ann); await s.run(`t_own ${id} ${owner.id}`, /t_own: done/); await s.run(`t_rooms ${id} 3395 3405`, /t_rooms: done/);
+  await s.run(`setmoney ${owner.id} bank 5000`, /5/); await s.run(`setmoney ${buyer.id} bank 5000`, /5/); ann.move([3500, 0, 10]);
+  owner.say('/decorate'); await until('at work', () => owner.work?.id === id, 4000); await take(owner, /^Seats/, /^Stool/); same(await put(owner, 'stool', 3402), true, 'put down');
+  await press(owner, id); await pick(owner, /someone near/); await fill(owner, { price: 1000 }); await form(buyer); answer(buyer, {});
+  await until('theirs', async () => (await prop(id)).owner === buyer.data.citizenid, 4000); await until('done', () => owner.work === undefined, 4000);
+  same((await kept(id)).pieces.length, 1, 'its furniture'); same(seen(buyer, id).length, 1, 'what the new owner sees');
+  owner.emit('xel_housing:piece', { n: seen(buyer, id)[0].n }); owner.emit('xel_housing:put', { key: 'stool', x: 3401, y: 0, z: 9, h: 0 }); await sleep(500); same((await kept(id)).pieces.length, 1, 'the old owner is heard');
+  await shut(owner); await shut(buyer); ann.move([3400, 1, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 4/); await pick(ann, /^Owner/); await form(ann); answer(ann, {});
+  await until('taken', async () => !(await prop(id)).owner, 4000); same(await kept(id), null, 'what is kept'); await until('gone', () => !buyer.decor[id], 4000); await shut(ann);
+});
+
 await test('the staff mark its rooms from two corners', async () => {
   ann.move([3500, 0, 10]); await sleep(400); const id = await make(ann, /^House/, 'Decor 3', 1000); await pick(ann, /^Rooms to furnish: stand/); await ann.told(/opposite corner/);
   ann.move([3500.2, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); let from = ann.events.length; await pick(ann, /now from the opposite/); await ann.told(/Between 1 and 60/, from); await shut(ann); await sleep(500);

@@ -199,6 +199,8 @@ local function keep_keys(on_: boolean)
 		for pad in PADS do
 			input.hide_pad(pad, on_)
 		end
+		input.hide_pad("lb", on_)
+		input.hide_pad("rb", on_)
 	end
 end
 
