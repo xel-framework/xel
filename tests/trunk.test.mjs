@@ -234,7 +234,7 @@ await test('the button in an open boot: checked on the server', async () => {
   let from = bob.events.length;
   bob.emit('xel_trunk:hello');
   const [rules] = (await bob.next('xel_trunk:rules', () => true, 4000, from)).args;
-  same([rules.words, rules.reach, rules.behind], ['Open the trunk', 4.5, 0.8], 'what their game needs');
+  same([rules.words, rules.reach, rules.behind, rules.button], ['Open the trunk', 4.5, 0.8, true], 'what their game needs');
   from = bob.events.length;
   bob.emit('xel_trunk:faces', car.object);
   same((await bob.next('xel_trunk:faces', () => true, 4000, from)).args, [car.object, 0], 'which way it faces');

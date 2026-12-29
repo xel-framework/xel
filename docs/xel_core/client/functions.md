@@ -246,6 +246,7 @@ end)
 [`XEL.prompt`](#prompt) shows the text beside the key of places, and answers `true` once after the key was pressed. In a
 script without XEL's SDK it is `call("xel_core", "prompt", "my_job", text)`, with the name of your resource. A fourth value, `true`,
 says that the prompt is about a player, and that an action on players does the same: it isn't shown while the button on them is.
+A fifth, `{ x, y, z }`, is where in the world the game's own button stands; without it, it is in the corner of the screen.
 
 `task` shows a few lines in the HUD's own hand. `title` and `text` are what it is and what to do now; `note` is a line
 more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it again at least every three seconds; `false`

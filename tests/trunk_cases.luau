@@ -73,6 +73,9 @@ case("the button in an open boot", function()
 	eq(look(0, -6, true), nil, "too far")
 	near.driven = true
 	eq(look(0, -2.6, true), nil, "somebody drives it")
+	near.driven = false
+	HOST.server("xel_trunk:rules", { words = "Open the trunk", reach = 4.5, behind = 0.8, button = false })
+	eq(look(0, -2.6, true), nil, "a server of menus")
 	near = nil
 	eq(look(0, -2.6, true), nil, "no car")
 end)

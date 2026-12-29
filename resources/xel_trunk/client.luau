@@ -25,7 +25,10 @@ net.on("xel_trunk:rules", function(r)
 	rules = r
 	-- The game's own actions at a boot (stow the long guns, put the bag down). Its lid still opens and shuts by its own.
 	if type(interaction) == "table" and type(interaction.block) == "function" then
-		pcall(interaction.block, "trunk", true)
+		local ok, why = pcall(interaction.block, "trunk", true, { claim = "xel_trunk" })
+		if not ok then
+			print(`xel_trunk: the game's own actions at a boot can't be switched off here: {why}`)
+		end
 	end
 end)
 net.emit("xel_trunk:hello")
@@ -93,7 +96,7 @@ end
 local at, spot, till = nil, nil, 0
 set_interval(200, function()
 	local object, where = nil, nil
-	if rules then
+	if rules and rules.button ~= false then
 		object, where = open_boot()
 	end
 	-- The same place while they shuffle: the button would jump about.

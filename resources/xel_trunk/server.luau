@@ -470,7 +470,11 @@ end)
 -- At a boot that stands open (client.luau): the game's own button in it. What their game says is only a hint: the server
 -- checks that they stand at its back.
 net.on("xel_trunk:hello", function(source)
-	net.emit(source, "xel_trunk:rules", { words = say("trunkAction"), reach = math.min(Config.reach, 10), behind = Config.behind })
+	local config = XEL.shared and XEL.shared.config
+	net.emit(source, "xel_trunk:rules", {
+		words = say("trunkAction"), reach = math.min(Config.reach, 10), behind = Config.behind,
+		button = not (config and config.interaction == "menus"), -- "menus": xel_core wants no prompts
+	})
 end)
 net.on("xel_trunk:faces", function(source, object)
 	local id = XEL.int(object, 1)
@@ -482,7 +486,9 @@ end)
 net.on("xel_trunk:open", function(source, object)
 	local player, id = XEL.getPlayer(source), XEL.int(object, 1)
 	if player and id then
-		open_trunk(player, id)
+		XEL.thread(function()
+			open_trunk(player, id)
+		end)
 	end
 end)
 
