@@ -484,7 +484,11 @@ await test('the staff mark its rooms from two corners', async () => {
   ann.move([3500.2, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); let from = ann.events.length; await pick(ann, /now from the opposite/); await ann.told(/Between 1 and 60/, from); await shut(ann); await sleep(500);
   for (const x of [3500, 3508]) { ann.move([x, x === 3508 ? 6 : 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); await pick(ann, /^Rooms to furnish/); await sleep(500); await shut(ann); await sleep(300); }
   await shut(ann); await s.run(`t_own ${id} ${owner.id}`, /t_own: done/); owner.move([3504, 3, 10]); await sleep(400); owner.say('/decorate'); await until('at work', () => owner.work?.id === id, 4000);
-  owner.say('/decorate'); await until('done', () => owner.work === undefined, 4000);
+  // Marked again, smaller: what is no longer in them is put away.
+  for (const x of [3503, 3507]) { await take(owner, /^Seats/, /^Stool/); same(await put(owner, 'stool', x, 3), true, 'put down'); }
+  ann.say('/property'); await pick(ann, /^Decor 3/); await pick(ann, /^(No rooms|Remove.*rooms|Forget.*rooms|Rooms)/); await sleep(300); await shut(ann); await sleep(300);
+  for (const x of [3500, 3505]) { ann.move([x, x === 3505 ? 6 : 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); await pick(ann, /^Rooms to furnish/); await sleep(500); await shut(ann); await sleep(300); }
+  await until('the one outside put away', async () => { const l = (await kept(id)).pieces; return l.length === 2 && l.filter(q => q.x).length === 1; }, 4000);
 });
 
 await test('a restart keeps everything', async () => {

@@ -68,12 +68,12 @@ case("in one's hands: where they look on the floor, turned, raised, never under 
 	HOST.server("xel_housing:hold", { list = list, at = 1 }) HOST.wait(0.6)
 	local mine = made[last]
 	close(mine.x, 0) close(mine.y, 2.495, "where they look") close(mine.z, 9.05) eq(mine.collision, false) eq(task.title, "Bed ($5)") eq(HOST.hidden.a, true, "the game has Enter too")
-	HOST.held_keys = { left = true } HOST.wait(0.05) HOST.held_keys = nil HOST.wait(0.1) close(mine.rz, 185, "a tap")
+	HOST.held_keys = { left = true } HOST.wait(0.05) HOST.held_keys = nil HOST.wait(0.1) close(mine.rz, 5, "a tap")
 	HOST.held_keys = { up = true } HOST.wait(1) HOST.held_keys = nil HOST.wait(0.1) if mine.z < 9.3 then error("not raised") end
 	HOST.held_keys = { down = true } HOST.wait(3) HOST.held_keys = nil HOST.wait(0.1) close(mine.z, 9.05, "back on the floor")
 	HOST.press("pagedown") HOST.wait(0.1) eq(made[last].model, "0x00000000000000bb") eq(task.title, "Sofa ($6)")
-	wall = { x = 0, y = 1.5, z = 10.4, normal = { x = 0, y = -1, z = 0 } } HOST.wait(0.1) close(made[last].y, 1.1, "not through the wall")
-	HOST.press("enter") local sent = HOST.last("xel_housing:put")[1] eq(sent.key, "b") close(sent.y, 1.1) close(sent.h, 185) eq(sent.price, nil)
+	wall = { x = 0, y = 1.5, z = 10.4, normal = { x = 0, y = -1, z = 0 } } HOST.wait(0.1) close(made[last].y, 0.895, "not through the wall")
+	HOST.press("enter") local sent = HOST.last("xel_housing:put")[1] eq(sent.key, "b") close(sent.y, 0.895) close(sent.h, 5) eq(sent.price, nil)
 	local n = HOST.count("xel_housing:put") HOST.press("enter") eq(HOST.count("xel_housing:put"), n, "sent twice")
 	HOST.server("xel_housing:held", false) HOST.wait(0.1) HOST.press("enter") eq(HOST.count("xel_housing:put"), n + 1, "refused, and tried again")
 	HOST.server("xel_housing:held", true) HOST.wait(3) eq(count(made), 1, "only what stands there") eq(HOST.hidden.a, nil, "Enter is the game's again")

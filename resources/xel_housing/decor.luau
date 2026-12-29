@@ -379,6 +379,29 @@ function Decor.pack(p)
 	end
 end
 
+-- Its rooms were marked again: what is no longer in them is put away, and the game's own things out there are back.
+function Decor.fit(p)
+	local list = Housing.units_of(p)
+	table.insert(list, p)
+	for _, one in list do
+		local d, rooms = kept[one.id], rooms_of(one)
+		if d and rooms then
+			for _, piece in d.pieces do
+				if piece.x and not rooms.contains(piece) then
+					piece.x, piece.y, piece.z, piece.h = nil, nil, nil, nil
+				end
+			end
+			for i = #d.gone, 1, -1 do
+				if not rooms.contains(d.gone[i]) then
+					table.remove(d.gone, i)
+				end
+			end
+			changed(one)
+			XEL.thread(store, one)
+		end
+	end
+end
+
 local function sorted(list)
 	table.sort(list, function(a, b)
 		return a.label < b.label or (a.label == b.label and a.n < b.n)
@@ -703,6 +726,7 @@ end
 
 local function buy(player, p, key: string, at): string?
 	local def, d = goods[key], decor_of(p)
+	local world = (rooms_of(p) :: any).world
 	if #d.pieces >= S.most then
 		return "decorFull"
 	end
@@ -713,6 +737,11 @@ local function buy(player, p, key: string, at): string?
 	d = decor_of(p)
 	d.last += 1
 	local piece = { n = d.last, key = key, paid = def.price, x = at.x, y = at.y, z = at.z, h = at.h }
+	-- The staff gave it other rooms while it was being paid for: with those put away.
+	local rooms = rooms_of(p)
+	if not rooms or rooms.world ~= world or not rooms.contains(at) then
+		piece.x, piece.y, piece.z, piece.h = nil, nil, nil, nil
+	end
 	table.insert(d.pieces, piece)
 	-- Paying took a moment: it may have been sold meanwhile.
 	if not may_decorate(p, player.citizenid) or not store(p) then

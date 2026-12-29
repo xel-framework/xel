@@ -79,7 +79,7 @@ piece just ahead, and with nothing ahead it says **Decorate**.
 
 | Ahead | What one can do |
 |---|---|
-| One of the game's own things | **Take out**. What stands on it goes too. It brings no money |
+| One of the game's own things | **Take out**. What stands near its middle goes too, the rest is taken out piece by piece. It brings no money |
 | A piece one bought | **Move**, **Put away**, **Sell** |
 | Always | **Buy furniture**, by category; **Put away**: the pieces that wait to be put down; **Taken out**: the game's own things, to have them back one by one or all at once; **Stop decorating** |
 

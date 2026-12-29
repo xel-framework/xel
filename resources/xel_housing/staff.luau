@@ -238,6 +238,7 @@ function change.rooms(player, p)
 		x1 = math.min(a.x, at.x) - 0.5, y1 = math.min(a.y, at.y) - 0.5, z1 = math.min(a.z, at.z) - 1.5,
 		x2 = math.max(a.x, at.x) + 0.5, y2 = math.max(a.y, at.y) + 0.5, z2 = math.max(a.z, at.z) + 2.5, own = world ~= 0 or nil,
 	}
+	Decor.fit(p)
 	done(player, p)
 end
 

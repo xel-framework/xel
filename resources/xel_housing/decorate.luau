@@ -6,7 +6,7 @@ local can = type(props) == "table" and type(props.create) == "function" and type
 	and type(world) == "table" and type(world.hide) == "function" and type(world.unhide) == "function" and type(world.parts) == "function"
 
 local NEAR = 2.2 -- metres: the pieces one may choose
-local FAR = 4 -- metres: how far ahead one holds a piece
+local FAR = 3.2 -- metres: how far ahead one holds a piece
 local FEET = 0.95 -- metres: a person's place is that far above the floor
 local STEP, TURN = 5, 90 -- degrees: a tap, and each second while held
 local LIFT = 0.6 -- metres a second
@@ -95,9 +95,10 @@ local function size(model: string)
 			ok, x0, y0, z0, x1, y1, z1 = pcall(props.dimensions, model)
 		end
 		if not ok or not z1 then
-			return { low = 0, high = 1, thin = 0.3, wide = 0.6 } -- not known yet: asked again
+			return { low = 0, high = 1, thin = 0.3, wide = 0.6, x = 0, y = 0, hx = 0.3, hy = 0.3 } -- not known yet: asked again
 		end
-		sizes[model] = { low = z0, high = z1, thin = math.min(x1 - x0, y1 - y0) / 2, wide = math.max(x1 - x0, y1 - y0) / 2 }
+		sizes[model] = { low = z0, high = z1, thin = math.min(x1 - x0, y1 - y0) / 2, wide = math.max(x1 - x0, y1 - y0) / 2,
+			x = (x0 + x1) / 2, y = (y0 + y1) / 2, hx = (x1 - x0) / 2, hy = (y1 - y0) / 2 } -- its middle, and half of its sides
 	end
 	return sizes[model]
 end
@@ -139,12 +140,12 @@ local function look_for(at, heading: number)
 		end
 	end
 	if best and best.m then
-		-- What stands on it would hang in the air.
+		-- What stands on it would hang in the air. How it is turned isn't known: only what is near its middle is surely on it.
 		local z = size(best.m)
 		best.on = {}
 		for _, part in list do
 			local above = part.z - best.z
-			if #best.on < 12 and above > math.max(0.15, z.high * 0.5) and above < z.high + 0.15 and flat(part, best) < z.wide and size(part.model).wide < z.wide then
+			if #best.on < 12 and above > math.max(0.15, z.high * 0.5) and above < z.high + 0.15 and flat(part, best) < z.thin + 0.05 and size(part.model).wide < z.wide then
 				table.insert(best.on, { m = part.model, x = part.x, y = part.y, z = part.z })
 			end
 		end
@@ -221,23 +222,38 @@ local function pose_of(p, piece, z)
 		far = FAR
 	end
 	far = math.clamp(far, 0.9, FAR)
-	local from = { x = p.pos.x, y = p.pos.y, z = p.pos.z + 0.4 }
-	local reach = far + (if piece.wall then 1.5 else 0)
-	local ok, hit = pcall(world.raycast, from, { x = from.x + x * reach, y = from.y + y * reach, z = from.z })
-	hit = ok and type(hit) == "table" and hit.x and hit or nil
+	local small = z.wide < 0.4 and z.high - z.low < 1.2
+	-- How deep it is that way, as it is turned now.
+	local along = math.rad(held.turn) - h
+	local deep = math.abs(z.hx * math.sin(along)) + math.abs(z.hy * math.cos(along))
+	local reach = far + (if piece.wall then 1.5 else deep)
+	local hit
+	-- What is big is stopped by what is low too: a counter, a table. What is small goes onto it.
+	for _, up in piece.wall and { 0.4 } or small and { 0.4 } or { 0.4, -0.55 } do
+		local from = { x = p.pos.x, y = p.pos.y, z = p.pos.z + up }
+		local ok, one = pcall(world.raycast, from, { x = from.x + x * reach, y = from.y + y * reach, z = from.z })
+		if ok and type(one) == "table" and one.x and (not hit or flat(one, p.pos) < flat(hit, p.pos)) then
+			hit = one
+		end
+	end
 	if piece.wall and hit and hit.normal and math.abs(hit.normal.z) < 0.3 then
 		local n = hit.normal
 		return { x = hit.x + n.x * 0.02, y = hit.y + n.y * 0.02, z = floor + 1.5 + held.lift, h = (math.deg(math.atan2(-n.x, n.y)) + held.turned) % 360 }
 	end
 	if hit then
-		far = math.min(far, math.max(flat(hit, from) - math.min(z.thin, 0.4), 0.5))
+		far = math.min(far, math.max(flat(hit, p.pos) - deep - 0.02, 0.4))
 	end
 	local at = { x = p.pos.x + x * far, y = p.pos.y + y * far }
 	local ground = type(world.ground) == "function" and world.ground(at.x, at.y, p.pos.z + 0.3) or nil
-	if ground and math.abs(ground - floor) < 1.2 then
+	if ground and math.abs(ground - floor) < (if small then 1.2 else 0.35) then
 		floor = ground
 	end
-	return { x = at.x, y = at.y, z = floor - z.low + held.lift, h = held.turn % 360 }
+	-- It turns about its middle, which isn't always the point it is placed by.
+	local a = math.rad(held.turn)
+	return {
+		x = at.x - z.x * math.cos(a) + z.y * math.sin(a), y = at.y - z.x * math.sin(a) - z.y * math.cos(a),
+		z = floor - z.low + held.lift, h = held.turn % 360,
+	}
 end
 
 local since = {} -- key -> since when it is down
@@ -319,7 +335,7 @@ net.on("xel_housing:hold", function(h)
 	end
 	let()
 	local p = myself()
-	local turn = math.floor((((p and p.heading or 0) + 180) % 360) / STEP + 0.5) * STEP -- its front towards them
+	local turn = math.floor((p and p.heading or 0) / STEP + 0.5) * STEP -- its front towards them, as most are made
 	for _, piece in stands[work.id] and stands[work.id].pieces or {} do
 		if piece.n == h.n then
 			turn = piece.h

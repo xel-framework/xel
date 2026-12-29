@@ -29,7 +29,7 @@ const WORDS = [
   ['box', /(^|_)box|crate|luggage|suitcase|carton|barrel|pallet|toolbox|_case_/], ['rubbish', /_rub_|rubbish|debris|scrap|_shit/],
   ['clothes', /shoe|cloth|hanger|helmet|_bag_|backpack/],
   ['food', /food|drink|bottle|beer|wine|soda|cup_|mug|glass|plate|bowl|pan_|_pot_|cutlery|knife|bread|produce|snack|candy|juice|milk|coke|cereal|canned|sauce|liquor|vodka|whiskey|rum_|gin_|tequila|champagne|utensil|jar_|jug|tray|spice|season|sugar|grocery|pizza/],
-  ['thing', /clutter|phone|remote|ashtray|cigar|medicine|pill|tissue|toiletr|soap|shampoo|cleaner|spray|tool|tablet|camera|extinguisher|lighter|headphone|console|cables|tape_|notepad|pen(cil)?_|stationery|jewel|cosmetic|makeup|perfume|umbrella|mop_|broom|vacuum|ladder|hoover/],
+  ['thing', /clutter|dishrack|_tub_|container_01|phone|remote|ashtray|cigar|medicine|pill|tissue|toiletr|soap|shampoo|cleaner|spray|tool|tablet|camera|extinguisher|lighter|headphone|console|cables|tape_|notepad|pen(cil)?_|stationery|jewel|cosmetic|makeup|perfume|umbrella|mop_|broom|vacuum|ladder|hoover/],
 ];
 const names = [...new Set(readFileSync(process.argv[2], 'utf8').split(/\s+/).filter(Boolean))].sort();
 const by = {}, seen = {};
