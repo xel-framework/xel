@@ -67,6 +67,7 @@ Config.stock = {
 			{ name = "phone_slim", price = 550, max = 1, group = "phones" },
 			{ name = "phone_edge", price = 700, max = 1, group = "phones" },
 			{ name = "phone_pro", price = 950, max = 1, group = "phones" },
+			{ name = "simcard", price = 20, max = 1, group = "phones" }, -- of xel_phone: not shown without it
 			{ name = "radio", price = 180, max = 1 },
 			{ name = "duffelbag", price = 120, max = 1 },
 		},
@@ -97,6 +98,7 @@ Config.stock = {
 			{ name = "phone_slim", price = 520, max = 1 },
 			{ name = "phone_edge", price = 660, max = 1 },
 			{ name = "phone_pro", price = 900, max = 1 },
+			{ name = "simcard", price = 15, max = 1 }, -- of xel_phone: not shown without it
 			{ name = "radio", price = 170, max = 1 },
 			{ name = "flashlight", price = 45, max = 1 },
 		},
