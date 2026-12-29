@@ -7,6 +7,12 @@
   notices any script can send with `call("xel_phone", "notify", ...)`. The look of the phone in the hand, shape and colour, goes with the item. The
   phone's own screens show the notices, the network (to read, post and comment), one's photos and the wallpaper; those for messages and calls come
   apart. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
+  screens that show all this come apart. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
+- A lost SIM card can be replaced in a shop, with the same number, contacts, messages and calls: **My phone lines**, for the character the number was
+  first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
+- Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
+  `Config.theft` of `xel_phone`.
+- A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.
 - Phones have colours: an item's `tint`, 0 to 23 ([The colour of a phone](docs/addons/xel_phone.md#the-colour-of-a-phone)). Shops sell the large
   one in twelve, and `colours` on a line of `Config.stock` offers others. `phone_blue` is now called **Large Phone**, as its shape has no colour of
   its own; those people have still work, and are blue.

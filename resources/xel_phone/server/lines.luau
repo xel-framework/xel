@@ -50,7 +50,7 @@ function Phone.number(value: any): (string?, string?)
 	return row.number
 end
 
-local function keep_number(number: string): boolean
+function Phone.keepNumber(number: string): boolean
 	if Store.run("INSERT INTO xel_phone_numbers(digits, number, at) VALUES(?, ?, ?)", { digits_of(number), number, Phone.stamp() }) then
 		known[digits_of(number)] = number
 		return true
@@ -71,7 +71,7 @@ local function new_number(): string?
 		if not taken then
 			if why ~= "unknown_number" then
 				return nil
-			elseif keep_number(number) then
+			elseif Phone.keepNumber(number) then
 				return number
 			end
 		end
@@ -146,13 +146,9 @@ local function key_of(name: string, data): string
 	return `{name} {look} {tint}`
 end
 
-local function card(number: string)
-	return { number = number, label = say("simLabel", { number = number }) }
-end
-
 local lines = {} -- player number -> what they carried when last looked at: only to know whom to ask first
 
--- Waits. {item?, look?, model?, tint?, number?, sims, off} of what is in their pockets now, or nil and why. A card from a shop
+-- Waits. {item?, look?, model?, tint?, number?, sims, blocked, off} of what is in their pockets now, or nil and why. A card from a shop
 -- or a command has no number yet: it gets one here.
 function Phone.look(player)
 	local p = person(player.citizenid)
@@ -164,7 +160,7 @@ function Phone.look(player)
 		if not pockets then
 			return nil, "failed"
 		end
-		local line, blank, chosen = { sims = {}, off = p.off }, nil, false
+		local line, blank, chosen = { sims = {}, blocked = 0, off = p.off }, nil, false
 		for _, item in pockets.items do
 			local data = type(item.metadata) == "table" and item.metadata or {}
 			if Config.phones[item.name] and (not line.item or (not chosen and key_of(item.name, data) == p.item)) then
@@ -172,8 +168,18 @@ function Phone.look(player)
 				line.look, line.model, line.tint = look_of(item.name, data)
 				chosen = key_of(item.name, data) == p.item
 			elseif item.name == Config.sim.item then
-				if type(data.number) == "string" then
-					table.insert(line.sims, data.number)
+				if data.blocked then
+					line.blocked += 1
+				elseif type(data.number) == "string" then
+					-- The number alone says nothing: only the line's present card has it (server/sim.luau).
+					local works, why = Phone.cardWorks(player, item)
+					if why then
+						return nil, why
+					elseif not works then
+						line.blocked += 1
+					elseif not table.find(line.sims, data.number) then
+						table.insert(line.sims, data.number)
+					end
 				else
 					blank = blank or item
 				end
@@ -181,24 +187,20 @@ function Phone.look(player)
 		end
 		if not blank then
 			line.number = if table.find(line.sims, p.number) then p.number else line.sims[1]
-			-- A card from before this resource lost its database: its number is taken all the same.
-			for _, number in line.sims do
-				local _, why = Phone.number(number)
-				if why == "unknown_number" then
-					keep_number(number)
-				end
-			end
 			if player.source then
 				lines[player.source] = line
 			end
 			return line
 		end
 		local number = new_number()
-		if not number then
+		local data = number and Phone.newLine(number, player.citizenid)
+		if not data then
 			return nil, "database"
 		end
 		-- Only on the card that was there: if it moved meanwhile, look again.
-		XEL.call("inventory.setMetadata", "player:" .. player.citizenid, blank.slot, card(number), blank.metadata or {})
+		if not XEL.call("inventory.setMetadata", "player:" .. player.citizenid, blank.slot, data, blank.metadata or {}) then
+			Phone.dropLine(number)
+		end
 	end
 	return nil, "failed"
 end
@@ -237,6 +239,8 @@ local function state_of(player, line)
 		tint = line.tint,
 		number = line.number,
 		sims = line.sims,
+		blocked = line.blocked,
+		holder = line.number ~= nil and Phone.holds(player.citizenid, line.number),
 		off = p.off == true,
 		wallpaper = p.wallpaper,
 		unread = {
@@ -317,16 +321,21 @@ local function first_card(player)
 			return
 		end
 		local number = new_number()
-		if number and player:isStillHere() and player:addItem(Config.sim.item, 1, card(number)) then
+		local data = number and Phone.newLine(number, player.citizenid)
+		if not data then
+			return
+		elseif player:isStillHere() and player:addItem(Config.sim.item, 1, data) then
 			p.hadSim = true
 			save(player.citizenid, p)
 			player:notify(say("simFirst", { number = number }))
+		else
+			Phone.dropLine(number)
 		end
 	end)
 end
 
 local function same(a, b): boolean
-	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number
+	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.blocked == b.blocked
 		and table.concat(a.sims, " ") == table.concat(b.sims, " ")
 end
 
@@ -356,6 +365,16 @@ local function refresh(player)
 			end
 		end)
 	end)
+end
+
+-- The card of a line isn't the same any more: whoever carries one of that number is looked at again.
+function Phone.recheck(number: string)
+	for source, line in table.clone(lines) do
+		local player = table.find(line.sims, number) and XEL.getPlayer(source)
+		if player then
+			refresh(player)
+		end
+	end
 end
 
 XEL.on("playerLoaded", refresh)
@@ -400,7 +419,9 @@ XEL.registerUsableItem(Config.sim.item, function(player, item)
 		return player:notify(Phone.why("not_ready"), "error")
 	end
 	for _, now_ in (player:getInventory() or { items = {} }).items do
-		if now_.slot == item.slot and now_.name == item.name and now_.metadata and choose(player, "number", now_.metadata.number) then
+		if now_.slot == item.slot and now_.name == item.name and now_.metadata and now_.metadata.blocked then
+			return player:notify(say("simBlocked"), "error")
+		elseif now_.slot == item.slot and now_.name == item.name and now_.metadata and now_.metadata.number and choose(player, "number", now_.metadata.number) then
 			local line = Phone.look(player)
 			if line then
 				Phone.checkCall(player, line)
