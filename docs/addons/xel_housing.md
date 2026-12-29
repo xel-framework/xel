@@ -52,6 +52,12 @@ more than 80 m away, as to a hospital, is in everyone's world again.
 
 A house whose rooms are behind its real door needs no such point: put a lock on the door and choose it under **Doors**.
 
+## A private area
+
+A yard, a pier, a piece of land: draw it with [`/zone`](../xel_core/zones.md), make a property of the kind **Private area**, and give it the name of
+that zone. Once someone owns it, strangers who come in are told that it is private, and the owner hears that somebody is there, wherever
+they are, every five minutes at most. Nobody is stopped: that is for a gate with a lock. It may have a storage, a locker, a garage and the rest.
+
 ## A weapon locker for all
 
 `/place add locker` puts down a weapon locker anywhere, such as at a police station: everyone finds their own weapons in it. Give it a
@@ -96,6 +102,7 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `kinds` | table | | What a property can be: see below |
 | `wardrobe.slots`, `wardrobe.weight` | number | `40`, `50000` | The size of a wardrobe, in grams |
 | `locker.slots`, `locker.weight` | number | `30`, `80000` | The size of a weapon locker, in grams |
+| `alert` | number | `300` | Seconds. How often at most the owner of a private area hears that a stranger is in it. `0`: never |
 | `businessReach` | number | `40` | Metres. How far from its entrance a shop is still the property's, without a zone |
 | `text` | table | | What players and staff read |
 
@@ -107,6 +114,7 @@ Each of `kinds`:
 | `price` | The price proposed to the staff |
 | `points` | What may be put down in it: `"stash"`, `"wardrobe"`, `"locker"`, `"garage"`, `"inside"` |
 | `stash` | The size of its storage: `{ slots = 60, weight = 150000 }`, in grams |
+| `private` | `true`: in its zone, strangers are told it is private, and the owner that somebody is there |
 | `units` | `true`: a building, whose flats are bought one by one |
 | `business`, `share` | The types of place whose sales are its owner's, and the owner's part: `{ "shop" }`, `0.25` |
 

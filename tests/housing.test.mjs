@@ -29,6 +29,11 @@ register_command("t_locked", function() print("t_locked: [" .. table.concat(lock
 register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1])], tonumber(w[2]) XEL.thread(function() p.owner = who > 0 and XEL.getPlayer(who).citizenid or nil print("t_own: done") end) end)
 register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
+register_command("t_yard", function(_, w)
+	local p = Housing.all[tonumber(w[1])]
+	XEL.zones.named = function(name, o) return XEL.zones.sphere({ name = name, at = { x = 840, y = 0, z = 10 }, x = 840, y = 0, z = 10, radius = 15, onEnter = o and o.onEnter }) end
+	p.zone = "yard" Housing.follow_zone(p) print("t_yard: done")
+end)
 register_command("t_clear", function(_, w) XEL.thread(function() print("t_clear: " .. tostring(XEL.call("inventory.clear", w[1]))) end) end)
 `;
 const s = new Server({ ours: ['xel_core', 'xel_housing'], config: 'Config.paycheck.minutes = 0' });
@@ -224,6 +229,23 @@ await test('three at most, and nothing for someone who is down', async () => {
   await press(owner, hangar); await pick(owner, /^Buy/); await pick(owner, /bank/); await form(owner); answer(owner, {}); await until('bought', async () => await mine() === 3, 4000);
   await make(ann, /^Hangar/, 'Hangar 10', 10); await shut(ann); const last = (await props()).at(-1).id;
   const bank = owner.data.money.bank, from = await press(owner, last); await pick(owner, /^Buy/); await owner.told(/own 3 properties/, from); same(owner.data.money.bank, bank, 'paid');
+});
+
+await test('a private area: a stranger is told, its owner too and not each time, and those with a right to it are not', async () => {
+  ann.move([800, 0, 10]); await sleep(400); const area = await make(ann, /^Private area/, 'The yard', 10); await shut(ann);
+  let from = owner.events.length;
+  await s.run(`t_yard ${area}`, /t_yard: done/);
+  owner.move([840, 0, 10]); await sleep(1300);
+  const told = (p, at) => p.events.slice(at).filter(e => e.name === 'xel:ui:notify').map(e => e.args[0].text).join('; ');
+  if (/yard/.test(told(owner, from))) throw new Error('nobody owns it yet');
+  await s.run(`t_own ${area} ${owner.id}`, /t_own: done/);
+  owner.move([800, 0, 10]); await sleep(1300); owner.move([840, 0, 10]); await sleep(1300);
+  if (/yard/.test(told(owner, from))) throw new Error('its owner is no stranger');
+  from = owner.events.length; const at = ann.events.length;
+  ann.move([840, 0, 10]); await until('told', () => /Private property: The yard/.test(told(ann, at)) && /Somebody is at The yard/.test(told(owner, from)), 4000);
+  ann.move([800, 0, 10]); await sleep(1300); ann.move([840, 0, 10]); await until('told again', () => told(ann, at).match(/Private/g).length === 2, 4000);
+  same(told(owner, from).match(/Somebody/g).length, 1, 'the owner, in five minutes');
+  await s.run(`t_own ${area} 0`, /t_own: done/); ann.move([400, 0, 10]); owner.move([440, 1, 10]); await sleep(400);
 });
 
 await test('leaving the game in there: back at the door the next time, in the world of everyone', async () => {

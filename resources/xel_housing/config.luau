@@ -27,10 +27,11 @@ Config = {
 		store = { icon = "blip_store_convenience", price = 200000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "shop" }, share = 0.25 },
 		clothes = { icon = "blip_store_clothes", price = 220000, points = { "stash" }, stash = { slots = 60, weight = 200000 }, business = { "clothing" }, share = 0.3 },
 		tattoo = { icon = "blip_store_tattoo", price = 180000, points = { "stash" }, stash = { slots = 40, weight = 100000 }, business = { "tattoo", "barber" }, share = 0.3 },
-		area = { icon = "blip_house", price = 100000, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
+		area = { icon = "blip_house", price = 100000, private = true, points = { "stash", "wardrobe", "locker", "garage", "inside" }, stash = { slots = 60, weight = 150000 } },
 	},
 	wardrobe = { slots = 40, weight = 50000 }, -- for clothes and accessories, beside the storage
 	locker = { slots = 30, weight = 80000 }, -- for weapons, their rounds and parts: it takes nothing else
+	alert = 300, -- seconds: how often at most the owner of a private area hears that a stranger is in it. 0: never
 	businessReach = 40, -- metres: how far from its entrance a shop is still the property's, when it has no zone
 }
 
@@ -57,7 +58,7 @@ Config.text = {
 		-- the staff
 		help = "The properties: make one, change it, see them all", new = "Make one here", all = "Properties", none = "No property yet.",
 		kind = "Kind", name = "Name", price = "Price", made = "{name} is for sale.", entry = "Put its entrance here", addPoint = "Put down here: {point}", removePoint = "{point}: choose it to take it away",
-		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", zoneHelp = "The name of a zone drawn with /zone. Empty: none", noZone = "No zone has that name.",
+		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", private = "Private property: {name}.", stranger = "Somebody is at {name}.", zoneHelp = "The name of a zone drawn with /zone. Empty: none", noZone = "No zone has that name.",
 		doors = "Doors", doorsHelp = "The locks of /door around: its owner and their keys open those chosen", noDoors = "No lock within 40 m. Make one with /door first.", doorOn = "Opens with its keys",
 		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. What is in its storage and its till is lost.", evicted = "{name} is for sale again.",
 		remove = "Remove it", removeAsk = "Remove {name}?", removeText = "Its storage can't be opened any more.", removed = "{name} is removed.", owner = "Owner: {name}", saved = "Done.",
@@ -83,7 +84,7 @@ Config.text = {
 		garageOut = "{label} est sorti.", garageNo = "Il ne peut pas sortir ici maintenant.", notYours = "Ce véhicule n'est pas à vous.",
 		help = "Les propriétés : en créer une, la changer, les voir toutes", new = "En créer une ici", all = "Propriétés", none = "Aucune propriété pour l'instant.",
 		kind = "Type", name = "Nom", price = "Prix", made = "{name} est à vendre.", entry = "Mettre son entrée ici", addPoint = "Poser ici : {point}", removePoint = "{point} : choisir pour l'enlever",
-		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", zoneHelp = "Le nom d'une zone dessinée avec /zone. Vide : aucune", noZone = "Aucune zone ne porte ce nom.",
+		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", private = "Propriété privée : {name}.", stranger = "Quelqu'un est chez vous : {name}.", zoneHelp = "Le nom d'une zone dessinée avec /zone. Vide : aucune", noZone = "Aucune zone ne porte ce nom.",
 		doors = "Portes", doorsHelp = "Les serrures de /door autour : son propriétaire et ses clés ouvrent celles choisies", noDoors = "Aucune serrure à moins de 40 m. Créez-en une avec /door d'abord.", doorOn = "S'ouvre avec ses clés",
 		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Ce qu'il y a dans son rangement et sa caisse est perdu.", evicted = "{name} est de nouveau à vendre.",
 		remove = "Supprimer", removeAsk = "Supprimer {name} ?", removeText = "Son rangement ne pourra plus être ouvert.", removed = "{name} est supprimé.", owner = "Propriétaire : {name}", saved = "C'est fait.",

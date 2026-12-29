@@ -153,8 +153,26 @@ function Housing.follow_zone(p)
 		zones[p.id]:remove()
 		zones[p.id] = nil
 	end
-	if p.zone then
-		zones[p.id] = XEL.zones.named(p.zone)
+	if not p.zone then
+		return
+	end
+	local private = Config.kinds[p.kind] ~= nil and Config.kinds[p.kind].private == true
+	zones[p.id] = XEL.zones.named(p.zone, private and { onEnter = function(player)
+		Housing.stranger(p, player)
+	end } or nil)
+end
+
+-- Someone came into a private area: they are told whose it isn't, and its owner that somebody is there, wherever they are.
+local alerted = {} -- id -> when its owner was last told
+function Housing.stranger(p, player)
+	if all[p.id] ~= p or not p.owner or may(p, player.citizenid) then
+		return
+	end
+	player:notify(say("private", { name = p.name }), "warning")
+	local owner = XEL.getPlayerByCitizenId(p.owner)
+	if Config.alert > 0 and owner and now() - (alerted[p.id] or -math.huge) >= Config.alert then
+		alerted[p.id] = now()
+		owner:notify(say("stranger", { name = p.name }), "warning")
 	end
 end
 
