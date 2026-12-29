@@ -265,7 +265,7 @@ local function mark(player)
 				table.insert(list, {
 					far = (mine and 0 or 1e6) + XEL.distance(p.entry, at),
 					x = p.entry.x, y = p.entry.y, z = p.entry.z, kind = "place", icon = kind_of(p).icon, icon_colour = mine and "green" or "grey",
-					label = mine and p.name or `{say("forSale")}: {p.name}`,
+					label = mine and p.name or say("mapSale", { name = p.name }),
 				})
 			end
 		end
