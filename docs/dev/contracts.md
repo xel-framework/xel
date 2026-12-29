@@ -116,7 +116,7 @@ accent}`, `joined` true once the world was in sight since joining (the character
 where they play).
 
 In the player's game, `call("xel_core", "inventoryScreen", name)` says that the resource `name` draws the inventory, for 3
-seconds. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
+seconds; `{ pad = true }` after it, that it knows a controller too. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
 that doesn't answer `true`. `inventoryAct` brings back what the player did, and `call(name, "closeInventory")` takes its page off.
 A notice goes to `call(name, "inventoryNotice", {text, type, title})` while its page is up, and to the core's own when that doesn't answer `true`.
 `call("xel_core", "glass", name, on)` draws the game out of focus in the core's page, under its HUD (`client/glass.luau`, `ui/glass.js`). The page

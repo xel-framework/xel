@@ -75,7 +75,8 @@ end)
 ```
 
 Say `inventoryScreen` at least every three seconds: if your script stops, XEL's own inventory is back by itself. It is also
-what a player with a gamepad gets.
+what a player with a controller gets, unless you say that yours knows one: `call("xel_core", "inventoryScreen", "my_inventory", { pad = true })`.
+`view.pad` is then true for them.
 
 The mouse doesn't turn the view while your page is up, and the view comes along when they walk: nothing to do for it.
 

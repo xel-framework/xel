@@ -4,11 +4,12 @@
 
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
   (heal, eat or drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
-  every other container open in it too, with the bag beside them.
+  every other container open in it too, with the bag beside them. The wheel can be used with a controller.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
   in with `arms = true`.
 - New pictures for the items, in one style, in XEL's own inventory too.
-- For an inventory of your own look: `view.bag`, `other.only`, `inventoryNotice` and `call("xel_core", "glass", ...)`.
+- For an inventory of your own look: `view.bag`, `other.only`, `inventoryNotice`, `call("xel_core", "glass", ...)`, and `{ pad = true }`
+  for one that knows a controller.
 - Pockets are small: 6 places and 5 kg (`inventory.slots`, `inventory.maxWeight`). What one wears, the bag and the weapons have places of their
   own (`inventory.apart`). The duffel bag has 24 places and 30 kg: what doesn't fit the pockets goes into it by itself, and what is
   sold, handed over or worked with comes out of the pockets, then out of it.

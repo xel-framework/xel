@@ -25,6 +25,11 @@ handling and range, as the game's own does.
 A grid: the pockets on one side, the [bag](../xel_core/inventory.md#bags) on the other, and categories above. A drag moves a thing, a right
 click sends it across, and a click opens its card, to use, give, drop or destroy it. The player walks on meanwhile.
 
+## With a controller
+
+Hold the left bumper, aim with the right stick, and let go. The cross heals, feeds and lets go of the weapon aimed at. The right bumper opens
+XEL's own inventory rather than the grid, and so do boots and storages: the grid is for a mouse.
+
 ## Boots, storages and lockers
 
 The same grid opens for every [stash](../xel_core/inventory.md#stashes): the boot of a vehicle, the storage of a house, somebody's bag. It opens
@@ -36,7 +41,7 @@ What the server refuses is said over the grid.
 ## What it needs
 
 A build of the platform that can block the game's controls and draw pages. Without that it says so in the console, and the game's own wheel
-stays. With a controller, XEL's own inventory opens.
+stays.
 
 The blur is made of small pictures of the game, taken one after the other. The game's third bar isn't shown while it is
 open: the platform can't read it.
@@ -53,6 +58,9 @@ open: the platform can't read it.
 | `keys.care` | string | `"r"` | With the wheel open: heal |
 | `keys.food` | string | `"f"` | With the wheel open: eat or drink |
 | `keys.drop` | string | `"ctrl"` | With the wheel open: let go of the weapon aimed at |
+| `pad.key` | string | `"lb"` | With a controller: the button held |
+| `pad.switch` | string | `"rb"` | With a controller: XEL's own inventory |
+| `pad.care`, `pad.food`, `pad.drop` | string | `"left"`, `"right"`, `"down"` | With a controller: as `keys` |
 | `text` | table | `en`, `fr` | `Config.text`: the words of each language |
 
 `stats.luau` has the figures of the card, by item. A gun that isn't in it has no card.
