@@ -7,13 +7,15 @@ if type(phone) ~= "table" then
 end
 
 local SHOWN = 11 -- notices on the card's page; one more row clears them all
-local WORDS = { ["8aa9dd09"] = "notices", ["243fde89"] = "notices" } -- the page's head and the card's button, by the game's labels
+-- The page's head, the card's button and the page with nothing on it, by the game's labels.
+local WORDS = { ["8aa9dd09"] = "notices", ["243fde89"] = "notices", ["28628aad"] = "noNotices" }
 local SAVE = 1500 -- milliseconds after the last choice: they try several
 
 local who = 0 -- counts the characters
 local paper, choice = nil, nil -- the server's wallpaper, and one not sent yet
 local notices = {}
 local hidden = false
+local said = {} -- label -> the words it has now
 
 local function key_of(value): string?
 	return type(value) == "string" and #value == 16 and value:match("^%x+$") and value or nil
@@ -28,6 +30,13 @@ end
 local function draw()
 	if type(phone.notices) ~= "function" then
 		return
+	end
+	for label, key in WORDS do -- each time: their language may come after the phone
+		local words = PHONE_SAY(key)
+		if said[label] ~= words then
+			local ok, set = pcall(text.set, label, words)
+			said[label] = ok and set ~= false and words or nil
+		end
 	end
 	local rows = {}
 	for i, notice in notices do
@@ -108,9 +117,6 @@ table.insert(PHONE_STATES, function(got)
 			hidden = true
 			for _, app in Config.hide do
 				pcall(phone.hide, app)
-			end
-			for label, words in type(phone.notices) == "function" and WORDS or {} do
-				pcall(text.set, label, PHONE_SAY(words))
 			end
 		end
 	end
