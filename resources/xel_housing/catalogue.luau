@@ -57,7 +57,6 @@ Catalogue = {
 		{ key = "fridge", model = "0x132342c7eeb5d4e3", price = 900, label = { en = "Fridge", fr = "Réfrigérateur" } },
 		{ key = "fridge_b", model = "0x61f4c7db5f802a50", price = 1200, label = { en = "Large fridge", fr = "Grand réfrigérateur" } },
 		{ key = "fridge_small", model = "0xee64da95fb64ddb0", price = 300, label = { en = "Small fridge", fr = "Petit réfrigérateur" } },
-		{ key = "stove", model = "0x303045d9b448fa5e", price = 650, label = { en = "Cooker", fr = "Cuisinière" } },
 		{ key = "microwave", model = "0x532b410d06463303", price = 120, label = { en = "Microwave", fr = "Micro-ondes" } },
 		{ key = "kitchen_cabinet", model = "0x36c58df9cb7423fa", price = 240, label = { en = "Kitchen cabinet", fr = "Meuble de cuisine" } },
 	} },
@@ -72,16 +71,13 @@ Catalogue = {
 	} },
 	{ key = "screens", label = { en = "Screens and sound", fr = "Écrans et son" }, pieces = {
 		{ key = "tv", model = "0xd7d2bdd6378113fe", price = 600, label = { en = "Television", fr = "Télévision" } },
-		{ key = "tv_large", model = "0x5379173911241ac2", price = 1500, label = { en = "Large television", fr = "Grande télévision" } },
-		{ key = "tv_old", model = "0x7b6178e02aee5083", price = 90, label = { en = "Old television", fr = "Vieille télévision" } },
+		{ key = "tv_small", model = "0x7b6178e02aee5083", price = 90, label = { en = "Small television", fr = "Petite télévision" } },
 		{ key = "tv_stand", model = "0x5511e205a7f268ec", price = 180, label = { en = "Television stand", fr = "Meuble de télévision" } },
 		{ key = "computer", model = "0x8143b75acba2f3e3", price = 250, label = { en = "Computer screen", fr = "Écran d'ordinateur" } },
 		{ key = "stereo", model = "0x36f08028cfc3ce3d", price = 300, label = { en = "Stereo", fr = "Chaîne hi-fi" } },
-		{ key = "speaker", model = "0xf5b32accdef53d7d", price = 220, label = { en = "Speaker", fr = "Enceinte" } },
 	} },
 	{ key = "decoration", label = { en = "Decoration", fr = "Décoration" }, pieces = {
 		{ key = "painting", model = "0x79e3c8844d3fe251", price = 120, label = { en = "Painting", fr = "Tableau" }, wall = true },
-		{ key = "painting_b", model = "0x07b17dcf4958a982", price = 140, label = { en = "Painting, second model", fr = "Tableau, autre modèle" }, wall = true },
 		{ key = "painting_large", model = "0xbff022138858a726", price = 260, label = { en = "Large picture", fr = "Grand cadre" }, wall = true },
 		{ key = "clock", model = "0xb4ad81ba5875c0a5", price = 35, label = { en = "Wall clock", fr = "Horloge murale" }, wall = true },
 		{ key = "clock_tall", model = "0x1010e9db870a051c", price = 900, label = { en = "Tall clock", fr = "Horloge de parquet" } },
@@ -93,7 +89,6 @@ Catalogue = {
 	} },
 	{ key = "rugs", label = { en = "Rugs", fr = "Tapis" }, pieces = {
 		{ key = "rug_a", model = "0xb3face432003438f", price = 180, label = { en = "Rug", fr = "Tapis" } },
-		{ key = "rug_b", model = "0x35b5d3e07f72e468", price = 200, label = { en = "Rug, second model", fr = "Tapis, autre modèle" } },
 		{ key = "rug_c", model = "0x9916947fa1968bcb", price = 220, label = { en = "Rug, third model", fr = "Tapis, troisième modèle" } },
 		{ key = "rug_fur", model = "0xbd6bd4d3dc7f8947", price = 400, label = { en = "Fur rug", fr = "Tapis en fourrure" } },
 		{ key = "rug_fluffy", model = "0x70a551ef96ea7821", price = 260, label = { en = "Thick rug", fr = "Tapis épais" } },

@@ -107,22 +107,48 @@ local function flat(a, b): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
 end
 
+-- Which way they look: what is out of sight has no key.
+local function looking(p): number
+	local cam = type(camera) == "table" and type(camera.get) == "function" and camera.get() or nil
+	return cam and cam.heading or p.heading or 0
+end
+
+-- The middle of a piece that was bought. The game gives that of its own things, not the point they were placed by.
+local function middle(p)
+	local z, a = size(p.m), math.rad(p.h)
+	return {
+		x = p.x + z.x * math.cos(a) - z.y * math.sin(a), y = p.y + z.x * math.sin(a) + z.y * math.cos(a), z = p.z + (z.low + z.high) / 2,
+	}
+end
+
 -- The one nearest to a point just ahead of them, by its side rather than by its middle.
 local function look_for(at, heading: number)
 	local s = stands[work.id]
 	local h = math.rad(heading)
 	local ahead = { x = at.x - math.sin(h) * 0.9, y = at.y + math.cos(h) * 0.9 }
 	local best, least = nil, 1.4
-	local function try(model: string, p, found)
+	local function try(model: string, p, found, turn: number?)
 		local z = size(model)
-		local up = math.max(p.z + z.low - at.z, at.z - FEET - p.z - z.high, 0)
-		local far = math.max(flat(p, ahead) - z.thin, 0) + up + flat(p, ahead) * 0.05
+		local half = (z.high - z.low) / 2
+		local up = math.max(p.z - half - at.z, at.z - FEET - p.z - half, 0)
+		local away = flat(p, ahead) - (z.thin + z.wide) / 2
+		if turn then -- one that was bought: its sides are known
+			local a, dx, dy = math.rad(turn), ahead.x - p.x, ahead.y - p.y
+			local bx = math.max(math.abs(dx * math.cos(a) + dy * math.sin(a)) - z.hx, 0)
+			local by = math.max(math.abs(dy * math.cos(a) - dx * math.sin(a)) - z.hy, 0)
+			away = math.sqrt(bx * bx + by * by)
+		end
+		-- A rug is under everything else: it comes last.
+		local far = math.max(away, 0) + up + flat(p, ahead) * 0.05 + (if half < 0.05 and z.thin > 0.3 then 0.6 else 0)
 		if far < least then
 			best, least = found, far
 		end
 	end
+	local mine = {}
 	for _, p in s and s.pieces or {} do
-		try(p.m, p, { n = p.n, x = p.x, y = p.y, z = p.z, text = p.t })
+		local mid = middle(p)
+		table.insert(mine, { m = p.m, x = mid.x, y = mid.y, z = mid.z })
+		try(p.m, mid, { n = p.n, x = mid.x, y = mid.y, z = mid.z, text = p.t }, p.h)
 	end
 	local list = {}
 	for _, part in world.parts(NEAR + 1, at) or {} do
@@ -131,8 +157,8 @@ local function look_for(at, heading: number)
 		for _, g in free and s and s.gone or {} do
 			free = free and not (g.m == part.model and math.abs(g.z - part.z) < 0.05 and flat(g, part) < 0.05)
 		end
-		for _, p in free and s and s.pieces or {} do
-			free = free and not (p.m == part.model and math.abs(p.z - part.z) < 0.05 and flat(p, part) < 0.05)
+		for _, p in free and mine or {} do
+			free = free and not (p.m == part.model and math.abs(p.z - part.z) < 0.15 and flat(p, part) < 0.15)
 		end
 		if free then
 			table.insert(list, part)
@@ -142,10 +168,12 @@ local function look_for(at, heading: number)
 	if best and best.m then
 		-- What stands on it would hang in the air. How it is turned isn't known: only what is near its middle is surely on it.
 		local z = size(best.m)
+		local half = (z.high - z.low) / 2
 		best.on = {}
-		for _, part in list do
-			local above = part.z - best.z
-			if #best.on < 12 and above > math.max(0.15, z.high * 0.5) and above < z.high + 0.15 and flat(part, best) < z.thin + 0.05 and size(part.model).wide < z.wide then
+		for _, part in half > 0.1 and list or {} do -- not on a rug
+			local it = size(part.model)
+			local foot = part.z - (it.high - it.low) / 2
+			if #best.on < 12 and foot > best.z and foot < best.z + half + 0.08 and flat(part, best) < z.thin + 0.05 and it.wide < z.wide then
 				table.insert(best.on, { m = part.model, x = part.x, y = part.y, z = part.z })
 			end
 		end
@@ -377,7 +405,7 @@ end)
 
 set_interval(400, function()
 	local p = work and not held and myself()
-	pointed = p and p.pos and look_for(p.pos, p.heading or 0) or nil
+	pointed = p and p.pos and look_for(p.pos, looking(p)) or nil
 end)
 
 set_interval(100, function()
