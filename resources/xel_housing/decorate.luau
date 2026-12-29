@@ -191,16 +191,26 @@ end
 ---------------------------------------------------------------------------
 
 local PADS = { up = "up", down = "down", left = "left", right = "right", a = "enter", b = "backspace" }
+-- What LB, RB and A do in the game: taking cover, the weapons, a jump. Seen in the game: hiding the buttons isn't always enough.
+local ACTIONS = { "INPUT_COVER", "wheel", "attack", "jump" }
 local hiding, let_go = false, -10
 -- To the game a keyboard is a controller: the arrows, Enter and Backspace are its buttons, and it would use them too.
 local function keep_keys(on_: boolean)
-	if on_ ~= hiding and type(input.hide_pad) == "function" then
-		hiding = on_
+	if on_ == hiding then
+		return
+	end
+	hiding = on_
+	if type(input.hide_pad) == "function" then
 		for pad in PADS do
 			input.hide_pad(pad, on_)
 		end
 		input.hide_pad("lb", on_)
 		input.hide_pad("rb", on_)
+	end
+	if type(input.block) == "function" then
+		for _, action in ACTIONS do
+			input.block(action, on_, "piece")
+		end
 	end
 end
 
