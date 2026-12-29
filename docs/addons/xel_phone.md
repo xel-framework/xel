@@ -59,6 +59,7 @@ In `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
 |---|---|---|
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
+| `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 
 The words of each app are in the configuration of its own resource.

@@ -242,9 +242,11 @@ end)
 on("tick", function()
 	local ok, events = pcall(phone.events)
 	for _, e in ok and type(events) == "table" and events or {} do
-		for _, app in apps do
-			if app.id and e.app == app.id then
-				event(app, e)
+		if not PHONE_SCREENS.event(e) then
+			for _, app in apps do
+				if app.id and e.app == app.id then
+					event(app, e)
+				end
 			end
 		end
 	end

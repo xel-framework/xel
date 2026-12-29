@@ -13,6 +13,8 @@ Config = {
 		{ resource = "xel_garage", picture = "cars" },
 		{ resource = "xel_ads", picture = "ads" },
 	},
+
+	demo = false, -- a feed with made-up posts, to see that screen
 }
 
 -- What players read.
