@@ -153,6 +153,12 @@ local function buy(player, place, stock, title: string, line, label: string)
 	)
 end
 
+-- What another resource does at the counter: the row it gives, or nil without that resource.
+local function service_of(line)
+	local ok, row = pcall(call, line.service, "shopService")
+	return ok and type(row) == "table" and row or nil
+end
+
 local function open(player, place)
 	local name = place.data.stock or "general"
 	local stock = Config.stock[name]
@@ -165,6 +171,9 @@ local function open(player, place)
 	local title = plain and Shop.name("stock", name) or place.label
 	-- What is for sale: not what the owner took out of the core's list, nor a gun nobody could hold yet.
 	local function sold(line)
+		if line.service then
+			return service_of(line)
+		end
 		local item = XEL.shared.items[line.name]
 		return item and not item.soon and item or nil
 	end
@@ -207,7 +216,7 @@ local function open(player, place)
 				table.insert(items, {
 					label = item.label,
 					description = licence and say("needsLicence", { licence = Shop.name("licences", licence) }) or item.description,
-					right = XEL.money(line.price),
+					right = if line.service then item.right else XEL.money(line.price),
 					disabled = licence ~= nil,
 					value = i,
 				})
@@ -230,6 +239,9 @@ local function open(player, place)
 				return
 			end
 			group = nil -- one step back, to the sorts
+		elseif stock.items[choice].service then
+			pcall(call, stock.items[choice].service, "shopService", player.source, place)
+			return
 		else
 			buy(player, place, stock, title, stock.items[choice], item.label)
 		end

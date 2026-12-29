@@ -28,6 +28,27 @@ Config.sim = {
 	item = "simcard", -- the item a number lives on: who carries it has the number
 	weight = 5, -- grams
 	first = true, -- everyone gets one, once, as soon as they carry a phone
+	-- A new card with the same number, contacts, messages and calls, for the line's holder: the character the number was
+	-- first given to. The old card is blocked for good. Shops with a line { service = "xel_phone" } offer it.
+	replace = {
+		enabled = true,
+		price = 50,
+		accounts = { "cash", "bank" }, -- how one may pay, in the order shown
+		reach = 5, -- metres from the shop
+		rate = { 4, 60 }, -- how many tries, in how many seconds, for one person
+	},
+	transfer = true, -- at the same counter, the holder can hand the line over for good: both say yes
+	transferReach = 4, -- metres between the two
+}
+
+-- Taking a phone or a SIM card off somebody with their hands up, tied up, cuffed or down. Nothing else of their pockets.
+Config.theft = {
+	enabled = true,
+	phones = true,
+	sims = true,
+	reach = 1.8, -- metres
+	ms = 3000, -- how long it takes
+	pause = 15, -- seconds between two tries by the same player
 }
 
 -- Each # is a digit drawn by the server, never 0 for the first. At least 4 of them; the rest stays as it is.
@@ -107,7 +128,37 @@ Config.serverText = {
 		simLabel = "SIM card {number}",
 		simUsed = "Your number is {number}.",
 		simFirst = "You have a SIM card. Your number is {number}.",
+		simBlockedLabel = "Blocked SIM card",
+		simBlocked = "This SIM card is blocked: its number was moved to a new card.",
 		phoneUsed = "This is the phone you take out now.",
+
+		deskTitle = "My phone lines",
+		deskAbout = "A lost card replaced, with the same number, or a line handed over",
+		noLine = "No phone line is in your name.",
+		carried = "On you",
+		replaceCash = "New card, pay in cash",
+		replaceBank = "New card, pay by bank",
+		replaceAbout = "Same number, contacts and messages. The old card stops working for good",
+		replaceReason = "New SIM card: {number}",
+		replaceDone = "Your new card has the number {number}. The old one is blocked.",
+		transferLine = "Hand the line over",
+		transferAbout = "To someone here, for good",
+		transferTitle = "Hand a phone line over",
+		transferAsk = "Give the line {number} to {name} for good? Its card, contacts, messages and calls go with it, and you can't get it back.",
+		transferText = "{name} wants to give you the phone line {number}, with its card. It will be in your name. Accept?",
+		transferDone = "The line {number} isn't yours any more.",
+		transferGot = "The line {number} is in your name now.",
+
+		theft = "Take their phone or SIM card",
+		theftAbout = "From someone with their hands up, tied up, cuffed or down.",
+		theftTitle = "What to take",
+		theftTaking = "Looking for a phone",
+		theftWarned = "{name} is going for your phone.",
+		theftNobody = "Nobody here is unable to stop you.",
+		theftNothing = "They have no phone or SIM card.",
+		theftStopped = "You let go.",
+		theftTaken = "You took: {item}.",
+		theftLost = "{name} took this from you: {item}.",
 
 		giveNumber = "Give my number",
 		shareTitle = "A phone number",
@@ -149,6 +200,14 @@ Config.serverText = {
 			unable = "You can't do that in your state.",
 			no_phone = "You don't have a phone.",
 			no_sim = "You don't have a SIM card.",
+			sim_blocked = "Your SIM card is blocked: its number was moved to a new card.",
+			not_holder = "This line isn't in your name.",
+			have_card = "You have this line's card on you, and it works.",
+			no_card = "One of you needs the line's card. A lost one has to be replaced first.",
+			walked_away = "You walked away.",
+			not_enough_money = "You can't afford that.",
+			no_room = "There is no room in the pockets.",
+			too_heavy = "That is too heavy to carry.",
 			slow_down = "Not so fast.",
 			invalid = "That can't be done.",
 			not_found = "It isn't there any more.",
@@ -184,7 +243,37 @@ Config.serverText = {
 		simLabel = "Carte SIM {number}",
 		simUsed = "Votre numéro est le {number}.",
 		simFirst = "Vous avez une carte SIM. Votre numéro est le {number}.",
+		simBlockedLabel = "Carte SIM bloquée",
+		simBlocked = "Cette carte SIM est bloquée : son numéro est passé sur une nouvelle carte.",
 		phoneUsed = "C'est ce téléphone que vous sortez maintenant.",
+
+		deskTitle = "Mes lignes de téléphone",
+		deskAbout = "Une carte perdue remplacée, avec le même numéro, ou une ligne cédée",
+		noLine = "Aucune ligne de téléphone n'est à votre nom.",
+		carried = "Sur vous",
+		replaceCash = "Nouvelle carte, en liquide",
+		replaceBank = "Nouvelle carte, par la banque",
+		replaceAbout = "Même numéro, mêmes contacts et messages. L'ancienne carte ne marchera plus jamais",
+		replaceReason = "Nouvelle carte SIM : {number}",
+		replaceDone = "Votre nouvelle carte a le numéro {number}. L'ancienne est bloquée.",
+		transferLine = "Céder la ligne",
+		transferAbout = "À quelqu'un ici, pour de bon",
+		transferTitle = "Céder une ligne de téléphone",
+		transferAsk = "Donner la ligne {number} à {name} pour de bon ? Sa carte, ses contacts, ses messages et ses appels partent avec, et vous ne pourrez pas la reprendre.",
+		transferText = "{name} veut vous céder la ligne {number}, avec sa carte. Elle sera à votre nom. Accepter ?",
+		transferDone = "La ligne {number} n'est plus à vous.",
+		transferGot = "La ligne {number} est maintenant à votre nom.",
+
+		theft = "Prendre son téléphone ou sa SIM",
+		theftAbout = "À quelqu'un qui lève les mains, ligoté, menotté ou à terre.",
+		theftTitle = "Quoi prendre",
+		theftTaking = "Vous cherchez un téléphone",
+		theftWarned = "{name} cherche votre téléphone.",
+		theftNobody = "Personne ici n'est hors d'état de vous arrêter.",
+		theftNothing = "Cette personne n'a ni téléphone ni carte SIM.",
+		theftStopped = "Vous lâchez prise.",
+		theftTaken = "Vous avez pris : {item}.",
+		theftLost = "{name} vous a pris : {item}.",
 
 		giveNumber = "Donner mon numéro",
 		shareTitle = "Un numéro de téléphone",
@@ -226,6 +315,14 @@ Config.serverText = {
 			unable = "Vous ne pouvez pas faire ça dans votre état.",
 			no_phone = "Vous n'avez pas de téléphone.",
 			no_sim = "Vous n'avez pas de carte SIM.",
+			sim_blocked = "Votre carte SIM est bloquée : son numéro est passé sur une nouvelle carte.",
+			not_holder = "Cette ligne n'est pas à votre nom.",
+			have_card = "Vous avez sur vous la carte de cette ligne, et elle marche.",
+			no_card = "L'un de vous doit avoir la carte de la ligne. Perdue, il faut d'abord la remplacer.",
+			walked_away = "Vous vous êtes éloigné.",
+			not_enough_money = "Vous n'avez pas de quoi payer.",
+			no_room = "Il n'y a plus de place dans les poches.",
+			too_heavy = "C'est trop lourd à porter.",
 			slow_down = "Pas si vite.",
 			invalid = "C'est impossible.",
 			not_found = "Ce n'est plus là.",

@@ -46,6 +46,7 @@ Config = {
 -- /licence). On the whole shop, or on one item. max: most at once.
 -- colours: the buyer picks one, all at the same price: {name, tint}. The name is in Config.text, under `colours`; the tint goes
 -- into the item's data (see xel_phone). With a single one nothing is asked: that is how to price a colour apart.
+-- service: instead of a name and a price, what another resource does at the counter, with its own words, price and checks.
 -- A shop's name is in Config.text, under `stock`.
 -- Of the large phone only: on another model the same numbers are other colours.
 local LARGE_PHONE = {
@@ -75,6 +76,7 @@ Config.stock = {
 			{ name = "phone_edge", price = 700, max = 1, group = "phones" },
 			{ name = "phone_pro", price = 950, max = 1, group = "phones" },
 			{ name = "simcard", price = 20, max = 1, group = "phones" }, -- of xel_phone: not shown without it
+			{ service = "xel_phone", group = "phones" }, -- a lost card replaced: its price is in xel_phone
 			{ name = "radio", price = 180, max = 1 },
 			{ name = "duffelbag", price = 120, max = 1 },
 		},
@@ -106,6 +108,7 @@ Config.stock = {
 			{ name = "phone_edge", price = 660, max = 1 },
 			{ name = "phone_pro", price = 900, max = 1 },
 			{ name = "simcard", price = 15, max = 1 }, -- of xel_phone: not shown without it
+			{ service = "xel_phone" },
 			{ name = "radio", price = 170, max = 1 },
 			{ name = "flashlight", price = 45, max = 1 },
 		},

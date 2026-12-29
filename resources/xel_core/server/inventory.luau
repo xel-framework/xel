@@ -868,8 +868,9 @@ function Inventory.collect(from, into)
 	return true, put
 end
 
--- By name, from whichever slots have it, each with its own metadata.
-function Inventory.transfer(from, to, name: any, count: any)
+-- By name, from whichever slots have it, each with its own metadata. `exact`: {slot, metadata?}, from that slot alone, and
+-- only if what is there still has that.
+function Inventory.transfer(from, to, name: any, count: any, exact: any)
 	local n = good_count(count)
 	if not n then
 		return nil, "invalid_amount"
@@ -879,8 +880,16 @@ function Inventory.transfer(from, to, name: any, count: any)
 	end
 	local list, left = {}, n
 	local slots = {}
-	for slot in from.items do
-		table.insert(slots, slot) -- also those beyond its size
+	if type(exact) == "table" then
+		local there = type(exact.slot) == "number" and from.items[exact.slot]
+		if not there or exact.metadata ~= nil and not Core.same(there.metadata or {}, exact.metadata) then
+			return nil, "not_enough_items"
+		end
+		slots[1] = exact.slot
+	else
+		for slot in from.items do
+			table.insert(slots, slot) -- also those beyond its size
+		end
 	end
 	table.sort(slots)
 	for _, slot in slots do
