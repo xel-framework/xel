@@ -11,8 +11,8 @@ if not can then
 	return
 end
 
--- While it is open. The look too: the mouse is the wheel's, and the view stays where it was.
-local STILL = { "attack", "aim", "punch", "grapple", "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
+-- While it is open: what its own keys and the mouse would do in the game. The view stays where it was.
+local STILL = { "attack", "aim", "punch", "grapple", "enter", "INPUT_DUCK", "INPUT_RELOAD", "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
 local down = nil -- since when the key is down, before the wheel opens
