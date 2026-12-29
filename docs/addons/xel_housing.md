@@ -23,7 +23,7 @@ There is no furniture to put down: a property is a place of the game's own map.
 | **Add flats** | For a building: how many, and their price. Each is bought on its own |
 | **Name**, **Price** | The price holds for the next buyer |
 | **Put its entrance here** | Moves the door |
-| **Owner** | Takes it from its owner. Nothing is paid back, and what is in its storage stays for the next one |
+| **Owner** | Takes it from its owner. Nothing is paid back, and what was in its storage and its till is out of everyone's reach: the next owner starts with an empty one |
 | **Go there**, **Remove it** | A building goes with its flats |
 
 ## For players
