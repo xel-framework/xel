@@ -256,7 +256,7 @@ html[data-input="mouse"] :is(.hint, .cap) { display: none; }
 body.glass #glass { opacity: 1; transition: opacity .06s; }
 /* Darker towards the edges, as the game leaves it. */
 body.glass::before { content: ""; position: fixed; inset: 0; background: radial-gradient(farthest-corner, transparent 45%, #05040c73); }
-body.glass :is(#prompt, #labels, #walls, #task, #drive) { visibility: hidden; }
+body:is(.glass, .blurred) :is(#prompt, #labels, #walls, #task, #drive) { visibility: hidden; }
 
 #hud { position: fixed; inset: var(--safe); color: var(--hud-text); pointer-events: none; }
 body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility: hidden; }
@@ -299,7 +299,7 @@ body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility
 .need[data-on] { opacity: 1; }
 /* Where the game has its own, which the frosted picture covers. */
 #theirs { position: absolute; left: calc(var(--u) * 33); top: calc(var(--u) * 24); display: none; flex-direction: column; gap: calc(var(--u) * 6); }
-body.glass #theirs { display: flex; }
+body:is(.glass, .blurred) #theirs { display: flex; }
 #theirs .need { opacity: 1; gap: calc(var(--u) * 5); }
 #theirs .gauge-bar { width: calc(var(--u) * 138); }
 #theirs [data-need="health"] { --tone: #eea9c1; }

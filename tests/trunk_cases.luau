@@ -65,6 +65,30 @@ case("the button in an open boot", function()
 	eq(look(false, true), nil, "they left")
 end)
 
+case("the lid is the game's to shut, the inside is ours", function()
+	if OLD then
+		return
+	end
+	local SHUT, pitch = "3491773f", -40
+	camera = { get = function() return { x = 0, y = -5, z = 12, pitch = pitch, heading = 0 } end }
+	doors = { "boot" }
+	HOST.server("xel_trunk:at", 12, { x = 0, y = -2, z = 10 })
+	HOST.wait(0.5)
+	eq(prompts.now, "Open the trunk", "looking in")
+	eq(blocked[SHUT], true, "the game's, looking in")
+	pitch = 0
+	HOST.frame()
+	eq(prompts.now, nil, "looking at the lid")
+	eq(blocked[SHUT], false, "the game's, looking at the lid")
+	pitch = -40
+	HOST.frame()
+	eq(blocked[SHUT], true, "in again")
+	HOST.server("xel_trunk:at", false)
+	HOST.wait(0.5)
+	eq(blocked[SHUT], false, "they left")
+	camera = nil
+end)
+
 case("open, then shut", function()
 	HOST.server("xel_trunk:boot", 12, true)
 	HOST.server("xel_trunk:boot", 12, false)

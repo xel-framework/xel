@@ -106,8 +106,9 @@ showed it. Anything else, and XEL shows it as usual.
 
 ### Frosted glass behind it
 
-`call("xel_core", "glass", "my_inventory", true)` puts the game out of focus, as its own wheel does, with XEL's HUD sharp over it. It is made of
-small pictures of the game, one after the other. `true` as the answer: it is drawn. `false` when the platform can't take one, or another resource has it.
+`call("xel_core", "glass", "my_inventory", true)` puts the game out of focus, as its own wheel does, with XEL's HUD sharp over it. The game
+does it with the effect of that wheel, as smoothly as it moves; on a platform build that doesn't have it, it is made of small pictures of the game,
+a few a second. `true` as the answer: it is there. `false`: this build can do neither.
 Say it again at least every three seconds, and `false` at the end.
 
 ## Not over XEL's menus
@@ -246,7 +247,8 @@ end)
 [`XEL.prompt`](#prompt) shows the text beside the key of places, and answers `true` once after the key was pressed. In a
 script without XEL's SDK it is `call("xel_core", "prompt", "my_job", text)`, with the name of your resource. A fourth value, `true`,
 says that the prompt is about a player, and that an action on players does the same: it isn't shown while the button on them is.
-A fifth, `{ x, y, z }`, is where in the world the game's own button stands; without it, it is in the corner of the screen.
+A fifth, `{ x, y, z }`, is where in the world the game's own button stands; without it, it is in the corner of the screen. It stands at the height
+of their chest; with `exact = true` in it, at `z` itself, if that is within a metre of theirs: in the boot of a car.
 
 `task` shows a few lines in the HUD's own hand. `title` and `text` are what it is and what to do now; `note` is a line
 more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it again at least every three seconds; `false`

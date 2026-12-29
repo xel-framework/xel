@@ -119,7 +119,7 @@ In the player's game, `call("xel_core", "inventoryScreen", name)` says that the 
 seconds; `{ pad = true }` after it, that it knows a controller too. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
 that doesn't answer `true`. `inventoryAct` brings back what the player did, and `call(name, "closeInventory")` takes its page off.
 A notice goes to `call(name, "inventoryNotice", {text, type, title})` while its page is up, and to the core's own when that doesn't answer `true`.
-`call("xel_core", "glass", name, on)` draws the game out of focus in the core's page, under its HUD (`client/glass.luau`, `ui/glass.js`). The page
+`call("xel_core", "glass", name, on)` puts the game out of focus, under the core's HUD: the game blurs itself where the platform has that effect, else the core's page draws it (`client/glass.luau`, `ui/glass.js`). The page
 a player acts in is above every other, so what must stay sharp over the blur has to be drawn by the core.
 See [an inventory of your own look](../xel_core/client/functions.md#an-inventory-of-your-own-look).
 

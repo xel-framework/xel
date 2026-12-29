@@ -72,13 +72,8 @@ local function apply(source: number, weapon: string, way: string?)
 		end
 		extras = more
 	end
-	if way then
-		net.emit(source, "weapons:apply", w.hash, extras, way)
-	elseif extras then
-		net.emit(source, "weapons:apply", w.hash, extras)
-	else
-		net.emit(source, "weapons:apply", w.hash)
-	end
+	-- The last word: nothing said in their game when it went well. An older one doesn't know it, and says it as before.
+	net.emit(source, "weapons:apply", w.hash, extras, way, true)
 end
 
 -- Whether players' games would take it at all.
@@ -443,7 +438,7 @@ end
 
 -- Waits. With the platform after p11.201: bare hands, and whether their game says so.
 local function select_bare(source: number): boolean
-	net.emit(source, "weapons:apply", "5595784f", nil, "select")
+	net.emit(source, "weapons:apply", "5595784f", nil, "select", true)
 	for _ = 1, 30 do
 		XEL.wait(100)
 		if in_hand(source) == BARE then

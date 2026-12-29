@@ -102,6 +102,14 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// What is behind the wheel: with the game's own blur, without it, and with neither.
+for (const [takes, photos] of [['true', true], ['false', true], ['false', false], ['nil', true]]) {
+  const file = join(dir, 'glass.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `local TAKES, PHOTOS = ${takes}, ${photos}\nfunction CLIENT()\n${text('resources/xel_core/client/glass.luau')}\nend\n${text('tests/glass_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');

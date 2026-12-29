@@ -7,6 +7,10 @@
   every other container open in it too, with the bag beside them. The wheel can be used with a controller.
 - The trunk of a vehicle opens with the game's own button, in its open boot, and no longer by aiming at the vehicle. The game's own actions there
   (stow the long guns, put the bag down) are off: they know nothing of XEL's items.
+  Look at the lid and the button is the game's, to shut it; look into the boot and it opens the trunk.
+- Behind the wheel, the game is blurred by its own effect where the platform has it: it moves as smoothly as without the wheel. Before, and on
+  other builds still, it is a few pictures a second.
+- Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
   in with `arms = true`.
 - New pictures for the items, in one style, in XEL's own inventory too.

@@ -1,5 +1,5 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// The frosted picture of the game under our HUD (client/glass.luau sends the photos).
+// The game behind frosted glass, under our HUD: blurred by itself, or drawn here from the photos client/glass.luau sends.
 'use strict';
 
 (() => {
@@ -50,7 +50,9 @@
       parts = message.first ? message.photo : parts + message.photo;
       if (message.last && frosted) frost(parts);
     } else {
-      frosted = message.on === true;
+      const own = message.on === true && message.own === true; // the game blurs itself: nothing to draw
+      frosted = message.on === true && !own;
+      document.body.classList.toggle('blurred', own);
       if (theirs.parentNode !== document.getElementById('hud')) document.getElementById('hud').append(theirs);
       for (const [key, fill] of Object.entries(bars)) {
         // Their own bar of health, if they chose one, is up already.
