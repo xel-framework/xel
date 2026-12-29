@@ -185,7 +185,7 @@ const mentions = (page, path) => prose(page).includes(`\`${path}\``) || titles(p
 const configs = [
   ...walk('resources/xel_core/config', '.luau').map(f => [f, reference.filter(p => p.includes('/configuration/') || p.endsWith('/places.md'))]),
   ...readdirSync(join(root, 'resources')).filter(r => r !== 'xel_core').flatMap(r =>
-    ['config.luau', 'vehicles.luau'].filter(f => existsSync(join(root, 'resources', r, f)))
+    ['config.luau', 'server_config.luau', 'vehicles.luau'].filter(f => existsSync(join(root, 'resources', r, f)))
       .map(f => [`resources/${r}/${f}`, [`docs/addons/${r}.md`]])),
 ];
 for (const [file, where] of configs) {
