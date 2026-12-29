@@ -3,7 +3,7 @@
 Properties that players buy: a house, a flat in a building, a hangar, a convenience store, a clothes shop, a tattoo parlour, or an
 area you drew yourself. Staff make them in the game, where they stand, without a file to write.
 
-There is no furniture to put down: a property is a place of the game's own map.
+A property is a place of the game's own map. Its owner can [furnish it](#furniture): take out what was there, buy pieces and put them down.
 
 ## A new property
 
@@ -20,6 +20,7 @@ There is no furniture to put down: a property is a place of the game's own map.
 | **Put down here: Garage** | Where its vehicles are put away and come out. Outside only, facing the way they come out, with 5 m free ahead |
 | **Put down here: Inside** | Where one arrives when going in. See [Its inside](#its-inside) |
 | **Choose a ready-made inside** | Rooms for a door that opens on nothing. See [Ready-made insides](#ready-made-insides) |
+| **Rooms to furnish** | For a property whose rooms are behind its real door. See [Which rooms](#which-rooms) |
 | **Doors** | The locks of [`xel_doors`](xel_doors.md) within 40 m. Those chosen open with the property's keys |
 | **Zone** | One of those drawn with [`/zone`](../xel_core/zones.md), the ones around its door first. A shop in it counts as the property's |
 | **Add flats** | For a building: how many, and their price. Each is bought on its own |
@@ -37,11 +38,12 @@ XEL's prompt shows at the door. What it opens depends on who one is:
 | | |
 |---|---|
 | Nobody owns it | **Buy it**, from the bank account or in cash |
-| It is theirs | **Go in**, **Keys**, **Sell it back to the city**, **Sell it to someone near**, and the till of a shop |
+| It is theirs | **Go in**, **Decorate**, **Keys**, **Sell it back to the city**, **Sell it to someone near**, and the till of a shop |
 | They have a key | **Go in**, its storage, its wardrobe, its locker, its garage and its doors |
 | Someone else's | **Ring**. Whoever is inside and has a key is asked whether to let them in |
 
-- A key opens everything but the sale, the till and the keys themselves. It is for a character, not an item to lose.
+- A key opens everything but the sale, the till, the furniture and the keys themselves. It is for a character, not an item to lose.
+  In **Keys**, choose someone to let them decorate too, or to take their key back.
 - Selling needs an empty storage, wardrobe, locker and till. All the keys go with the sale.
 - Nobody does any of this while down or in handcuffs.
 - The garage puts away one's own vehicles within 15 m of it, and brings out those put away there. A vehicle whose garage is no more, as after a
@@ -69,6 +71,56 @@ house. They are furnished rooms of the game's, somewhere else on the map. Each p
 - Taking it away takes what was put down in it, and puts out whoever is in there. What is in the storage is kept.
 
 A place that is open in the game needs none of this: lock its doors, and put the points down in it. Both ways stay.
+
+## Furniture
+
+**Decorate**, at the door or at the way out of an inside, or [`/decorate`](#decorate) anywhere in the rooms. The key is then for the furniture: it names the
+piece just ahead, and with nothing ahead it says **Decorate**.
+
+| Ahead | What one can do |
+|---|---|
+| One of the game's own things | **Take out**. What stands on it goes too. It brings no money |
+| A piece one bought | **Move**, **Put away**, **Sell** |
+| Always | **Buy furniture**, by category; **Put away**: the pieces that wait to be put down; **Taken out**: the game's own things, to have them back one by one or all at once; **Stop decorating** |
+
+A piece chosen is shown in the room, where one looks, before anything is paid:
+
+| Keyboard | Controller | |
+|---|---|---|
+| Left, right | Left, right | Turn it. Held down, it goes on |
+| Up, down | Up, down | Raise it, as onto a table, and lower it. It stops at the floor |
+| Page up, page down | LB, RB | Another model of the same category |
+| Enter | A | Put it down. A new one is paid for now, from the bank, else in cash |
+| Backspace | B | Cancel |
+
+- Pictures and clocks go on the wall one looks at.
+- Everybody who comes in sees the same. In the rooms of the map, so does whoever is within 45 m.
+- The owner lets others decorate in **Keys**. They buy with their own money, move and put away. Only the owner sells.
+- A piece brings back half of its price, or of its price of today if that is lower. `decor.resale` changes that.
+- Walls, floors, doors and windows stay. So does anything else that isn't in the list of `pieces.luau`, which `tools/furniture.mjs` writes.
+- Nothing can be put within 0.9 m of the point where one arrives.
+
+What becomes of it when the property changes hands:
+
+| | |
+|---|---|
+| Sold back to the city | The furniture is paid for with it, and the rooms are as the game made them |
+| Sold to a player | It is sold as it stands, with what is put away |
+| Taken by the staff, or removed | The furniture is lost, as what is in the storage |
+| The staff give it another inside | Everything bought is put away, and waits there |
+
+### Which rooms
+
+| The property has | Furniture may stand |
+|---|---|
+| A ready-made inside | In its rooms: `rooms` of [each of `insides`](#configuration) |
+| An inside the staff put down | Within `decor.around` metres of it, or between the two corners below |
+| Rooms behind its real door | Between two corners the staff mark. Until then nobody decorates it |
+
+To mark them: stand in a corner of the rooms, `/property`, the property, **Rooms to furnish**. Walk to the opposite corner, on the highest floor, and
+choose the same line. Keep the neighbour's rooms and the street out of that box.
+
+Flats of a building without an inside share one door, and can't be furnished.
 
 ## A private area
 
@@ -101,6 +153,16 @@ Makes a property where one stands, or changes one of those there are, the neares
 
 **Who may:** `command.property`
 
+### /decorate
+
+```text
+/decorate
+```
+
+Starts decorating the property one is in, or stops.
+
+**Who may:** everyone, in their own properties and in those where the owner lets them
+
 ## Configuration
 
 `resources/xel_housing/config.luau`. After a change: `restart xel_housing`.
@@ -124,6 +186,10 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `locker.slots`, `locker.weight` | number | `30`, `80000` | The size of a weapon locker, in grams |
 | `alert` | number | `300` | Seconds. How often at most the owner of a private area hears that a stranger is in it. `0`: never |
 | `businessReach` | number | `40` | Metres. How far from its entrance a shop is still the property's, without a zone |
+| `decor.most` | number | `60` | Pieces a property may have, those put away among them. `0`: nobody decorates |
+| `decor.gone` | number | `120` | How many of the game's own things may be taken out of one property |
+| `decor.resale` | number | `0.5` | What a piece brings back, as a part of its price. `0`: they can't be sold |
+| `decor.around` | number | `20` | Metres around the point Inside where furniture may stand, for an inside whose rooms nobody marked |
 | `text` | table | | What players and staff read |
 
 Each of `signs`, whose name in the menu is in `text`:
@@ -144,6 +210,7 @@ Each of `insides`, whose name in the menu is in `text`:
 |---|---|
 | `at` | Where one arrives, just behind the door: `{ x = , y = , z = }`, as `/coords` gives them |
 | `stash`, `wardrobe`, `locker` | Where these are, if there |
+| `rooms` | The box its rooms are in, `{ x1 = , y1 = , z1 = , x2 = , y2 = , z2 = }`, the lowest corner first: where furniture may stand |
 | `order` | Its place in the menu |
 
 A property keeps the places of the one it was given: a change here is for the next ones.
@@ -160,6 +227,18 @@ Each of `kinds`:
 | `private` | `true`: in its zone, strangers are told it is private, and the owner that somebody is there |
 | `units` | `true`: a building, whose flats are bought one by one |
 | `business`, `share` | The types of place whose sales are its owner's, and the owner's part: `{ "shop" }`, `0.25` |
+
+### What is sold
+
+`resources/xel_housing/catalogue.luau`: twelve categories at most, of twelve pieces at most, as the game's own list has no more rows.
+
+| Field | What it is |
+|---|---|
+| `key` | What a property keeps. Don't change it: what somebody bought goes by it. A piece whose line is taken out is no longer shown, and can still be sold |
+| `model` | One of the game's objects, as `"0x"` and 16 digits. `node tools/model.mjs <name>` gives it |
+| `price` | What it costs |
+| `label` | Its name, in each language |
+| `wall` | `true`: it hangs on a wall |
 
 ## For your scripts
 

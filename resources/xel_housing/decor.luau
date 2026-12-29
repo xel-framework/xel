@@ -175,6 +175,11 @@ function Decor.load(): boolean
 		if id and not all[id] then
 			forget(id) -- its number may be given again
 		elseif id and ok and type(d) == "table" then
+			for _, piece in d.pieces or {} do
+				if not goods[piece.key] then
+					piece.x, piece.y, piece.z, piece.h = nil, nil, nil, nil -- no longer in catalogue.luau: with those put away, to be sold
+				end
+			end
 			kept[id] = { pieces = d.pieces or {}, gone = d.gone or {}, last = d.last or 0, rev = 1 }
 		end
 	end
