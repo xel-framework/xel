@@ -75,10 +75,10 @@ case("the posts, with their photos put back together, are there before it opens"
 	answer("social.feed", { posts = { post(20, { photo = "aaaa", comments = 2 }), post(10, { avatar = "bbbb" }) }, more = false })
 	eq(asked("photos.get")[3], "aaaa") answer("photos.get", { data = "AAA", parts = 2 })
 	eq(asked("photos.get")[4], 2) answer("photos.get", { data = "BBB", parts = 2 })
+	eq(asked("social.comments")[3], 20) eq(apps.network, nil, "not before its comments") answer("social.comments", { comments = { { handle = "marco", text = "Hi" } } })
 	eq(asked("photos.get")[3], "bbbb") answer("photos.get", nil)
 	eq(given[#given], "AAABBB") eq(apps.network, "Network")
 	eq(#lists.network, 2) eq(lists.network[1].name, "@lea") eq(lists.network[1].picture, string.format("%016x", #given)) eq(lists.network[2].avatar, nil, "a photo that can't be had")
-	eq(asked("social.comments")[3], 20) answer("social.comments", { comments = { { handle = "marco", text = "Hi" } } })
 	eq(lists.network[1].thread[1].name, "@marco") eq(lists.network[1].comments, 2)
 end)
 
@@ -102,6 +102,21 @@ case("on the tile: read again, and a photo already here isn't asked for twice", 
 	HOST.wait(0.1)
 	answer("social.feed", { posts = { post(30), post(20, { photo = "aaaa" }) } })
 	eq(#lists.network, 2) eq(lists.network[1].caption, "Post 30") eq(#given, before)
+end)
+
+local function times(name) local n = 0 for _, s in HOST.sent do if s.name == "xel:cb:xel_phone" and (s.args or s)[2] == name then n += 1 end end return n end
+
+case("a refusal isn't asked about for ever, a wait is", function()
+	HOST.wait(5.1)
+	HOST.server("xel_phone:changed", "social")
+	HOST.wait(1.1)
+	local before = times("social.feed")
+	HOST.server("xel:cbr:xel_phone", asked("social.feed")[1], false, "slow_down")
+	HOST.wait(6.1)
+	eq(times("social.feed"), before + 1, "asked again")
+	HOST.server("xel:cbr:xel_phone", asked("social.feed")[1], false, "disabled")
+	HOST.wait(20)
+	eq(times("social.feed"), before + 1, "and no more")
 end)
 
 case("without a phone, or as another character, nothing stays", function()

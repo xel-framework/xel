@@ -6,6 +6,7 @@ local NAME = "network"
 local POSTS = 10 -- one page of the server's
 local PICTURES = 16 -- kept in this game; the oldest makes room
 local AGAIN = 5 -- seconds before the posts are read again
+local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for; anything else waits for the tile
 local PARTS = 20 -- of one photo, at most
 
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
@@ -52,25 +53,22 @@ end
 
 local refresh -- below
 
+-- Its comments, before it is shown: a page of comments keeps what it opened with too.
 local function thread_of(post)
-	if post.read or post.comments == 0 then
+	if post.comments == 0 then
 		return
 	end
-	post.read = true
 	local got = XEL.callback("social.comments", post.at)
 	local thread = {}
 	for _, said in type(got) == "table" and type(got.comments) == "table" and got.comments or {} do
 		table.insert(thread, { name = "@" .. tostring(said.handle), text = said.text })
 	end
 	post.thread = thread
-	PHONE_SCREENS.posts(NAME, list)
 end
 
 local function chosen(action: string, post)
 	if action == "tile" then
 		refresh()
-	elseif action == "post" then
-		thread_of(post)
 	elseif action == "like" and not post.wait then
 		post.wait = true
 		local got, why = XEL.callback("social.like", post.at, not post.liked)
@@ -86,11 +84,11 @@ end
 
 local function read()
 	local who = loaded
-	local got = XEL.callback("social.feed", { kind = "all" })
+	local got, why = XEL.callback("social.feed", { kind = "all" })
 	if who ~= loaded then
 		return
 	elseif type(got) ~= "table" or type(got.posts) ~= "table" then
-		stale = true -- not ready yet, or too soon
+		stale = LATER[why] == true
 		return
 	end
 	local posts = {}
@@ -98,10 +96,12 @@ local function read()
 		if i > POSTS then
 			break
 		end
-		table.insert(posts, {
+		local one = {
 			at = post.at, name = "@" .. tostring(post.handle), caption = post.text, likes = post.likes, liked = post.liked == true,
 			comments = tonumber(post.comments) or 0, avatar = picture(post.avatar), picture = picture(post.photo),
-		})
+		}
+		thread_of(one)
+		table.insert(posts, one)
 		if who ~= loaded then
 			return
 		end
@@ -113,9 +113,6 @@ local function read()
 		open = PHONE_SCREENS.feed(NAME, say("network"), list, function(action, post)
 			XEL.thread(chosen, action, post)
 		end)
-	end
-	if list[1] then
-		thread_of(list[1]) -- the one it opens on
 	end
 end
 
@@ -142,14 +139,14 @@ local function state(got)
 	if Config.network and got.phone and not open then
 		refresh()
 	elseif not got.phone and open then
-		open = false
+		open, stale = false, false
 		PHONE_SCREENS.close(NAME)
 	end
 end
 
 net.on("xel_phone:state", state)
 net.on("xel_phone:changed", function(what)
-	if what == "social" and Config.network then
+	if what == "social" and open then
 		stale = true
 	end
 end)
