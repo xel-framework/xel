@@ -129,7 +129,7 @@ job  = { name, label, type, onDuty, grade = { level, name, label, salary, isBoss
 gang = { name, label, grade = { level, name, label, isBoss } },
 money = { cash, bank, dirty },
 metadata = { hunger, thirst, isDead, ... },
-items = { [itemName] = count }
+items = { [itemName] = count } -- pockets, and what is in the bag on them but for weapons, things to wear and bags
 ```
 
 ## Commands

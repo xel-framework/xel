@@ -172,6 +172,32 @@ await test('the buyer pays for effects and purity', async () => {
   ann.move([0, 0, 10]);
 });
 
+await test('a product and what goes into it, both in the bag: mixed from there', async () => {
+  await give(ann, 'duffelbag'); await give(ann, 'sugar_cubes', 4);
+  ann.emit('xel:inv:close'); ann.inventory = null; await sleep(350); ann.emit('xel:inv:open');
+  const away = async (name, purity) => {
+    const it = await until(name + ' and the bag', () => ann.inventory?.other && ann.inventory.player.items.find(i => i.name === name && (!purity || i.metadata?.purity === purity)));
+    ann.emit('xel:inv:move', 'player', it.slot, 'other', 0, it.count);
+    await until(name + ' in the bag', () => Object.values(ann.inventory.other.items).some(i => i.name === name) && !ann.inventory.player.items.some(i => i.slot === it.slot));
+  };
+  await away('coke', 55); await away('sugar_cubes');
+  ann.emit('xel:inv:close');
+  const mixer = (await things()).find(t => t.type === 'mixer');
+  ann.move([5, 0, 10]); await sleep(500);
+  const from = ann.events.length, had = ann.data.items.coke;
+  await press(ann, await fresh(mixer));
+  await ann.choose('Mix something in');
+  const list = await until('the products', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Mix what?' && ann.ui);
+  ann.ui = {}; ann.emit('xel:ui:result', list.id, list.def.items.findIndex(i => /^Purity 55%/.test(i.description)) + 1);
+  await ann.choose('Sugar cubes');
+  await ann.fill({ count: 4 });
+  await bar(ann, from);
+  await ann.told(/Mixing/, from);
+  await until('gone from the bag', () => ann.data.items.coke === had - 4 && !ann.data.items.sugar_cubes);
+  same((await fresh(mixer)).batch.purity, 55, 'what is mixed');
+  ann.move([0, 0, 10]);
+});
+
 await test('ways round it: someone else\'s batch, a batch without its items, a line that wasn\'t offered', async () => {
   bench ??= await station(ann, 'lab_bench', [0, 0, 10]);
   // Without the items: the line is there but can't be chosen, and a forged choice does nothing.

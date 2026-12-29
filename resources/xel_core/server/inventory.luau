@@ -866,9 +866,11 @@ function Inventory.exchange(inv, takes, gives, bag, bag_first: boolean?, before)
 			settle(of, item)
 		end
 	end
-	for of in both do
-		changed(of)
-	end
+	Core.db.atomic(function() -- saved together
+		for of in both do
+			changed(of)
+		end
+	end)
 	return true
 end
 
