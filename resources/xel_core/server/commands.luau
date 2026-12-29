@@ -294,12 +294,12 @@ end)
 ---------------------------------------------------------------------------
 
 staff("giveitem", "Give items", { PLAYER, { name = "item", type = "string" }, { name = "count", type = "int", min = 1, optional = true } }, function(ctx, a)
-	local ok, why = Core.inventory.add(character(a.player).inventory, a.item, a.count or 1)
+	local ok, why = Core.inventory.put(character(a.player).inventory, a.item, a.count or 1)
 	answer(ctx, ok, why, `{a.player.fullname}: +{a.count or 1} {a.item}`)
 end)
 
 staff("removeitem", "Take items", { PLAYER, { name = "item", type = "string" }, { name = "count", type = "int", min = 1, optional = true } }, function(ctx, a)
-	local ok, why = Core.inventory.remove(character(a.player).inventory, a.item, a.count or 1)
+	local ok, why = Core.inventory.takeOut(character(a.player).inventory, a.item, a.count or 1)
 	answer(ctx, ok, why, `{a.player.fullname}: -{a.count or 1} {a.item}`)
 end)
 

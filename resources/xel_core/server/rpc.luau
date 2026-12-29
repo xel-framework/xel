@@ -79,17 +79,53 @@ Methods["meta.add"] = with_character(function(_, c, key, delta, min, max)
 end)
 
 -- Items
+-- Waits. The bag a character carries (nil: none, or it can't be saved), and whether they are still there after the wait.
+local function bag_of(c)
+	Core.inventory.carried(c.inventory)
+	local there = Core.characters.acquire(c.citizenid) == c
+	return Core.inventory.inside(c.inventory), there
+end
+-- What `fn` answers. It never waits, and changes nothing when it refuses. When the pockets of one of `who` weren't enough
+-- and their bag wasn't in memory yet, that is read first and `fn` asked again, for things as they are then.
+local function with_bags(who, fn)
+	local ok, why = fn()
+	if ok or not Core.inventory.SHORT[why] then
+		return ok, why
+	end
+	local waited = false
+	for _, c in who do
+		if Core.inventory.bag(c.inventory) and not Core.inventory.inside(c.inventory) then
+			waited = true
+			bag_of(c)
+		end
+	end
+	if not waited then
+		return ok, why
+	end
+	for _, c in who do
+		if Core.characters.acquire(c.citizenid) ~= c then
+			return nil, "not_found"
+		end
+	end
+	return fn()
+end
+
+local function put(c, name, count, metadata)
+	return with_bags({ c }, function()
+		return Core.inventory.put(c.inventory, name, count, metadata)
+	end)
+end
+local function take_out(c, name, count, slot)
+	return with_bags({ c }, function()
+		return Core.inventory.takeOut(c.inventory, name, count, slot)
+	end)
+end
 Methods["item.add"] = with_character(function(_, c, name, count, metadata)
-	return Core.inventory.add(c.inventory, name, count, metadata)
+	return put(c, name, count, metadata)
 end)
 Methods["item.remove"] = with_character(function(_, c, name, count, slot)
-	return Core.inventory.remove(c.inventory, name, count, slot)
+	return take_out(c, name, count, slot)
 end)
--- Waits. The bag a character carries (nil: none), and whether they are still there after the wait.
-local function bag_of(c)
-	local bag = Core.inventory.carried(c.inventory)
-	return bag, Core.characters.acquire(c.citizenid) == c
-end
 Methods["item.stow"] = with_character(function(_, c, name, count)
 	local bag, there = bag_of(c)
 	if not there then
@@ -105,7 +141,16 @@ Methods["bag.get"] = with_character(function(_, c)
 	return Core.inventory.public(bag)
 end)
 Methods["item.canCarry"] = with_character(function(_, c, name, count)
-	return Core.inventory.canCarry(c.inventory, name, count)
+	return with_bags({ c }, function()
+		return Core.inventory.fits(c.inventory, name, count)
+	end)
+end)
+Methods["item.list"] = with_character(function(_, c)
+	local _, there = bag_of(c)
+	if not there then
+		return nil, "not_found"
+	end
+	return Core.inventory.stacks(c.inventory)
 end)
 
 Methods["item.transfer"] = function(_, giver, taker, name, count)
@@ -121,7 +166,9 @@ Methods["item.transfer"] = function(_, giver, taker, name, count)
 	if a == b then
 		return nil, "same_person"
 	end
-	return Core.inventory.transfer(a.inventory, b.inventory, name, count)
+	return with_bags({ a, b }, function()
+		return Core.inventory.handAll(a.inventory, b.inventory, name, count)
+	end)
 end
 
 -- An inventory by id: "player:<citizen id>" or a stash's own name.
@@ -149,12 +196,18 @@ Methods["inventory.add"] = function(_, id, name, count, metadata)
 	if not inv then
 		return nil, why
 	end
+	if inv.owner then
+		return put(inv.owner, name, count, metadata)
+	end
 	return Core.inventory.add(inv, name, count, metadata)
 end
 Methods["inventory.remove"] = function(_, id, name, count, slot)
 	local inv, why = any_inventory(id)
 	if not inv then
 		return nil, why
+	end
+	if inv.owner then
+		return take_out(inv.owner, name, count, slot)
 	end
 	return Core.inventory.remove(inv, name, count, slot)
 end
@@ -216,11 +269,30 @@ Methods["shop.buy"] = with_character(function(from, c, cart, account, reason)
 	if total > Config.money.max then
 		return nil, "invalid_amount"
 	end
-	local ok, why = Core.db.atomic(Core.inventory.addAll, c.inventory, cart, function()
+	local function pay()
 		if total == 0 then
 			return true
 		end
 		return Core.money.remove(c, account, total, reason, from)
+	end
+	local ok, why = with_bags({ c }, function()
+		local bought, no = Core.db.atomic(Core.inventory.addAll, c.inventory, cart, pay)
+		local bag = Core.inventory.SHORT[no] and Core.inventory.inside(c.inventory)
+		if not bag then
+			return bought, no
+		end
+		return Core.db.atomic(function()
+			local fits, reason_ = Core.inventory.exchange(c.inventory, {}, cart, bag, false, function()
+				if total == 0 then
+					return true
+				end
+				return Core.money.check(c, account, -total)
+			end)
+			if not fits then
+				return nil, reason_
+			end
+			return pay()
+		end)
 	end)
 	if not ok then
 		return nil, why
@@ -248,7 +320,7 @@ Methods["exchange"] = with_character(function(from, c, deal, reason)
 	end
 	-- The only wait: everything below is checked and done in one go.
 	local bag, there = nil, true
-	if deal.bag then
+	if #takes + #gives > 0 then
 		bag, there = bag_of(c)
 	end
 	if not there then
@@ -288,7 +360,7 @@ Methods["exchange"] = with_character(function(from, c, deal, reason)
 	end
 	return Core.db.atomic(function()
 		if #takes + #gives > 0 then
-			local ok, why = Core.inventory.exchange(c.inventory, takes, gives, bag)
+			local ok, why = Core.inventory.exchange(c.inventory, takes, gives, bag, deal.bag == true)
 			if not ok then
 				return nil, why
 			end

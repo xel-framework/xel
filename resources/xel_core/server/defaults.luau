@@ -61,8 +61,9 @@ local Defaults = {
 		fromSociety = false,
 	},
 	inventory = {
-		slots = 30,
-		maxWeight = 30000,
+		slots = 6,
+		maxWeight = 5000,
+		apart = { wear = 24, weapons = 14 },
 		layout = "stacked",
 		walk = true,
 		stillView = true,

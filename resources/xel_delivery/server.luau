@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Parcels from a depot to places that are on the map already. A round is kept with the
 -- character, so it outlives logging out and restarts. What proves a delivery is a parcel
--- of that round taken out of the pockets: there are never more of those than places.
+-- of that round taken from what they carry, the bag too: there are never more of those than places.
 
 local record = player -- the platform's player(id): elsewhere `player` is a character
 local KEY = "xel_delivery" -- the metadata a round is kept in
@@ -82,14 +82,13 @@ local function able(player): boolean
 		and not player.metadata.cuffed
 end
 
--- Takes up to `most` parcels of a round out of their pockets; how many it took.
+-- Takes up to `most` parcels of a round out of their pockets and their bag; how many it took.
 local function take_parcels(player, round, most: number): number
-	local inventory = player:getInventory()
 	local n = 0
-	for _, item in inventory and inventory.items or {} do
+	for _, item in player:getItems() or {} do
 		if item.name == ITEM and item.metadata and item.metadata.round == round.id and n < most then
 			local part = math.min(item.count, most - n)
-			if player:removeItem(ITEM, part, item.slot) then
+			if player:exchange({ take = { { name = ITEM, count = part, slot = item.slot, metadata = item.metadata, inBag = item.inBag } } }) then
 				n += part
 			end
 		end

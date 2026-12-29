@@ -32,7 +32,7 @@ function Characters.mirror(c)
 		gang = c.gang,
 		money = c.money,
 		metadata = c.metadata,
-		items = Core.inventory.totals(c.inventory),
+		items = Core.inventory.counts(c.inventory),
 	}
 end
 
@@ -45,7 +45,7 @@ function Characters.update(c, key: string)
 	if not c.source then
 		return
 	end
-	local value = key == "items" and Core.inventory.totals(c.inventory) or c[key]
+	local value = key == "items" and Core.inventory.counts(c.inventory) or c[key]
 	changes += 1
 	emit("xel:playerUpdated", c.source, key, value, changes)
 	net.emit(c.source, "xel:client:update", key, value)
@@ -149,6 +149,7 @@ local function fetch(citizenid: string)
 	end
 	inv.owner = c
 	c.inventory = inv
+	Core.inventory.carried(inv) -- what is in their bag counts from the start
 	return c
 end
 

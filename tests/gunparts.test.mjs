@@ -5,6 +5,8 @@ import { boot, play, useItem, close } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_gunparts'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: { xel_gunparts: t => t + '\nConfig.ms = 300\n' },
   probe: `
 go("t_meta", function(w)

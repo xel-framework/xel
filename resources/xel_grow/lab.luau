@@ -307,9 +307,8 @@ end
 
 local function mix(player, t)
 	local def = Config.stations[t.type]
-	local pockets = player:getInventory()
 	local products, additives = {}, {}
-	for _, item in pockets and pockets.items or {} do
+	for _, item in player:getItems() or {} do
 		if Config.products[item.name] then
 			table.insert(products, item)
 		elseif Config.additives[item.name] then
@@ -363,7 +362,7 @@ local function mix(player, t)
 		ready = os.time() + math.floor(def.minutes * 60),
 	}
 	local ok, reason = Grow.commit(player, t, {
-		take = { { name = product.name, count = count, slot = product.slot, metadata = product.metadata or {} }, { name = additive, count = count * Config.mix.per } },
+		take = { { name = product.name, count = count, slot = product.slot, inBag = product.inBag, metadata = product.metadata or {} }, { name = additive, count = count * Config.mix.per } },
 	}, { set = { batch = batch } })
 	if not ok then
 		return player:notify(Grow.why_not(reason), "error")

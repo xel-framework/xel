@@ -153,7 +153,13 @@ const template = (ann, name) => test(`the template "${name}": placed while walki
   if (name === 'Miner') {
     await ann.choose('^Buy: Pickaxe');
     await until('it', () => has(ann, 'pickaxe') > 0);
-    await sleep(700);
+    await sleep(700); ann.ui = {};
+    // What a round brings is more than the pockets take: the job sells a bag as well.
+    ann.emit('xel:place:use', place.id);
+    await ann.choose('^Buy: Duffel bag');
+    await until('a bag', () => has(ann, 'duffelbag') > 0);
+    await sleep(700); ann.ui = {};
+    ann.emit('xel:place:use', place.id);
   }
   from = ann.events.length;
   await ann.choose('^Start$');

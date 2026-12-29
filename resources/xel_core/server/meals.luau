@@ -176,7 +176,7 @@ local function pocket(source: number, mine, tries: number)
 		end
 		return
 	end
-	if not Core.inventory.canCarry(c.inventory, t.item, 1) then
+	if not Core.inventory.fits(c.inventory, t.item, 1) then
 		return Core.tell(source, "meal.noRoom", nil, "warning") -- it stays in the hand, to eat now
 	end
 	mine.paid = true
@@ -201,7 +201,7 @@ net.on("xel:meal:away", function(source)
 	taken[source] = nil
 	local item = things[mine.thing].item
 	local metadata = if first[item] ~= mine.thing then { game = mine.thing } else nil
-	if Core.inventory.add(c.inventory, item, 1, metadata) then
+	if Core.inventory.put(c.inventory, item, 1, metadata) then
 		local def = Core.shared.items[item]
 		Core.tell(source, "meal.pocketed", { what = def and def.label or item }, "success")
 	end

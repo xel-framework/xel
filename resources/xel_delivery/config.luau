@@ -5,7 +5,7 @@ Config = {
 	locale = nil, -- nil: the language of xel_core. Or a table of Config.text below: "en", "fr"
 	fewest = 3, -- parcels in a round, from
 	most = 6, -- to
-	weight = 1500, -- of one parcel, in grams
+	weight = 1000, -- of one parcel, in grams. The smallest round fits the pockets of a new character, a large one takes a bag
 	deposit = 25, -- for each parcel: back when it is delivered or brought back
 	accounts = { "cash", "bank" }, -- where the deposit is taken, tried in this order. The pay goes there too
 
@@ -80,8 +80,8 @@ Config.text = {
 		reasons = {
 			not_enough_money = "You can't afford the deposit.",
 			account_full = "You can't hold that much money.",
-			no_room = "Your pockets are full.",
-			too_heavy = "That is too heavy for you. Make room first.",
+			no_room = "Your pockets are full. Make room, or carry a bag: a duffel bag takes a lot more.",
+			too_heavy = "Too much for your pockets. Take fewer parcels, or carry a bag: a duffel bag takes a lot more.",
 			other = "That didn't work. Check before trying again.",
 		},
 	},
@@ -133,8 +133,8 @@ Config.text = {
 		reasons = {
 			not_enough_money = "Vous n'avez pas de quoi payer la caution.",
 			account_full = "Vous ne pouvez pas porter autant d'argent.",
-			no_room = "Vos poches sont pleines.",
-			too_heavy = "C'est trop lourd pour vous. Faites d'abord de la place.",
+			no_room = "Vos poches sont pleines. Faites de la place, ou portez un sac : un sac de sport en prend bien plus.",
+			too_heavy = "C'est trop pour vos poches. Prenez moins de colis, ou portez un sac : un sac de sport en prend bien plus.",
 			other = "Ça n'a pas marché. Vérifiez avant de réessayer.",
 		},
 	},

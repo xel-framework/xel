@@ -38,12 +38,15 @@ await test('exchange and stow with the bag on their back: into it first, then th
   await until('it', () => has(bob, 'fish') === 2);
   await run('t_give', 'duffelbag', 1);
   same(await deal({ give: [{ name: 'fish', count: 3 }], bag: true }), 'true nil', 'into the bag');
-  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 2], 'bag and pockets');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 5], 'the bag, and both');
   same(await run('t_stow', 'fish', 1), '1 nil', 'stowed');
-  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'bag and pockets');
-  same(await deal({ take: [{ name: 'fish', count: 5 }] }), 'nil not_enough_items', 'the bag only counts when asked for');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 6], 'the bag, and both');
+  same(await deal({ take: [{ name: 'fish', count: 3 }] }), 'true nil', 'the pockets first when not asked for the bag');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 3], 'only the bag has any left');
+  same(await deal({ give: [{ name: 'fish', count: 3 }] }), 'true nil', 'into the pockets');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 6], 'bag and both');
   same(await deal({ take: [{ name: 'fish', count: 7 }], bag: true }), 'nil not_enough_items', 'more than both');
-  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'nothing moved');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 6], 'nothing moved');
   same(await deal({ take: [{ name: 'fish', count: 6 }], money: 1, bag: true }), 'true nil', 'out of both');
   await until('it', () => has(bob, 'fish') === 0);
   same(await run('t_bag', 'fish'), '0', 'the bag');
@@ -213,6 +216,7 @@ await test('there in no time: it counts and brings nothing', async () => {
 });
 
 await test('the pickaxe is bought, wears and breaks; rock empties', async () => {
+  await s.run(`t_give ${bob.id} duffelbag 1`, /t_give: true/); // pickaxes are 3 kg each: the second goes there, and wears there
   await make({ label: 'Rock', loops: 1, shop: [{ name: 'pickaxe', price: 50 }], steps: [
     { kind: 'gather', spots: [[5, 0, 10], [12, 0, 10]], count: 4, seconds: 1, tool: 'pickaxe', wear: 50, stock: 2, back: 5, draw: [{ name: 'iron_ore', weight: 5 }] }] });
   await begin(bob, 'Rock');

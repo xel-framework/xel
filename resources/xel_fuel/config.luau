@@ -28,7 +28,7 @@ Config = {
 	jerrycan = {
 		litres = 15,
 		price = 60, -- at the pump, full. nil: pumps don't sell any
-		weight = 12000, -- grams
+		weight = 3000, -- grams: it is used from the pockets, which take 5 kg
 		ms = 6000, -- how long emptying it into the tank takes
 		reach = 5, -- metres from the vehicle, for someone on foot
 	},

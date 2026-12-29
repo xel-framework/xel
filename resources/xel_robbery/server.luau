@@ -833,13 +833,8 @@ if next(Config.fence) then
 		group = "robbery",
 	}, function(p, place)
 		local take, total = {}, 0
-		local inside = {} -- in the bag they carry
-		local bag = p:getBag()
-		for _, item in bag and bag.items or {} do
-			inside[item.name] = (inside[item.name] or 0) + item.count
-		end
 		for name, price in Config.fence do
-			local n = p:itemCount(name) + (inside[name] or 0)
+			local n = p:itemCount(name)
 			if n > 0 then
 				table.insert(take, { name = name, count = n })
 				total += n * price

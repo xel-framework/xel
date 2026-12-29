@@ -115,6 +115,9 @@ await test('pockets: full, and too full for what bit', async () => {
     bob.emit('xel:inv:close');
     return maxWeight - weight;
   };
+  // The four things of a new character and his fish take five of six places: two of them go, for the cans and the lighters.
+  await s.run(`removeitem ${bob.id} water 2`); await s.run(`removeitem ${bob.id} bread 2`);
+  await until('two places', () => !bob.data.items.water && !bob.data.items.bread);
   // A can of 350 g at a time, until a sardine still fits and a fish doesn't.
   const cans = Math.floor((await free() - 200) / 350);
   await s.run(`giveitem ${bob.id} cola ${cans}`);
@@ -132,6 +135,8 @@ await test('pockets: full, and too full for what bit', async () => {
   await s.run(`removeitem ${bob.id} cola ${cans}`);
   await s.run(`removeitem ${bob.id} lighter ${lighters}`);
   await until('room', () => !bob.data.items.cola && !bob.data.items.lighter);
+  // With a bag there is room again, and what is in it is sold like the rest.
+  await s.run(`giveitem ${bob.id} duffelbag 1`, /duffelbag/);
 });
 
 await test('going down ends it too', async () => {
@@ -190,6 +195,7 @@ await test('the game\'s own fishing: what she holds up is in her pockets, and th
 await test('the game\'s own fishing counts for the hour too', async () => {
   const dora = await play('dora', AWAY);
   await s.run(`giveitem ${dora.id} fishingrod 1`, /rod/i);
+  await s.run(`giveitem ${dora.id} duffelbag 1`, /duffelbag/); // five eels are 4.5 kg
   dora.order({ do: 'hold', weapon: ROD }); await sleep(300);
   for (let n = 1; n <= 5; n++) {
     if (n > 1) await sleep(3100);
