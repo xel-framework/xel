@@ -26,6 +26,8 @@ call = function(to, what, ...)
 	return really(to, what, ...)
 end
 register_command("t_locked", function() print("t_locked: [" .. table.concat(locked, " ") .. "]") table.clear(locked) end)
+register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1])], tonumber(w[2]) XEL.thread(function() p.owner = who > 0 and XEL.getPlayer(who).citizenid or nil print("t_own: done") end) end)
+register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
 register_command("t_clear", function(_, w) XEL.thread(function() print("t_clear: " .. tostring(XEL.call("inventory.clear", w[1]))) end) end)
 `;
@@ -159,6 +161,22 @@ await test('taken by the staff: its owner is put out, its doors locked, the next
   same((await prop(house)).turn, turn + 1, 'its storage'); same((await s.run('t_locked', /t_locked: \[(.*)\]/))[1], '7=true', 'its doors'); other.move([0, 1, 10]);
   // Back to its first owner, for what comes next.
   await sleep(400); ann.move([0, 0, 10]);
+});
+
+await test('its garage: a car comes out ahead of the one who asks, and goes back in; a weapon locker takes weapons only', async () => {
+  const id = await make(ann, /^House/, 'Garage 1', 1000); await shut(ann);
+  ann.say('/property'); await pick(ann, /^Garage 1/); await pick(ann, /Put down here: Garage/); await menu(ann); await pick(ann, /Put down here: Weapon locker/); await menu(ann); await shut(ann);
+  const [x, y, z] = [0, 0, 10];
+  await s.run(`t_own ${id} ${ann.id}`, /t_own: done/);
+  await s.run(`givevehicle ${ann.id} tulip`, /tulip/i);
+  ann.move([x, y, z]); await sleep(400);
+  await press(ann, id, 'garage'); await pick(ann, /Tulip/i);
+  const out = async () => JSON.parse((await s.run(`t_cars ${ann.id}`, /t_cars: (.*)/))[1]);
+  await until('the car out', async () => (await out())[0]?.state === 'out', 5000);
+  await press(ann, id, 'garage'); await pick(ann, /Put away: Tulip/i);
+  await until('the car in', async () => (await out())[0]?.garage === `property-${id}`, 5000);
+  let from = await press(ann, id, 'locker'); await until('the locker', () => JSON.stringify(ann.events.slice(from).map(e => e.args)).includes('Weapon locker: Garage 1'), 4000);
+  await shut(ann); await s.run(`t_own ${id} 0`, /t_own: done/);
 });
 
 await test('a shop: its owner has a part of each sale, once', async () => {

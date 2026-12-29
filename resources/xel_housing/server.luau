@@ -707,7 +707,7 @@ local function garage(player, p)
 	local items = {}
 	for _, v in list do
 		if v.state == "out" and v.position and XEL.distance(v.position, base_of(p).points.garage) <= 15 then
-			table.insert(items, 1, { label = `{v.label}`, right = v.plate, description = say("promptGarage"), value = { store = v.id, label = v.label } })
+			table.insert(items, 1, { label = say("garagePut", { label = v.label }), right = v.plate, value = { store = v.id, label = v.label } })
 		elseif v.state == "stored" and (v.garage == name or homeless(v.garage, player.citizenid)) then
 			table.insert(items, { label = v.label, right = v.plate, value = { out = v.id, label = v.label } })
 		end
@@ -734,7 +734,14 @@ local function garage(player, p)
 		player:notify(ok and say("garageStored", { label = choice.label }) or say("failed"), ok and "success" or "error")
 	else
 		local point = base_of(p).points.garage
-		local ok = XEL.vehicles.takeOut(player, choice.out, { spots = { { at = point, heading = point.heading or 0 } } })
+		-- They stand on the point: the vehicle comes out ahead of it, the way the staff faced; else in front of them.
+		local heading = point.heading or 0
+		local h = math.rad(heading)
+		local ahead = { x = point.x - math.sin(h) * 5, y = point.y + math.cos(h) * 5, z = point.z }
+		local ok, reason = XEL.vehicles.takeOut(player, choice.out, { spots = { { at = ahead, heading = heading } } })
+		if not ok and reason == "no_space" then
+			ok = XEL.vehicles.takeOut(player, choice.out)
+		end
 		player:notify(say(ok and "garageOut" or "garageNo", { label = choice.label }), ok and "success" or "error")
 	end
 end
