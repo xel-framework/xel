@@ -105,7 +105,31 @@ local function how(player, line, label: string)
 	return choice and { count = 1, account = choice }
 end
 
+-- The colour of a line that has some: its data, and the item's name with it. Nil when they chose none.
+local function colour_of(player, line, label: string)
+	local pick = line.colours[1]
+	if #line.colours > 1 then
+		local items = {}
+		for i, colour in line.colours do
+			table.insert(items, { label = Shop.name("colours", colour[1]), right = XEL.money(line.price), value = i })
+		end
+		pick = line.colours[player:menu({ title = label, subtitle = Shop.purse(player), items = items, back = true, game = true })]
+	end
+	if not pick then
+		return nil
+	end
+	local name = `{label}, {Shop.name("colours", pick[1])}`
+	return { tint = pick[2], label = name }, name
+end
+
 local function buy(player, place, stock, title: string, line, label: string)
+	local data = nil
+	if type(line.colours) == "table" and #line.colours > 0 then
+		data, label = colour_of(player, line, label)
+		if not data or not Shop.here(player, place) then
+			return
+		end
+	end
 	local form = how(player, line, label)
 	if not form or not Shop.here(player, place) or not Shop.ready(player) then
 		return
@@ -116,7 +140,7 @@ local function buy(player, place, stock, title: string, line, label: string)
 		return player:notify(say("needsLicence", { licence = Shop.name("licences", licence) }), "error")
 	end
 	local ok, reason = player:buy(
-		{ { name = line.name, count = form.count, price = line.price } },
+		{ { name = line.name, count = form.count, price = line.price, metadata = data } },
 		form.account,
 		say("shopReason", { shop = title, count = form.count, item = label })
 	)

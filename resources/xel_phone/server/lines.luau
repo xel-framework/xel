@@ -118,13 +118,41 @@ end
 -- What somebody carries
 ---------------------------------------------------------------------------
 
+-- A colour of the game's phones: a whole number from 0 to 23, or nil.
+local function good_tint(value: any): number?
+	return if type(value) == "number" and value >= 0 and value <= 23 and value % 1 == 0 then value else nil
+end
+
+for name, look in Config.looks do
+	if not good_tint(look.tint) then
+		print(`Config.looks.{name}: tint has to be a whole number from 0 to 23. 0 is used`)
+		look.tint = 0
+	end
+end
+
+-- The look, model and tint of a phone, by its name and its data: always the same for the same item.
+local function look_of(name: string, data): (string?, string?, number?)
+	local look = if type(data.look) == "string" and Config.looks[data.look] then data.look else Config.phones[name]
+	local shape = Config.looks[look]
+	if not shape then
+		return look, nil, nil
+	end
+	return look, shape.model, good_tint(data.tint) or shape.tint
+end
+
+-- What is remembered of the phone somebody chose: two of one item can be of two colours.
+local function key_of(name: string, data): string
+	local look, _, tint = look_of(name, data)
+	return `{name} {look} {tint}`
+end
+
 local function card(number: string)
 	return { number = number, label = say("simLabel", { number = number }) }
 end
 
 local lines = {} -- player number -> what they carried when last looked at: only to know whom to ask first
 
--- Waits. {item?, look?, model?, number?, sims, off} of what is in their pockets now, or nil and why. A card from a shop
+-- Waits. {item?, look?, model?, tint?, number?, sims, off} of what is in their pockets now, or nil and why. A card from a shop
 -- or a command has no number yet: it gets one here.
 function Phone.look(player)
 	local p = person(player.citizenid)
@@ -136,13 +164,13 @@ function Phone.look(player)
 		if not pockets then
 			return nil, "failed"
 		end
-		local line, blank = { sims = {}, off = p.off }, nil
+		local line, blank, chosen = { sims = {}, off = p.off }, nil, false
 		for _, item in pockets.items do
 			local data = type(item.metadata) == "table" and item.metadata or {}
-			if Config.phones[item.name] and (not line.item or (item.name == p.item and line.item ~= p.item)) then
+			if Config.phones[item.name] and (not line.item or (not chosen and key_of(item.name, data) == p.item)) then
 				line.item = item.name
-				line.look = if type(data.look) == "string" and Config.looks[data.look] then data.look else Config.phones[item.name]
-				line.model = Config.looks[line.look]
+				line.look, line.model, line.tint = look_of(item.name, data)
+				chosen = key_of(item.name, data) == p.item
 			elseif item.name == Config.sim.item then
 				if type(data.number) == "string" then
 					table.insert(line.sims, data.number)
@@ -206,6 +234,7 @@ local function state_of(player, line)
 		item = line.item,
 		look = line.look,
 		model = line.model,
+		tint = line.tint,
 		number = line.number,
 		sims = line.sims,
 		off = p.off == true,
@@ -247,8 +276,10 @@ function Phone.sendState(player)
 			if not state or not player:isStillHere() then
 				return
 			end
-			-- Every game shows the same phone in this hand.
+			-- Every game shows the same phone in this hand. The model stays a text of its own, for a game that knows no
+			-- tint; the tint goes first, so that it is there when the model comes.
 			if type(player_data) == "table" and type(player_data.set) == "function" then
+				pcall(player_data.set, player.source, "xel_phone:tint", line.tint)
 				pcall(player_data.set, player.source, "xel_phone:model", line.model)
 			end
 			Phone.push(player, "state", state)
@@ -295,7 +326,7 @@ local function first_card(player)
 end
 
 local function same(a, b): boolean
-	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.number == b.number
+	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number
 		and table.concat(a.sims, " ") == table.concat(b.sims, " ")
 end
 
@@ -381,9 +412,17 @@ XEL.registerUsableItem(Config.sim.item, function(player, item)
 end)
 
 for name in Config.phones do
-	XEL.registerUsableItem(name, function(player)
-		if Phone.ready and choose(player, "item", name) then
-			player:notify(say("phoneUsed"), "success")
+	XEL.registerUsableItem(name, function(player, item)
+		if not Phone.ready then
+			return
+		end
+		for _, now_ in (player:getInventory() or { items = {} }).items do
+			if now_.slot == item.slot and now_.name == name then
+				if choose(player, "item", key_of(name, type(now_.metadata) == "table" and now_.metadata or {})) then
+					player:notify(say("phoneUsed"), "success")
+				end
+				return
+			end
 		end
 	end)
 end

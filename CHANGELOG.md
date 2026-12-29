@@ -4,8 +4,11 @@
 
 - `xel_phone` keeps a real phone on the server: a number on a SIM card (a new item, one for each character, sold where phones are), contacts,
   messages that wait for who is away, voice calls, a gallery of players' own photos, a network with posts, likes, comments and reports, and
-  notices any script can send with `call("xel_phone", "notify", ...)`. The look of the phone in the hand goes with the item. The screens that
-  show all this come apart. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
+  notices any script can send with `call("xel_phone", "notify", ...)`. The look of the phone in the hand, shape and colour, goes with the item. The
+  screens that show all this come apart. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
+- Phones have colours: an item's `tint`, 0 to 23 ([The colour of a phone](docs/addons/xel_phone.md#the-colour-of-a-phone)). Shops sell the large
+  one in twelve, and `colours` on a line of `Config.stock` offers others. `phone_blue` is now called **Large Phone**, as its shape has no colour of
+  its own; those people have still work, and are blue.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).

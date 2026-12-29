@@ -4,10 +4,10 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
 import { test, finish, until, sleep } from './harness.mjs';
-import { boot, play, useItem } from './cars.mjs';
+import { boot, play, useItem, usePlace } from './cars.mjs';
 
 const s = await boot({
-  ours: ['xel_core', 'xel_phone'],
+  ours: ['xel_core', 'xel_phone', 'xel_shops'],
   config: 'Config.start.items = {}\nConfig.death.seconds = 1\nregister_command("t_lose", function(_, w) Config.death.loseItems = w[1] == "true" print("t_lose: ok") end)',
   files: {
     'xel_phone/server_config.luau': t => t + `
@@ -24,6 +24,9 @@ Config.reads = { 5000, 10 }
   },
   probe: `
 go("t_item", function(w) return XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1) end)
+go("t_tint", function(w) return XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1, json.decode(table.concat(w, " ", 3))) end)
+go("t_shared", function(w) return tostring(player_data.get(tonumber(w[1]), "xel_phone:model")) .. " " .. tostring(player_data.get(tonumber(w[1]), "xel_phone:tint")) end)
+go("t_shop", function() local ok, why = XEL.addPlace({ type = "shop", name = "corner", x = 500, y = 0, z = 10, data = { stock = "general" } }) return tostring(ok ~= nil) .. " " .. tostring(why) end)
 go("t_give", function(w) return XEL.getPlayer(tonumber(w[1])):giveItem(XEL.getPlayer(tonumber(w[2])), w[3], 1) end)
 go("t_take", function(w) return XEL.getPlayer(tonumber(w[1])):removeItem(w[2], 1) end)
 go("t_cuff", function(w) return XEL.getPlayer(tonumber(w[1])):setMeta("cuffed", w[2] == "true") end)
@@ -121,13 +124,13 @@ await test('a phone brings a first SIM card, once, with a number of its own', as
 
 await test('the look goes with the item, and one chooses among several phones and cards', async () => {
   const st = await state(ann);
-  same([st.item, st.look, st.model], ['phone', 'classic', '63dcbe3a4dd2be9c'], 'the plain phone');
+  same([st.item, st.look, st.model, st.tint], ['phone', 'classic', '63dcbe3a4dd2be9c', 0], 'the plain phone');
   await run(`t_item ${ann.id} phone_blue`);
   same((await state(ann)).item, 'phone', 'still the first');
   const from = ann.events.length;
   await useItem(ann, 'phone_blue');
   const now = await pushed(ann, 'state', from, a => a[0].item === 'phone_blue');
-  same([now.look, now.model], ['blue', '27ff07a669b198f4'], 'the blue one');
+  same([now.look, now.model, now.tint], ['large', '27ff07a669b198f4', 0], 'the large one');
   await run(`t_item ${ann.id} simcard`);
   const sims = await until('two cards', async () => { const l = list((await state(ann)).sims); return l.length === 2 && l; });
   same((await state(ann)).number, A, 'the first is still in use');
@@ -562,6 +565,71 @@ await test('ten large photos read at once, as a page of the network does', async
   if (!all.every(t => t === text)) throw new Error('one is missing or different');
   console.log(`      10 x ${Math.round(text.length / 1024)} KB in ${parts} parts each: ${Date.now() - from} ms`);
   if (parts * 10 > 60) throw new Error('more than half of the rate');
+});
+
+const BIG = '27ff07a669b198f4';
+const empty = async p => { while (await run(`t_take ${p.id} phone_blue`) === 'true'); };
+await test('a tint: a bad one is not taken, the shape stays, and every game is told', async () => {
+  await run(`t_take ${cat.id} phone`);
+  for (const bad of ['-1', '24', '1.5', '"6"', 'true', '1e300', '{}']) {
+    await run(`t_tint ${cat.id} phone_blue {"tint":${bad}}`);
+    const st = await state(cat);
+    same([st.look, st.model, st.tint], ['large', BIG, 0], 'tint ' + bad);
+    await empty(cat);
+  }
+  await run(`t_tint ${cat.id} phone_blue {"tint":23,"look":"nothing"}`);
+  same([(await state(cat)).look, (await state(cat)).tint], ['large', 23], 'an unknown look, a good tint');
+  await until('the others know', async () => (await run(`t_shared ${cat.id}`)) === `${BIG} 23`);
+  await empty(cat);
+});
+
+await test('two phones of one item and two colours: one chooses, and only the colour changes', async () => {
+  await run(`t_tint ${cat.id} phone_blue {"tint":6}`); await run(`t_tint ${cat.id} phone_blue {"tint":14}`);
+  await until('the first', async () => (await state(cat)).tint === 6);
+  await until('shared', async () => (await run(`t_shared ${cat.id}`)) === `${BIG} 6`);
+  const second = (await pockets(cat)).filter(i => i.name === 'phone_blue')[1], from = cat.events.length;
+  await sleep(600);
+  cat.emit('xel:inv:open'); cat.emit('xel:inv:use', second.slot); cat.emit('xel:inv:close');
+  same((await pushed(cat, 'state', from, a => a[0].tint === 14)).item, 'phone_blue', 'the other');
+  await until('shared again', async () => (await run(`t_shared ${cat.id}`)) === `${BIG} 14`);
+  await empty(cat);
+});
+
+await test('the colour stays through a trade, the ground and a restart', async () => {
+  await run(`t_tint ${cat.id} phone_blue {"tint":21,"label":"Large Phone, lilac"}`);
+  await run(`t_take ${ann2.id} phone_blue`); await run(`t_take ${ann2.id} phone`);
+  same(await run(`t_give ${cat.id} ${ann2.id} phone_blue`), 'true', 'given');
+  await until('ann has it', async () => (await state(ann2)).tint === 21);
+  const item = (await pockets(ann2)).find(i => i.name === 'phone_blue');
+  same(item.label, 'Large Phone, lilac', 'its name');
+  await sleep(600);
+  ann2.emit('xel:inv:drop', item.slot, 1);
+  await until('dropped', async () => !(await state(ann2)).phone);
+  const pile = await until('the pile', () => list(ann2.events.findLast(e => e.name === 'xel:client:drops')?.args[0])[0]);
+  ann2.emit('xel:drop:take', pile.id);
+  await until('picked up', async () => (await state(ann2)).tint === 21);
+  await s.run('restart xel_phone'); await sleep(1500);
+  const st = await until('the phone', async () => { const r = await send(ann2, 'state').catch(() => ({ no: 1 })); return !r.no && r; }, 20000);
+  same([st.item, st.model, st.tint], ['phone_blue', BIG, 21], 'after the restart');
+  await until('shared', async () => (await run(`t_shared ${ann2.id}`)) === `${BIG} 21`);
+  await run(`t_item ${cat.id} phone`);
+});
+
+await test('a shop asks which colour, takes the money once, and the phone has it', async () => {
+  await run('t_shop');
+  await until('the shop', () => cat.places?.some(p => p.type === 'shop'));
+  await usePlace(cat, 'shop');
+  const before = cat.data.money.cash;
+  await cat.choose('^Phones$'); await cat.choose('^Large Phone$');
+  const ui = await cat.choose('^navy$');
+  if (ui?.def && ui.def.items.length > 12) throw new Error('more than the list takes');
+  await cat.choose('^Pay in cash$');
+  await until('paid', () => cat.data.money.cash === before - 400);
+  await cat.shut();
+  await run(`t_take ${cat.id} phone`);
+  await until('navy', async () => { const st = await state(cat); return st.item === 'phone_blue' && st.tint === 15; });
+  same((await pockets(cat)).find(i => i.name === 'phone_blue').label, 'Large Phone, navy', 'its name');
+  await run(`t_item ${cat.id} phone`);
 });
 
 await test('150 notices at once: none is lost to the queue of the database, the last ones are kept', async () => {

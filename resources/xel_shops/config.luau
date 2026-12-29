@@ -44,7 +44,14 @@ Config = {
 -- stock = "general". Item names are those of xel_core/config/items.luau.
 -- licence: needed to buy (kept in the character's metadata, given by xel_jobs'
 -- /licence). On the whole shop, or on one item. max: most at once.
+-- colours: the buyer picks one, all at the same price: {name, tint}. The name is in Config.text, under `colours`; the tint goes
+-- into the item's data (see xel_phone). With a single one nothing is asked: that is how to price a colour apart.
 -- A shop's name is in Config.text, under `stock`.
+-- Of the large phone only: on another model the same numbers are other colours.
+local LARGE_PHONE = {
+	{ "black", 6 }, { "white", 10 }, { "grey", 9 }, { "blue", 0 }, { "navy", 15 }, { "turquoise", 13 },
+	{ "darkGreen", 17 }, { "yellow", 18 }, { "redOrange", 19 }, { "dustyPink", 20 }, { "lilac", 21 }, { "cream", 11 },
+}
 Config.stock = {
 	general = {
 		items = {
@@ -63,7 +70,7 @@ Config.stock = {
 			{ name = "lighter", price = 8 },
 			{ name = "phone", price = 350, max = 1, group = "phones" },
 			{ name = "phone_classic", price = 300, max = 1, group = "phones" },
-			{ name = "phone_blue", price = 400, max = 1, group = "phones" },
+			{ name = "phone_blue", price = 400, max = 1, group = "phones", colours = LARGE_PHONE },
 			{ name = "phone_slim", price = 550, max = 1, group = "phones" },
 			{ name = "phone_edge", price = 700, max = 1, group = "phones" },
 			{ name = "phone_pro", price = 950, max = 1, group = "phones" },
@@ -94,7 +101,7 @@ Config.stock = {
 		items = {
 			{ name = "phone_classic", price = 280, max = 1 },
 			{ name = "phone", price = 330, max = 1 },
-			{ name = "phone_blue", price = 380, max = 1 },
+			{ name = "phone_blue", price = 380, max = 1, colours = LARGE_PHONE },
 			{ name = "phone_slim", price = 520, max = 1 },
 			{ name = "phone_edge", price = 660, max = 1 },
 			{ name = "phone_pro", price = 900, max = 1 },
@@ -286,6 +293,7 @@ Config.text = {
 			motorcycles = "Motorcycles",
 			vans = "Vans",
 		},
+		colours = { black = "black", white = "white", grey = "grey", blue = "blue", navy = "navy", turquoise = "turquoise", darkGreen = "dark green", yellow = "yellow", redOrange = "red-orange", dustyPink = "dusty pink", lilac = "lilac", cream = "cream" },
 		licences = { weapon = "weapons" },
 		-- Why the core said no.
 		reasons = {
@@ -376,6 +384,7 @@ Config.text = {
 			motorcycles = "Motos",
 			vans = "Fourgons",
 		},
+		colours = { black = "noir", white = "blanc", grey = "gris", blue = "bleu", navy = "bleu marine", turquoise = "turquoise", darkGreen = "vert foncé", yellow = "jaune", redOrange = "rouge orangé", dustyPink = "vieux rose", lilac = "lilas", cream = "crème" },
 		licences = { weapon = "armes" },
 		reasons = {
 			not_enough_money = "Vous n'avez pas de quoi payer.",

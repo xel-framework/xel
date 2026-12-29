@@ -3,22 +3,25 @@
 -- `restart xel_phone` after a change. Players' games never receive this file.
 
 -- The items that are a phone, and how each looks in the hand: a name of Config.looks. An item can carry its own look in
--- its data instead: player:addItem("phone", 1, { look = "slim" }).
+-- its data instead, or its own tint alone: player:addItem("phone", 1, { look = "slim", tint = 6 }).
 Config.phones = {
 	phone = "classic",
 	phone_classic = "classic",
-	phone_blue = "blue",
+	phone_blue = "large",
 	phone_slim = "slim",
 	phone_edge = "edge",
 	phone_pro = "pro",
 }
--- The five phones the game has.
+-- The five phones the game has. The model is the shape alone; the tint, a whole number from 0 to 23, is the colour. The
+-- same number is another colour on another model. On the large one: 0 blue, 1 light green, 2 orange, 3 pale yellow, 4 beige,
+-- 6 black, 7 amber, 9 grey, 10 white, 11 cream, 12 bronze, 13 turquoise, 14 royal blue, 15 navy, 16 apple green, 17 dark
+-- green, 18 yellow, 19 red-orange, 20 dusty pink, 21 lilac, 22 pale pink, 23 magenta.
 Config.looks = {
-	blue = "27ff07a669b198f4", -- blue-grey
-	classic = "63dcbe3a4dd2be9c", -- black, with a home button
-	edge = "e9ff829ea8026027", -- all screen, a camera hole in the glass
-	pro = "a2690c9f7f092251", -- black and silver
-	slim = "327045f4eaa2af0a", -- long and thin
+	large = { model = "27ff07a669b198f4", tint = 0 },
+	classic = { model = "63dcbe3a4dd2be9c", tint = 0 }, -- with a home button
+	edge = { model = "e9ff829ea8026027", tint = 0 }, -- all screen, a camera hole in the glass
+	pro = { model = "a2690c9f7f092251", tint = 0 },
+	slim = { model = "327045f4eaa2af0a", tint = 0 }, -- long and thin
 }
 
 Config.sim = {

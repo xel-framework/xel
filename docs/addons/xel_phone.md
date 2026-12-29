@@ -12,7 +12,7 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 | Account on the network, posts | The character: a new card changes nothing | They work, unless `Config.social.needSim` | Kept |
 
 - **The phone** is an item: `phone`, `phone_classic`, `phone_blue`, `phone_slim`, `phone_edge` or `phone_pro`. Each has its look in the
-  hand, always the same. With several, using one in the inventory makes it the one that comes out.
+  hand, a shape and [a colour](#the-colour-of-a-phone), always the same. With several, using one in the inventory makes it the one that comes out.
 - **The SIM card** is the item `simcard`. The number is written on the card: given, dropped, stolen or lost, the number goes with it, and
   so do the contacts and messages. Everyone gets one card, once, as soon as they carry a phone. Shops sell more, each with a new number. With
   several, using one makes it theirs for now. A number is never given twice.
@@ -25,6 +25,36 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
   with [`death.loseItems`](../xel_core/configuration/main.md). By default, pockets are kept. The first card isn't given twice.
 
 The screens in the game's phone for all this aren't in this version yet: until they are, messages, calls and notices show as a line on the screen.
+
+## The colour of a phone
+
+A model of the game is only the shape of a phone. Its colour is a **tint**, a whole number from 0 to 23. Each look of `Config.looks` has both, and
+an item can carry a tint of its own, which stays with it when it is given, dropped or after a restart:
+
+```lua
+XEL.registerCommand("blackphone", { playersOnly = true }, function(ctx)
+	ctx.player:addItem("phone_blue", 1, { tint = 6, label = "Large Phone, black" })
+end)
+```
+
+A tint that isn't a whole number from 0 to 23 is ignored: the look's own is used. Without `label` the item keeps its usual name.
+
+The same number is another colour on another model. Known so far, on the large phone (`phone_blue`, blue unless it carries a tint):
+
+| Tint | Colour | Tint | Colour | Tint | Colour |
+|---|---|---|---|---|---|
+| 0 | Blue | 9 | Grey | 17 | Dark green |
+| 1 | Light green | 10 | White | 18 | Yellow |
+| 2 | Orange | 11 | Cream | 19 | Red-orange |
+| 3 | Pale yellow | 12 | Bronze | 20 | Dusty pink |
+| 4 | Beige | 13 | Turquoise | 21 | Lilac |
+| 6 | Black | 14 | Royal blue | 22 | Pale pink |
+| 7 | Amber | 15 | Navy | 23 | Magenta |
+| | | 16 | Apple green | | |
+
+Shops sell the large phone in twelve of them: `colours` of a line of [`Config.stock`](xel_shops.md#configstock).
+
+On the ground, a dropped phone shows its shape without its colour, which is back in the hand of whoever picks it up.
 
 ## /phonereports
 
@@ -124,8 +154,8 @@ person.
 
 | Setting | What it does |
 |---|---|
-| `Config.phones` | The items that are a phone, and the look of each. An item can carry its own: `player:addItem("phone", 1, { look = "slim" })` |
-| `Config.looks` | The five phones the game has, by name |
+| `Config.phones` | The items that are a phone, and the look of each. An item can carry its own: `player:addItem("phone", 1, { look = "slim", tint = 6 })` |
+| `Config.looks` | The five phones the game has, by name: `{ model = "27ff07a669b198f4", tint = 0 }` |
 | `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once |
 | `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
 | `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |

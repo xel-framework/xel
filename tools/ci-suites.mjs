@@ -69,7 +69,7 @@ export const RESOURCES = {
   xel_rope: ['rope'],
   xel_carry: ['carry'],
   xel_school: ['school'],
-  xel_shops: ['core', 'dealer', 'robbery', 'guns'],
+  xel_shops: ['core', 'dealer', 'robbery', 'guns', 'phone'],
   xel_society: ['core', 'farm'],
   xel_tattoos: [], // pictures only: the client and page tests
   xel_streetwear: [], // pictures only: the client and page tests
