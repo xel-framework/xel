@@ -19,8 +19,8 @@ local function helpless(p): boolean
 	if p.metadata.isDead or p.metadata.cuffed then
 		return true
 	end
-	local gesture = call("xel_emotes", "gesture", p.source)
-	return type(gesture) == "string" and gesture:sub(1, 7) == "handsup"
+	local there, gesture = pcall(call, "xel_emotes", "gesture", p.source) -- a server may be without it
+	return there and type(gesture) == "string" and gesture:sub(1, 7) == "handsup"
 end
 
 local function can(thief, victim, reach: number): boolean

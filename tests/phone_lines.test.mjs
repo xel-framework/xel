@@ -10,7 +10,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_emotes', 'xel_shops', 'xel_phone'],
   config: 'Config.start.items = {}',
   files: {
-    'xel_phone/server_config.luau': t => t + '\nConfig.sim.replace.rate = { 500, 10 }\nConfig.theft.ms, Config.theft.pause = 500, 1\nConfig.reads = { 5000, 10 }\n',
+    'xel_phone/server_config.luau': t => t + '\nConfig.sim.replace.rate = { 500, 10 }\nConfig.theft.ms, Config.theft.pause = 500, 1\nConfig.reads = { 5000, 10 }\nConfig.contacts.pause = 2\n',
     // What the counter calls, asked directly: as if every menu could be got round.
     'xel_phone/server/sim.luau': t => t + `
 provide("t_replace", function(source, number, times)
@@ -38,6 +38,26 @@ go("t_cards", function(w)
 		if item.name == "simcard" then table.insert(list, item.metadata or {}) end
 	end
 	return json.encode({ cards = list })
+end)
+go("t_blue", function(w)
+	local list = {}
+	for _, item in XEL.getPlayer(tonumber(w[1])):getInventory().items do
+		if item.name == "phone_blue" then table.insert(list, item.metadata.tint) end
+	end
+	return table.concat(list, " ")
+end)
+-- That very thing: from its slot, and only with the data it should have.
+go("t_exact", function(w)
+	local a, b = XEL.getPlayer(tonumber(w[1])), XEL.getPlayer(tonumber(w[2]))
+	local out = {}
+	for _, item in a:getInventory().items do
+		if item.name == "phone_blue" then
+			for _, exact in { { slot = item.slot, metadata = { tint = 99 } }, { slot = 9999 }, { slot = "x" }, {} } do
+				table.insert(out, tostring(select(2, XEL.call("item.transfer", a.citizenid, b.citizenid, "phone_blue", 1, exact))))
+			end
+			return table.concat(out, " ")
+		end
+	end
 end)
 go("t_shop", function() return XEL.addPlace({ type = "shop", name = "corner", x = 0, y = 0, z = 10, data = { stock = "electronics" } }) ~= nil end)
 register_command("t_ask", function(_, w) call("xel_phone", "t_replace", tonumber(w[1]), w[2], tonumber(w[3])) end)
@@ -229,6 +249,9 @@ await test('a line handed over: only if both say yes, with its card, and it can 
   bob.ui = {}; bob.emit('xel:ui:result', ui.id, false);
   await ann.told(/They said no/, from);
   same([(await row(A)).holder, (await state(ann)).number], [ann.data.citizenid, A], 'still hers');
+  from = ann.events.length; await handOver(); await ann.told(/They said no/, from); // not asked again so soon
+  if (bob.ui.kind === 'dialog') throw new Error('bob is asked again at once');
+  await sleep(2100);
   // He says yes from far away.
   await handOver(); await ann.fill({});
   await until('his question', () => bob.ui.kind === 'dialog');
@@ -247,7 +270,9 @@ await test('a line handed over: only if both say yes, with its card, and it can 
 const pick = (thief, victim) => thief.emit('xel:target', 'xel_phone/steal', { kind: 'player', player: victim.id, x: victim.at[0], y: victim.at[1], z: 10 });
 const bars = (p, from) => p.events.slice(from).filter(e => e.name === 'xel:ui:progress').length;
 await test('taking a phone or a card: only from who can\'t stop it, close by, and nothing else is shown', async () => {
-  await run(`t_item ${bob.id} water`); await run(`t_item ${bob.id} phone_blue {"tint":21,"label":"Large Phone, lilac"}`);
+  await run(`t_item ${bob.id} water`); await run(`t_item ${bob.id} phone_blue {"tint":6,"label":"Large Phone, black"}`); await run(`t_item ${bob.id} phone_blue {"tint":21,"label":"Large Phone, lilac"}`);
+  same(await run(`t_exact ${bob.id} ${ann.id}`), Array(4).fill('not_enough_items').join(' '), 'not the thing asked for');
+  same([await run(`t_blue ${bob.id}`), await run(`t_blue ${ann.id}`)], ['6 21', ''], 'both his');
   ann.move([2, 0, 10]); await sleep(900);
   let from = ann.events.length;
   pick(ann, bob); await ann.told(/unable to stop you/, from);
@@ -262,11 +287,12 @@ await test('taking a phone or a card: only from who can\'t stop it, close by, an
   from = ann.events.length; const his = bob.events.length;
   pick(ann, bob);
   const ui = await until('what he has', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'What to take' && ann.ui);
-  same(ui.def.items.map(i => i.label).sort(), ['Large Phone, lilac', 'Phone', `SIM card ${A}`], 'phones and cards alone');
+  same(ui.def.items.map(i => i.label).sort(), ['Large Phone, black', 'Large Phone, lilac', 'Phone', `SIM card ${A}`], 'phones and cards alone');
   await bob.told(/going for your phone/, his);
   await ann.choose('lilac'); await ann.told(/You took: Large Phone, lilac/, from); await bob.told(/took this from you/, his);
-  await until('that very one', async () => { const inv = JSON.stringify(await run(`t_cards ${ann.id}`)); return inv && ann.data.items.phone_blue === 1; });
-  same([bob.data.items.phone, bob.data.items.phone_blue ?? 0, bob.data.items.water], [1, 0, 1], 'the rest is his');
+  same([await run(`t_blue ${bob.id}`), await run(`t_blue ${ann.id}`)], ['6', '21'], 'that very one');
+  same([bob.data.items.phone, bob.data.items.water], [1, 1], 'the rest is his');
+  await run(`t_take ${bob.id} phone_blue`);
   // Again at once: too soon.
   from = ann.events.length; pick(ann, bob); await sleep(400); same(bars(ann, from), 0, 'a bar too soon');
 });

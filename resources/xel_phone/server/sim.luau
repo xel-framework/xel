@@ -187,6 +187,7 @@ local function card_in(player, number: string)
 end
 
 -- Waits, for both answers. true, or nil and why.
+local refusals = {} -- "from>to" -> until when they aren't asked again
 local function transfer(player, to, number: string, still): (boolean?, string?)
 	local giver_has, no
 	-- Asked before the questions, and again after them.
@@ -195,6 +196,8 @@ local function transfer(player, to, number: string, still): (boolean?, string?)
 			return "walked_away"
 		elseif not to or to == player or not to:isStillHere() or not player:isNear(to, RULES.transferReach * 2) then
 			return "too_far"
+		elseif (refusals[`{player.citizenid}>{to.citizenid}`] or 0) > now() then
+			return "refused"
 		elseif not Phone.able(player) then
 			return "unable"
 		elseif not Phone.able(to) then
@@ -226,6 +229,7 @@ local function transfer(player, to, number: string, still): (boolean?, string?)
 		local free = XEL.once("asked:" .. to.citizenid, function()
 			player:notify(say("shareAsked", { name = to.fullname }))
 			if not to:confirm(say("transferTitle"), say("transferText", { name = player.fullname, number = number })) then
+				refusals[`{player.citizenid}>{to.citizenid}`] = now() + Config.contacts.pause
 				no = "refused"
 			end
 		end)
@@ -267,6 +271,14 @@ local function transfer(player, to, number: string, still): (boolean?, string?)
 	end
 	return done, no
 end
+
+set_interval(60000, function()
+	for pair, till in refusals do
+		if till <= now() then
+			refusals[pair] = nil
+		end
+	end
+end)
 
 ---------------------------------------------------------------------------
 -- At the counter of a shop

@@ -43,7 +43,7 @@ holding its line are two things:
   loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as it is in their pockets. Nobody pays while the working
   card is on them. A payment that is refused changes nothing.
 - **Hand the line over** to someone here: both say yes, and one of them has the card. The line is then in the other's name, and the card
-  goes to them. There is no way back but them handing it over again.
+  goes to them. There is no way back but them handing it over again. Who said no isn't asked again for a minute.
 
 A card given by hand, dropped or stolen changes no name: it works for whoever has it until the holder has it replaced.
 
