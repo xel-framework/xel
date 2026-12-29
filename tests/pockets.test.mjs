@@ -269,6 +269,20 @@ await test('given back though it is too much, and a deal that makes them lighter
   await cat.leave();
 });
 
+await test('more things than places, as somebody from before may have: all of it seen, it goes out, nothing more comes in', async () => {
+  const dan = await s.join('dan', [400, 0, 10]); await dan.hello(); await dan.create('Dan', 'Hill'); dan.move([400, 0, 10]); await sleep(300);
+  const names = ['scrap', 'water', 'burger', 'bandage', 'phone', 'rope', 'repairkit', 'lockpick', 'radio', 'fish'];
+  const said = []; for (const n of names) said.push(n + ' ' + await ask('back', dan.id, n, 1));
+  dan.emit('xel:inv:open'); await until(`the page (${said})`, () => dan.inventory);
+  const seen = () => Object.values(dan.inventory.player.items).filter(i => i.slot < 1000);
+  await until(`all of it: ${said}: ${JSON.stringify(seen().map(i => [i.name, i.slot]))}`, () => seen().length > 6); const n = seen().length, past = seen().find(i => i.slot > 6);
+  if (!past) throw new Error('none past the places: ' + JSON.stringify(seen().map(i => [i.name, i.slot])));
+  const other = names.find(x => !seen().some(i => i.name === x)) ?? 'parcel';
+  const no = await ask('add', dan.id, other, 1); if (no === 'true') throw new Error(`${other} went in`);
+  dan.emit('xel:inv:drop', past.slot, 1); await until('one out', () => seen().length === n - 1);
+  await dan.leave();
+});
+
 await test('the bag on the ground: what is in it counts no more, and comes back with it', async () => {
   await ask('add', ann.id, 'scrap', 8);
   const bag = all('duffelbag')[0] ?? (ann.emit('xel:inv:open'), await until('the bag', () => all('duffelbag')[0]));
