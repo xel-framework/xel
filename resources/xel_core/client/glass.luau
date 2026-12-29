@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- The game seen through frosted glass, as behind its own weapon wheel. Our page draws it, under our HUD: that and the game's
--- own bars stay sharp, whatever page asks for the glass.
+-- The game seen through frosted glass, as behind its own weapon wheel. Our page draws it, under our HUD: that stays sharp,
+-- whatever page asks for the glass. The game's own bars are under it, so ours stand in their place meanwhile.
 Glass = {}
 
 local works = type(phone) == "table" and type(phone.photo) == "function" and type(phone.photo_poll) == "function"
@@ -10,15 +10,30 @@ local WAIT = 0.05 -- seconds between two photos
 local wants = {} -- resource -> until when
 local up, waiting, next_photo = false, false, 0
 
+-- How much is left, 0 to 1; nil when this build can't say.
+local function left(of): number?
+	if type(of) ~= "table" or type(of.get) ~= "function" then
+		return nil
+	end
+	local ok, has, most = pcall(of.get)
+	return ok and type(has) == "number" and type(most) == "number" and most > 0 and math.clamp(has / most, 0, 1) or nil
+end
+
+local function tell()
+	Page.send({ action = "glass", on = up, health = left(health), stamina = left(stamina) })
+end
+
 local function set(on_: boolean)
 	up = on_
 	next_photo = 0
-	Page.send({ action = "glass", on = on_ })
+	tell()
 	Page.hud({ glass = on_ })
-	if type(hud) == "table" and type(hud.keep) == "function" then
-		pcall(hud.keep, on_)
-	end
 end
+set_interval(200, function()
+	if up then
+		tell()
+	end
+end)
 
 function Glass.up(): boolean
 	return up

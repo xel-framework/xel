@@ -3,6 +3,12 @@
 'use strict';
 
 (() => {
+  const { h, disc } = UI;
+  const bars = {};
+  const theirs = h('div', { id: 'theirs', 'aria-hidden': 'true' }, Object.entries({ health: 'heart', stamina: 'bolt' }).map(([key, picture]) => {
+    bars[key] = h('i');
+    return h('div', { class: 'need', 'data-need': key }, disc(picture, 24), h('span', { class: 'gauge-bar' }, bars[key]), h('i'));
+  }));
   // The game behind, as its own weapon wheel leaves it: blurred, two thirds as bright, red a little to the right and the rest
   // to the left. The figures were measured on it, for a window 1920 wide; the photo is 320.
   const glass = document.getElementById('glass');
@@ -45,6 +51,12 @@
       if (message.last && frosted) frost(parts);
     } else {
       frosted = message.on === true;
+      if (theirs.parentNode !== document.getElementById('hud')) document.getElementById('hud').append(theirs);
+      for (const [key, fill] of Object.entries(bars)) {
+        // Their own bar of health, if they chose one, is up already.
+        fill.parentNode.parentNode.hidden = typeof message[key] !== 'number' || (key === 'health' && UI.custom?.status?.health === true);
+        fill.style.width = `${(message[key] ?? 0) * 100}%`;
+      }
       if (!frosted) document.body.classList.remove('glass');
     }
   };

@@ -1270,7 +1270,7 @@ const UI = (() => {
 
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, itemPicture, hint, post, errorText, handlers, onInit,
-    layer, focus, stops, step, choice, notify, setInput, svg,
+    layer, focus, stops, step, choice, notify, setInput, svg, disc,
     redrawHud: drawHud, samples,
     get hudOff() { return hudMode === 'off'; },
     get hudMode() { return hudMode; },
