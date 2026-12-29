@@ -232,12 +232,15 @@ await test('the actions menu (F5) has both lines, and opens the trunk at hand', 
 
 await test('the button in an open boot: checked on the server', async () => {
   let from = bob.events.length;
+  stand(bob, 0, -20); await sleep(1200);
   bob.emit('xel_trunk:hello');
-  const [rules] = (await bob.next('xel_trunk:rules', () => true, 4000, from)).args;
-  same([rules.words, rules.reach, rules.behind, rules.button], ['Open the trunk', 4.5, 0.8, true], 'what their game needs');
+  same((await bob.next('xel_trunk:words', () => true, 4000, from)).args, ['Open the trunk'], 'the words');
+  stand(bob, 0, -2.6);
+  const [id, at] = (await bob.next('xel_trunk:at', a => a[0] === car.object, 4000, from)).args;
+  same([Math.round(at.x), Math.round(at.y)], [0, -2], 'where the button goes'); // heading 0: its nose to the north
   from = bob.events.length;
-  bob.emit('xel_trunk:faces', car.object);
-  same((await bob.next('xel_trunk:faces', () => true, 4000, from)).args, [car.object, 0], 'which way it faces');
+  stand(bob, 0, 2.6);
+  await bob.next('xel_trunk:at', a => a[0] === false, 4000, from);
   const sent = bob.events.filter(e => e.name === 'xel:client:actions').at(-1);
   if (sent?.args[0].find(x => x.id === 'xel_trunk/trunk')) throw new Error('still an action one aims at');
   stand(bob, 0, -2.6); await sleep(400); await shut(bob); await sleep(1100);

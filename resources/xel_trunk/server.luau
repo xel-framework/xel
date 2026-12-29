@@ -467,21 +467,57 @@ end)
 -- Where players reach it
 ---------------------------------------------------------------------------
 
--- At a boot that stands open (client.luau): the game's own button in it. What their game says is only a hint: the server
--- checks that they stand at its back.
-net.on("xel_trunk:hello", function(source)
+-- At a boot that stands open: the game's own button in it (client.luau). The server says at whose back they stand, and
+-- where its button goes; their game knows whether the boot is open.
+local hinted = {} -- source -> the car they were told of
+local function buttons(): boolean
 	local config = XEL.shared and XEL.shared.config
-	net.emit(source, "xel_trunk:rules", {
-		words = say("trunkAction"), reach = math.min(Config.reach, 10), behind = Config.behind,
-		button = not (config and config.interaction == "menus"), -- "menus": xel_core wants no prompts
-	})
-end)
-net.on("xel_trunk:faces", function(source, object)
-	local id = XEL.int(object, 1)
-	local o, p = id and thing(id), record(source)
-	if type(o) == "table" and o.kind == "vehicle" and type(o.pos) == "table" and p and p.pos and flat(p.pos, o.pos) <= 20 then
-		net.emit(source, "xel_trunk:faces", id, tonumber(o.heading) or false) -- false: this platform can't say
+	return not (config and config.interaction == "menus") -- "menus": xel_core wants no prompts
+end
+local function hint(source: number, o)
+	local id = o and o.id or nil
+	if hinted[source] == id then
+		return
 	end
+	hinted[source] = id
+	if not o then
+		return net.emit(source, "xel_trunk:at", false)
+	end
+	local h = math.rad(tonumber(o.heading) or 0)
+	net.emit(source, "xel_trunk:at", id, { x = o.pos.x + math.sin(h) * 2, y = o.pos.y - math.cos(h) * 2, z = o.pos.z })
+end
+set_interval(500, function()
+	local on_foot = {}
+	if buttons() then
+		for source in hinted do
+			on_foot[source] = false
+		end
+		for _, p in players() do
+			local r = XEL.getPlayer(p.id) and record(p.id)
+			on_foot[p.id] = r and r.pos and type(r.car) ~= "table" and r or false
+		end
+	end
+	local best, least = {}, {}
+	for _, o in if next(on_foot) ~= nil then objects() else {} do
+		if o.kind == "vehicle" and type(o.pos) == "table" then
+			for source, r in on_foot do
+				local d = r and flat(r.pos, o.pos) or math.huge
+				if d <= math.min(Config.reach, 10) and d < (least[source] or math.huge) and not at_back(source, o.id) then
+					best[source], least[source] = o, d
+				end
+			end
+		end
+	end
+	for source in on_foot do
+		hint(source, best[source])
+	end
+end)
+on("player_left", function(p)
+	hinted[type(p) == "table" and p.id or p] = nil
+end)
+net.on("xel_trunk:hello", function(source)
+	hinted[source] = nil
+	net.emit(source, "xel_trunk:words", say("trunkAction"))
 end)
 net.on("xel_trunk:open", function(source, object)
 	local player, id = XEL.getPlayer(source), XEL.int(object, 1)

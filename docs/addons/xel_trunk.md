@@ -25,7 +25,7 @@ on the road.
 
 Players open and shut the lid as the game has it. The game's own actions at a boot (stow the long guns, put the bag down) are off while
 `xel_trunk` runs, where the platform can (`interaction.block`): they know nothing of XEL's items. The button in the boot needs
-`car.nearest` and `car.doors` of the platform, and shared vehicles: a parked car of the street has none until somebody has sat in it.
+`car.doors` of the platform, and shared vehicles: a parked car of the street has none until somebody has sat in it.
 
 ## Who may open them
 

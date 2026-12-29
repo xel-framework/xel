@@ -21,10 +21,8 @@ else
 	end }
 end
 
--- The car: at 0, 0, its nose to the north, its boot to the south.
-local near, doors, prompts, blocked = nil, {}, {}, {}
+local doors, prompts, blocked = {}, {}, {}
 if not OLD then
-	car.nearest = function(r) return near end
 	car.doors = function(id) assert(id == 12, "another car") return doors end
 	interaction = { block = function(name, on_) blocked[name] = on_ return true end }
 	local real = call
@@ -47,37 +45,24 @@ case("the button in an open boot", function()
 	if OLD then
 		return
 	end
-	local function look(x, y, open_)
-		HOST.pos, doors = { x = x, y = y, z = 10 }, open_ and { "boot" } or {}
+	local function look(id, open_)
+		doors = open_ and { "boot" } or {}
+		HOST.server("xel_trunk:at", id, id and { x = 0, y = -2, z = 10 } or nil)
 		HOST.wait(0.5)
-		if HOST.last("xel_trunk:faces") then
-			HOST.server("xel_trunk:faces", 12, 0) -- what the server answers
-			HOST.wait(0.5)
-		end
-		HOST.frame()
 		return prompts.now
 	end
-	near = { id = 12, x = 0, y = 0, z = 10, driven = false }
-	eq(look(0, -2.6, true), nil, "before the server's rules")
+	eq(look(12, true), nil, "before the words")
 	eq(blocked.trunk, nil, "the game's own, before them")
-	HOST.server("xel_trunk:rules", { words = "Open the trunk", reach = 4.5, behind = 0.8 })
+	HOST.server("xel_trunk:words", "Open the trunk")
 	eq(blocked.trunk, true, "the game's own actions there")
-	eq(look(0, -2.6, true), "Open the trunk", "at the back")
-	eq(math.abs(prompts.at.x) < 0.01 and math.abs(prompts.at.y + 2) < 0.01, true, "in the boot")
+	eq(look(12, true), "Open the trunk", "an open boot")
+	eq(prompts.at.y, -2, "in the boot")
 	prompts.press = true
 	HOST.frame()
 	eq(HOST.last("xel_trunk:open")[1], 12, "pressed")
-	eq(look(0, -2.6, false), nil, "a shut boot")
-	eq(look(0, 2.6, true), nil, "at the nose")
-	eq(look(2.2, -1, true), nil, "at the side")
-	eq(look(0, -6, true), nil, "too far")
-	near.driven = true
-	eq(look(0, -2.6, true), nil, "somebody drives it")
-	near.driven = false
-	HOST.server("xel_trunk:rules", { words = "Open the trunk", reach = 4.5, behind = 0.8, button = false })
-	eq(look(0, -2.6, true), nil, "a server of menus")
-	near = nil
-	eq(look(0, -2.6, true), nil, "no car")
+	eq(look(12, false), nil, "a shut boot")
+	eq(look(12, true), "Open the trunk", "open again")
+	eq(look(false, true), nil, "they left")
 end)
 
 case("open, then shut", function()
