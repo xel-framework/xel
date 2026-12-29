@@ -19,7 +19,7 @@ There is no furniture to put down: a property is a place of the game's own map.
 | **Put down here: Garage** | Where its vehicles are put away and come out. Outside only, facing the way they come out, with 5 m free ahead |
 | **Put down here: Inside** | Where one arrives when going in. See [Its inside](#its-inside) |
 | **Doors** | The locks of [`xel_doors`](xel_doors.md) within 40 m. Those chosen open with the property's keys |
-| **Zone** | The name of a zone drawn with [`/zone`](../xel_core/zones.md). A shop in it counts as the property's |
+| **Zone** | One of those drawn with [`/zone`](../xel_core/zones.md), the ones around its door first. A shop in it counts as the property's |
 | **Add flats** | For a building: how many, and their price. Each is bought on its own |
 | **Name**, **Price** | The price holds for the next buyer |
 | **Put its entrance here** | Moves the door |
@@ -55,8 +55,8 @@ A house whose rooms are behind its real door needs no such point: put a lock on 
 
 ## A private area
 
-A yard, a pier, a piece of land: draw it with [`/zone`](../xel_core/zones.md), make a property of the kind **Private area**, and give it the name of
-that zone. Once someone owns it, strangers who come in are told that it is private, and the owner hears that somebody is there, wherever
+A yard, a pier, a piece of land: draw it with [`/zone`](../xel_core/zones.md), make a property of the kind **Private area**, and choose that
+zone. Once someone owns it, strangers who come in are told that it is private, and the owner hears that somebody is there, wherever
 they are, every five minutes at most. Nobody is stopped: that is for a gate with a lock. It may have a storage, a locker, a garage and the rest.
 
 ## A weapon locker for all

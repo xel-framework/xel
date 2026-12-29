@@ -141,13 +141,33 @@ function change.unit(player, p, line)
 end
 
 function change.zone(player, p)
-	local form = player:input({ title = say("zone"), text = say("zoneHelp"), fields = { { name = "zone", label = say("zone"), max = 40, default = p.zone or "" } } })
-	if not form then
-		return
+	local names = XEL.zones.names() or {}
+	if #names == 0 then
+		return player:notify(say("noZone"), "info")
 	end
-	local name = XEL.trim(form.zone):lower()
-	if name ~= "" and not table.find(XEL.zones.names() or {}, name) then
-		return player:notify(say("noZone"), "error")
+	local items = {}
+	for _, name in names do
+		-- Those its door is in come first.
+		local zone = XEL.zones.named(name)
+		local around = zone.kind ~= nil and zone:contains(p.entry)
+		zone:remove()
+		table.insert(items, { label = name, right = if name == p.zone then say("zoneOn") elseif around then say("zoneHere") else nil, icon = "move", value = name, around = around })
+	end
+	table.sort(items, function(x, y)
+		if x.around ~= y.around then
+			return x.around
+		end
+		return x.label < y.label
+	end)
+	for _, item in items do
+		item.around = nil
+	end
+	if p.zone then
+		table.insert(items, 1, { label = say("zoneNone"), icon = "cross", value = "" })
+	end
+	local name = player:menu({ title = p.name, subtitle = say("zone"), items = items })
+	if type(name) ~= "string" or all[p.id] ~= p or not player.source or not player:can(PERMISSION) then
+		return
 	end
 	p.zone = name ~= "" and name or nil
 	Housing.follow_zone(p)

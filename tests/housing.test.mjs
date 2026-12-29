@@ -30,6 +30,7 @@ register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1
 register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
 register_command("t_phone", function(_, w) XEL.thread(function() print("t_phone: " .. json.encode(Housing.phone(XEL.getPlayer(tonumber(w[1])), w[2]))) end) end)
+register_command("t_names", function() XEL.zones.names = function() return { "docks", "yard" } end print("t_names: done") end)
 register_command("t_yard", function(_, w)
 	local p = Housing.all[tonumber(w[1])]
 	XEL.zones.named = function(name, o) return XEL.zones.sphere({ name = name, at = { x = 840, y = 0, z = 10 }, x = 840, y = 0, z = 10, radius = 15, onEnter = o and o.onEnter }) end
@@ -257,6 +258,15 @@ await test('the phone: what is theirs, what is for sale, and the way to those on
   if (!(await app(owner, mine[0].id)).route) throw new Error('no way to their own'); await sleep(600);
   if ((await app(other, mine.find(p => !p.parent).id)).route) throw new Error("the way to somebody else's"); await sleep(600);
   const r = (await app(owner, 'nearest')).route; same(Math.round(r.x), 440, 'the nearest for sale');
+});
+
+await test("a property's zone is chosen among those drawn", async () => {
+  ann.move([440, 1, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Hangar 10/); const from = ann.events.length; await pick(ann, /^Zone/); await ann.told(/Draw a zone first/, from); await shut(ann);
+  await s.run('t_names', /t_names: done/);
+  ann.say('/property'); await pick(ann, /^Hangar 10/); await pick(ann, /^Zone/); await pick(ann, /^docks/); await menu(ann); await shut(ann);
+  ann.say('/property'); await pick(ann, /^Hangar 10/); await pick(ann, /^Zone/); const m = await menu(ann);
+  if (!/No zone.*docks.*Chosen/.test(Object.values(m.items).map(i => `${i.label} ${i.right ?? ''}`).join('; '))) throw new Error(JSON.stringify(m.items));
+  await pick(ann, /^No zone/); await menu(ann); await shut(ann);
 });
 
 await test('leaving the game in there: back at the door the next time, in the world of everyone', async () => {
