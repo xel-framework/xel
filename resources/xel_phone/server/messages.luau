@@ -46,6 +46,22 @@ local function shown(row)
 	return { at = tonumber(row.at), mine = tonumber(row.mine) == 1, text = row.body, photo = row.photo }
 end
 
+-- Once a day at most is enough: the server restarts more often than that.
+function Phone.oldMessages()
+	if RULES.keepDays <= 0 then
+		return
+	end
+	local before = (os.time() - RULES.keepDays * 86400) * 1000
+	Store.together({
+		{ "DELETE FROM xel_phone_messages WHERE at < ?", { before } },
+		{ "DELETE FROM xel_phone_threads WHERE at < ?", { before } },
+	})
+	Phone.sweep()
+end
+set_interval(86400000, function()
+	XEL.thread(Phone.oldMessages)
+end)
+
 Phone.answer("messages.threads", { sim = true }, function(_, line)
 	local rows, why = Store.all(
 		[[SELECT t.*, c.name FROM xel_phone_threads t LEFT JOIN xel_phone_contacts c ON c.number = t.number AND c.other = t.other

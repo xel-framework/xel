@@ -21,6 +21,8 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 - **Calls** go by voice, on a channel of the platform's `voice` resource. They hold their usual key to talk. A call ends when one of them
   goes down, is handcuffed, or loses the phone or the card.
 - Down or in handcuffs, nobody uses a phone.
+- **A card that is gone is gone**, with its number, contacts and messages: dropped and left on the ground, thrown away, or lost in the hospital
+  with [`death.loseItems`](../xel_core/configuration/main.md). By default, pockets are kept. The first card isn't given twice.
 
 The screens in the game's phone for all this aren't in this version yet: until they are, messages, calls and notices show as a line on the screen.
 
@@ -127,8 +129,8 @@ person.
 | `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once |
 | `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
 | `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |
-| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `page` |
-| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `channel`: the first voice channel used |
+| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `keepDays` (60, 0: for ever), `page` |
+| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `channel`: the first voice channel used, `how`: `"phone"`, or `"talk"` for a platform that doesn't know that word, where nobody would hear anything otherwise |
 | `Config.photos` | `width` in pixels (512, the most the phone shows), `bytes` of one (500,000), `perPlayer` (30, with those a message or a post still shows), `total` in MB for the server (700), `rate` |
 | `Config.social` | `enabled`, `needSim`, `length` (300), `comment` (150), `bio`, `name`, `posts` kept for an account (50), `comments` under a post (200), `postRate`, `commentRate`, `page`, `reserved` handles, `group` and `permission` of the staff, `hideAfter`: that many reports hide a post until the staff has looked (0: never) |
 | `Config.notices` | `max` kept for a person (40), `title` and `text` letters, `toast`: the line on the screen |

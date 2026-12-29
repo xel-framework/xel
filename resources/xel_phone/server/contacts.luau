@@ -42,7 +42,7 @@ Phone.answer("contacts.list", { sim = true }, function(_, line)
 end)
 
 -- Waits. A new contact, or nil and why.
-local function add(number: string, other: string, name: string, photo: string?)
+local function put(number: string, other: string, name: string, photo: string?)
 	local row = Store.one("SELECT COUNT(*) AS n FROM xel_phone_contacts WHERE number = ?", { number })
 	if not row then
 		return nil, "database"
@@ -56,6 +56,15 @@ local function add(number: string, other: string, name: string, photo: string?)
 		return nil, "database"
 	end
 	return { id = id, name = name, number = other, photo = photo }
+end
+
+-- One at a time on a card: several at once would all find the same room.
+local function add(number: string, other: string, name: string, photo: string?)
+	local done, why
+	Phone.inTurn("contact:" .. number, function()
+		done, why = put(number, other, name, photo)
+	end)
+	return done, why
 end
 
 Phone.answer("contacts.save", { sim = true, rate = { 20, 30 } }, function(player, line, form)

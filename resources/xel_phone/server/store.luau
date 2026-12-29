@@ -215,6 +215,20 @@ set_interval(60000, function()
 	end
 end)
 
+-- Waits. Runs `fn` when nothing else with that key is under way: a count, then what it allows, with nobody in between.
+local turns = {}
+function Phone.inTurn(key: string, fn)
+	while turns[key] do
+		XEL.wait(20)
+	end
+	turns[key] = true
+	local ok, problem = pcall(fn)
+	turns[key] = nil
+	if not ok then
+		error(problem, 0)
+	end
+end
+
 function Phone.push(player, event: string, ...)
 	if player and player.source then
 		net.emit(player.source, "xel_phone:" .. event, ...)

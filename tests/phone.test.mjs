@@ -8,10 +8,10 @@ import { boot, play, useItem } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_phone'],
-  config: 'Config.start.items = {}',
+  config: 'Config.start.items = {}\nConfig.death.seconds = 1\nregister_command("t_lose", function(_, w) Config.death.loseItems = w[1] == "true" print("t_lose: ok") end)',
   files: {
     'xel_phone/server_config.luau': t => t + `
-Config.contacts.max, Config.contacts.pause = 4, 1
+Config.contacts.max, Config.contacts.pause = 3, 1
 Config.messages.rate, Config.messages.length, Config.messages.page = { 6, 3 }, 40, 5
 Config.messages.history, Config.messages.threads = 12, 3
 Config.calls.ring, Config.calls.rate, Config.calls.log = 2, { 50, 60 }, 5
@@ -154,6 +154,10 @@ await test('contacts: added, changed, removed, and refused', async () => {
   await no(ann, 'empty', 'contacts.save', { name: ' \u200b ', number: C });
   await no(ann, 'invalid', 'contacts.save', { name: { a: 1 }, number: C });
   await no(ann, 'not_found', 'contacts.save', { name: 'Cat', number: C, photo: 'aaaaaaaaaaaaaaaa' });
+  // Several at once into the last places.
+  const many = await Promise.all([A, C, B].map(number => send(ann, 'contacts.save', { name: 'x', number })));
+  same(many.map(r => r.no ?? 'ok'), ['yourself', 'ok', 'exists'], 'at once');
+  await good(ann, 'contacts.remove', many[1].id);
   // Somebody else's contact, by its name.
   await no(bob, 'not_found', 'contacts.save', { id: contact.id, name: 'Mine now', number: C });
   await good(bob, 'contacts.remove', contact.id);
@@ -532,6 +536,34 @@ await test("a script's notice: shown, kept until read, opened once; for someone 
   await until('the notice', async () => { const r = await send(ann2, 'notices.list'); return !r.no && list(r).some(x => x.title === 'Away'); });
 });
 
+await test('after giving up on the ground the card is still there; with death.loseItems it is lost, and its number with it', async () => {
+  const die = async () => {
+    cat.order({ do: 'died', weapon: '362c337e' });
+    await until('down', () => cat.data.metadata.isDead === true);
+    await no(cat, 'unable', 'messages.threads');
+    const from = cat.events.length;
+    await until('up', async () => { cat.emit('xel:respawn'); await sleep(700); return cat.events.slice(from).some(e => e.name === 'xel:body:revive'); }, 20000);
+    await until('on her feet', () => cat.data.metadata.isDead === false);
+  };
+  const number = (await state(cat)).number;
+  await die();
+  same((await state(cat)).number, number, 'the same number');
+  await run('t_lose true'); await die(); await run('t_lose false');
+  await until('nothing', async () => { const st = await state(cat); return !st.phone && !st.number; });
+  await run(`t_item ${cat.id} phone`); await run(`t_item ${cat.id} simcard`);
+  const fresh = await until('a new number', async () => (await state(cat)).number);
+  if (fresh === number) throw new Error('the lost number came back');
+  await good(ann2, 'messages.send', { to: number, text: 'lost' }); // it is still a number: nobody has it
+});
+
+await test('ten large photos read at once, as a page of the network does', async () => {
+  const text = await download(ann2, photo.id), parts = (await good(ann2, 'photos.get', photo.id, 1)).parts, from = Date.now();
+  const all = await Promise.all(Array.from({ length: 10 }, () => download(ann2, photo.id)));
+  if (!all.every(t => t === text)) throw new Error('one is missing or different');
+  console.log(`      10 x ${Math.round(text.length / 1024)} KB in ${parts} parts each: ${Date.now() - from} ms`);
+  if (parts * 10 > 60) throw new Error('more than half of the rate');
+});
+
 await test('150 notices at once: none is lost to the queue of the database, the last ones are kept', async () => {
   same(await run(`t_many ${ann2.id}`), '150', 'taken');
   await until('the last', async () => { await sleep(300); const l = list(await good(ann2, 'notices.list')); return l.length === 5 && l[0].title === 'Line 150'; }, 15000);
@@ -539,7 +571,12 @@ await test('150 notices at once: none is lost to the queue of the database, the 
 
 await test('everything is there after a restart of the resource', async () => {
   const before = [(await state(ann2)).number, list((await good(ann2, 'contacts.list')).contacts).length, (await state(ann2)).wallpaper];
+  const d = await s.disk('xel_phone');
+  const old = 90 * 86400000, count = () => Number(d.get('SELECT count(*) AS n FROM xel_phone_messages').n);
+  if (!count()) throw new Error('no message to grow old');
+  d.run(`UPDATE xel_phone_messages SET at = at - ${old}; UPDATE xel_phone_threads SET at = at - ${old};`);
   await s.run('restart xel_phone'); await sleep(1500);
+  same(count(), 0, 'messages of 90 days ago'); d.close();
   const st = await until('the phone', async () => { const r = await send(ann2, 'state').catch(() => ({ no: 1 })); return !r.no && r; }, 20000);
   same([st.number, list((await good(ann2, 'contacts.list')).contacts).length, st.wallpaper], before, 'the same');
   if (!(await download(ann2, photo.id)).startsWith?.('iVBOR')) throw new Error('the photo is gone');

@@ -10,6 +10,7 @@ local RULES = Config.photos
 
 local PART = 32000 -- letters: two of the 60 messages the platform lets a game send at once. A multiple of 4: each reads alone
 Phone.PART = PART
+local BACK = 120000 -- of one part on the way back: a server isn't held to that rate. A page of the network is some 50 parts
 local LONGEST = math.ceil(math.min(RULES.bytes, 700000) / 3) * 4 -- the platform takes about 1 MB in one value
 local TIME = 60 -- seconds to send one
 
@@ -259,7 +260,7 @@ end)
 
 -- Their own, one on the network, one of their conversations, or the picture of one of their contacts.
 Phone.answer("photos.get", { rate = { 120, 10 } }, function(player, line, id, i)
-	if not Phone.isId(id) or type(i) ~= "number" or not XEL.int(i, 1, math.ceil(LONGEST / PART) + 40) then
+	if not Phone.isId(id) or type(i) ~= "number" or not XEL.int(i, 1, 100) then
 		return nil, "invalid"
 	end
 	local number = line.number or ""
@@ -270,12 +271,12 @@ Phone.answer("photos.get", { rate = { 120, 10 } }, function(player, line, id, i)
 		OR EXISTS (SELECT 1 FROM xel_phone_contacts s WHERE s.photo = xel_phone_photos.id AND s.number = ?)
 		OR (? = 1 AND (EXISTS (SELECT 1 FROM xel_phone_posts s WHERE s.photo = xel_phone_photos.id AND s.hidden = 0)
 		OR EXISTS (SELECT 1 FROM xel_phone_accounts s WHERE s.avatar = xel_phone_photos.id))))]],
-		{ (i - 1) * PART + 1, PART, id, player.citizenid, number, number, network and 1 or 0 }
+		{ (i - 1) * BACK + 1, BACK, id, player.citizenid, number, number, network and 1 or 0 }
 	)
 	if not row or row.part == "" then
 		return nil, why or "not_found"
 	end
-	return { data = row.part, parts = math.ceil(tonumber(row.size) / PART), width = tonumber(row.width), height = tonumber(row.height) }
+	return { data = row.part, parts = math.ceil(tonumber(row.size) / BACK), width = tonumber(row.width), height = tonumber(row.height) }
 end)
 
 Phone.answer("photos.delete", {}, function(player, _, id)

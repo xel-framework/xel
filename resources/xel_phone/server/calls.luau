@@ -163,7 +163,7 @@ Phone.answer("calls.answer", { sim = true }, function(player, line, id, yes)
 	call.channel, call.state, call.began = channel, "talking", now()
 	call.sources = { call.from.source, player.source }
 	for _, source in call.sources do
-		emit("voice:join", source, channel, "phone")
+		emit("voice:join", source, channel, RULES.how)
 	end
 	tell(call, call.from, "talking")
 	tell(call, player, "talking")

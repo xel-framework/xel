@@ -43,6 +43,7 @@ Config.messages = {
 	length = 250, -- letters
 	rate = { 10, 20 },
 	history = 200, -- messages kept in a conversation, on each side
+	keepDays = 60, -- days a message is kept; 0: for ever. What is gone gives its photo's room back
 	threads = 60, -- conversations kept on one SIM: the oldest goes first
 	page = 30,
 }
@@ -50,6 +51,7 @@ Config.messages = {
 Config.calls = {
 	enabled = true, -- by voice: needs the platform's own `voice` resource
 	ring = 25, -- seconds
+	how = "phone", -- the voices sound like a phone. "talk": plain, for a platform that doesn't know the word
 	rate = { 6, 60 },
 	log = 50, -- calls kept on one SIM
 	channel = 740000, -- voice channels from this one on: change it if another script uses them

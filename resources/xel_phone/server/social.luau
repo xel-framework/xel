@@ -434,19 +434,24 @@ answer("comment", { write = true, rate = RULES.commentRate }, function(player, m
 	if not post then
 		return nil, why
 	end
-	local count = Store.one("SELECT COUNT(*) AS n FROM xel_phone_comments WHERE post = ?", { post.at })
-	if not count then
-		return nil, "database"
-	elseif tonumber(count.n) >= RULES.comments then
-		return nil, "full"
-	end
 	local at = Phone.stamp()
-	-- Only under a post that is still there.
-	if not Store.run(
-		"INSERT INTO xel_phone_comments(at, post, citizenid, body) SELECT ?, at, ?, ? FROM xel_phone_posts WHERE at = ?",
-		{ at, player.citizenid, body, post.at }
-	) then
-		return nil, "database"
+	-- One at a time under a post: several at once would all find the same room.
+	Phone.inTurn("comment:" .. post.at, function()
+		local count = Store.one("SELECT COUNT(*) AS n FROM xel_phone_comments WHERE post = ?", { post.at })
+		if not count then
+			why = "database"
+		elseif tonumber(count.n) >= RULES.comments then
+			why = "full"
+		else
+			-- Only under a post that is still there.
+			why = if Store.run(
+				"INSERT INTO xel_phone_comments(at, post, citizenid, body) SELECT ?, at, ?, ? FROM xel_phone_posts WHERE at = ?",
+				{ at, player.citizenid, body, post.at }
+			) then nil else "database"
+		end
+	end)
+	if why then
+		return nil, why
 	end
 	if Config.log then
 		print(`[comment {at}] {player.fullname} ({player.citizenid}) as @{me.handle}: {body}`)

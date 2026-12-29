@@ -8,5 +8,6 @@ XEL.thread(function()
 		end
 	end
 	Phone.startPhotos()
+	Phone.oldMessages()
 	Phone.open()
 end)
