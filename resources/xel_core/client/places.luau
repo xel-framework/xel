@@ -26,10 +26,9 @@ if type(provide) == "function" then
 		if not here or here.place.prompt ~= text:sub(1, 200) then
 			here = { name = name, till = 0, pressed = here ~= nil and here.pressed, place = { prompt = text:sub(1, 200), guest = true } }
 		end
-		-- `at`, {x, y, z}: where the game's own button stands. Without it: in the corner of the screen.
-		local there = type(at) == "table" and tonumber(at.x) and tonumber(at.y) and tonumber(at.z) and at or nil
-		here.place.x, here.place.y, here.place.z = there and there.x, there and there.y, there and there.z
-		here.place.radius = there and 1 -- it stands on its mark
+		-- Where it is about, for the game's own button to stand there: {x, y, z}.
+		local set = type(at) == "table" and type(at.x) == "number" and type(at.y) == "number" and type(at.z) == "number"
+		here.place.x, here.place.y, here.place.z = set and at.x or nil, set and at.y or nil, set and at.z or nil
 		local pressed = here.pressed
 		here.till, here.pressed = now() + 1, false
 		guest = here
