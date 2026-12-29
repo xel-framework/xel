@@ -12,6 +12,7 @@ Config = {
 		{ resource = "xel_taxi", picture = "taxi" },
 		{ resource = "xel_garage", picture = "cars" },
 		{ resource = "xel_ads", picture = "ads" },
+		{ resource = "xel_housing", picture = "homes" },
 	},
 }
 

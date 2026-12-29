@@ -29,6 +29,7 @@ register_command("t_locked", function() print("t_locked: [" .. table.concat(lock
 register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1])], tonumber(w[2]) XEL.thread(function() p.owner = who > 0 and XEL.getPlayer(who).citizenid or nil print("t_own: done") end) end)
 register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
+register_command("t_phone", function(_, w) XEL.thread(function() print("t_phone: " .. json.encode(Housing.phone(XEL.getPlayer(tonumber(w[1])), w[2]))) end) end)
 register_command("t_yard", function(_, w)
 	local p = Housing.all[tonumber(w[1])]
 	XEL.zones.named = function(name, o) return XEL.zones.sphere({ name = name, at = { x = 840, y = 0, z = 10 }, x = 840, y = 0, z = 10, radius = 15, onEnter = o and o.onEnter }) end
@@ -246,6 +247,16 @@ await test('a private area: a stranger is told, its owner too and not each time,
   ann.move([800, 0, 10]); await sleep(1300); ann.move([840, 0, 10]); await until('told again', () => told(ann, at).match(/Private/g).length === 2, 4000);
   same(told(owner, from).match(/Somebody/g).length, 1, 'the owner, in five minutes');
   await s.run(`t_own ${area} 0`, /t_own: done/); ann.move([400, 0, 10]); owner.move([440, 1, 10]); await sleep(400);
+});
+
+await test('the phone: what is theirs, what is for sale, and the way to those only', async () => {
+  const app = async (p, go = '') => JSON.parse((await s.run(`t_phone ${p.id} ${go}`, /t_phone: (.*)/))[1]);
+  const all = await props(), mine = all.filter(p => p.owner === owner.data.citizenid), texts = a => Object.values(a.rows).map(r => r.text ?? r).join('; ');
+  const a = await app(owner); for (const p of mine) if (!texts(a).includes(p.name)) throw new Error(`${p.name} isn't in ${texts(a)}`);
+  if (!/For sale: Hangar 10/.test(texts(a)) || !new RegExp(`${mine.length} yours`).test(a.under)) throw new Error(JSON.stringify(a));
+  if (!(await app(owner, mine[0].id)).route) throw new Error('no way to their own'); await sleep(600);
+  if ((await app(other, mine.find(p => !p.parent).id)).route) throw new Error("the way to somebody else's"); await sleep(600);
+  const r = (await app(owner, 'nearest')).route; same(Math.round(r.x), 440, 'the nearest for sale');
 });
 
 await test('leaving the game in there: back at the door the next time, in the world of everyone', async () => {

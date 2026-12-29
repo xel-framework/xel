@@ -9,6 +9,7 @@ More apps in the phone the game gives every player, next to those of [`xel_banki
 | **Taxi** | [`xel_taxi`](xel_taxi.md) | Calls a taxi, says where the ride stands, cancels it, or pays. What `/taxi` does |
 | **Vehicles** | [`xel_garage`](xel_garage.md) | Their vehicles and where each one waits. Choose one: the route to its garage, or to the impound. One that is out has no route: it may have been stolen |
 | **Ads** | [`xel_ads`](xel_ads.md) | The last ads, who to write to, and a form to place one at the same price as `/ad`. Whoever wrote it, or the staff, can take one down |
+| **Property** | [`xel_housing`](xel_housing.md) | What is theirs or they have a key of, the money in the till of a shop, and what is for sale. Choose one: the way there. |
 
 Each is one of the phone's own screens with other words in it: no page over the game. The rules are those of the commands,
 which still work. An app whose resource isn't on the server doesn't show.
@@ -58,7 +59,7 @@ In `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
 | Setting | Default | What it does |
 |---|---|---|
 | `locale` | `nil` | The language: that of `xel_core` |
-| `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
+| `apps` | the five above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
 | `Config.text` | `en`, `fr` | What players read |
 
 The words of each app are in the configuration of its own resource.

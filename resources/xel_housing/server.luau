@@ -971,3 +971,65 @@ XEL.registerPlaceType("locker", {
 	gesture(player, "storage")
 	player:openStash("locker:" .. player.citizenid, { label = say("ownLocker"), slots = size.slots, maxWeight = size.weight, only = "weapons" })
 end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone)
+---------------------------------------------------------------------------
+
+local LISTED = 12 -- of those for sale, the nearest first
+
+function Housing.phone(player, go)
+	local at = player:position()
+	local mine, sale = {}, {}
+	for _, p in all do
+		if not kind_of(p).units or p.parent then
+			local far = at and XEL.distance(base_of(p).entry, at) or 0
+			if may(p, player.citizenid) then
+				local text = if not is_owner(p, player.citizenid)
+					then say("phoneKey", { name = p.name })
+					elseif (p.till or 0) > 0 then say("phoneTill", { name = p.name, price = XEL.money(p.till) })
+					else p.name
+				table.insert(mine, { text = text, go = tostring(p.id), name = p.name })
+			elseif not p.owner then
+				table.insert(sale, { text = say("phoneSale", { name = p.name, price = XEL.money(p.price) }), go = tostring(p.id), far = far })
+			end
+		end
+	end
+	table.sort(mine, function(a, b)
+		return a.name < b.name or (a.name == b.name and a.go < b.go)
+	end)
+	table.sort(sale, function(a, b)
+		return a.far < b.far or (a.far == b.far and a.go < b.go)
+	end)
+	local rows = {}
+	for _, row in mine do
+		table.insert(rows, { text = row.text, go = row.go })
+	end
+	for i = 1, math.min(#sale, LISTED) do
+		table.insert(rows, { text = sale[i].text, go = sale[i].go })
+	end
+	local route
+	if type(go) == "string" and XEL.cooldown(player.source, "phone", 0.5) then
+		if go == "nearest" then
+			go = sale[1] and sale[1].go or ""
+		end
+		local p = all[tonumber(go) or 0]
+		-- The way to one that isn't theirs and isn't for sale is nobody's business.
+		if p and (may(p, player.citizenid) or not p.owner) then
+			local entry = base_of(p).entry
+			route = { x = entry.x, y = entry.y, z = entry.z }
+		elseif player.source then
+			player:notify(say("phoneNoSale"), "info")
+		end
+	end
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = if #mine == 0 then say("phoneNone") else say("phoneCount", { count = #mine }),
+		first = { text = say("phoneNearest"), go = "nearest" },
+		list = say("phoneMine"),
+		rows = #rows > 0 and rows or { say("phoneNone") },
+		route = route,
+	}
+end
+XEL.registerCallback("phone", Housing.phone)

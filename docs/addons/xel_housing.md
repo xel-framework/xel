@@ -42,6 +42,7 @@ XEL's prompt shows at the door. What it opens depends on who one is:
 - Nobody does any of this while down or in handcuffs.
 - The garage puts away one's own vehicles within 15 m of it, and brings out those put away there. A vehicle whose garage is no more, as after a
   sale, comes out there too.
+- **Property** in the game's phone ([`xel_phone`](xel_phone.md)) lists them, with the money in each till, and what is for sale. Choose one for the way there.
 - One's own properties are green on the map, those for sale grey.
 
 ## Its inside
