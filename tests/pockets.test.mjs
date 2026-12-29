@@ -256,6 +256,7 @@ await test('a weapon locker: weapons and their rounds, nothing else, with the ba
 register_command("t_locker", function(_, w) XEL.thread(function() print("t_locker: " .. tostring(XEL.getPlayer(tonumber(w[1])):openStash("locker:test", { label = "Locker", slots = 10, maxWeight = 20000, only = "weapons" }))) end) end)
 `);
   await s.run('restart xel_bag'); await sleep(600);
+  await ask('take', ann.id, 'scrap', 8); await ask('add', ann.id, 'water', 1); if (!all('machete').length) await give('machete');
   ann.inventory = null;
   await s.run(`t_locker ${ann.id}`, /t_locker: true/);
   await until('the locker and the bag', () => ann.inventory?.other?.only === 'weapons' && ann.inventory.bag, 4000);
