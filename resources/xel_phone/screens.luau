@@ -7,8 +7,9 @@
 -- PHONE_SCREENS.close(name)                             the tile goes
 -- PHONE_SCREENS.event(e): boolean                       an event of the phone's: whether it was for one of these
 --
--- A post: {name, avatar?, verified?, caption?, place?, picture?, likes?, comments?, thread = {{name, text}, ...}?}, pictures by
--- their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "options", "like", "profile"; and
+-- A post: {name, avatar?, verified?, caption?, place?, picture?, likes?, comments?, thread = {{name, text}, ...}?, button?}, pictures
+-- by their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "answer" (one of them chosen),
+-- "options", "like", "profile", "button" (a post that is an entry to choose, and nothing else); and
 -- on("tile") when they are on the tile: time to read again what it will open with.
 
 local FEED = "590c3b27" -- the stock screen it borrows
@@ -18,6 +19,13 @@ local POSTS, THREAD = 100, 8 -- shown at most
 local open = {} -- by name: {id, posts, on}
 
 PHONE_SCREENS = {}
+PHONE_HEARS = {} -- each is given the phone's events in turn, until one says it was its own
+PHONE_STATES = {} -- each is given what the server says of the phone, and nil when the character leaves
+
+function PHONE_SAY(key: string): string
+	local ok, lang = pcall(XEL.language, Config.locale)
+	return (ok and Config.text[lang] or Config.text.en)[key] or Config.text.en[key]
+end
 
 -- One line, whole letters, and no sign the game reads as an order (~r~): players write these.
 local function clean(value): string?
@@ -34,6 +42,27 @@ local function clean(value): string?
 		text = text:sub(1, stop - 1)
 	end
 	return text:find("%S") and text or nil
+end
+PHONE_CLEAN = clean
+
+-- The picture of an app of Config.apps, by its resource (with or without "xel_") or its name in icons.luau: its key, or nil.
+-- Made once: the game keeps it until it ends.
+local icons = {}
+function PHONE_ICON(app): string?
+	local name = app
+	for _, one in Config.apps do
+		if one.resource == app or one.resource == "xel_" .. tostring(app) then
+			name = one.picture
+		end
+	end
+	if type(name) ~= "string" or not PHONE_ICONS[name] then
+		return nil
+	end
+	if icons[name] == nil then
+		local ok, key = pcall(phone.picture, name, PHONE_ICONS[name])
+		icons[name] = ok and type(key) == "string" and key or nil -- asked again next time: a restart's old one may still be there
+	end
+	return icons[name]
 end
 
 local function count(value): number
@@ -57,7 +86,7 @@ local function ready(posts)
 		table.insert(out, {
 			name = clean(post.name) or "?", avatar = post.avatar, verified = post.verified == true, caption = clean(post.caption),
 			place = clean(post.place), picture = post.picture, likes = count(post.likes), comments = count(post.comments or #thread),
-			thread = thread,
+			thread = thread, button = post.button == true,
 		})
 	end
 	return out

@@ -24,8 +24,19 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 - **A card that is gone is gone**, with its number, contacts and messages: dropped and left on the ground, thrown away, or lost in the hospital
   with [`death.loseItems`](../xel_core/configuration/main.md). By default, pockets are kept. The first card isn't given twice.
 
-In the game's phone: the last posts of the network, on its own feed. The other screens aren't in this version yet: until they are, messages, calls and
-notices show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+In the game's phone, on its own screens:
+
+- **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
+  is the last row. With none, there is no card.
+- **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. The first line
+  under a post, **Comment**, writes a comment. The first time, the player picks their name on the network.
+- **Photos**: with the camera open, its shutter or **Keep a photo** puts one in the player's own gallery. There, a photo is posted from
+  **My photos**, or deleted from **Delete a photo**. The phone shows the last 19.
+- **The wallpaper** chosen in the phone's settings stays with the character.
+
+What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
+
+The other screens aren't in this version yet: until they are, messages and calls show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
 
 ## The colour of a phone
 
@@ -146,7 +157,8 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 |---|---|---|
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
-| `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, and a like. Posting has no screen yet |
+| `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
+| `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 

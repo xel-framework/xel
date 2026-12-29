@@ -1,83 +1,94 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The players' network on the phone's own feed: the last posts, their pictures and comments. Read before it opens, since the
--- screen keeps what it opened with: as they arrive, and again on its tile. The server decides who sees and likes what.
+-- screen keeps what it opened with: as they arrive, and again on its tile. The first
+-- one is an entry to write a post, and so is the first comment under each. The server decides who sees, likes and writes what.
 
 local NAME = "network"
 local POSTS = 10 -- one page of the server's
-local PICTURES = 16 -- kept in this game; the oldest makes room
 local AGAIN = 5 -- seconds before the posts are read again
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for; anything else waits for the tile
-local PARTS = 20 -- of one photo, at most
+local STOCK = "590c3b27" -- the feed ours takes the place of
+local LETTERS, COMMENT, HANDLE = 300, 150, 20 -- of a post, a comment and a name, unless the server says less
 
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local list = {} -- the posts on the screen
 local open, busy, stale, last = false, false, false, 0
-local pictures, order = {}, {} -- photo id -> the picture's key
+local limits = {}
 
-local function say(key: string): string
-	local ok, lang = pcall(XEL.language, Config.locale)
-	return (ok and Config.text[lang] or Config.text.en)[key] or Config.text.en[key]
-end
-
--- A photo of the server's, in this game's pictures: its key, nil when it can't be had.
-local function picture(id): string?
-	if type(id) ~= "string" then
-		return nil
-	elseif pictures[id] then
-		return pictures[id]
-	end
-	local parts, count = {}, 1
-	while #parts < count do
-		local got = XEL.callback("photos.get", id, #parts + 1)
-		if type(got) ~= "table" or type(got.data) ~= "string" then
-			return nil
-		end
-		table.insert(parts, got.data)
-		count = math.clamp(tonumber(got.parts) or 1, 1, PARTS)
-	end
-	if #order >= PICTURES then
-		local old = table.remove(order, 1)
-		if type(phone.picture_drop) == "function" then
-			pcall(phone.picture_drop, pictures[old])
-		end
-		pictures[old] = nil
-	end
-	local ok, key = pcall(phone.picture, "photo" .. id, table.concat(parts))
-	if not ok or type(key) ~= "string" then
-		return nil
-	end
-	pictures[id] = key
-	table.insert(order, id)
-	return key
-end
+local say = PHONE_SAY
 
 local refresh -- below
 
 -- Its comments, before it is shown: a page of comments keeps what it opened with too.
 local function thread_of(post)
+	post.thread = { { name = say("comment"), text = say("commentHint") } }
 	if post.comments == 0 then
 		return
 	end
 	local got = XEL.callback("social.comments", post.at)
-	local thread = {}
 	for _, said in type(got) == "table" and type(got.comments) == "table" and got.comments or {} do
-		table.insert(thread, { name = "@" .. tostring(said.handle), text = said.text })
+		table.insert(post.thread, { name = "@" .. tostring(said.handle), text = said.text })
 	end
-	post.thread = thread
+end
+
+local function refused(why)
+	XEL.notify(PHONE_WORDS and PHONE_WORDS[why] or say("failed"))
+end
+
+-- Waits. What the server says to it; somebody without an account on the network is asked for a name there first.
+local function write(name: string, form)
+	local done, why = XEL.callback(name, form)
+	if why == "no_account" then
+		local handle = PHONE_WRITE(say("handle"), HANDLE)
+		if not handle or handle == "" then
+			return nil
+		end
+		done, why = XEL.callback("social.create", { handle = handle, name = handle })
+		if done then
+			done, why = XEL.callback(name, form)
+		end
+	end
+	if not done then
+		refused(why)
+	end
+	return done
+end
+
+-- Waits. `photo`: one of their own, by its id.
+function PHONE_POST(photo: string?)
+	local text = PHONE_WRITE(say(if photo then "photoText" else "postText"), limits.post or LETTERS)
+	if text and (text ~= "" or photo) and write("social.post", { text = text, photo = photo }) then
+		PHONE_TAKEN(photo)
+		XEL.notify(say("posted"))
+	end
+end
+
+local function comment(post)
+	local text = PHONE_WRITE(say("commentText"), limits.comment or COMMENT)
+	local said = text and text ~= "" and write("social.comment", { post = post.at, text = text })
+	if type(said) == "table" then
+		post.comments += 1
+		table.insert(post.thread, 2, { name = "@" .. tostring(said.handle), text = said.text })
+		PHONE_SCREENS.posts(NAME, list)
+	end
 end
 
 local function chosen(action: string, post)
 	if action == "tile" then
 		refresh()
-	elseif action == "like" and not post.wait then
+	elseif action == "button" then
+		PHONE_POST(PHONE_TAKEN())
+	elseif action == "answer" and post.at then
+		comment(post)
+	elseif action == "like" and post.at and not post.wait then
 		post.wait = true
 		local got, why = XEL.callback("social.like", post.at, not post.liked)
 		post.wait = false
 		if type(got) == "table" then
 			post.likes, post.liked = got.likes, got.liked
 			PHONE_SCREENS.posts(NAME, list)
-		elseif PHONE_WORDS and PHONE_WORDS[why] then
-			XEL.notify(PHONE_WORDS[why])
+		else
+			refused(why)
 		end
 	end
 end
@@ -91,14 +102,14 @@ local function read()
 		stale = LATER[why] == true
 		return
 	end
-	local posts = {}
+	local posts = { { button = true, name = say("newPost"), caption = say("newPostHint"), picture = PHONE_PICTURE(PHONE_TAKEN()) } }
 	for i, post in got.posts do
 		if i > POSTS then
 			break
 		end
 		local one = {
 			at = post.at, name = "@" .. tostring(post.handle), caption = post.text, likes = post.likes, liked = post.liked == true,
-			comments = tonumber(post.comments) or 0, avatar = picture(post.avatar), picture = picture(post.photo),
+			comments = tonumber(post.comments) or 0, avatar = PHONE_PICTURE(post.avatar), picture = PHONE_PICTURE(post.photo),
 		}
 		thread_of(one)
 		table.insert(posts, one)
@@ -113,6 +124,9 @@ local function read()
 		open = PHONE_SCREENS.feed(NAME, say("network"), list, function(action, post)
 			XEL.thread(chosen, action, post)
 		end)
+		if open then
+			pcall(phone.hide, STOCK)
+		end
 	end
 end
 
@@ -133,14 +147,19 @@ local function state(got)
 		return
 	end
 	PHONE_WORDS = type(got.words) == "table" and got.words or PHONE_WORDS
+	limits = type(got.limits) == "table" and got.limits or limits
 	if PHONE_HANDSET then
 		PHONE_HANDSET(got)
+	end
+	for _, hears in PHONE_STATES do
+		hears(got)
 	end
 	if Config.network and got.phone and not open then
 		refresh()
 	elseif not got.phone and open then
 		open, stale = false, false
 		PHONE_SCREENS.close(NAME)
+		pcall(phone.hide, STOCK, false)
 	end
 end
 
@@ -162,10 +181,16 @@ end)
 
 XEL.on("playerUnloaded", function()
 	loaded += 1
+	if open then
+		pcall(phone.hide, STOCK, false)
+	end
 	open, stale, list = false, false, {}
 	PHONE_SCREENS.close(NAME)
 	if PHONE_HANDSET then
 		PHONE_HANDSET(nil)
+	end
+	for _, hears in PHONE_STATES do
+		hears(nil)
 	end
 end)
 

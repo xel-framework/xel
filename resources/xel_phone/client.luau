@@ -15,13 +15,10 @@ local TRIES = 4 -- times a resource is asked whether it has an app
 local AGAIN = 3 -- seconds before a screen is asked for again
 local FOLLOW = 90 -- seconds a screen is kept up to date after a row did something: a form, a question or a driver takes its time
 
-local apps = {} -- {resource, picture, id, key, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
+local apps = {} -- {resource, picture, id, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 
-local function say(key: string): string
-	local ok, lang = pcall(XEL.language, Config.locale)
-	return (ok and Config.text[lang] or Config.text.en)[key] or Config.text.en[key]
-end
+local say = PHONE_SAY
 
 -- Cut between two words into lines the phone shows whole; a word longer than a line, between two letters.
 local function lines_of(text: string): { string }
@@ -150,12 +147,9 @@ local function add(app, screen)
 		return
 	end
 	app.id, app.shown, app.listed, app.asked, app.waiting, app.follow = tile, nil, nil, now(), false, 0
-	if app.key == nil then -- the game keeps it until it ends: once is enough
-		local made, key = pcall(phone.picture, app.picture, PHONE_ICONS[app.picture] or "")
-		app.key = made and type(key) == "string" and key or false
-	end
-	if app.key then
-		pcall(phone.app_icon, app.resource, app.key)
+	local icon = PHONE_ICON(app.picture)
+	if icon then
+		pcall(phone.app_icon, app.resource, icon)
 	end
 	pcall(phone.capture, tile) -- a row chosen is ours, never the stock screen's
 	pcall(phone.screen_rows, app.resource, 0)
@@ -242,11 +236,13 @@ end)
 on("tick", function()
 	local ok, events = pcall(phone.events)
 	for _, e in ok and type(events) == "table" and events or {} do
-		if not PHONE_SCREENS.event(e) then
-			for _, app in apps do
-				if app.id and e.app == app.id then
-					event(app, e)
-				end
+		local heard = PHONE_SCREENS.event(e)
+		for _, hears in PHONE_HEARS do
+			heard = heard or hears(e)
+		end
+		for _, app in heard and {} or apps do
+			if app.id and e.app == app.id then
+				event(app, e)
 			end
 		end
 	end
