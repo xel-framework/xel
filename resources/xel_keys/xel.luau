@@ -1109,7 +1109,8 @@ function Player:addMeta(key: string, delta: number, min: number?, max: number?, 
 	return call("meta.add", self.citizenid, key, delta, min, max, cb)
 end
 
--- Items.
+-- Items. What is in the bag they carry counts with the pockets, but for weapons, things to wear and other bags: what doesn't fit
+-- the pockets goes there by itself, and is taken from there when the pockets haven't enough.
 function Player:itemCount(name: string): number
 	return self.items[name] or 0
 end
@@ -1137,6 +1138,12 @@ end
 function Player:canCarry(name: string, count: number?, cb)
 	return call("item.canCarry", self.citizenid, name, count or 1, cb)
 end
+-- Every stack that itemCount counts, as the items of getInventory. Those in the bag have inBag = true: exchange wants it back
+-- with their slot.
+function Player:getItems(cb)
+	return call("item.list", self.citizenid, cb)
+end
+-- What is in their pockets, slot by slot.
 function Player:getInventory(cb)
 	return call("inventory.get", "player:" .. self.citizenid, cb)
 end
@@ -1146,8 +1153,8 @@ function Player:buy(cart, account: string, reason: string?, cb)
 	return call("shop.buy", self.citizenid, cart, account, reason, cb)
 end
 -- Several changes at once, all or nothing: work that turns one thing into another, a sale, a pay.
--- deal = {take={{name, count, slot?}}, give={{name, count, metadata?}}, money=50 (or -50), account="cash",
--- society={name, amount} (on top, for a company), meta={key=value}, bag=true (the bag they carry too, before the pockets)}.
+-- deal = {take={{name, count, slot?, inBag?}}, give={{name, count, metadata?}}, money=50 (or -50), account="cash",
+-- society={name, amount} (on top, for a company), meta={key=value}, bag=true (the bag they carry before the pockets)}.
 -- Every part may be left out.
 function Player:exchange(deal, reason: string?, cb)
 	return call("exchange", self.citizenid, deal, reason, cb)

@@ -57,15 +57,7 @@ end)
 
 provide("getItemCount", function(source, name)
 	local s = Core.sessions[source]
-	local count = 0
-	if s and s.character then
-		for _, item in s.character.inventory.items do
-			if item.name == name then
-				count += item.count
-			end
-		end
-	end
-	return count
+	return s and s.character and Core.inventory.counts(s.character.inventory)[name] or 0
 end)
 
 provide("hasPermission", function(source, permission)
