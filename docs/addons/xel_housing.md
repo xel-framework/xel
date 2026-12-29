@@ -14,7 +14,9 @@ There is no furniture to put down: a property is a place of the game's own map.
 | Line | What it does |
 |---|---|
 | **Put down here: Storage** | Where its storage is opened. In the rooms of its inside too: go in first |
-| **Put down here: Garage** | Where its vehicles are put away and come out. Outside only |
+| **Put down here: Wardrobe** | Where clothes and accessories are kept, apart from the rest |
+| **Put down here: Weapon locker** | Where weapons, their rounds and their parts are kept: it takes nothing else |
+| **Put down here: Garage** | Where its vehicles are put away and come out. Outside only, facing the way they come out, with 5 m free ahead |
 | **Put down here: Inside** | Where one arrives when going in. See [Its inside](#its-inside) |
 | **Doors** | The locks of [`xel_doors`](xel_doors.md) within 40 m. Those chosen open with the property's keys |
 | **Zone** | The name of a zone drawn with [`/zone`](../xel_core/zones.md). A shop in it counts as the property's |
@@ -32,12 +34,14 @@ XEL's prompt shows at the door. What it opens depends on who one is:
 |---|---|
 | Nobody owns it | **Buy it**, from the bank account or in cash |
 | It is theirs | **Go in**, **Keys**, **Sell it back to the city**, **Sell it to someone near**, and the till of a shop |
-| They have a key | **Go in**, its storage, its garage and its doors |
+| They have a key | **Go in**, its storage, its wardrobe, its locker, its garage and its doors |
 | Someone else's | **Ring**. Whoever is inside and has a key is asked whether to let them in |
 
 - A key opens everything but the sale, the till and the keys themselves. It is for a character, not an item to lose.
-- Selling needs an empty storage and an empty till. All the keys go with the sale.
+- Selling needs an empty storage, wardrobe, locker and till. All the keys go with the sale.
 - Nobody does any of this while down or in handcuffs.
+- The garage puts away one's own vehicles within 15 m of it, and brings out those put away there. A vehicle whose garage is no more, as after a
+  sale, comes out there too.
 - One's own properties are green on the map, those for sale grey.
 
 ## Its inside
@@ -47,6 +51,11 @@ share the same rooms, each with its own people. Whoever leaves the game in there
 more than 80 m away, as to a hospital, is in everyone's world again.
 
 A house whose rooms are behind its real door needs no such point: put a lock on the door and choose it under **Doors**.
+
+## A weapon locker for all
+
+`/place add locker` puts down a weapon locker anywhere, such as at a police station: everyone finds their own weapons in it. Give it a
+[`job`](../xel_core/places.md) and only that job sees it.
 
 ## A shop
 
@@ -85,6 +94,8 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `map.forSale` | boolean | `true` | Those for sale on the map |
 | `map.most` | number | `40` | Icons at once, the nearest first |
 | `kinds` | table | | What a property can be: see below |
+| `wardrobe.slots`, `wardrobe.weight` | number | `40`, `50000` | The size of a wardrobe, in grams |
+| `locker.slots`, `locker.weight` | number | `30`, `80000` | The size of a weapon locker, in grams |
 | `businessReach` | number | `40` | Metres. How far from its entrance a shop is still the property's, without a zone |
 | `text` | table | | What players and staff read |
 
@@ -94,7 +105,7 @@ Each of `kinds`:
 |---|---|
 | `icon` | Its icon on the map |
 | `price` | The price proposed to the staff |
-| `points` | What may be put down in it: `"stash"`, `"garage"`, `"inside"` |
+| `points` | What may be put down in it: `"stash"`, `"wardrobe"`, `"locker"`, `"garage"`, `"inside"` |
 | `stash` | The size of its storage: `{ slots = 60, weight = 150000 }`, in grams |
 | `units` | `true`: a building, whose flats are bought one by one |
 | `business`, `share` | The types of place whose sales are its owner's, and the owner's part: `{ "shop" }`, `0.25` |

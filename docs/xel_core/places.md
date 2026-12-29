@@ -164,6 +164,7 @@ name.
 | [`grow_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy seeds, pots, water, fertiliser, drying tables |
 | [`grow_buyer`](../addons/xel_grow.md#places) | `xel_grow` | Sell weed, coke, meth and pills |
 | [`lab_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy chemicals, additives, benches, stoves and mixers |
+| [`locker`](../addons/xel_housing.md#a-weapon-locker-for-all) | `xel_housing` | Put their weapons away, and take them again |
 | [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
 | [`casino_roulette`](../addons/xel_casino.md#roulette) | `xel_casino` | Play roulette with everyone at the table |
 | [`casino_blackjack`](../addons/xel_casino.md#blackjack) | `xel_casino` | Play blackjack, five seats |
