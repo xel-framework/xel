@@ -27,14 +27,14 @@ Config = {
 	-- The rooms a property can have without a building of its own: the staff choose one with /property. They are the game's, far from
 	-- its door, and each property and each flat is alone in them. The name (small letters) is what a property keeps.
 	--   at: just behind their door. stash, wardrobe, locker: where these are, if there. order: in the menu
-	--   rooms: the box they are in, from its lowest corner to its highest: where furniture may stand
+	--   rooms: the box they are in, from its lowest corner to its highest: where furniture may stand. Begin it 0.3 below the floor: a piece on it is refused otherwise
 	insides = {
 		motel = { order = 1, at = { x = -6793.2, y = 143.43, z = 15.32 }, stash = { x = -6792.67, y = 142.18, z = 15.32 }, wardrobe = { x = -6792.02, y = 144.95, z = 15.32 }, rooms = { x1 = -6794.9, y1 = 139.5, z1 = 14.0, x2 = -6785.9, y2 = 147.0, z2 = 17.2 } },
-		studio = { order = 2, at = { x = -1162.32, y = -218.8, z = 6.08 }, stash = { x = -1161.46, y = -214.29, z = 6.08 }, wardrobe = { x = -1158.69, y = -214.65, z = 6.08 }, rooms = { x1 = -1164.8, y1 = -220.1, z1 = 5.0, x2 = -1155.9, y2 = -212.4, z2 = 7.8 } },
-		flat = { order = 3, at = { x = -1264.64, y = 836.44, z = 9.89 }, stash = { x = -1264.22, y = 834.23, z = 9.89 }, wardrobe = { x = -1264.98, y = 833.67, z = 9.89 }, rooms = { x1 = -1265.8, y1 = 831.2, z1 = 8.9, x2 = -1258.2, y2 = 839.3, z2 = 11.7 } },
+		studio = { order = 2, at = { x = -1162.32, y = -218.8, z = 6.08 }, stash = { x = -1161.46, y = -214.29, z = 6.08 }, wardrobe = { x = -1158.69, y = -214.65, z = 6.08 }, rooms = { x1 = -1164.8, y1 = -220.1, z1 = 4.7, x2 = -1155.9, y2 = -212.4, z2 = 7.8 } },
+		flat = { order = 3, at = { x = -1264.64, y = 836.44, z = 9.89 }, stash = { x = -1264.22, y = 834.23, z = 9.89 }, wardrobe = { x = -1264.98, y = 833.67, z = 9.89 }, rooms = { x1 = -1265.8, y1 = 831.2, z1 = 8.5, x2 = -1258.2, y2 = 839.3, z2 = 11.7 } },
 		apartment = { order = 4, at = { x = 1363.26, y = 1384.1, z = 12.31 }, stash = { x = 1358.30, y = 1382.64, z = 12.31 }, wardrobe = { x = 1357.92, y = 1378.21, z = 12.31 }, locker = { x = 1363.01, y = 1377.47, z = 12.31 }, rooms = { x1 = 1348.0, y1 = 1376.0, z1 = 10.3, x2 = 1364.6, y2 = 1391.2, z2 = 14.3 } },
-		house = { order = 5, at = { x = -1874.09, y = -2072.4, z = 5.83 }, stash = { x = -1872.62, y = -2069.28, z = 5.83 }, wardrobe = { x = -1868.76, y = -2071.57, z = 5.83 }, locker = { x = -1871.02, y = -2069.66, z = 5.83 }, rooms = { x1 = -1879.9, y1 = -2077.3, z1 = 4.7, x2 = -1860.7, y2 = -2057.8, z2 = 7.5 } },
-		big = { order = 6, at = { x = -4579.63, y = -2936.93, z = 6.21 }, stash = { x = -4577.66, y = -2933.23, z = 6.21 }, wardrobe = { x = -4586.57, y = -2929.95, z = 6.21 }, locker = { x = -4584.13, y = -2932.97, z = 6.21 }, rooms = { x1 = -4589.3, y1 = -2939.8, z1 = 5.2, x2 = -4572.4, y2 = -2924.9, z2 = 8.2 } },
+		house = { order = 5, at = { x = -1874.09, y = -2072.4, z = 5.83 }, stash = { x = -1872.62, y = -2069.28, z = 5.83 }, wardrobe = { x = -1868.76, y = -2071.57, z = 5.83 }, locker = { x = -1871.02, y = -2069.66, z = 5.83 }, rooms = { x1 = -1879.9, y1 = -2077.3, z1 = 4.5, x2 = -1860.7, y2 = -2057.8, z2 = 7.5 } },
+		big = { order = 6, at = { x = -4579.63, y = -2936.93, z = 6.21 }, stash = { x = -4577.66, y = -2933.23, z = 6.21 }, wardrobe = { x = -4586.57, y = -2929.95, z = 6.21 }, locker = { x = -4584.13, y = -2932.97, z = 6.21 }, rooms = { x1 = -4589.3, y1 = -2939.8, z1 = 4.8, x2 = -4572.4, y2 = -2924.9, z2 = 8.2 } },
 	},
 
 	-- What a property can be. Take one out, change it, or add yours: the name (small letters) is what a property keeps.

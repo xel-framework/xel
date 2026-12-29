@@ -381,6 +381,18 @@ let flat, sofa;
 
 await test('what is sold: twelve at most in a category, every piece once, in two languages', async () => same((await s.run('t_models', /t_models: (\d+)/))[1], 0, 'mistakes'));
 
+// A person's place is a metre above the floor. A box that began a centimetre above it refused all that is put down there.
+await test('the ready-made insides: their points are in their rooms, and so is their floor', async () => {
+  const text = (await import('node:fs')).readFileSync(join(s.dir, 'resources/xel_housing/config.luau'), 'utf8');
+  const lines = [...text.matchAll(/^\t\t(\w+) = \{ order = \d+, at = .*rooms = \{(.*?)\}/gm)]; same(lines.length, 6, 'insides');
+  for (const [line, name, rooms] of lines) {
+    const box = Object.fromEntries([...rooms.matchAll(/(\w\d) = ([-\d.]+)/g)].map(m => [m[1], Number(m[2])]));
+    for (const [, x, y, z] of line.matchAll(/\{ x = ([-\d.]+), y = ([-\d.]+), z = ([-\d.]+) \}/g)) {
+      if (x < box.x1 || x > box.x2 || y < box.y1 || y > box.y2 || z - 1.25 < box.z1 || Number(z) + 1 > box.z2) throw new Error(`${name}: ${x} ${y} ${z}`);
+    }
+  }
+});
+
 await test('decorating: the owner only, in its rooms only', async () => {
   for (const p of [ann, owner]) p.move([3000, 0, 10]); await sleep(400);
   flat = await make(ann, /^House/, 'Decor 1', 1000); await shut(ann);
