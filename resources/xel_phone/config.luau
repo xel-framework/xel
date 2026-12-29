@@ -54,7 +54,7 @@ Config.text = {
 		posted = "Posted.",
 		handle = "Your name on the network",
 		comment = "Comment",
-		commentHint = "Choose a line to write yours.",
+		commentHint = "The button beside the phone writes yours.",
 		commentText = "Comment",
 	},
 	fr = {
@@ -87,7 +87,7 @@ Config.text = {
 		posted = "Publié.",
 		handle = "Votre nom sur le réseau",
 		comment = "Commenter",
-		commentHint = "Choisissez une ligne pour écrire le vôtre.",
+		commentHint = "Le bouton à côté du téléphone écrit le vôtre.",
 		commentText = "Commentaire",
 	},
 }

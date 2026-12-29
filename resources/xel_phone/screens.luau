@@ -8,9 +8,9 @@
 -- PHONE_SCREENS.event(e): boolean                       an event of the phone's: whether it was for one of these
 --
 -- A post: {name, avatar?, verified?, caption?, place?, picture?, likes?, comments?, thread = {{name, text}, ...}?, button?}, pictures
--- by their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "answer" (one of them chosen),
--- "options", "like", "profile", "button" (a post that is an entry to choose, and nothing else); and
--- on("tile") when they are on the tile: time to read again what it will open with.
+-- by their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "comment" (they are on
+-- one of them: choosing one says nothing), "options", "like", "profile", "button" (a post that is an entry to choose, and nothing else); and
+-- on("tile") when they are on the tile: time to read again what it will open with; on("left") when they go back or put it away.
 
 local FEED = "590c3b27" -- the stock screen it borrows
 local BYTES = 255 -- of one text
@@ -138,6 +138,8 @@ function PHONE_SCREENS.event(e): boolean
 			local post = app.posts[tonumber(e.post) or 0]
 			if app.on and e.kind == "focus" and e.action == nil then
 				app.on("tile")
+			elseif app.on and (e.kind == "back" or e.kind == "exit") then
+				app.on("left")
 			elseif post and app.on and type(e.action) == "string" then
 				app.on(e.action, post, e.post)
 			end

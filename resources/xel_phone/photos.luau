@@ -27,7 +27,6 @@ local level, album, photo = nil, 1, 1 -- where they are in it: "albums", "grid",
 local reading, stale = false, false
 local taken, taken_at = nil, 0
 local since, shooting = nil, false -- since when the camera is open
-local prompt = nil
 
 local function used(id: string)
 	local at = table.find(order, id)
@@ -84,15 +83,8 @@ local function tell(why)
 	XEL.notify(PHONE_WORDS and PHONE_WORDS[why] or PHONE_SAY("failed"))
 end
 
-local function ask(text: string?)
-	if text ~= prompt then
-		prompt = text
-		if text then
-			pcall(ui.prompt, text)
-		else
-			pcall(ui.prompt)
-		end
-	end
+local function ask(words: string?): boolean
+	return PHONE_BUTTON(NAME, words)
 end
 
 ---------------------------------------------------------------------------
@@ -247,11 +239,6 @@ local function use(one, delete: boolean)
 	end
 end
 
-local function pressed(): boolean
-	local ok, there = pcall(ui.prompt_pressed)
-	return (ok and there == true) or input.pad_pressed("a") or input.pressed("enter")
-end
-
 table.insert(PHONE_HEARS, function(e): boolean
 	if e.kind == "exit" or e.kind == "focus" then
 		level = nil
@@ -293,14 +280,13 @@ end
 local busy = false
 on("tick", function()
 	if PHONE_WRITING() then
-		prompt = nil -- its button has the place
 		return
 	end
 	local ok, state = pcall(phone.state)
 	if ok and state == CAMERA and type(phone.photo) == "function" and XEL.isLoaded() then
 		since = since or now()
-		ask(PHONE_SAY(shooting and "wait" or "takePhoto"))
-		local shot = shutter() or pressed()
+		local kept = ask(PHONE_SAY(shooting and "wait" or "takePhoto"))
+		local shot = shutter() or kept
 		if shot and not shooting and now() - since > 1 then
 			shooting = true
 			XEL.thread(function()
@@ -313,8 +299,7 @@ on("tick", function()
 	since = nil
 	local one = level == "photo" and list[photo]
 	if one and not one.gone and not busy then
-		ask(PHONE_SAY(album == 2 and "deleteThis" or "postThis"))
-		if pressed() then
+		if ask(PHONE_SAY(album == 2 and "deleteThis" or "postThis")) then
 			busy = true
 			XEL.thread(function()
 				pcall(use, one, album == 2)

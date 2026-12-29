@@ -146,13 +146,13 @@ local FEED_POSTS = { { name = "@lea", caption = "Hello", thread = { { name = "@m
 
 case("a feed: its posts, and what they do comes back with the post", function()
 	local seen = {}
-	eq(PHONE_SCREENS.feed("net", "Net", FEED_POSTS, function(action, post, index) table.insert(seen, `{action} {post.name} {index}`) end), true)
+	eq(PHONE_SCREENS.feed("net", "Net", FEED_POSTS, function(action, post, index) table.insert(seen, if post then `{action} {post.name} {index}` else action) end), true)
 	eq(#lists.net, 2) eq(#lists.net[1].thread, 1, "a comment without a name") eq(lists.net[1].comments, 1) eq(lists.net[2].likes, 0)
 	table.insert(queue, { kind = "row", app = apps.net.id, index = 1, post = 2, action = "post" })
 	table.insert(queue, { kind = "select", app = apps.net.id, index = 1, post = 1, action = "like" })
 	table.insert(queue, { kind = "back", app = apps.net.id, index = 0 })
 	HOST.wait(0.1)
-	eq(table.concat(seen, ", "), "post @marco 2, like @lea 1")
+	eq(table.concat(seen, ", "), "post @marco 2, like @lea 1, left")
 end)
 
 case("what players write is cut and harmless", function()

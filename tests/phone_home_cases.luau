@@ -55,7 +55,7 @@ local function answer(name, ...) local q = asked(name) assert(q, "not asked: " .
 local function refuse(name, why) local q = asked(name) assert(q, "not asked: " .. name) HOST.server("xel:cbr:xel_phone", q[1], false, why) end
 local function event(e) table.insert(queue, e) HOST.wait(0.1) end
 local function press(button) HOST.pad = button HOST.wait(0.02) HOST.pad = nil HOST.wait(0.1) end
-local function type_in(text) HOST.typed = text HOST.wait(0.1) end
+local function type_in(text) HOST.wait(0.5) HOST.typed = text HOST.wait(0.1) end
 local ORANGE, BLUE = "d1c44f9a2ee513f9", "c58e8a5d46542b25"
 local function state(more) local s = { phone = true, words = { no_account = "No account yet." }, limits = { post = 300, comment = 10 } } for k, v in more or {} do s[k] = v end return s end
 
@@ -122,12 +122,16 @@ case("a photo of theirs, posted with its words", function()
 	eq(prompts[#prompts], "Post it")
 	press("a")
 	eq(PHONE_WRITING(), true) eq(HOST.typing, true) eq(prompts[#prompts], "Send (Enter)")
+	press("a") HOST.typed = "\r" HOST.wait(0.1)
+	eq(PHONE_WRITING(), true, "the press that opened it sends nothing")
 	type_in("Hélloo\b ~r~\r")
 	eq(PHONE_WRITING(), false) eq(HOST.typing, false)
 	eq(asked("social.post")[3].text, "Héllo ~r~", "the server cleans it") eq(asked("social.post")[3].photo, "aa")
-	HOST.wait(0.5)
+	local busy = input.overlay_busy
+	input.overlay_busy = function() return true end -- as it is for a frame after ours
 	refuse("social.post", "no_account")
 	HOST.wait(0.1)
+	input.overlay_busy = busy
 	eq(PHONE_WRITING(), true, "a name on the network first")
 	type_in("lea\r")
 	eq(asked("social.create")[3].handle, "lea")
@@ -188,7 +192,17 @@ case("the feed's first entry writes a post, with the photo just taken", function
 end)
 
 case("a comment, no longer than the server takes", function()
-	event({ kind = "select", app = ids.network, post = 2, action = "answer" })
+	event({ kind = "select", app = ids.network, post = 2, action = "comments" })
+	event({ kind = "row", app = ids.network, post = 2, action = "comment" })
+	eq(prompts[#prompts], "Comment")
+	press("a")
+	eq(PHONE_WRITING(), false, "the press that opened the page")
+	event({ kind = "back", app = ids.network, index = 1, id = "x" })
+	eq(prompts[#prompts], "-", "no button left behind")
+	event({ kind = "row", app = ids.network, post = 2, action = "comment" })
+	HOST.wait(0.5)
+	press("a")
+	eq(PHONE_WRITING(), true)
 	type_in("Nice one, really\r")
 	eq(asked("social.comment")[3].text, "Nice one,") eq(asked("social.comment")[3].post, 20)
 	answer("social.comment", { handle = "lea", text = "Nice one" })

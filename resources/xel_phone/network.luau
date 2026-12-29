@@ -14,6 +14,7 @@ local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local list = {} -- the posts on the screen
 local open, busy, stale, last = false, false, false, 0
 local limits = {}
+local under, since = nil, 0 -- the post whose comments they are on
 
 local say = PHONE_SAY
 
@@ -39,7 +40,7 @@ end
 local function write(name: string, form)
 	local done, why = XEL.callback(name, form)
 	if why == "no_account" then
-		local handle = PHONE_WRITE(say("handle"), HANDLE)
+		local handle = PHONE_WRITE(say("handle"), HANDLE, true)
 		if not handle or handle == "" then
 			return nil
 		end
@@ -74,12 +75,17 @@ local function comment(post)
 end
 
 local function chosen(action: string, post)
+	if action == "comment" and post.at then
+		if under ~= post then
+			under, since = post, now()
+		end
+		return
+	end
+	under = nil
 	if action == "tile" then
 		refresh()
 	elseif action == "button" then
 		PHONE_POST(PHONE_TAKEN())
-	elseif action == "answer" and post.at then
-		comment(post)
 	elseif action == "like" and post.at and not post.wait then
 		post.wait = true
 		local got, why = XEL.callback("social.like", post.at, not post.liked)
@@ -163,6 +169,14 @@ local function state(got)
 	end
 end
 
+-- Choosing a comment says nothing: a button of ours writes one. Not with the press that opened the page.
+on("tick", function()
+	local post = under
+	if PHONE_BUTTON(NAME, post and say("comment")) and now() - since > 0.5 then
+		XEL.thread(comment, post)
+	end
+end)
+
 net.on("xel_phone:state", state)
 net.on("xel_phone:changed", function(what)
 	if what == "social" and open then
@@ -181,6 +195,7 @@ end)
 
 XEL.on("playerUnloaded", function()
 	loaded += 1
+	under = nil
 	if open then
 		pcall(phone.hide, STOCK, false)
 	end

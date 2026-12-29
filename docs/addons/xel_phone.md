@@ -28,8 +28,8 @@ In the game's phone, on its own screens:
 
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. With none, there is no card.
-- **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. The first line
-  under a post, **Comment**, writes a comment. The first time, the player picks their name on the network.
+- **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
+  comments of a post, the button **Comment** writes one. The first time, the player picks their name on the network.
 - **Photos**: with the camera open, its shutter or **Keep a photo** puts one in the player's own gallery. There, a photo is posted from
   **My photos**, or deleted from **Delete a photo**. The phone shows the last 19.
 - **The wallpaper** chosen in the phone's settings stays with the character.
