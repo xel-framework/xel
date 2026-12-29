@@ -73,7 +73,7 @@ await test('the level is kept: in the garage, and through a restart', async () =
 await test('a jerrycan by the road, on foot', async () => {
   getOut(bob); await sleep(1200);
   let from = bob.events.length;
-  await s.run(`giveitem ${bob.id} jerrycan 2`, /jerrycan/i);
+  await s.run(`giveitem ${bob.id} jerrycan 1`, /jerrycan/i);
   bob.move([1200, 0, 10]); await sleep(200);
   await useItem(bob, 'jerrycan'); await bob.told(/no vehicle/, from);
   bob.move([1163, 0, 10]); await sleep(200);
@@ -83,7 +83,8 @@ await test('a jerrycan by the road, on foot', async () => {
   await useItem(bob, 'jerrycan'); await bob.next('xel:ui:progress', () => true, 5000, from);
   await useItem(bob, 'jerrycan'); await bob.told(/filling it already/, from); // two at once
   await bar(bob, from); await bob.told(/15 litres more/, from);
-  await until('one left', () => bob.data.items.jerrycan === 1);
+  await until('it gone', () => !bob.data.items.jerrycan);
+  await s.run(`giveitem ${bob.id} jerrycan 1`, /jerrycan/i); // one at a time in the pockets: 3 kg
   from = bob.events.length;
   sit(bob, car); await sleep(2300); same(await gauge(), 15, 'poured');
   if (held(bob, HOLD, from)) throw new Error('still held');

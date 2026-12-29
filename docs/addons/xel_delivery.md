@@ -44,7 +44,7 @@ What is left of one's round: each place with its distance and direction, and the
 |---|---|---|---|
 | `locale` | string | `"en"` | `"en"`, `"fr"`, or one you add to `Config.text` |
 | `fewest`, `most` | number | `3`, `6` | Parcels in a round |
-| `weight` | number | `1500` | Of one parcel, in grams |
+| `weight` | number | `1000` | Of one parcel, in grams. Three fit the pockets of a new character; more take a [bag](../xel_core/inventory.md#bags) |
 | `deposit` | number | `25` | For each parcel. `0`: none, and then nothing keeps people from throwing parcels away but `perHour` |
 | `accounts` | list | `{ "cash", "bank" }` | Where the deposit is taken, tried in this order. The pay of that round goes to the same one |
 | `base` | number | `15` | What a parcel pays, however near |

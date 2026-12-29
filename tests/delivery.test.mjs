@@ -154,6 +154,8 @@ await test('brought back: the deposit of what is still there, once; a parcel giv
   await sleep(300);
   same([cash(bob), parcels(bob), stops(bob).length], [80, 0, 0], 'afterwards');
   // It's worth nothing to ann: not in a round of her own either.
+  // Four parcels are more than her pockets take: the last goes into a bag, and is brought back from there.
+  await s.run(`giveitem ${ann.id} duffelbag`, /duffelbag/);
   const before = cash(ann);
   await take(ann, 1);
   await use(ann);

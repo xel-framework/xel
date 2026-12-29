@@ -95,7 +95,7 @@ Pumps sell it. So can a shop: add `{ name = "jerrycan", price = 60, max = 2 }` t
 | `pump.game` | number | `50` | What the game's own pumps ask for an empty tank: the price of "Refuel" there. On older builds it bounds what a payment there can fill |
 | `jerrycan.litres` | number | `15` | What it holds |
 | `jerrycan.price` | number | `60` | What pumps ask for a full one. `nil`: they don't sell any |
-| `jerrycan.weight` | number | `12000` | In grams |
+| `jerrycan.weight` | number | `3000` | In grams. It is used from the pockets, which take 5 kg |
 | `jerrycan.ms` | number | `6000` | How long emptying it takes |
 | `jerrycan.reach` | number | `5` | Metres from the vehicle, for someone on foot |
 | `Config.without` | table | bicycles, a wheelchair | Models that need no fuel, by their hash as in [`config/vehicles.luau`](../xel_core/configuration/vehicles.md) |

@@ -456,8 +456,10 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
-| `inventory.maxWeight` | number | `30000` | Grams they can carry |
+| `inventory.slots` | number | `6` | Places of a character's pockets. What doesn't fit goes into the [bag](../inventory.md#bags) they carry |
+| `inventory.maxWeight` | number | `5000` | Grams the pockets take |
+| `inventory.apart.wear` | number | `24` | What they have on them has places of its own and weighs nothing there: how many things to wear, with the bag. `inventory.apart = false`: all of it is in the pockets |
+| `inventory.apart.weapons` | number | `14` | The same for weapons, with `weapons.wheel` |
 | `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
 | `inventory.walk` | boolean | `true` | On foot, with mouse and keyboard, players walk, run and jump while their inventory is open; the pointer does the rest. `false`: they stand still, and the inventory has its keys |
 | `inventory.stillView` | boolean | `true` | While the inventory, or the edit mode of `/ui`, is open on foot, the view doesn't turn and the mouse only moves the pointer. It comes along with who walks. `false`: the game keeps its camera, which with some ways to run the game follows the mouse |

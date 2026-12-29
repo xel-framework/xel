@@ -6,7 +6,8 @@ import { boot, play, useItem, bar, close, own, out, sit, getOut } from './cars.m
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_rope'],
-  config: 'Config.death.seconds = 60',
+  // More ropes than the pockets take: this suite is not about them.
+  config: 'Config.death.seconds = 60\nConfig.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_jobs: t => OWN_SEATS + t + '\nConfig.cuffs.ms = 300\n',
     // The chance: one try in two, decided by the test (below).

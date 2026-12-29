@@ -9,6 +9,8 @@ import { boot, play, useItem, usePlace } from './cars.mjs';
 // Ripe in 6 seconds with water, thirsty in 2 of them, dry in 4; a drying table that takes 2 seconds.
 const options = {
   ours: ['xel_core', 'xel_grow'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_grow: t => t + `
 Config.tick, Config.pause = 1, 0

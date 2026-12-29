@@ -6,7 +6,8 @@ import { boot, play, own, out, sit, getOut, useItem, bar, usePlace, close } from
 const s = await boot({
   ours: ['xel_core', 'xel_repair'],
   settings: { xel_repair: t => t.replace('ms = 15000', 'ms = 600').replace('ms = 10000', 'ms = 700').replace('ms = 20000', 'ms = 600').replace('pause = 20', 'pause = 1').replace('wait = 45', 'wait = 5') },
-  config: 'Config.paycheck.minutes = 0',
+  // More kits than the pockets take: this suite is not about them.
+  config: 'Config.paycheck.minutes = 0\nConfig.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   probe: 'XEL.on("ready", function() XEL.addPlace({ type = "repair_shop", name = "east", label = "East workshop", x = 0, y = 0, z = 10 }) end)\n',
 });
 // Their game: what it answers to each order, and how often it repaired.

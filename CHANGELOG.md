@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Pockets are small: 6 places and 5 kg (`inventory.slots`, `inventory.maxWeight`). What one wears, the bag and the weapons have places of their
+  own (`inventory.apart`). The duffel bag has 24 places and 30 kg: what doesn't fit the pockets goes into it by itself, and what is
+  sold, handed over or worked with comes out of the pockets, then out of it.
+- For scripts: `player:itemCount` and `hasItem` count the bag too, but not the weapons and clothes in it; `addItem`, `removeItem`, `giveItem`,
+  `canCarry`, `buy` and `exchange` go on in the bag. New: `player:getItems`, every stack of both. A stash without a size still has 30 slots and 30 kg.
+- Lighter, so that the pockets take them: a parcel (1 kg), a jerrycan, the drying table and the lab's bench, stove and mixer (3 kg at most).
+  The miner's job sells a bag as well.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).

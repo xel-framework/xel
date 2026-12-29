@@ -7,6 +7,8 @@ import { boot, play, useItem, usePlace } from './cars.mjs';
 // A coke batch of 12 seconds: steps at 2.4, 6 and 9.6 s, each open 3 s. A mix of 1 second.
 const s = await boot({
   ours: ['xel_core', 'xel_grow'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_grow: t => t + `
 Config.tick, Config.pause = 1, 0
