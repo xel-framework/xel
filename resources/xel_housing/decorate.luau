@@ -190,9 +190,10 @@ end
 -- In one's hands
 ---------------------------------------------------------------------------
 
-local PADS = { up = "up", down = "down", left = "left", right = "right", a = "enter", b = "backspace" }
--- What LB, RB and A do in the game: taking cover, the weapons, a jump. Seen in the game: hiding the buttons isn't always enough.
-local ACTIONS = { "INPUT_COVER", "wheel", "attack", "jump" }
+-- Y too: the game would have them sit down on what is beside them.
+local BUTTONS = { "up", "down", "left", "right", "a", "b", "y", "lb", "rb" }
+-- What LB, RB, A and B do in the game: taking cover, the weapons, a jump, crouching. Seen in the game: hiding the buttons isn't always enough.
+local ACTIONS = { "INPUT_COVER", "wheel", "attack", "jump", "INPUT_DUCK" }
 local hiding, let_go = false, -10
 -- To the game a keyboard is a controller: the arrows, Enter and Backspace are its buttons, and it would use them too.
 local function keep_keys(on_: boolean)
@@ -201,17 +202,21 @@ local function keep_keys(on_: boolean)
 	end
 	hiding = on_
 	if type(input.hide_pad) == "function" then
-		for pad in PADS do
-			input.hide_pad(pad, on_)
+		for _, button in BUTTONS do
+			input.hide_pad(button, on_)
 		end
-		input.hide_pad("lb", on_)
-		input.hide_pad("rb", on_)
 	end
 	if type(input.block) == "function" then
 		for _, action in ACTIONS do
 			input.block(action, on_, "piece")
 		end
 	end
+end
+
+-- What put it down or let it go is still down: given back now, the game would take it for its own.
+local function still_down(): boolean
+	local pad = type(input.pad) == "function" and input.pad() or nil
+	return input.down("enter") or input.down("backspace") or pad ~= nil and (pad.a == true or pad.b == true)
 end
 
 local function drop_preview()
@@ -320,7 +325,7 @@ on("tick", function()
 	local dt = math.min(t - last, 0.1)
 	last = t
 	if not held then
-		if hiding and t - let_go > 0.35 and not (t - let_go < 2 and (input.down("enter") or input.down("backspace"))) then
+		if hiding and t - let_go > 0.35 and not (t - let_go < 5 and still_down()) then
 			keep_keys(false)
 		end
 		return

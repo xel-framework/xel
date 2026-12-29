@@ -157,6 +157,10 @@ end
 
 -- Called once, when the properties are known. Waits. False: it can't be read, and nothing may be written over it.
 function Decor.load(): boolean
+	-- A restart of this script alone leaves their games' half running: whoever decorated is done, and what they held is let go.
+	for _, who in players() do
+		net.emit(who.id, "xel_housing:work")
+	end
 	db.run("CREATE TABLE IF NOT EXISTS xel_property_decor(property INTEGER PRIMARY KEY, data TEXT NOT NULL)", {}, function(_, problem)
 		if problem then
 			print("database: " .. tostring(problem))

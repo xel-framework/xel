@@ -462,6 +462,14 @@ await test('far away nobody is told; near again, and after a restart, all of it 
   owner.emit('xel_housing:hello');
 });
 
+// The games' half goes on when only the server's starts again: nothing says hello.
+await test('a restart while a piece is in hand: told that they are done, and nothing is bought', async () => {
+  owner.say('/decorate'); await until('at work', () => owner.work?.id === flat, 4000); await take(owner, /^Seats/, /^Stool/); const count = (await kept(flat)).pieces.length;
+  await s.run('restart xel_housing', /xel_housing/); await until('done', () => owner.work === undefined, 6000); await sleep(1500);
+  owner.emit('xel_housing:put', { key: 'stool', x: 3001, y: 0, z: 9, h: 0 }); await sleep(500); same((await kept(flat)).pieces.length, count, 'bought after a restart');
+  owner.say('/decorate'); await until('at work again', () => owner.work?.id === flat, 4000); owner.say('/decorate'); await until('done again', () => owner.work === undefined, 4000);
+});
+
 await test('sold to the city: its furniture is paid for and gone, and the next owner finds it as it was', async () => {
   const bank = owner.data.money.bank; owner.move([3000, 0, 10]); await sleep(500);
   await s.run(`t_paid ${flat} 1000`, /t_paid: done/); await press(owner, flat); await pick(owner, /back to the city/); const f = await form(owner); if (!/\$575, \$75 of it for the furniture/.test(JSON.stringify(f))) throw new Error(JSON.stringify(f)); answer(owner, {});

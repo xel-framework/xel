@@ -108,6 +108,21 @@ case("one that is moved leaves its place meanwhile, and is back there when they 
 	eq(count(made), 1, "both at once") close(made[last].rz, 0, "as it stood")
 	HOST.press("backspace") HOST.wait(0.1) close(made[last].y, 1.4)
 end)
+case("the game's own crouch, cover and jump wait while a piece is in hand, and are back in every way out", function()
+	local blocked, pad = {}, nil
+	input.block = function(control, on_) blocked[control] = on_ or nil end
+	input.pad = function() return pad end
+	local function take() HOST.server("xel_housing:hold", { list = { { key = "a", model = "0x00000000000000aa", label = "Bed" } }, at = 1 }) HOST.wait(0.6) eq(blocked.INPUT_DUCK, true, "B crouches") eq(HOST.hidden.y, true, "Y sits down") end
+	local function back(how) eq(next(blocked), nil, how) eq(next(HOST.hidden), nil, how) end
+	HOST.wait(1) blocked = {}
+	take() HOST.press("enter") HOST.server("xel_housing:held", true) HOST.wait(1) back("put down")
+	take() HOST.press("backspace") HOST.wait(1) back("let go")
+	-- B is still down a second later: the game would crouch.
+	take() pad = { b = true } HOST.press("backspace") HOST.wait(1) eq(blocked.INPUT_DUCK, true, "given back under their thumb") pad = {} HOST.wait(0.2) back("B is up")
+	-- Dead, gone out, or no longer allowed: the server says that they are done.
+	take() HOST.server("xel_housing:work") HOST.wait(1) back("done") eq(count(made), 1, "what was in their hands stays")
+	HOST.server("xel_housing:work", WORK) input.block, input.pad = nil, nil
+end)
 case("done: the key and the points are the property's again", function()
 	HOST.server("xel_housing:work") HOST.wait(0.5) eq(Decorating, false) eq(task, nil) eq(prompt, nil)
 end)
