@@ -19,6 +19,7 @@ There is no furniture to put down: a property is a place of the game's own map.
 | **Put down here: Weapon locker** | Where weapons, their rounds and their parts are kept: it takes nothing else |
 | **Put down here: Garage** | Where its vehicles are put away and come out. Outside only, facing the way they come out, with 5 m free ahead |
 | **Put down here: Inside** | Where one arrives when going in. See [Its inside](#its-inside) |
+| **Choose a ready-made inside** | Rooms for a door that opens on nothing. See [Ready-made insides](#ready-made-insides) |
 | **Doors** | The locks of [`xel_doors`](xel_doors.md) within 40 m. Those chosen open with the property's keys |
 | **Zone** | One of those drawn with [`/zone`](../xel_core/zones.md), the ones around its door first. A shop in it counts as the property's |
 | **Add flats** | For a building: how many, and their price. Each is bought on its own |
@@ -55,6 +56,19 @@ share the same rooms, each with its own people. Whoever leaves the game in there
 more than 80 m away, as to a hospital, is in everyone's world again.
 
 A house whose rooms are behind its real door needs no such point: put a lock on the door and choose it under **Doors**.
+
+## Ready-made insides
+
+A closed building, a flat on the tenth floor: the property is only its door, and the staff choose its rooms in a list, with **Choose a
+ready-made inside** in `/property`. There are six: a motel room, a small flat, a flat with two rooms, a large flat, a house and a large
+house. They are furnished rooms of the game's, somewhere else on the map. Each property, and each flat of a building, is alone in them.
+
+- The storage and the wardrobe are put down with it, and a weapon locker in the three largest. Take one away and put it elsewhere: go in first.
+- One goes out at the point where one came in. Whoever leaves by the real door of these rooms is at the property's own door too.
+- Nobody of the game's lives there while a player is in.
+- Taking it away takes what was put down in it, and puts out whoever is in there. What is in the storage is kept.
+
+A place that is open in the game needs none of this: lock its doors, and put the points down in it. Both ways stay.
 
 ## A private area
 
@@ -104,6 +118,7 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `map.forSale` | boolean | `true` | Those for sale on the map |
 | `map.most` | number | `40` | Icons at once, the nearest first |
 | `signs` | table | | The signs of what is for sale: see below |
+| `insides` | table | | The ready-made insides: see below |
 | `kinds` | table | | What a property can be: see below |
 | `wardrobe.slots`, `wardrobe.weight` | number | `40`, `50000` | The size of a wardrobe, in grams |
 | `locker.slots`, `locker.weight` | number | `30`, `80000` | The size of a weapon locker, in grams |
@@ -122,6 +137,16 @@ Each of `signs`, whose name in the menu is in `text`:
 | `order` | Its place in the menu |
 
 Each player's game draws the signs within 150 m of them. A platform that can't still has the prompt there.
+
+Each of `insides`, whose name in the menu is in `text`:
+
+| Field | What it is |
+|---|---|
+| `at` | Where one arrives, just behind the door: `{ x = , y = , z = }`, as `/coords` gives them |
+| `stash`, `wardrobe`, `locker` | Where these are, if there |
+| `order` | Its place in the menu |
+
+A property keeps the places of the one it was given: a change here is for the next ones.
 
 Each of `kinds`:
 

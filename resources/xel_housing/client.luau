@@ -70,6 +70,36 @@ net.on("xel_housing:signs", function(list)
 	end
 end)
 
+-- In the inside of a property. The real door of a ready-made one leads to a street that isn't theirs: out means at their own door.
+local home, last, away = "", nil, 0
+
+net.on("xel_housing:home", function(state)
+	home, last, away = tostring(state), nil, 0
+end)
+
+set_interval(500, function()
+	if home == "" then
+		return
+	end
+	if type(peds) == "table" and type(peds.hold_area) == "function" then
+		peds.hold_area(true) -- for a second and a half: nobody of the game's lives there
+	end
+	if home ~= "ready" or type(world) ~= "table" or type(world.interior) ~= "function" then
+		return
+	end
+	local at = position()
+	if world.interior() then
+		last, away = at, 0
+	elseif last and at then
+		-- Taken far away, as to a hospital, isn't going out.
+		away = if math.sqrt((at.x - last.x) ^ 2 + (at.y - last.y) ^ 2 + (at.z - last.z) ^ 2) < 15 then away + 1 else 0
+		if away >= 2 then
+			last, away = nil, 0
+			net.emit("xel_housing:out")
+		end
+	end
+end)
+
 net.on("xel_housing:marks", function(list)
 	if type(map) ~= "table" or type(map.marks) ~= "function" or type(list) ~= "table" then
 		return

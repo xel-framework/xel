@@ -25,7 +25,7 @@ local zones = {} -- id -> its zone
 local inside = {} -- source -> id of the property whose inside they are in
 local coming = {} -- source -> when they were sent in, until they are seen there: their game loads the place first
 local busy = {} -- id -> true: it is being bought or sold
-local shown, marked, signed = {}, {}, {} -- source -> what their game was told last
+local shown, marked, signed, housed = {}, {}, {}, {} -- source -> what their game was told last
 
 Housing = { all = all, say = say, words = words, last = 0, worlds = worlds, WORLDS = WORLDS }
 
@@ -296,6 +296,14 @@ local function tell(player)
 		signed[source] = board
 		net.emit(source, "xel_housing:signs", signs)
 	end
+	-- In an inside: their game makes no people of its own there. In a ready-made one, its real door is a way out too.
+	local home = source and all[inside[source]]
+	local point = home and base_of(home).points.inside
+	local state = if not point then "" elseif point.ready then "ready" else "in"
+	if source and (housed[source] or "") ~= state then
+		housed[source] = state
+		net.emit(source, "xel_housing:home", state)
+	end
 end
 
 local function mark(player)
@@ -403,7 +411,7 @@ end
 -- Whoever is in there is at its door again, save those `stays` answers true for.
 function Housing.put_out(p, stays)
 	for source, id in table.clone(inside) do
-		local who = id == p.id and XEL.getPlayer(source)
+		local who = all[id] and (id == p.id or all[id].parent == p.id) and XEL.getPlayer(source)
 		if who and not (stays and stays(who)) then
 			go_out(who, base_of(p).entry)
 		end
@@ -1038,13 +1046,24 @@ set_interval(5000, function()
 	end
 end)
 
+-- Through the real door of a ready-made inside: the street behind it isn't theirs. Their game says so, and can only put them out.
+net.on("xel_housing:out", function(source)
+	local player = XEL.getPlayer(source)
+	local p = player and all[inside[source]]
+	local point = p and base_of(p).points.inside
+	local who = point and point.ready and not coming[source] and record(source)
+	if who and who.zone == WORLDS + p.id and free(player) and XEL.distance(who.pos, point) <= OUTSIDE then
+		XEL.thread(go_out, player, base_of(p).entry)
+	end
+end)
+
 net.on("xel_housing:hello", function(source)
-	shown[source], marked[source], signed[source] = nil, nil, nil
+	shown[source], marked[source], signed[source], housed[source] = nil, nil, nil, nil
 end)
 
 XEL.on("playerLoaded", function(player)
 	local source = player.source
-	shown[source], marked[source], signed[source] = nil, nil, nil
+	shown[source], marked[source], signed[source], housed[source] = nil, nil, nil, nil
 	-- They left the game in there: back at the entrance, or they would stand in the same rooms in everyone's world.
 	local id = player:getMeta("housing")
 	if not id then
@@ -1075,11 +1094,11 @@ XEL.on("playerUnloaded", function(_, _, source)
 	if inside[source] and worlds then
 		set_zone(source, 0)
 	end
-	inside[source], coming[source], shown[source], marked[source], signed[source] = nil, nil, nil, nil, nil
+	inside[source], coming[source], shown[source], marked[source], signed[source], housed[source] = nil, nil, nil, nil, nil, nil
 end)
 
 on("player_left", function(who)
-	inside[who.id], coming[who.id], shown[who.id], marked[who.id], signed[who.id], using[who.id] = nil, nil, nil, nil, nil, nil
+	inside[who.id], coming[who.id], shown[who.id], marked[who.id], signed[who.id], housed[who.id], using[who.id] = nil, nil, nil, nil, nil, nil, nil
 end)
 
 -- A lock that is gone: its number may be another door's one day.

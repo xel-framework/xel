@@ -24,6 +24,18 @@ Config = {
 		big = { model = "0xc2c32b10de010395", turn = 180, reach = 3, ahead = 2.5, order = 3 },
 	},
 
+	-- The rooms a property can have without a building of its own: the staff choose one with /property. They are the game's, far from
+	-- its door, and each property and each flat is alone in them. The name (small letters) is what a property keeps.
+	--   at: just behind their door. stash, wardrobe, locker: where these are, if there. order: in the menu
+	insides = {
+		motel = { order = 1, at = { x = -6793.2, y = 143.43, z = 15.32 }, stash = { x = -6792.67, y = 142.18, z = 15.32 }, wardrobe = { x = -6792.02, y = 144.95, z = 15.32 } },
+		studio = { order = 2, at = { x = -1162.32, y = -218.8, z = 6.08 }, stash = { x = -1161.46, y = -214.29, z = 6.08 }, wardrobe = { x = -1158.69, y = -214.65, z = 6.08 } },
+		flat = { order = 3, at = { x = -1264.64, y = 836.44, z = 9.89 }, stash = { x = -1264.22, y = 834.23, z = 9.89 }, wardrobe = { x = -1264.98, y = 833.67, z = 9.89 } },
+		apartment = { order = 4, at = { x = 1363.26, y = 1384.1, z = 12.31 }, stash = { x = 1358.30, y = 1382.64, z = 12.31 }, wardrobe = { x = 1357.92, y = 1378.21, z = 12.31 }, locker = { x = 1363.01, y = 1377.47, z = 12.31 } },
+		house = { order = 5, at = { x = -1874.09, y = -2072.4, z = 5.83 }, stash = { x = -1872.62, y = -2069.28, z = 5.83 }, wardrobe = { x = -1868.76, y = -2071.57, z = 5.83 }, locker = { x = -1871.02, y = -2069.66, z = 5.83 } },
+		big = { order = 6, at = { x = -4579.63, y = -2936.93, z = 6.21 }, stash = { x = -4577.66, y = -2933.23, z = 6.21 }, wardrobe = { x = -4586.57, y = -2929.95, z = 6.21 }, locker = { x = -4584.13, y = -2932.97, z = 6.21 } },
+	},
+
 	-- What a property can be. Take one out, change it, or add yours: the name (small letters) is what a property keeps.
 	--   icon: on the map. price: the one proposed to the staff
 	--   points: what may be put down in it, with /property. stash: its size (slots, grams)
@@ -70,6 +82,8 @@ Config.text = {
 		kind = "Kind", name = "Name", price = "Price", made = "{name} is for sale.", entry = "Put its entrance here", addPoint = "Put down here: {point}", removePoint = "{point}: choose it to take it away",
 		sign = "Put a for sale sign here", signHelp = "In front of you. One buys the property at it", signWhich = "Which sign", signAway = "For sale sign: choose it to take it away", signClose = "Another sign is too close.",
 		signs = { post = "Small, on a post", board = "Medium, low", big = "Large, for land and hangars" },
+		ready = "Choose a ready-made inside", readyHelp = "For a closed door: rooms of its own, wherever it is", readyWhich = "Which inside", readyAway = "Inside: {name}. Choose it to take it away",
+		insides = { motel = "Motel room", studio = "Small flat", flat = "Flat, two rooms", apartment = "Large flat", house = "House", big = "Large house" },
 		addUnits = "Add flats", unitsCount = "How many", unitName = "{name} {n}", zone = "Zone", phoneApp = "Property", phoneMine = "Yours, and for sale", phoneNone = "Nothing is yours yet", phoneCount = "{count} yours or with a key", phoneNearest = "The nearest for sale", phoneNoSale = "Nothing is for sale", phoneTill = "{name}: {price} in the till", phoneKey = "{name}: a key", phoneSale = "For sale: {name}, {price}", private = "Private property: {name}.", stranger = "Somebody is at {name}.", zoneHelp = "One of those drawn with /zone", zoneNone = "No zone", zoneHere = "Around it", zoneOn = "Chosen", noZone = "Draw a zone first, with /zone.",
 		doors = "Doors", doorsHelp = "The locks of /door around: its owner and their keys open those chosen", noDoors = "No lock within 40 m. Make one with /door first.", doorOn = "Opens with its keys",
 		go = "Go there", evict = "Take it from its owner", evictAsk = "Take {name} from {owner}?", evictText = "Nothing is paid back. What is in its storage and its till is lost.", evicted = "{name} is for sale again.",
@@ -98,6 +112,8 @@ Config.text = {
 		kind = "Type", name = "Nom", price = "Prix", made = "{name} est à vendre.", entry = "Mettre son entrée ici", addPoint = "Poser ici : {point}", removePoint = "{point} : choisir pour l'enlever",
 		sign = "Poser un panneau à vendre ici", signHelp = "Devant vous. C'est là qu'on achète le bien", signWhich = "Quel panneau", signAway = "Panneau à vendre : choisir pour l'enlever", signClose = "Un autre panneau est trop près.",
 		signs = { post = "Petit, sur un poteau", board = "Moyen, bas", big = "Grand, pour terrains et hangars" },
+		ready = "Choisir un intérieur tout prêt", readyHelp = "Pour une porte fermée : ses propres pièces, où que ce soit", readyWhich = "Quel intérieur", readyAway = "Intérieur : {name}. Choisir pour l'enlever",
+		insides = { motel = "Chambre de motel", studio = "Petit appartement", flat = "Appartement, deux pièces", apartment = "Grand appartement", house = "Maison", big = "Grande maison" },
 		addUnits = "Ajouter des appartements", unitsCount = "Combien", unitName = "{name} {n}", zone = "Zone", phoneApp = "Immobilier", phoneMine = "Vos biens et à vendre", phoneNone = "Rien à vous pour l'instant", phoneCount = "{count} à vous ou avec une clé", phoneNearest = "Le plus proche à vendre", phoneNoSale = "Rien n'est à vendre", phoneTill = "{name} : {price} en caisse", phoneKey = "{name} : une clé", phoneSale = "À vendre : {name}, {price}", private = "Propriété privée : {name}.", stranger = "Quelqu'un est chez vous : {name}.", zoneHelp = "Une de celles dessinées avec /zone", zoneNone = "Aucune zone", zoneHere = "Autour", zoneOn = "Choisie", noZone = "Dessinez d'abord une zone, avec /zone.",
 		doors = "Portes", doorsHelp = "Les serrures de /door autour : son propriétaire et ses clés ouvrent celles choisies", noDoors = "Aucune serrure à moins de 40 m. Créez-en une avec /door d'abord.", doorOn = "S'ouvre avec ses clés",
 		go = "Y aller", evict = "La reprendre à son propriétaire", evictAsk = "Reprendre {name} à {owner} ?", evictText = "Rien n'est remboursé. Ce qu'il y a dans son rangement et sa caisse est perdu.", evicted = "{name} est de nouveau à vendre.",

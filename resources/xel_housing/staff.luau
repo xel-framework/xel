@@ -159,6 +159,50 @@ function change.point(player, p, line)
 	done(player, p)
 end
 
+-- The storage and the rest that are in its inside.
+local function clear_inside(p)
+	p.points.inside = nil
+	for name, point in table.clone(p.points) do
+		if point.own then
+			p.points[name] = nil
+		end
+	end
+end
+
+-- The rooms are copied, not looked up again: a change of the settings moves nobody who lives there.
+function change.ready(player, p)
+	local list = {}
+	for name, def in Config.insides or {} do
+		table.insert(list, { label = words.get("insides", name) or name, value = name, order = def.order or 100 })
+	end
+	table.sort(list, function(a, b)
+		return a.order < b.order or a.order == b.order and a.value < b.value
+	end)
+	for _, item in list do
+		item.order = nil
+	end
+	local name = player:menu({ title = say("readyWhich"), subtitle = p.name, items = list, near = false })
+	local def = name and Config.insides[name]
+	if not def or not still(player, p) then
+		return
+	end
+	clear_inside(p)
+	p.points.inside = { x = def.at.x, y = def.at.y, z = def.at.z, ready = name }
+	for _, point in { "stash", "wardrobe", "locker" } do
+		local at = def[point]
+		if at and table.find(Housing.kind_of(p).points or {}, point) and not p.points[point] then
+			p.points[point] = { x = at.x, y = at.y, z = at.z, own = true }
+		end
+	end
+	Housing.put_out(p)
+	done(player, p)
+end
+
+function change.unready(player, p)
+	clear_inside(p)
+	done(player, p)
+end
+
 function change.away(player, p, line)
 	p.points[line.point] = nil
 	done(player, p)
@@ -313,10 +357,16 @@ local function edit(player, p)
 			end
 			line("entry", { label = say("entry"), icon = "pin" })
 			for _, name in kind.points or {} do
-				if p.points[name] then
+				local ready = name == "inside" and p.points.inside and p.points.inside.ready
+				if ready then
+					line("unready", { label = say("readyAway", { name = words.get("insides", ready) or ready }), icon = "trash" })
+				elseif p.points[name] then
 					line("away", { label = say("removePoint", { point = point_name(name) }), icon = "trash", point = name })
 				else
 					line("point", { label = say("addPoint", { point = point_name(name) }), icon = "plus", point = name })
+					if name == "inside" and Housing.worlds and next(Config.insides or {}) then
+						line("ready", { label = say("ready"), description = say("readyHelp"), icon = "plus" })
+					end
 				end
 			end
 			if p.points.inside and Housing.worlds then

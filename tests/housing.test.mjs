@@ -305,6 +305,27 @@ await test('an inside far away: they stay in it while their game gets there; rem
   await until('out', async () => await zone(owner) === 0, 4000); await shut(ann);
 });
 
+await test('a ready-made inside: chosen in a menu, each flat alone in it, its storage in there, and out by its real door', async () => {
+  const reads = async (what, yes = true) => same(Object.values((await menu(ann)).items).some(x => what.test(x.label)), yes, `the line ${what}`);
+  for (const p of [ann, owner]) p.move([1700, 0, 10]); await sleep(400);
+  const id = await make(ann, /^Building/, 'Ready', 1000); await pick(ann, /Choose a ready-made inside/); await pick(ann, /^Motel room/); await menu(ann);
+  await reads(/Inside: Motel room/); await reads(/Choose a ready-made inside/, false);
+  await pick(ann, /^Add flats/); await fill(ann, { count: 2, price: 1000 }); await menu(ann); await shut(ann);
+  const [one, two] = (await props()).filter(p => p.parent === id); await s.run(`t_own ${one.id} ${owner.id}`, /t_own: done/); await s.run(`t_own ${two.id} ${ann.id}`, /t_own: done/);
+  const [x, y, z] = [-6793.2, 143.43, 15.32];
+  for (const [who, flat] of [[owner, one], [ann, two]]) {
+    await press(who, id); await pick(who, new RegExp(`^${flat.name}`)); await pick(who, /^Go in/);
+    await until('in', async () => await zone(who) === 70000 + flat.id, 4000); who.move([x, y, z]); await until('the way out', () => /Go out/.test(text(who)), 4000);
+  }
+  // Its real door: only once they are there, and only for who is in one.
+  owner.emit('xel_housing:out'); await until('out by the door', async () => await zone(owner) === 0, 4000); same(await zone(ann), 70000 + two.id, 'the other flat');
+  owner.emit('xel_housing:out'); await sleep(300); same(await zone(owner), 0, 'someone who is in none');
+  // Taken away: its storage goes with it, and who is in there is at the door.
+  ann.say('/property'); await pick(ann, /^Ready/); await reads(/Storage: choose it to take it away/); await pick(ann, /^Inside: Motel room/); await menu(ann);
+  await reads(/Storage: choose it to take it away/, false); await reads(/Choose a ready-made inside/); await reads(/Put down here: Inside/); await shut(ann);
+  await until('put out', async () => await zone(ann) === 0, 4000);
+});
+
 await test('a key taken back while the storage is open: it closes', async () => {
   ann.move([1300, 0, 10]); owner.move([1300, 1, 10]); await sleep(400);
   const id = await make(ann, /^House/, 'Shared', 1000); await pick(ann, /Put down here: Storage/); await menu(ann); await shut(ann);
