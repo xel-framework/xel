@@ -457,7 +457,7 @@ await test('a key alone decorates nothing; with the right one does all but sell;
 });
 
 await test('far away nobody is told; near again, and after a restart, all of it is there', async () => {
-  const count = seen(owner, flat).length; ann.move([3200, 0, 10]); await until('gone for them', () => !ann.decor[flat], 4000); ann.move([3001, 1, 10]); await until('there again', () => seen(ann, flat).length === count, 4000);
+  const count = seen(owner, flat).length; ann.move([3200, 0, 10]); await until('gone for them', () => !ann.decor[flat], 4000); owner.move([3200, 0, 10]); await until('done decorating', () => owner.work === undefined, 8000); owner.move([3000, 0, 10]); ann.move([3001, 1, 10]); await until('there again', () => seen(ann, flat).length === count, 4000);
   ann.decor = {}; await s.run('restart xel_housing', /xel_housing/); await sleep(2500); ann.emit('xel_housing:hello'); await until('there after a restart', () => seen(ann, flat).length === count && hidden(ann, flat).length === 1, 5000);
   owner.emit('xel_housing:hello');
 });

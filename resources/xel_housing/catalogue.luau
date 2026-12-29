@@ -77,7 +77,7 @@ Catalogue = {
 		{ key = "stereo", model = "0x36f08028cfc3ce3d", price = 300, label = { en = "Stereo", fr = "Chaîne hi-fi" } },
 	} },
 	{ key = "decoration", label = { en = "Decoration", fr = "Décoration" }, pieces = {
-		{ key = "painting", model = "0x79e3c8844d3fe251", price = 120, label = { en = "Painting", fr = "Tableau" }, wall = true },
+		{ key = "painting", model = "0x79e3c8844d3fe251", price = 120, label = { en = "Empty picture frame", fr = "Cadre vide" }, wall = true },
 		{ key = "painting_large", model = "0xbff022138858a726", price = 260, label = { en = "Large picture", fr = "Grand cadre" }, wall = true },
 		{ key = "clock", model = "0xb4ad81ba5875c0a5", price = 35, label = { en = "Wall clock", fr = "Horloge murale" }, wall = true },
 		{ key = "clock_tall", model = "0x1010e9db870a051c", price = 900, label = { en = "Tall clock", fr = "Horloge de parquet" } },

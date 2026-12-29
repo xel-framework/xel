@@ -87,6 +87,7 @@ end)
 -- Which one is meant
 ---------------------------------------------------------------------------
 
+local SEATS = { sofa = true, chair = true, stool = true, bed = true } -- what is as high as their back stands beside them
 local sizes = {}
 local function size(model: string)
 	if sizes[model] == nil then
@@ -169,11 +170,15 @@ local function look_for(at, heading: number)
 		-- What stands on it would hang in the air. How it is turned isn't known: only what is near its middle is surely on it.
 		local z = size(best.m)
 		local half = (z.high - z.low) / 2
+		local word = Pieces_word(best.m)
 		best.on = {}
 		for _, part in half > 0.1 and list or {} do -- not on a rug
 			local it = size(part.model)
 			local foot = part.z - (it.high - it.low) / 2
-			if #best.on < 12 and foot > best.z and foot < best.z + half + 0.08 and flat(part, best) < z.thin + 0.05 and it.wide < z.wide then
+			local near, top = flat(part, best), best.z + half
+			local within = foot > (if word == "storage" then best.z - half + 0.05 else best.z) and foot < top + 0.08 and near < z.thin + 0.05
+			-- Further out, only at the very height of its top.
+			if #best.on < 12 and it.wide < z.wide and (within or not SEATS[word :: any] and math.abs(foot - top) < 0.05 and near < z.wide) then
 				table.insert(best.on, { m = part.model, x = part.x, y = part.y, z = part.z })
 			end
 		end

@@ -8,7 +8,8 @@ local S = Config.decor
 
 local ARM = 7 -- metres: how far from them a piece is put down or taken out
 local ROUND = 45 -- metres from its rooms: who is told of the furniture of a place in everyone's world
-local AWAY = 45 -- seconds out of its rooms before they are done: their game may load the place first
+local AWAY = 45 -- seconds to get to its rooms: their game may load the place first
+local GONE = 3 -- seconds out of them, once there, before they are done
 local GATHER = 12 -- what stands on a piece goes with it: at most so many things
 local WAY_IN = 0.9 -- metres kept free around the point where one arrives
 
@@ -300,8 +301,8 @@ function Decor.look(player)
 	if not p or not Decor.can(player, p) then
 		stop(source)
 	elseif there(player, p, 12) then
-		w.seen = now()
-	elseif now() - w.seen > AWAY or not Housing.free(player) then
+		w.seen, w.been = now(), true
+	elseif now() - w.seen > (if w.been then GONE else AWAY) or not Housing.free(player) then
 		stop(source)
 	end
 end

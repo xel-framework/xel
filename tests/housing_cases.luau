@@ -63,6 +63,25 @@ case("the key is for the piece just ahead, by its name; never for a wall, nor fo
 	HOST.server("xel_housing:decor", 5, { pieces = { piece(4, 0, 1.4) }, gone = {} })
 	parts = {} HOST.wait(1) eq(prompt.text, "Bed") pressed = true HOST.wait(0.2) eq(HOST.last("xel_housing:piece")[1].n, 4)
 end)
+case("what goes with a table: what stands on it, not what is under it nor beside it; a rug comes last", function()
+	local id = {}
+	for n, word in Pieces do id[word] = id[word] or `0x{n}00000000` end
+	local sizes = { [id.table] = { 0.9, 0.3, 0.25 }, [id.rug] = { 1, 0.6, 0.01 } }
+	local plain = props.dimensions
+	props.dimensions = function(m) local s = sizes[m] or { 0.05, 0.05, 0.1 } return -s[1], -s[2], -s[3], s[1], s[2], s[3] end
+	HOST.server("xel_housing:decor", 5, { pieces = {}, gone = {} })
+	local function part(word, x, y, z) return { model = id[word], kind = 12, x = x, y = y, z = z } end
+	-- The game tells the middle of its things. The top of the table is at 9.55.
+	parts = { part("rug", 0, 0.9, 9.06), part("table", 0, 1.6, 9.3), part("food", 0, 1.6, 9.65), part("food", 0.8, 1.6, 9.65), part("box", 0, 1.6, 9.15), part("food", 1.5, 1.6, 9.65) }
+	HOST.wait(1) eq(prompt.text, "table") pressed = true HOST.wait(0.2)
+	local on_ = HOST.last("xel_housing:piece")[1].on
+	eq(#on_, 2, "what goes with it") eq(on_[2].x, 0.8)
+	parts = { part("rug", 0, 0.9, 9.06), part("food", 0, 0.9, 9.17) } HOST.wait(1) eq(prompt.text, "food")
+	parts = { part("rug", 0, 0.9, 9.06) } HOST.wait(1) eq(prompt.text, "rug")
+	cam.heading = 180 HOST.wait(1) eq(prompt.text, "Decorate", "behind the one who looks away") cam.heading = 0
+	props.dimensions = plain parts = {}
+	HOST.server("xel_housing:decor", 5, { pieces = { piece(4, 0, 1.4) }, gone = {} })
+end)
 case("in one's hands: where they look on the floor, turned, raised, never under the floor, and put down", function()
 	local list = { { key = "a", model = "0x00000000000000aa", label = "Bed", price = "$5" }, { key = "b", model = "0x00000000000000bb", label = "Sofa", price = "$6" } }
 	HOST.server("xel_housing:hold", { list = list, at = 1 }) HOST.wait(0.6)
