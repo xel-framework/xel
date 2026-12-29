@@ -4,6 +4,7 @@
 local record = player -- the platform's player(id): below, `player` is a character
 local PERMISSION = "command.property"
 local DOORS = 40 -- metres: the locks offered for a property
+local ROOMS = 60 -- metres: the longest side of the rooms one may furnish
 local all, say, words = Housing.all, Housing.say, Housing.words
 
 local function here(player)
@@ -44,6 +45,7 @@ end
 
 local function drop(p)
 	Housing.put_out(p)
+	Decor.wipe(p)
 	for _, door in p.parent and {} or p.doors do
 		call("xel_doors", "setDoor", door, true)
 	end
@@ -187,6 +189,7 @@ function change.ready(player, p)
 		return
 	end
 	clear_inside(p)
+	Decor.pack(p)
 	p.points.inside = { x = def.at.x, y = def.at.y, z = def.at.z, ready = name }
 	for _, point in { "stash", "wardrobe", "locker" } do
 		local at = def[point]
@@ -200,11 +203,47 @@ end
 
 function change.unready(player, p)
 	clear_inside(p)
+	Decor.pack(p)
 	done(player, p)
 end
 
 function change.away(player, p, line)
 	p.points[line.point] = nil
+	if line.point == "inside" then
+		Decor.pack(p)
+	end
+	done(player, p)
+end
+
+-- Where furniture may stand: the staff stand in a corner of its rooms, then in the opposite one, and that is a box.
+local corners = {} -- source -> {p, at, world}: the first of the two
+function change.rooms(player, p)
+	local at, world = here(player)
+	local first = corners[player.source]
+	corners[player.source] = nil
+	if not at or world ~= (p.points.inside and Housing.WORLDS + p.id or 0) then
+		return player:notify(say("unable"), "warning")
+	elseif not first or first.p ~= p or first.world ~= world then
+		corners[player.source] = { p = p, at = at, world = world }
+		player:notify(say("roomsNext"), "info")
+		return "close" -- they walk there, and open /property again
+	end
+	local a = first.at
+	local size = math.max(math.abs(a.x - at.x), math.abs(a.y - at.y))
+	if math.min(math.abs(a.x - at.x), math.abs(a.y - at.y)) < 1 or size > ROOMS or math.abs(a.z - at.z) > ROOMS / 2 then
+		return player:notify(say("roomsSize", { most = ROOMS }), "warning")
+	end
+	-- Their place is about a metre above the floor. Half a metre more on each side: one doesn't stand in the wall.
+	p.rooms = {
+		x1 = math.min(a.x, at.x) - 0.5, y1 = math.min(a.y, at.y) - 0.5, z1 = math.min(a.z, at.z) - 1.5,
+		x2 = math.max(a.x, at.x) + 0.5, y2 = math.max(a.y, at.y) + 0.5, z2 = math.max(a.z, at.z) + 2.5, own = world ~= 0 or nil,
+	}
+	done(player, p)
+end
+
+function change.unrooms(player, p)
+	p.rooms = nil
+	Decor.stop_all(p)
 	done(player, p)
 end
 
@@ -312,6 +351,7 @@ function change.evict(player, p)
 		end
 		p.owner, p.ownerName, p.paid, p.keys, p.till, p.part = nil, nil, nil, {}, 0, 0
 		p.turn += 1
+		Decor.wipe(p)
 		Housing.save(p)
 		Housing.changed_hands(p)
 		Housing.tell_all()
@@ -371,6 +411,12 @@ local function edit(player, p)
 			end
 			if p.points.inside and Housing.worlds then
 				line("enter", { label = say("enter"), icon = "pin" })
+			end
+			if p.rooms then
+				line("unrooms", { label = say("roomsAway"), icon = "trash" })
+			elseif not (p.points.inside and p.points.inside.ready) and not (kind.units and not p.points.inside) then
+				local half = player.source and corners[player.source]
+				line("rooms", { label = say(half and half.p == p and "roomsSecond" or "rooms"), description = say("roomsHelp"), icon = "plus" })
 			end
 			line("doors", { label = say("doors"), right = tostring(#p.doors), description = say("doorsHelp"), icon = "lock" })
 			line("zone", { label = say("zone"), right = p.zone, description = say("zoneHelp"), icon = "move" })

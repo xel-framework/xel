@@ -38,6 +38,10 @@ register_command("t_yard", function(_, w)
 	XEL.zones.named = function(name, o) return XEL.zones.sphere({ name = name, at = { x = 840, y = 0, z = 10 }, x = 840, y = 0, z = 10, radius = 15, onEnter = o and o.onEnter }) end
 	p.zone = "yard" Housing.follow_zone(p) print("t_yard: done")
 end)
+register_command("t_decor", function(_, w) db.all("SELECT data FROM xel_property_decor WHERE property = ?", { tonumber(w[1]) }, function(rows) print("t_decor: " .. (rows and rows[1] and rows[1].data or "none")) end) end)
+register_command("t_rooms", function(_, w) local p = Housing.all[tonumber(w[1])] p.rooms = { x1 = tonumber(w[2]), y1 = -5, z1 = 8, x2 = tonumber(w[3]), y2 = 5, z2 = 13 } Housing.save(p) print("t_rooms: done") end)
+register_command("t_limit", function(_, w) Config.decor[w[1]] = tonumber(w[2]) print("t_limit: done") end)
+register_command("t_models", function() local seen, bad = {}, 0 for _, c in Catalogue do if #c.pieces > 12 then bad += 1 end for _, x in c.pieces do if seen[x.key] or seen[x.model] or not x.model:match("^0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$") or not x.label.fr or x.price < 1 then bad += 1 print(x.key) end seen[x.key], seen[x.model] = true, true end end print("t_models: " .. bad) end)
 register_command("t_clear", function(_, w) XEL.thread(function() print("t_clear: " .. tostring(XEL.call("inventory.clear", w[1]))) end) end)
 `;
 const s = new Server({ ours: ['xel_core', 'xel_housing'], config: 'Config.paycheck.minutes = 0' });
@@ -48,7 +52,7 @@ await s.start(); await s.line(/XEL .* ready/);
 const same = (a, b, what) => { if (String(a) !== String(b)) throw new Error(`${what}: ${a} instead of ${b}`); };
 const play = async (name, at) => {
   const p = await s.join(name, at); await p.hello(); await p.create(name[0].toUpperCase() + name.slice(1), 'Dale');
-  const take = p.take.bind(p); p.take = e => { take(e); if (e.name === 'xel_housing:near') p.near = Object.values(e.args[0]); if (e.name === 'xel_housing:signs') p.signs = Object.values(e.args[0]); if (e.name === 'xel_housing:marks') p.marks = Object.values(e.args[0]); };
+  const take = p.take.bind(p); p.take = e => { take(e); if (e.name === 'xel_housing:near') p.near = Object.values(e.args[0]); if (e.name === 'xel_housing:signs') p.signs = Object.values(e.args[0]); if (e.name === 'xel_housing:decor') (p.decor ??= {})[e.args[0]] = e.args[1]; if (e.name === 'xel_housing:work') p.work = e.args[0]; if (e.name === 'xel_housing:hold') p.hold = e.args[0]; if (e.name === 'xel_housing:held') p.held = e.args[0]; if (e.name === 'xel_housing:marks') p.marks = Object.values(e.args[0]); };
   p.emit('xel_housing:hello'); return p;
 };
 const props = async () => JSON.parse((await s.run('t_props', /t_props: (.*)/))[1]);
@@ -114,7 +118,7 @@ await test('a key given and taken back', async () => {
   await other.told(/You have a key of Palm 1/).catch(() => ann.told(/You have a key of Palm 1/));
   same((await prop(house)).keys, 1, 'keys');
   await until('listed', async () => Object.values((await menu(owner)).items).length === 2, 3000);
-  await pick(owner, /Dale/); await until('taken back', async () => (await prop(house)).keys === 0, 3000); await shut(owner);
+  await pick(owner, /Dale/); await pick(owner, /Take their key back/); await until('taken back', async () => (await prop(house)).keys === 0, 3000); await shut(owner);
 });
 
 await test('its doors open for the owner, not for others', async () => {
@@ -131,7 +135,7 @@ await test('its inside: a world of its own, someone let in, and out again', asyn
   // Someone rings, and is let in.
   await press(other, house); await pick(other, /^Ring/); await form(owner); answer(owner, {}); await until('let in', async () => await zone(other) === 70000 + house, 4000);
   other.move([50, 0, 10]); await sleep(400); await press(other, house, 'inside'); await until('out', async () => await zone(other) === 0, 4000); other.move([0, 1, 10]);
-  await press(owner, house, 'inside'); await until('out', async () => await zone(owner) === 0, 4000); owner.move([0, 1, 10]); await sleep(400);
+  await press(owner, house, 'inside'); await pick(owner, /^Go out/); await until('out', async () => await zone(owner) === 0, 4000); owner.move([0, 1, 10]); await sleep(400);
 });
 
 await test('sold back: never with something left in it, and at half its price', async () => {
@@ -155,7 +159,7 @@ await test('sold to a player: paid, its doors locked, those inside without a key
   // Someone of theirs is inside when it is sold.
   const guest = ann; guest.move([0, 1, 10]); await sleep(400); await press(owner, house); await pick(owner, /^Go in/); await until('in', async () => await zone(owner) === 70000 + house, 4000);
   owner.move([50, 0, 10]); await press(guest, house); await pick(guest, /^Ring/); await form(owner); answer(owner, {}); await until('let in', async () => await zone(guest) === 70000 + house, 4000);
-  guest.move([50, 0, 10]); await sleep(400); await press(owner, house, 'inside'); await until('out', async () => await zone(owner) === 0, 4000); owner.move([0, 1, 10]); await sleep(400);
+  guest.move([50, 0, 10]); await sleep(400); await press(owner, house, 'inside'); await pick(owner, /^Go out/); await until('out', async () => await zone(owner) === 0, 4000); owner.move([0, 1, 10]); await sleep(400);
   const before = [owner.data.money.bank, other.data.money.bank];
   await press(owner, house); await pick(owner, /someone near/); await fill(owner, { price: 1000 }); await form(other); answer(other, {});
   await until('theirs', async () => (await prop(house)).owner === other.data.citizenid, 4000); await sleep(500);
@@ -331,7 +335,7 @@ await test('a key taken back while the storage is open: it closes', async () => 
   const id = await make(ann, /^House/, 'Shared', 1000); await pick(ann, /Put down here: Storage/); await menu(ann); await shut(ann);
   await s.run(`t_own ${id} ${ann.id}`, /t_own: done/); await press(ann, id); await pick(ann, /^Keys/); await pick(ann, /Give a key/); await until('given', async () => (await prop(id)).keys === 1, 3000);
   const from = await press(owner, id, 'stash'); await until('open', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open), 4000);
-  await pick(ann, /Dale/); await until('closed', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open === false), 4000); await shut(ann);
+  await pick(ann, /Dale/); await pick(ann, /Take their key back/); await until('closed', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open === false), 4000); await shut(ann);
 });
 
 await test('a sign: it stands while it is for sale, one buys at it and no longer at the door', async () => {
@@ -363,6 +367,124 @@ await test("a building's sign: the flats left, and gone with the last", async ()
   const flats = (await props()).filter(p => p.parent === block); await s.run(`t_own ${flats[0].id} ${ann.id}`, /t_own: done/); await sleep(1200);
   await press(owner, block, 'sign'); const m = await menu(owner); same(Object.values(m.items).map(i => i.label).join(), 'Block 2', 'what it offers'); await shut(owner);
   await s.run(`t_own ${flats[1].id} ${ann.id}`, /t_own: done/); await until('gone', () => !owner.signs.some(x => x.id === block), 4000);
+});
+
+// The furniture.
+const ends = (await import('node:fs')).readFileSync(join(s.dir, 'resources/xel_housing/pieces.luau'), 'utf8').match(/sofa = "([0-9a-f]{8})/)[1];
+const original = (x, y = 0, z = 9) => ({ m: `0x${ends}00000000`, x, y, z });
+const act = async (p, what) => { await shut(p); await sleep(350); p.emit('xel_housing:piece', what); };
+const put = async (p, key, x, y = 0, z = 9, h = 90) => { await sleep(350); p.held = undefined; p.emit('xel_housing:put', key ? { key, x, y, z, h } : { x, y, z, h }); await until('an answer', () => p.held !== undefined, 5000); await sleep(150); return p.held; };
+const take = async (p, category, piece) => { p.hold = undefined; await act(p); await pick(p, /^Buy furniture/); await pick(p, category); await pick(p, piece); await until('in their hands', () => p.hold, 4000); };
+const seen = (p, id) => Object.values(p.decor?.[id]?.pieces ?? {}), hidden = (p, id) => Object.values(p.decor?.[id]?.gone ?? {});
+const kept = async id => { const x = (await s.run(`t_decor ${id}`, /t_decor: (.*)/))[1]; return x === 'none' ? null : JSON.parse(x); };
+let flat, sofa;
+
+await test('what is sold: twelve at most in a category, every piece once, in two languages', async () => same((await s.run('t_models', /t_models: (\d+)/))[1], 0, 'mistakes'));
+
+await test('decorating: the owner only, in its rooms only', async () => {
+  for (const p of [ann, owner]) p.move([3000, 0, 10]); await sleep(400);
+  flat = await make(ann, /^House/, 'Decor 1', 1000); await shut(ann);
+  await s.run(`t_own ${flat} ${owner.id}`, /t_own: done/); await s.run(`setmoney ${owner.id} bank 10000`, /10/); await s.run(`setmoney ${owner.id} cash 0`, /0/);
+  // Nobody said where its rooms are.
+  await press(owner, flat); if (Object.values((await menu(owner)).items).some(i => /Decorate/.test(i.label))) throw new Error('without rooms'); await shut(owner);
+  await s.run(`t_rooms ${flat} 2995 3010`, /t_rooms: done/);
+  await press(owner, flat); await pick(owner, /^Decorate/); await until('at work', () => owner.work?.id === flat, 4000);
+  let from = ann.events.length; ann.say('/decorate'); await ann.told(/Go into one of your properties first/, from); same(ann.work, undefined, 'a stranger decorates');
+  ann.emit('xel_housing:piece'); ann.emit('xel_housing:put', { key: 'sofa_a', x: 3001, y: 0, z: 9, h: 0 }); await sleep(500);
+  if (ann.ui.kind || await kept(flat)) throw new Error('a stranger was heard');
+});
+
+await test('bought: at the price of the server, seen by everyone near, and refused outside, too far, unknown or when poor', async () => {
+  // Nothing in their hands: nothing is bought.
+  owner.emit('xel_housing:put', { key: 'sofa_a', x: 3001, y: 0, z: 9, h: 0 }); await sleep(500); same(await kept(flat), null, 'bought from nowhere');
+  await take(owner, /^Seats/, /^Sofa, two seats/); const bank = owner.data.money.bank;
+  for (const [x, y, why] of [[3004, 6, 'outside'], [3009, 0, 'too far'], [NaN, 0, 'no number']]) { same(await put(owner, 'sofa_a', x, y), false, why); }
+  same(await put(owner, 'golden_throne', 3002), false, 'unknown'); same(owner.data.money.bank, bank, 'paid for nothing');
+  // A price and a number of their own are not read.
+  await sleep(350); owner.held = undefined; owner.emit('xel_housing:put', { key: 'sofa_a', x: 3002, y: 1, z: 9, h: 450, price: 1, paid: 99999, n: 77 }); await until('down', () => owner.held === true, 5000);
+  await until('paid', () => owner.data.money.bank === bank - 900, 4000);
+  sofa = seen(owner, flat)[0]; same([sofa.x, sofa.y, sofa.h, sofa.n], [3002, 1, 90, 1], 'where it stands'); await until('others see it', () => seen(ann, flat).length === 1, 3000);
+  same((await kept(flat)).pieces[0].paid, 900, 'what was paid');
+  // Once down there is nothing in their hands any more.
+  owner.emit('xel_housing:put', { key: 'sofa_a', x: 3003, y: 1, z: 9, h: 0 }); await sleep(500); same(seen(owner, flat).length, 1, 'twice');
+  await s.run(`setmoney ${owner.id} bank 5`, /5/); await take(owner, /^Seats/, /^Stool/); same(await put(owner, 'stool', 3001), false, 'poor'); same(seen(owner, flat).length, 1, 'pieces');
+  owner.emit('xel_housing:put', false); await sleep(300); await s.run(`setmoney ${owner.id} bank 10000`, /10/);
+});
+
+await test('two at once for one press: one is bought', async () => {
+  await take(owner, /^Seats/, /^Stool/); const bank = owner.data.money.bank; await sleep(350);
+  for (let i = 0; i < 5; i++) owner.emit('xel_housing:put', { key: 'stool', x: 3001, y: 0, z: 9, h: 0 });
+  await sleep(1200); same(seen(owner, flat).length, 2, 'pieces'); same(owner.data.money.bank, bank - 60, 'paid');
+});
+
+await test('moved, put away, put down again, sold: never by a stranger', async () => {
+  await act(owner, { n: sofa.n }); await pick(owner, /^Move/); await until('in their hands', () => owner.hold?.n === sofa.n, 4000); same(await put(owner, null, 3004, 2), true, 'moved');
+  same(seen(ann, flat).find(x => x.n === sofa.n).x, 3004, 'where others see it');
+  await act(owner, { n: sofa.n }); await pick(owner, /^Put away/); await until('gone', () => seen(ann, flat).length === 1, 4000);
+  await act(owner); await pick(owner, /^Put away/); await pick(owner, /^Sofa/); await pick(owner, /^Put down/); await until('in their hands', () => owner.hold?.n === sofa.n, 4000); same(await put(owner, null, 3003), true, 'put down again');
+  const bank = owner.data.money.bank; await act(owner, { n: sofa.n }); await pick(owner, /^Sell/); await form(owner); answer(owner, {}); await until('sold', () => owner.data.money.bank === bank + 450, 4000);
+  same(seen(owner, flat).length, 1, 'pieces');
+  await act(owner, { n: sofa.n }); if (Object.values((await menu(owner)).items).some(i => /^(Move|Sell)/.test(i.label))) throw new Error('sold twice'); await shut(owner);
+});
+
+await test("the game's own: taken out with what stands on it, back when they like, and never a wall", async () => {
+  await act(owner, { ...original(3002), on: [original(3002, 0.2, 9.5), { ...original(3002, 0, 9.6), m: '0x0000000000000001' }, original(3050)] });
+  await pick(owner, /^Take out: Sofa/); await until('out of sight', () => hidden(ann, flat).length === 2, 4000);
+  for (const what of [{ ...original(3002), m: '0x0000000000000001' }, { ...original(3002), m: ends }, { ...original(3002), x: 'a' }, original(3040), original(3002)]) {
+    await act(owner, what); if (Object.values((await menu(owner)).items).some(i => /^Take out:/.test(i.label))) throw new Error(JSON.stringify(what));
+  }
+  await pick(owner, /^Taken out/); await pick(owner, /^Sofa/); await until('back, with what stood on it', () => hidden(ann, flat).length === 0, 4000); await shut(owner);
+  await s.run('t_limit gone 1', /t_limit: done/); await act(owner, { ...original(3002), on: [original(3002, 0.2, 9.5)] }); const from = owner.events.length; await pick(owner, /^Take out/); await owner.told(/No more than 1/, from);
+  await s.run('t_limit gone 120', /t_limit: done/); await act(owner, original(3002)); await pick(owner, /^Take out/); await until('out again', () => hidden(owner, flat).length === 1, 4000);
+});
+
+await test('too many: nothing more is sold, nor paid', async () => {
+  await take(owner, /^Seats/, /^Stool/); await s.run('t_limit most 1', /t_limit: done/); const bank = owner.data.money.bank; same(await put(owner, 'stool', 3003), false, 'one too many');
+  same(owner.data.money.bank, bank, 'paid'); owner.emit('xel_housing:put', false); await sleep(300);
+  const from = owner.events.length; await act(owner); await pick(owner, /^Buy furniture/); await owner.told(/room for 1 pieces/, from); await s.run('t_limit most 60', /t_limit: done/);
+});
+
+await test('a key alone decorates nothing; with the right one does all but sell; taken back, it ends at once', async () => {
+  owner.move([3000, 0, 10]); ann.move([3000, 1, 10]); await s.run(`setmoney ${ann.id} bank 1000`, /1/); await sleep(400);
+  await press(owner, flat); await pick(owner, /^Keys/); await pick(owner, /Give a key/); await until('given', async () => (await prop(flat)).keys === 1, 3000);
+  await press(ann, flat); if (Object.values((await menu(ann)).items).some(i => /Decorate/.test(i.label))) throw new Error('with a key alone'); await shut(ann);
+  await pick(owner, /Dale/); await pick(owner, /^Let them decorate/); await sleep(300);
+  await press(ann, flat); await pick(ann, /^Decorate/); await until('at work', () => ann.work?.id === flat, 4000);
+  await take(ann, /^Plants/, /./); same(await put(ann, 'plant_monstera', 3001, 1), true, 'bought'); const plant = seen(owner, flat).at(-1);
+  await act(ann, { n: plant.n }); const lines = Object.values((await menu(ann)).items).map(i => i.label).join(); if (!/Move/.test(lines) || /Sell/.test(lines)) throw new Error(lines); await shut(ann);
+  await shut(owner); await press(owner, flat); await pick(owner, /^Keys/); await pick(owner, /Dale/); await pick(owner, /^Don't let/); await until('done', () => ann.work === undefined, 4000);
+  ann.emit('xel_housing:piece', { n: plant.n }); await sleep(400); if (ann.ui.kind === 'menu') throw new Error('still heard'); await shut(owner);
+});
+
+await test('far away nobody is told; near again, and after a restart, all of it is there', async () => {
+  const count = seen(owner, flat).length; ann.move([3200, 0, 10]); await until('gone for them', () => !ann.decor[flat], 4000); ann.move([3001, 1, 10]); await until('there again', () => seen(ann, flat).length === count, 4000);
+  ann.decor = {}; await s.run('restart xel_housing', /xel_housing/); await sleep(2500); ann.emit('xel_housing:hello'); await until('there after a restart', () => seen(ann, flat).length === count && hidden(ann, flat).length === 1, 5000);
+  owner.emit('xel_housing:hello');
+});
+
+await test('sold to the city: its furniture is paid for and gone, and the next owner finds it as it was', async () => {
+  const bank = owner.data.money.bank; owner.move([3000, 0, 10]); await sleep(500);
+  await s.run(`t_paid ${flat} 1000`, /t_paid: done/); await press(owner, flat); await pick(owner, /back to the city/); const f = await form(owner); if (!/\$575, \$75 of it for the furniture/.test(JSON.stringify(f))) throw new Error(JSON.stringify(f)); answer(owner, {});
+  await until('paid', () => owner.data.money.bank === bank + 575, 4000); same(await kept(flat), null, 'what is kept'); await until('gone', () => !ann.decor[flat], 4000);
+});
+
+await test('in an inside of its own: only who is in there is told, and another set of rooms puts all of it away', async () => {
+  for (const p of [ann, owner]) p.move([3300, 0, 10]); await sleep(400);
+  const id = await make(ann, /^House/, 'Decor 2', 1000); await shut(ann); await s.run(`t_inside ${id} 3300`, /t_inside: done/); await s.run(`t_own ${id} ${owner.id}`, /t_own: done/);
+  await press(owner, id); await pick(owner, /^Decorate/); await until('in, at work', async () => await zone(owner) === 70000 + id && owner.work?.id === id, 4000); owner.move([3303, 0, 10]); await sleep(500);
+  await take(owner, /^Seats/, /^Stool/); same(await put(owner, 'stool', 3300, 0.2), false, 'in the way in'); same(await put(owner, 'stool', 3304), true, 'put down');
+  await sleep(1200); if (ann.decor?.[id]) throw new Error('told from another world');
+  ann.say('/property'); await pick(ann, /^Decor 2/); await pick(ann, /^Inside: choose it/); await menu(ann); await shut(ann);
+  await until('put away', async () => (await kept(id)).pieces[0].x === undefined, 4000); same(owner.work, undefined, 'still at work');
+  ann.say('/property'); await pick(ann, /^Decor 2/); await pick(ann, /^Remove it/); await form(ann); answer(ann, {}); await until('forgotten', async () => await kept(id) === null, 4000); await shut(ann);
+});
+
+await test('the staff mark its rooms from two corners', async () => {
+  ann.move([3500, 0, 10]); await sleep(400); const id = await make(ann, /^House/, 'Decor 3', 1000); await pick(ann, /^Rooms to furnish: stand/); await ann.told(/opposite corner/);
+  ann.move([3500.2, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); let from = ann.events.length; await pick(ann, /now from the opposite/); await ann.told(/Between 1 and 60/, from); await shut(ann); await sleep(500);
+  for (const x of [3500, 3508]) { ann.move([x, x === 3508 ? 6 : 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Decor 3/); await pick(ann, /^Rooms to furnish/); await sleep(500); await shut(ann); await sleep(300); }
+  await shut(ann); await s.run(`t_own ${id} ${owner.id}`, /t_own: done/); owner.move([3504, 3, 10]); await sleep(400); owner.say('/decorate'); await until('at work', () => owner.work?.id === id, 4000);
+  owner.say('/decorate'); await until('done', () => owner.work === undefined, 4000);
 });
 
 await test('a restart keeps everything', async () => {

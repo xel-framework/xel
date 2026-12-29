@@ -1,4 +1,4 @@
 description = "XEL housing: houses, buildings with flats, hangars, shops and areas that players buy"
 version = "1.1.2"
-server_scripts = ["xel.luau", "config.luau", "server.luau", "staff.luau"]
-client_scripts = ["client.luau"]
+server_scripts = ["xel.luau", "config.luau", "catalogue.luau", "pieces.luau", "server.luau", "decor.luau", "staff.luau"]
+client_scripts = ["pieces.luau", "client.luau", "decorate.luau"]

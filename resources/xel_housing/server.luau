@@ -17,8 +17,9 @@ local ARRIVE = 45 -- seconds to get there
 local worlds = type(set_zone) == "function"
 
 -- id -> {id, name, kind, price, entry = {x, y, z}, points = {[name] = {x, y, z, own}}, doors = {ids}, keys = {{id, name}}, zone?, parent?, sign?,
---   owner?, ownerName?, paid?, till, part, turn}. `own`: the point is in the world of its inside. `turn`: another number for each
+--   rooms?, owner?, ownerName?, paid?, till, part, turn}. `own`: the point is in the world of its inside. `turn`: another number for each
 -- owner, never used before, so that a new one doesn't open the old one's storage. `part`: of the till, less than 1.
+-- A key with `decor` may furnish it too. `rooms`: {x1, y1, z1, x2, y2, z2, own?}, where furniture may stand (decor.luau).
 -- `sign`: {x, y, z, heading, kind}, the board that stands there as long as it is for sale. It is bought there, no longer at its door.
 local all = {}
 local zones = {} -- id -> its zone
@@ -27,7 +28,7 @@ local coming = {} -- source -> when they were sent in, until they are seen there
 local busy = {} -- id -> true: it is being bought or sold
 local shown, marked, signed, housed = {}, {}, {}, {} -- source -> what their game was told last
 
-Housing = { all = all, say = say, words = words, last = 0, worlds = worlds, WORLDS = WORLDS }
+Housing = { all = all, say = say, words = words, last = 0, worlds = worlds, WORLDS = WORLDS, busy = busy }
 
 ---------------------------------------------------------------------------
 -- Looking things up
@@ -61,6 +62,7 @@ Housing.units_of = units_of
 local function is_owner(p, citizenid: string): boolean
 	return p.owner ~= nil and p.owner == citizenid
 end
+Housing.is_owner = is_owner
 
 local function may(p, citizenid: string): boolean
 	if is_owner(p, citizenid) then
@@ -105,6 +107,7 @@ end
 local function free(player): boolean
 	return player.source ~= nil and XEL.getPlayer(player.source) == player and not player.metadata.isDead and not player.metadata.cuffed
 end
+Housing.free = free
 
 -- The world a point is in: 0, or that of the inside they are in.
 local function world_of(p, point): number
@@ -153,7 +156,7 @@ end
 local function plain(p): string
 	return json.encode({
 		name = p.name, kind = p.kind, price = p.price, entry = p.entry, points = p.points, doors = p.doors, keys = p.keys, zone = p.zone,
-		parent = p.parent, sign = p.sign, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, part = p.part, turn = p.turn,
+		parent = p.parent, sign = p.sign, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, part = p.part, turn = p.turn, rooms = p.rooms,
 	})
 end
 
@@ -403,6 +406,7 @@ function Housing.changed_hands(p)
 	Housing.put_out(p, function(who)
 		return may(p, who.citizenid)
 	end)
+	Decor.stop_all(p)
 	for _, door in p.parent and {} or p.doors do
 		call("xel_doors", "setDoor", door, true)
 	end
@@ -536,19 +540,21 @@ local function cleared(player, p): boolean
 end
 
 local function sell_city(player, p)
-	local price = city_price(p)
+	-- Its furniture goes with it, and is paid for as when one sells it piece by piece.
+	local price, furniture = city_price(p), Decor.worth(p)
 	if price <= 0 or not cleared(player, p) then
 		return
 	end
-	if not player:confirm(say("sellAsk", { name = p.name }), say("sellText", { price = XEL.money(price) })) then
+	local total = price + furniture
+	if not player:confirm(say("sellAsk", { name = p.name }), say(furniture > 0 and "sellTextDecor" or "sellText", { price = XEL.money(total), furniture = XEL.money(furniture) })) then
 		return
 	end
-	if not at_point(player, p, "entry") or not is_owner(p, player.citizenid) or city_price(p) ~= price then
+	if not at_point(player, p, "entry") or not is_owner(p, player.citizenid) or city_price(p) ~= price or Decor.worth(p) ~= furniture then
 		return player:notify(say("walked"), "warning")
 	end
 	alone(player, p, function()
 		shut(p) -- and nobody opens one until it is done
-		if not cleared(player, p) or not is_owner(p, player.citizenid) or all[p.id] ~= p then
+		if not cleared(player, p) or not is_owner(p, player.citizenid) or all[p.id] ~= p or Decor.worth(p) ~= furniture then
 			return
 		end
 		local before = { p.owner, p.ownerName, p.paid, p.keys, p.turn }
@@ -557,11 +563,12 @@ local function sell_city(player, p)
 			p.owner, p.ownerName, p.paid, p.keys, p.turn = table.unpack(before, 1, 5)
 			return player:notify(say("failed"), "error")
 		end
-		local ok, problem = player:addMoney("bank", price, say("soldReason", { name = p.name }))
+		Decor.wipe(p)
+		local ok, problem = player:addMoney("bank", total, say("soldReason", { name = p.name }))
 		if not ok then
-			print(`owed: {price} (bank) to {player.fullname} {player.citizenid}, property {p.id} sold: {problem}`)
+			print(`owed: {total} (bank) to {player.fullname} {player.citizenid}, property {p.id} sold: {problem}`)
 		end
-		player:notify(say("sold", { name = p.name, price = XEL.money(price) }), "success")
+		player:notify(say("sold", { name = p.name, price = XEL.money(total) }), "success")
 		emit("xel_housing:sold", p.id, player.citizenid, price)
 		Housing.changed_hands(p)
 		Housing.tell_all()
@@ -640,7 +647,7 @@ local function keys(player, p)
 	while is_owner(p, player.citizenid) and at_point(player, p, "entry") do
 		local items = { { label = say("giveKey"), icon = "plus", value = "give" } }
 		for _, key in p.keys do
-			table.insert(items, { label = key.name, icon = "key", description = say("takeKey"), value = key.id })
+			table.insert(items, { label = key.name, icon = "key", right = key.decor and say("keyDecor") or nil, description = say("keyChange"), value = key.id })
 		end
 		local choice = player:menu({ title = say("keys"), subtitle = p.name, items = items })
 		if not choice or not is_owner(p, player.citizenid) then
@@ -662,11 +669,32 @@ local function keys(player, p)
 				other:notify(say("keyGot", { name = p.name }), "success")
 			end
 		else
+			local holder
+			for _, key in p.keys do
+				holder = key.id == choice and key or holder
+			end
+			local act = holder and player:menu({ title = holder.name, subtitle = p.name, items = {
+				{ label = say(holder.decor and "decorDeny" or "decorAllow"), icon = "move", value = "decor", description = say("decorAllowHelp"), disabled = Config.decor.most <= 0 },
+				{ label = say("takeKey"), icon = "trash", value = "take" },
+			} })
+			if not act or not is_owner(p, player.citizenid) or not at_point(player, p, "entry") then
+				continue
+			end
 			for i, key in p.keys do
-				if key.id == choice then
+				if key == holder and act == "decor" then
+					key.decor = not key.decor or nil
+					Housing.save(p)
+					Decor.stop_all(p)
+					local them = key.decor and XEL.getPlayerByCitizenId(key.id)
+					if them then
+						them:notify(say("decorGranted", { name = p.name }), "success")
+					end
+					break
+				elseif key == holder then
 					table.remove(p.keys, i)
 					Housing.save(p)
 					player:notify(say("keyTaken", { name = key.name }), "info")
+					Decor.stop_all(p)
 					local them = XEL.getPlayerByCitizenId(key.id)
 					if them and them.source and inside[them.source] == p.id then
 						go_out(them, base_of(p).entry)
@@ -723,6 +751,9 @@ local function door_menu(player, p, where: string)
 			if can_enter then
 				table.insert(items, { label = say("enter"), value = "enter" })
 			end
+			if Decor.can(player, p) then
+				table.insert(items, { label = say("decorate"), value = "decorate" })
+			end
 			if owner then
 				if kind_of(p).business then
 					table.insert(items, { label = say("till"), right = XEL.money(p.till or 0), value = "till" })
@@ -753,6 +784,12 @@ local function door_menu(player, p, where: string)
 			return ring(player, p)
 		elseif choice == "enter" and mine then
 			go_in(player, p)
+			return
+		elseif choice == "decorate" and mine then
+			-- In a world of its own they go in first. Else they are at its door already.
+			if not can_enter or go_in(player, p) then
+				Decor.start(player, p, true)
+			end
 			return
 		elseif choice == "till" and owner then
 			empty_till(player, p)
@@ -890,7 +927,15 @@ net.on("xel_housing:use", function(source, id, point)
 					door_menu(player, p, point)
 				end
 			elseif point == "inside" and inside[source] == p.id then
-				go_out(player, base_of(p).entry)
+				local what = "out"
+				if Decor.can(player, p) then
+					what = player:menu({ title = p.name, items = { { label = say("promptLeave"), value = "out" }, { label = say("decorate"), value = "decorate" } }, game = true })
+				end
+				if what == "decorate" then
+					Decor.start(player, p)
+				elseif what == "out" and inside[source] == p.id and at_point(player, p, "inside") then
+					go_out(player, base_of(p).entry)
+				end
 			elseif point == "stash" and may(p, player.citizenid) then
 				local size = kind_of(p).stash or {}
 				gesture(player, "storage")
@@ -992,6 +1037,7 @@ XEL.thread(function()
 			end
 		end
 	end
+	Decor.load()
 	Housing.ready = true
 	Housing.tell_all()
 end)
@@ -1038,6 +1084,8 @@ set_interval(1000, function()
 			XEL.thread(look_inside, player)
 		end
 		tell(player)
+		Decor.tell(player)
+		Decor.look(player)
 	end
 end)
 set_interval(5000, function()
@@ -1058,6 +1106,7 @@ net.on("xel_housing:out", function(source)
 end)
 
 net.on("xel_housing:hello", function(source)
+	Decor.forget_player(source)
 	shown[source], marked[source], signed[source], housed[source] = nil, nil, nil, nil
 end)
 
@@ -1091,6 +1140,7 @@ XEL.on("playerLoaded", function(player)
 end)
 
 XEL.on("playerUnloaded", function(_, _, source)
+	Decor.forget_player(source)
 	if inside[source] and worlds then
 		set_zone(source, 0)
 	end
@@ -1098,6 +1148,7 @@ XEL.on("playerUnloaded", function(_, _, source)
 end)
 
 on("player_left", function(who)
+	Decor.forget_player(who.id)
 	inside[who.id], coming[who.id], shown[who.id], marked[who.id], signed[who.id], housed[who.id], using[who.id] = nil, nil, nil, nil, nil, nil, nil
 end)
 

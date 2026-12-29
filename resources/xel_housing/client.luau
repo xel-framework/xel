@@ -15,6 +15,10 @@ net.on("xel_housing:near", function(list)
 end)
 
 set_interval(100, function()
+	if Decorating then
+		asking = false
+		return -- the key is for the furniture (decorate.luau)
+	end
 	local at = #near > 0 and position() or nil
 	local best, least = nil, math.huge
 	for _, d in at and near or {} do
