@@ -14,6 +14,7 @@ Config = {
 		{ resource = "xel_ads", picture = "ads" },
 	},
 
+	network = true, -- the players' network, on the phone's own feed. It reads and likes; posting has no screen yet
 	demo = false, -- a feed with made-up posts, to see that screen
 }
 
@@ -23,6 +24,7 @@ Config.text = {
 		back = "‹ Back",
 		more = "More »",
 		nothing = "Nothing here",
+		network = "Network",
 		wait = "One moment...",
 		route = "The route is on your map.",
 		noRoute = "The map can't show the way.",
@@ -31,6 +33,7 @@ Config.text = {
 		back = "‹ Retour",
 		more = "Suite »",
 		nothing = "Rien ici",
+		network = "Réseau",
 		wait = "Un instant...",
 		route = "L'itinéraire est sur votre carte.",
 		noRoute = "La carte ne peut pas montrer le chemin.",

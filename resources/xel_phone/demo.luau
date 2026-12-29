@@ -28,7 +28,7 @@ local function start()
 	end
 	local list = posts()
 	PHONE_SCREENS.feed("demo", "Feed", list, function(action, post)
-		if action == "like" then
+		if action == "like" and post then
 			liked[post] = not liked[post]
 			post.likes += liked[post] and 1 or -1
 			PHONE_SCREENS.posts("demo", list)

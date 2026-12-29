@@ -1,7 +1,8 @@
 # xel_phone
 
-More apps in the game's own phone for XEL servers: small ads, a taxi, emergency calls, one's vehicles. Needs `xel_core`, and
-for each app the resource it belongs to. Any script can add its own.
+A phone for XEL servers: numbers on SIM cards, contacts, messages, voice calls, photos, a players' network and notices, kept on
+the server; and more apps in the game's own phone, to which any script can add its own. Needs `xel_core`, and for each app the resource it
+belongs to.
 
-Which apps there are is in `config.luau`. `restart xel_phone` after a change.
+The apps are in `config.luau`, all the rest in `server_config.luau`. `restart xel_phone` after a change.
 [Documentation](../../docs/addons/xel_phone.md)

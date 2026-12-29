@@ -1,7 +1,72 @@
 # xel_phone
 
-More apps in the phone the game gives every player, next to those of [`xel_banking`](xel_banking.md) and
-[`xel_bills`](xel_bills.md). Any script can add its own.
+A number to give to others, contacts, messages, calls, photos and a network of the players' own, kept on the server; and more
+apps in the phone the game gives every player, next to those of [`xel_banking`](xel_banking.md) and [`xel_bills`](xel_bills.md).
+
+## What a player has
+
+| | Belongs to | Without a SIM card | Without a phone |
+|---|---|---|---|
+| Number, contacts, blocked numbers, messages, calls | The SIM card | Nothing works, all of it is kept | Nothing works, messages go on arriving |
+| Photos, notices, wallpaper | The character | They work | Kept |
+| Account on the network, posts | The character: a new card changes nothing | They work, unless `Config.social.needSim` | Kept |
+
+- **The phone** is an item: `phone`, `phone_classic`, `phone_blue`, `phone_slim`, `phone_edge` or `phone_pro`. Each has its look in the
+  hand, a shape and [a colour](#the-colour-of-a-phone), always the same. With several, using one in the inventory makes it the one that comes out.
+- **The SIM card** is the item `simcard`. The number is written on the card: given, dropped, stolen or lost, the number goes with it, and
+  so do the contacts and messages. Everyone gets one card, once, as soon as they carry a phone. Shops sell more, each with a new number. With
+  several, using one makes it theirs for now. A number is never given twice.
+- **Giving a number**: **Give my number**, in the list of what one can do with a player. The other says yes or no.
+- **Messages** to someone away, or whose phone is off, wait on the number. Someone who is blocked isn't told.
+- **Calls** go by voice, on a channel of the platform's `voice` resource. They hold their usual key to talk. A call ends when one of them
+  goes down, is handcuffed, or loses the phone or the card.
+- Down or in handcuffs, nobody uses a phone.
+- **A card that is gone is gone**, with its number, contacts and messages: dropped and left on the ground, thrown away, or lost in the hospital
+  with [`death.loseItems`](../xel_core/configuration/main.md). By default, pockets are kept. The first card isn't given twice.
+
+In the game's phone: the last posts of the network, on its own feed. The other screens aren't in this version yet: until they are, messages, calls and
+notices show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+
+## The colour of a phone
+
+A model of the game is only the shape of a phone. Its colour is a **tint**, a whole number from 0 to 23. Each look of `Config.looks` has both, and
+an item can carry a tint of its own, which stays with it when it is given, dropped or after a restart:
+
+```lua
+XEL.registerCommand("blackphone", { playersOnly = true }, function(ctx)
+	ctx.player:addItem("phone_blue", 1, { tint = 6, label = "Large Phone, black" })
+end)
+```
+
+A tint that isn't a whole number from 0 to 23 is ignored: the look's own is used. Without `label` the item keeps its usual name.
+
+The same number is another colour on another model. Known so far, on the large phone (`phone_blue`, blue unless it carries a tint):
+
+| Tint | Colour | Tint | Colour | Tint | Colour |
+|---|---|---|---|---|---|
+| 0 | Blue | 9 | Grey | 17 | Dark green |
+| 1 | Light green | 10 | White | 18 | Yellow |
+| 2 | Orange | 11 | Cream | 19 | Red-orange |
+| 3 | Pale yellow | 12 | Bronze | 20 | Dusty pink |
+| 4 | Beige | 13 | Turquoise | 21 | Lilac |
+| 6 | Black | 14 | Royal blue | 22 | Pale pink |
+| 7 | Amber | 15 | Navy | 23 | Magenta |
+| | | 16 | Apple green | | |
+
+Shops sell the large phone in twelve of them: `colours` of a line of [`Config.stock`](xel_shops.md#configstock).
+
+On the ground, a dropped phone shows its shape without its colour, which is back in the hand of whoever picks it up.
+
+## /phonereports
+
+What players reported on the network, the most reported first: remove it, remove it and suspend the account, or leave it. For the group of
+`Config.social`, `mod` unless changed, and those above it, and any group with the permission `command.phonereports`.
+
+## /phonerestore
+
+`/phonerestore handle` gives a suspended account back. For the same people.
+
+## Apps of other resources
 
 | App | From | What it does |
 |---|---|---|
@@ -21,6 +86,28 @@ block_phone = false
 ```
 
 A tile comes the next time the phone is opened. Where a game's phone can't be changed, nothing shows.
+
+## A notice from your script
+
+```lua
+-- who: a player's number, or a citizen ID, even of someone who is away. True, or false and why.
+local ok, why = call("xel_phone", "notify", player.source, {
+	title = "Garage",
+	text = "Your car is ready", -- may be left out
+	app = "garage", -- which app it is from: letters and digits
+	action = { plate = "ABC 123" }, -- yours, up to 500 characters
+})
+
+-- They opened it.
+on("xel_phone:action", function(source, app, action)
+	if app == "garage" then
+		print(source, action.plate)
+	end
+end)
+```
+
+It answers at once, waits for nothing, and the notice is kept until they read it. Reasons: `not_ready`, `offline`, `invalid`,
+`empty`, `too_long`.
 
 ## An app of your own
 
@@ -53,13 +140,43 @@ Then name your resource in `Config.apps` of `xel_phone`, with a picture of `icon
 
 ## Settings
 
-In `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
+The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
+| `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, and a like. Posting has no screen yet |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 
 The words of each app are in the configuration of its own resource.
+
+All the rest, in `resources/xel_phone/server_config.luau`, which players' games never get. A rate is `{how many, in how many seconds}` for one
+person.
+
+| Setting | What it does |
+|---|---|
+| `Config.phones` | The items that are a phone, and the look of each. An item can carry its own: `player:addItem("phone", 1, { look = "slim", tint = 6 })` |
+| `Config.looks` | The five phones the game has, by name: `{ model = "27ff07a669b198f4", tint = 0 }` |
+| `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once |
+| `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
+| `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |
+| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `keepDays` (60, 0: for ever), `page` |
+| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `channel`: the first voice channel used, `how`: `"phone"`, or `"talk"` for a platform that doesn't know that word, where nobody would hear anything otherwise |
+| `Config.photos` | `width` in pixels (512, the most the phone shows), `bytes` of one (500,000), `perPlayer` (30, with those a message or a post still shows), `total` in MB for the server (700), `rate` |
+| `Config.social` | `enabled`, `needSim`, `length` (300), `comment` (150), `bio`, `name`, `posts` kept for an account (50), `comments` under a post (200), `postRate`, `commentRate`, `page`, `reserved` handles, `group` and `permission` of the staff, `hideAfter`: that many reports hide a post until the staff has looked (0: never) |
+| `Config.notices` | `max` kept for a person (40), `title` and `text` letters, `toast`: the line on the screen |
+| `Config.reads` | Questions of one game that have no rate of their own |
+| `Config.log` | Posts, comments and reports in the server's console. Private messages never are |
+| `Config.serverText` | What players read, `en` and `fr` |
+
+### Room for photos
+
+Photos are in this resource's database: the platform gives scripts no files. One of 480 pixels wide is about 0.4 MB there, so a full gallery of
+30 is about 12 MB, and the 700 MB of `total` hold about 1,800 photos. When they are used up, new ones are refused and everything
+else goes on. The platform stops a database at 1 GB: for more, raise `file_bytes` in server.toml first, then `total`. Its
+daily backups keep seven copies. A photo leaves the database once it is in no gallery, message, contact or post.
+
+A photo has to be a PNG of the size allowed, with nothing else in the file. Who may see one: its owner, and whoever has it in a message or
+a contact, or on the network.

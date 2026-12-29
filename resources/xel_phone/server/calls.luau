@@ -1,0 +1,248 @@
+-- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
+-- Calls. Who rings whom, who answers and when it ends is decided here; the voices go over a channel of the platform's
+-- `voice` resource, one for each call, with the sound of a phone.
+
+local Store, say = Phone.store, Phone.say
+local RULES = Config.calls
+
+table.insert(Phone.tables, [[CREATE TABLE IF NOT EXISTS xel_phone_calls(number TEXT NOT NULL, other TEXT NOT NULL, at BIGINT NOT NULL,
+	mine INTEGER NOT NULL, answered INTEGER NOT NULL, seconds INTEGER NOT NULL, missed INTEGER NOT NULL, PRIMARY KEY(number, at))]])
+
+-- {id, from, to?, fromNumber, toNumber, fromName, toName, state = "ringing" or "talking", at, began?, channel?}
+-- from and to are players; no `to`: it rings nowhere, and the caller isn't told why.
+local calls = {}
+local busy = {} -- citizen id -> their call
+local channels = {} -- channel -> true
+
+local function tell(call, player, state: string, why: string?)
+	local caller = player == call.from
+	Phone.push(player, "call", {
+		id = call.id,
+		state = state,
+		number = if caller then call.toNumber else call.fromNumber,
+		name = if caller then call.toName else call.fromName,
+		why = why,
+	})
+end
+
+local function log(call, number: string, other: string, mine: boolean, answered: boolean, seconds: number)
+	Store.together({
+		{
+			"INSERT INTO xel_phone_calls(number, other, at, mine, answered, seconds, missed) VALUES(?, ?, ?, ?, ?, ?, ?)",
+			{ number, other, call.at, mine and 1 or 0, answered and 1 or 0, seconds, (not mine and not answered) and 1 or 0 },
+		},
+		{
+			"DELETE FROM xel_phone_calls WHERE number = ? AND at <= (SELECT at FROM xel_phone_calls WHERE number = ? ORDER BY at DESC LIMIT 1 OFFSET ?)",
+			{ number, number, RULES.log },
+		},
+	})
+end
+
+-- why: hung_up, refused, no_answer, unavailable, lost
+local function finish(call, why: string)
+	if not calls[call.id] then
+		return
+	end
+	calls[call.id] = nil
+	local answered = call.state == "talking"
+	local seconds = if answered then math.floor(now() - call.began) else 0
+	for _, player in { call.from, call.to } do
+		if busy[player.citizenid] == call then
+			busy[player.citizenid] = nil
+		end
+	end
+	if call.channel then
+		for _, source in call.sources do
+			emit("voice:leave", source, call.channel)
+		end
+		channels[call.channel] = nil
+	end
+	for _, player in { call.from, call.to } do
+		if player.source then
+			tell(call, player, "ended", why)
+		end
+	end
+	XEL.thread(function()
+		log(call, call.fromNumber, call.toNumber, true, answered, seconds)
+		if not call.blocked then
+			log(call, call.toNumber, call.fromNumber, false, answered, seconds)
+		end
+		Phone.changed(call.from, "calls")
+		if call.to then
+			Phone.changed(call.to, "calls")
+			if not answered and why ~= "refused" and call.to.source then
+				Phone.toast(call.to, say("missedCall", { name = call.fromName or call.fromNumber }))
+			end
+		end
+	end)
+end
+
+-- Whether two people can hear each other: voices don't go from one world to another in every game.
+local function reach(a, b): boolean
+	local one, two = player(a.source), player(b.source)
+	if not one or not two then
+		return false
+	elseif one.zone == two.zone then
+		return true
+	end
+	local cross = type(voice) == "table" and voice.cross_zone
+	return type(cross) == "function" and cross(a.source) == true and cross(b.source) == true
+end
+
+Phone.answer("calls.start", { sim = true, rate = RULES.rate }, function(player, line, value)
+	if not RULES.enabled then
+		return nil, "disabled"
+	elseif line.off then
+		return nil, "off"
+	end
+	local other, why = Phone.number(value)
+	if not other then
+		return nil, why
+	elseif other == line.number then
+		return nil, "yourself"
+	end
+	local name = Phone.nameFor(line.number, other)
+	local blocked = Phone.blocks(other, line.number)
+	local to = nil
+	if not blocked then
+		to = Phone.holder(other)
+	end
+	local theirName = to and Phone.nameFor(other, line.number)
+	-- Nothing waits from here on.
+	if busy[player.citizenid] or not player:isStillHere() then
+		return nil, "busy"
+	end
+	if to and (to == player or not Phone.able(to) or busy[to.citizenid] or not reach(player, to)) then
+		to = nil
+	end
+	local call = {
+		id = Phone.id(),
+		from = player,
+		to = to,
+		fromNumber = line.number,
+		toNumber = other,
+		fromName = theirName,
+		toName = name,
+		state = "ringing",
+		at = Phone.stamp(),
+		blocked = blocked,
+	}
+	calls[call.id] = call
+	busy[player.citizenid] = call
+	tell(call, player, "calling")
+	if to then
+		busy[to.citizenid] = call
+		tell(call, to, "incoming")
+		Phone.toast(to, say("callFrom", { name = theirName or line.number }))
+	end
+	-- Nobody there rings for a while too, less long: whether they blocked the number, are away or busy looks the same.
+	set_timeout((if to then RULES.ring else math.min(RULES.ring, 8)) * 1000, function()
+		if calls[call.id] and call.state == "ringing" then
+			finish(call, if to then "no_answer" else "unavailable")
+		end
+	end)
+	return { id = call.id, number = other, name = name }
+end)
+
+Phone.answer("calls.answer", { sim = true }, function(player, line, id, yes)
+	local call = type(id) == "string" and calls[id]
+	if not call or call.to ~= player or call.state ~= "ringing" then
+		return nil, "not_found"
+	elseif yes ~= true then
+		finish(call, "refused")
+		return true
+	elseif line.number ~= call.toNumber or not call.from.source or not reach(call.from, player) then
+		finish(call, "lost")
+		return nil, "unavailable"
+	end
+	local channel = RULES.channel
+	while channels[channel] do
+		channel += 1
+	end
+	channels[channel] = true
+	call.channel, call.state, call.began = channel, "talking", now()
+	call.sources = { call.from.source, player.source }
+	for _, source in call.sources do
+		emit("voice:join", source, channel, RULES.how)
+	end
+	tell(call, call.from, "talking")
+	tell(call, player, "talking")
+	return true
+end)
+
+-- Not through Phone.answer: whoever has just lost their phone can still end it.
+XEL.registerCallback("calls.hangup", function(player)
+	local call = busy[player.citizenid]
+	if not call then
+		return nil, "not_found"
+	end
+	finish(call, if call.to == player and call.state == "ringing" then "refused" else "hung_up")
+	return true
+end)
+
+-- What they carry has changed: a call goes with the phone and the number.
+function Phone.checkCall(player, line)
+	local call = busy[player.citizenid]
+	if call then
+		local number = if call.from == player then call.fromNumber else call.toNumber
+		if not line.item or line.number ~= number or line.off then
+			finish(call, "lost")
+		end
+	end
+end
+
+local function lost(player)
+	local call = busy[player.citizenid]
+	if call then
+		finish(call, "lost")
+	end
+end
+XEL.on("playerUnloaded", lost)
+XEL.on("playerDown", lost)
+XEL.on("playerUpdated", function(player, key)
+	if key == "metadata" and busy[player.citizenid] and not Phone.able(player) then
+		lost(player)
+	end
+end)
+-- Two who come to be in different worlds.
+set_interval(2000, function()
+	for _, call in table.clone(calls) do
+		if call.state == "talking" and not (call.from.source and call.to.source and reach(call.from, call.to)) then
+			finish(call, "lost")
+		end
+	end
+end)
+on("resource_stopping", function()
+	for _, call in calls do
+		for _, source in call.sources or {} do
+			emit("voice:leave", source, call.channel)
+		end
+	end
+end)
+
+Phone.answer("calls.log", { sim = true }, function(player, line)
+	local rows, why = Store.all(
+		[[SELECT l.*, c.name FROM xel_phone_calls l LEFT JOIN xel_phone_contacts c ON c.number = l.number AND c.other = l.other
+		WHERE l.number = ? ORDER BY l.at DESC LIMIT 200]],
+		{ line.number }
+	)
+	if not rows then
+		return nil, why
+	end
+	local missed = false
+	for i, row in rows do
+		missed = missed or tonumber(row.missed) == 1
+		rows[i] = {
+			number = row.other,
+			name = row.name,
+			at = tonumber(row.at),
+			mine = tonumber(row.mine) == 1,
+			answered = tonumber(row.answered) == 1,
+			seconds = tonumber(row.seconds),
+		}
+	end
+	if missed and Store.run("UPDATE xel_phone_calls SET missed = 0 WHERE number = ? AND missed = 1", { line.number }) then
+		Phone.sendState(player)
+	end
+	return rows
+end)

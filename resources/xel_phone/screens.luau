@@ -8,7 +8,8 @@
 -- PHONE_SCREENS.event(e): boolean                       an event of the phone's: whether it was for one of these
 --
 -- A post: {name, avatar?, verified?, caption?, place?, picture?, likes?, comments?, thread = {{name, text}, ...}?}, pictures by
--- their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "options", "like", "profile".
+-- their keys (`phone.picture`). on(action, post, index): "post" (they are on it), "comments", "options", "like", "profile"; and
+-- on("tile") when they are on the tile: time to read again what it will open with.
 
 local FEED = "590c3b27" -- the stock screen it borrows
 local BYTES = 255 -- of one text
@@ -106,7 +107,9 @@ function PHONE_SCREENS.event(e): boolean
 	for _, app in open do
 		if e.app == app.id then
 			local post = app.posts[tonumber(e.post) or 0]
-			if post and app.on and type(e.action) == "string" then
+			if app.on and e.kind == "focus" and e.action == nil then
+				app.on("tile")
+			elseif post and app.on and type(e.action) == "string" then
 				app.on(e.action, post, e.post)
 			end
 			return true
