@@ -135,6 +135,7 @@ case("writing: the button, the server's answer, and a refusal in its words", fun
 	eq(PHONE_WRITING(), true)
 	say({ kind = "select", thread = LEA, action = "write" })
 	type_in("Hello") press("a")
+	eq(notes[#notes], "One moment...", "not sent before the server says so")
 	eq(times("messages.send"), 1) eq(asked("messages.send")[3].to, LEA) eq(asked("messages.send")[3].text, "Hello")
 	refuse("messages.send", "unknown_number")
 end)

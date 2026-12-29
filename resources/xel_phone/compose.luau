@@ -37,7 +37,7 @@ local function finish(text: string?)
 	input.text(false)
 	input.capture(false)
 	pcall(ui.prompt)
-	pcall(ui.game_notice, "tip", if text then PHONE_SAY("sent") else PHONE_SAY("givenUp"), nil, 2) -- takes the box's place
+	pcall(ui.game_notice, "tip", PHONE_SAY(if text then "wait" else "givenUp"), nil, 2) -- takes the box's place; the server hasn't said yes yet
 	line.done(text)
 end
 
