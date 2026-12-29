@@ -7,8 +7,6 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 body.open { background: radial-gradient(#0b0a144d, #0b0a1485); }
-#glass { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.glass #glass { opacity: 1; transition: opacity .12s; }
 body.open.glass { background: none; }
 [hidden] { display: none !important; }
 #stage { position: absolute; left: 50%; top: 50%; width: 1400px; height: 788px; font: 600 21px B, sans-serif; color: #fff; text-transform: uppercase; }
@@ -74,3 +72,24 @@ body.open.glass { background: none; }
 .notice[data-kind="success"] { border-color: #6fd08c; }
 .notice[data-kind="warning"] { border-color: #f3b56b; }
 @keyframes come { from { opacity: 0; translate: 0 1vh; } }
+/* As the game's: the picture frosts first, then the wheel comes over it. */
+#stage:not([hidden]) { animation: open .09s .05s backwards; }
+@keyframes open { from { opacity: 0; } }
+.name.ready { color: #3fe6c3; }
+.name.ready small { color: #c9c6cc; }
+.key { background: #fff; color: #25243a; border-radius: 4px; min-width: 21px; height: 21px; padding: 0 5px; font-size: 14px; line-height: 21px; text-align: center; }
+.key.wide { font-size: 10px; font-weight: 700; height: 19px; line-height: 19px; }
+#stage > .key { background: #ffffff8c; }
+.small .foot { font-size: 18px; line-height: 23px; }
+.small svg.sign { width: 17px; height: 17px; margin: 0 0 -3px 2px; padding: 2px; border-radius: 50%; background: #17151f; }
+.small .sign.care { fill: #ff8fb4; }
+.small .sign.food { fill: #f3b56b; }
+.card { background: #ffffff24; }
+.card .head { background: #25243aeb; height: 53px; padding: 7px 10px; font-size: 19px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .head small { display: block; font-size: 18px; color: #a9a7b8; }
+.stat { height: 45px; padding: 9px 10px 0; font-size: 19px; line-height: 22px; text-shadow: 0 0 2px #000, 0 1px 1px #000; }
+.stat:last-child { margin-bottom: 6px; }
+.stat i { float: right; font-style: normal; background: #25243ae0; padding: 0 5px 0 9px; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+.bar { clear: both; height: 8px; border: 1px solid #0009; background: linear-gradient(#fff 0 0) 0 / calc(var(--n) * 100%) 100% no-repeat, #ffffff59; position: relative; }
+.bar::after { content: ''; position: absolute; left: calc(var(--n) * 100%); top: -4px; width: 3px; height: 14px; background: #fff; border: 1px solid #000; }
+.letgo { right: 27px; top: 744px; display: flex; gap: 9px; align-items: center; font-size: 20px; text-shadow: 0 1px 2px #000; }

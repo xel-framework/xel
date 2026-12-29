@@ -47,9 +47,8 @@ function weapons() {
   for (const item of S.view?.player.items ?? []) {
     const two = GUNS[item.weaponKind];
     if (two) {
-      // A revolver at the top, a pistol beside it, unless that one is taken. A third, from before there was a limit, waits behind.
-      const first = item.weaponKind === 'handguns' && picture(item) !== 'revolver' ? 1 : 0;
-      out[[two[first], two[1 - first]].find((p) => !out[p].length) ?? two[1]].push(item);
+      // As they come. A third, from before there was a limit, waits behind.
+      out[two.find((p) => !out[p].length) ?? two[1]].push(item);
     } else if (item.usable && placeOf(item) !== undefined) out[placeOf(item)].push(item);
   }
   return out;
@@ -85,6 +84,7 @@ function wheel() {
   const nodes = [ring()];
   let name = S.text.empty;
   let sub = S.text.slots[place];
+  let held = false;
   const inHand = all.flat().find((item) => item.held);
   PLACES.forEach(([x, y], p) => {
     const item = all[p].length ? front(all[p], p) : null;
@@ -92,7 +92,9 @@ function wheel() {
     const t = el(`tile${on ? ' on' : ''}`, undefined, { left: x - 69, top: y - 44, width: 138, height: 88 });
     t.style.setProperty('--art', '54px');
     t.style.setProperty('--w', '138px');
-    if (p === HANDS ? !inHand : item?.held) t.classList.add('held');
+    const ready = p === HANDS ? !inHand : item?.held;
+    if (ready) t.classList.add('held');
+    if (on && ready) held = true;
     if (p === HANDS) {
       t.append(art('fist'));
       if (on) { name = S.text.none; sub = inHand ? S.text.away : S.text.hand; }
@@ -107,15 +109,62 @@ function wheel() {
         t.append(foot);
       } else if (item.worn) t.append(el('tick', '✓'));
       if (on) {
-        name = item.label;
+        name = Object.values(S.stats?.[item.name] ?? [])[0] ?? item.label;
         if (all[p].length > 1) nodes.push(el('of', `${all[p].indexOf(item) + 1} / ${all[p].length}`, { left: x - 70, top: y + 50 }));
       } else if (item.count > 1 && !left) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
     }
     nodes.push(t);
   });
-  const mid = el('name mid', name);
+  const mid = el(`name mid${held ? ' ready' : ''}`, name);
   mid.append(Object.assign(document.createElement('small'), { textContent: sub }));
-  return [...nodes, mid];
+  const item = all[place].length ? front(all[place], place) : null;
+  return [...nodes, mid, ...quick(), ...(item ? card(item) : [])];
+}
+
+// The two things at hand of the game's wheel: what heals, and what feeds.
+const key = (name, x, y) => el('key', name, { left: x, top: y });
+const label = (k) => String(k ?? '').toUpperCase();
+const handy = (what) => S.view?.player.items.find((item) => item.usable && !item.weapon && kindOf(item) === what);
+function quick() {
+  return ['care', 'food'].flatMap((what, i) => {
+    const item = handy(what);
+    const t = el(`tile foot-on small${item ? '' : ' gone'}`, undefined, { left: 27 + i * 90, top: 652, width: 79, height: 78 });
+    t.style.setProperty('--art', '46px');
+    t.style.setProperty('--w', '79px');
+    t.append(item ? drawing(item.name) : icon(what === 'care' ? 'heart' : 'food'));
+    const foot = el('foot', `${item?.count ?? 0} `);
+    const sign = icon(what === 'care' ? 'heart' : 'food');
+    sign.classList.add('sign', what);
+    foot.append(sign);
+    t.append(foot);
+    return S.keys[what] ? [t, key(label(S.keys[what]), 56 + i * 90, 745)] : [t];
+  });
+}
+// The figures of a gun, as the game gives them: out of ten.
+function card(item) {
+  const out = [];
+  const [model, ...stats] = Object.values(S.stats?.[item.name] ?? []);
+  if (model) {
+    const c = el('card', undefined, { left: 1062, top: 489, width: 314 });
+    const top = el('head', model);
+    top.append(Object.assign(document.createElement('small'), { textContent: S.text.slots[place] }));
+    c.append(top);
+    S.text.stats.forEach((of, i) => {
+      const line = el('stat', of);
+      line.append(Object.assign(document.createElement('i'), { textContent: stats[i].toFixed(1) }));
+      const bar = el('bar');
+      bar.style.setProperty('--n', stats[i] / 10);
+      line.append(bar);
+      c.append(line);
+    });
+    out.push(c);
+  }
+  if (S.view.drop && S.keys.drop) {
+    const let_ = el('letgo', S.text.let);
+    let_.append(el('key wide', label(S.keys.drop)));
+    out.push(let_);
+  }
+  return out;
 }
 
 const kilos = (g) => (g / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
@@ -287,47 +336,10 @@ function mouse() {
   return svg;
 }
 
-// The game behind, as its own wheel leaves it: blurred, two thirds as bright, red a little to the right and the rest to the
-// left. The figures were measured on it, for a window 1920 wide; the photo is 320.
-const glass = document.getElementById('glass');
-const pane = glass.getContext('2d', { alpha: false });
-const layer = document.createElement('canvas');
-const ink = layer.getContext('2d');
-const LIGHT = { '#f00': 0.67, '#0f0': -1.33, '#00f': -1.33 };
-let coming = 0;
-let parts = '';
-async function behind(png) {
-  const mine = ++coming;
-  const img = new Image();
-  img.src = `data:image/png;base64,${png}`;
-  try { await img.decode(); } catch { return; }
-  if (!S.open || mine !== coming) return;
-  const [w, h] = [img.width, img.height];
-  if (glass.width !== w || glass.height !== h) for (const c of [glass, layer]) Object.assign(c, { width: w, height: h });
-  pane.globalCompositeOperation = 'source-over';
-  pane.fillStyle = '#000';
-  pane.fillRect(0, 0, w, h);
-  pane.globalCompositeOperation = 'lighter';
-  for (const [colour, dx] of Object.entries(LIGHT)) {
-    ink.globalCompositeOperation = 'source-over';
-    ink.filter = `blur(${(14 * w) / 1920}px)`;
-    // A little larger than the frame: the blur would darken its edges.
-    ink.drawImage(img, -4, -4, w + 8, h + 8);
-    ink.filter = 'none';
-    ink.globalCompositeOperation = 'multiply';
-    ink.fillStyle = colour;
-    ink.fillRect(0, 0, w, h);
-    pane.globalAlpha = 0.67;
-    pane.drawImage(layer, -2 + dx * (w / 320), -1, w + 4, h + 2); // a little larger: no edge without one of the three
-  }
-  pane.globalAlpha = 1;
-  document.body.classList.add('glass');
-}
-
 function draw() {
   stage.hidden = !S.open;
   document.body.classList.toggle('open', S.open);
-  if (!S.open) document.body.classList.remove('glass');
+  document.body.classList.toggle('glass', S.glass);
   if (!S.open) return;
   if (boxed()) S.tab = 2;
   stage.className = S.tab === 1 ? 'wheel' : boxed() ? 'grid boxed' : 'grid';
@@ -358,11 +370,6 @@ let note = null;
 let told = ''; // the parts of what is open, until the last one
 let chosen; // the name of what stood where they chose
 addEventListener('message', ({ data: m }) => {
-  if (m.photo) {
-    parts = m.first ? m.photo : parts + m.photo;
-    if (m.last && S.open) behind(parts);
-    return;
-  }
   if (m.notice) {
     note?.remove();
     note = el('notice', m.notice);
@@ -373,6 +380,8 @@ addEventListener('message', ({ data: m }) => {
   }
   if (m.text) S.text = m.text;
   if (m.keys) S.keys = m.keys;
+  if (m.stats) S.stats = m.stats;
+  if ('glass' in m) S.glass = m.glass;
   if (m.view) {
     told = m.first ? m.view : told + m.view;
     if (!m.last) return;
@@ -396,6 +405,11 @@ addEventListener('message', ({ data: m }) => {
   if (still) {
     place = HANDS;
     weapons().forEach((list, p) => { const i = list.findIndex((item) => item.held); if (i >= 0) { place = p; turn[p] = i; } });
+  }
+  if (m.pressed && S.open && S.tab === 1) {
+    const item = m.pressed === 'drop' ? front(weapons()[place], place) : handy(m.pressed);
+    if (item) act(m.pressed === 'drop' ? 'drop' : 'use', { slot: item.slot, count: item.count });
+    return;
   }
   if (m.switch && S.open && !boxed()) return go(S.tab === 1 ? 2 : 1);
   draw();

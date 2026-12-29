@@ -20,30 +20,11 @@ local asked = -10 -- when the pockets were last asked for: only that answer is o
 local painted = false -- XEL's side counts it as open
 local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
 
--- What is behind the wheel: a small photo of the game's own frame, again and again, which the page blurs as the game does.
-local photos = type(phone) == "table" and type(phone.photo) == "function" and type(phone.photo_poll) == "function"
-local waiting, next_photo = false, 0
-local PART = 24000 -- characters of a photo in one message: the page takes no message as long as a whole one
-local function behind()
-	if not photos then
-		return
-	end
-	if waiting then
-		local ok, png, why = pcall(phone.photo_poll)
-		if not ok or png or why then
-			waiting = false
-			next_photo = now() + (png and Config.photo or 1)
-		end
-		if ok and png and mode then
-			for at = 1, #png, PART do
-				SendNUIMessage({ photo = png:sub(at, at + PART - 1), first = at == 1, last = at + PART > #png })
-			end
-		end
-	elseif mode and now() >= next_photo then
-		local ok, asked_ = pcall(phone.photo, 320)
-		waiting = ok and asked_ == true
-		next_photo = now() + 0.1
-	end
+local PART = 24000 -- characters in one message: the page takes no message much longer
+-- What is behind: the game as through frosted glass, drawn by XEL's own page so that its HUD stays sharp over it.
+local function glass(on_: boolean): boolean
+	local ok, drawn = pcall(call, "xel_core", "glass", ME, on_)
+	return ok and drawn == true
 end
 
 local function act(...): boolean
@@ -56,7 +37,13 @@ local function claim()
 end
 claim()
 act("close") -- started again with it open: XEL would go on counting it as open, and open nothing any more
-set_interval(1000, claim)
+glass(false)
+set_interval(1000, function()
+	claim()
+	if mode then
+		glass(true)
+	end
+end)
 input.block("wheel", true)
 
 local paused = false
@@ -121,6 +108,7 @@ end
 local function away()
 	if mode then
 		mode = nil
+		glass(false)
 		hands(false)
 		SendNUIMessage({ open = false })
 	end
@@ -171,6 +159,10 @@ local function show(more)
 	SendNUIMessage(more)
 end
 
+local function opening(tab: number)
+	return { open = true, tab = tab, glass = glass(true), rounds = rounds(), text = words(), stats = Config.stats, keys = Config.keys }
+end
+
 -- Straight to the items: a boot, a storage, somebody's bag. The weapons' half isn't there meanwhile.
 local function box(message): boolean
 	return message.other ~= nil and not message.carried
@@ -190,10 +182,9 @@ provide("showInventory", function(message)
 		show({ rounds = rounds() })
 	elseif box(message) then
 		mode, painted, aim = "stay", true, nil
-		next_photo = 0
 		hands(true)
 		pause(true)
-		show({ open = true, tab = 2, text = words(), rounds = rounds(), keys = { switch = Config.switch } })
+		show(opening(2))
 	else
 		-- Let go before the answer came. XEL has it as open once this has returned, and not before: asked again until then.
 		local left = 20
@@ -210,7 +201,9 @@ end)
 provide("inventoryNotice", function(n)
 	if mode and type(n) == "table" and type(n.text) == "string" then
 		SendNUIMessage({ notice = n.text, kind = n.type })
+		return true
 	end
+	return false
 end)
 provide("closeInventory", function()
 	painted = false
@@ -222,14 +215,12 @@ local function open()
 		return -- a menu, the map, someone down
 	end
 	asked, mode, aim = now(), "hold", nil
-	next_photo = 0
 	hands(true)
 	pause(true)
-	show({ open = true, tab = 1, rounds = rounds(), text = words(), keys = { switch = Config.switch } })
+	show(opening(1))
 end
 
 on("tick", function()
-	behind()
 	if not mode then
 		if input.pressed(Config.key) then
 			down = now()
@@ -253,6 +244,11 @@ on("tick", function()
 	end
 	if input.pressed(Config.switch) and not (view and box(view)) then
 		SendNUIMessage({ switch = true })
+	end
+	for name, key in Config.keys do
+		if mode == "hold" and input.pressed(key) then
+			SendNUIMessage({ pressed = name })
+		end
 	end
 	if mode == "hold" and not input.down(Config.key) then
 		choose()

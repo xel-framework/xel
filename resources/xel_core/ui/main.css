@@ -251,6 +251,12 @@ html[data-input="mouse"] :is(.hint, .cap) { display: none; }
    Measured on the game's own HUD at 1080 lines. It draws health, stamina and ability at 45, 76 and
    107 on the left; ours follow at the same pitch. */
 
+/* The frosted picture, under everything of ours. The game's own three bars stay sharp: it is open where they are. */
+#glass { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 120'%3E%3Cg%3E%3Ccircle cx='45' cy='36' r='12'/%3E%3Ccircle cx='45' cy='66' r='12'/%3E%3Ccircle cx='45' cy='96' r='12'/%3E%3Cpath d='M62 29h140v14H62zM62 59h140v14H62zM62 89h140v14H62z'/%3E%3C/g%3E%3C/svg%3E") var(--safe) var(--safe) / auto calc(var(--u) * 120) no-repeat, linear-gradient(#000 0 0); mask-composite: exclude; }
+body.glass #glass { opacity: 1; transition: opacity .06s; }
+body.glass :is(#prompt, #labels, #walls, #task, #drive) { visibility: hidden; }
+
 #hud { position: fixed; inset: var(--safe); color: var(--hud-text); pointer-events: none; }
 body:has(:is(#characters, #inventory, #loading):not([hidden])) #hud { visibility: hidden; }
 

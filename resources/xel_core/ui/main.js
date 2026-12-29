@@ -850,8 +850,9 @@ const UI = (() => {
     const state = arranging ? { ...SAMPLE, ...Object.fromEntries(Object.entries(real).filter(([, v]) => v !== undefined && v !== '')) } : real;
     hud.hidden = !(state.visible || arranging) || hudMode === 'off';
     const peek = state.peek === true;
+    const glass = state.glass === true; // over the frosted picture: all of it, as the game does
     // The player's own choice for each side, or the server's for all of it.
-    const always = (piece) => peek || state.along === true || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
+    const always = (piece) => peek || glass || state.along === true || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
     let all = always('money');
     const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
     for (const key of Object.keys(PURSES)) {
