@@ -467,19 +467,23 @@ end)
 -- Where players reach it
 ---------------------------------------------------------------------------
 
--- The game's targeting: on any car, the one looked at. The server still checks that they stand at its back.
-XEL.registerAction("trunk", {
-	label = function() return say("trunkAction") end,
-	everyone = true,
-	target = "car",
-	reach = math.min(Config.reach, 10),
-	icon = "car",
-}, function(player, target)
-	local object = type(target) == "table" and XEL.int(target.car, 1) or nil
-	if not object then
-		return player:notify(say("noTrunk"), "warning")
+-- At a boot that stands open (client.luau): the game's own button in it. What their game says is only a hint: the server
+-- checks that they stand at its back.
+net.on("xel_trunk:hello", function(source)
+	net.emit(source, "xel_trunk:rules", { words = say("trunkAction"), reach = math.min(Config.reach, 10), behind = Config.behind })
+end)
+net.on("xel_trunk:faces", function(source, object)
+	local id = XEL.int(object, 1)
+	local o, p = id and thing(id), record(source)
+	if type(o) == "table" and o.kind == "vehicle" and type(o.pos) == "table" and p and p.pos and flat(p.pos, o.pos) <= 20 then
+		net.emit(source, "xel_trunk:faces", id, tonumber(o.heading) or false) -- false: this platform can't say
 	end
-	open_trunk(player, object)
+end)
+net.on("xel_trunk:open", function(source, object)
+	local player, id = XEL.getPlayer(source), XEL.int(object, 1)
+	if player and id then
+		open_trunk(player, id)
+	end
 end)
 
 -- The actions menu (F5): the vehicle whose back they stand at, and the one they sit in.

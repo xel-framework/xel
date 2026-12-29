@@ -192,7 +192,7 @@ What `"native"` brings:
 
 - **The button on a player** ("F  Interact"): [what can be done to them](../interaction.md#the-menu-on-a-person). Turn off the platform's own
   button on players in `server.toml` (`gestures = false`), else there are two.
-- **The game's targeting** (hold Left Alt, look, pick) for things, such as the trunk of a car.
+- **The game's targeting** (hold Left Alt, look, pick) for things, such as a vehicle or an object.
 - **The button of a place** ("F  Garage") stands on the person or the spot it is about once the player is within a step or two and turned
   to it. In a vehicle it is in the corner of the screen, with the key the game gives it there, so that the key to get out stays free; it
   counts once the vehicle stands still. [`keys.interact`](#keys) works as well.
