@@ -15,9 +15,10 @@ Config = {
 	},
 
 	network = true, -- the players' network, on the phone's own feed. To post: its first entry, or a photo of the gallery
+	messages = true, -- conversations and contacts, on the phone's own messages screen
 	-- Stock apps taken off the phone, by id, so that yours fit: its home screen shows 16 tiles. Those here do nothing on a server,
-	-- or crash the game: contacts, fitness, scooters, rides, houses for sale, calls to strangers. The stock gallery and feed go by
-	-- themselves while ours are there.
+	-- or crash the game: contacts, fitness, scooters, rides, houses for sale, calls to strangers. The stock gallery, feed and
+	-- messages go by themselves while ours are there.
 	hide = { "daaf4950", "00945ad8", "bb08193c", "c703db5f", "67158214", "c55f9698" },
 	demo = false, -- a feed with made-up posts, to see that screen
 }
@@ -57,6 +58,22 @@ Config.text = {
 		comment = "Comment",
 		commentHint = "The button beside the phone writes yours.",
 		commentText = "Comment",
+		messages = "Messages",
+		newMessage = "New message",
+		newMessageHint = "To a contact or a number",
+		allMessages = "‹ Messages",
+		contacts = "Contacts",
+		myNumber = "My number:",
+		newContact = "New contact",
+		contactName = "Name of the contact",
+		contactNumber = "Number",
+		contactKept = "Contact saved.",
+		noNumber = "No number",
+		to = "To (name or number)",
+		write = "Write",
+		you = "You:",
+		photo = "Photo",
+		when = "%m/%d, %H:%M", -- month, day, hour, minute
 	},
 	fr = {
 		back = "‹ Retour",
@@ -91,5 +108,21 @@ Config.text = {
 		comment = "Commenter",
 		commentHint = "Le bouton à côté du téléphone écrit le vôtre.",
 		commentText = "Commentaire",
+		messages = "Messages",
+		newMessage = "Nouveau message",
+		newMessageHint = "À un contact ou un numéro",
+		allMessages = "‹ Messages",
+		contacts = "Contacts",
+		myNumber = "Mon numéro :",
+		newContact = "Nouveau contact",
+		contactName = "Nom du contact",
+		contactNumber = "Numéro",
+		contactKept = "Contact enregistré.",
+		noNumber = "Pas de numéro",
+		to = "À (nom ou numéro)",
+		write = "Écrire",
+		you = "Vous :",
+		photo = "Photo",
+		when = "%d/%m, %H:%M", -- day, month, hour, minute
 	},
 }
