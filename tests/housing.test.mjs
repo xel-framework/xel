@@ -30,6 +30,8 @@ register_command("t_own", function(_, w) local p, who = Housing.all[tonumber(w[1
 register_command("t_cars", function(_, w) XEL.thread(function() print("t_cars: " .. json.encode(XEL.getPlayer(tonumber(w[1])):getVehicles())) end) end)
 register_command("t_put", function(_, w) XEL.thread(function() print("t_put: " .. tostring(XEL.call("inventory.add", w[1], "water", 1))) end) end)
 register_command("t_phone", function(_, w) XEL.thread(function() print("t_phone: " .. json.encode(Housing.phone(XEL.getPlayer(tonumber(w[1])), w[2]))) end) end)
+register_command("t_paid", function(_, w) Housing.all[tonumber(w[1])].paid = tonumber(w[2]) print("t_paid: done") end)
+register_command("t_inside", function(_, w) local p = Housing.all[tonumber(w[1])] p.points.inside = { x = tonumber(w[2]), y = 0, z = 10 } Housing.save(p) print("t_inside: done") end)
 register_command("t_names", function() XEL.zones.names = function() return { "docks", "yard" } end print("t_names: done") end)
 register_command("t_yard", function(_, w)
 	local p = Housing.all[tonumber(w[1])]
@@ -133,11 +135,11 @@ await test('its inside: a world of its own, someone let in, and out again', asyn
 });
 
 await test('sold back: never with something left in it, and at half its price', async () => {
-  const stash = `property:${house}:1`; await s.run(`t_put ${stash}`, /t_put: (.*)/);
+  const turn = (await prop(house)).turn, stash = `property:${house}:${turn}`; await s.run(`t_put ${stash}`, /t_put: (.*)/);
   let from = await press(owner, house); await pick(owner, /back to the city/); await owner.told(/Empty its storage/, from); await shut(owner);
   await s.run(`t_clear ${stash}`, /t_clear: true/);
   await press(owner, house); await pick(owner, /back to the city/); await form(owner); answer(owner, {});
-  await until('paid', () => owner.data.money.bank === 450000, 4000); const p = await prop(house); same(p.owner, undefined, 'the owner'); same(p.turn, 2, 'its storage changes');
+  await until('paid', () => owner.data.money.bank === 450000, 4000); const p = await prop(house); same(p.owner, undefined, 'the owner'); same(p.turn, turn + 1, 'its storage changes');
 });
 
 await test('sold to a player: paid, its doors locked, those inside without a key put out, an empty wardrobe', async () => {
@@ -147,9 +149,9 @@ await test('sold to a player: paid, its doors locked, those inside without a key
   ann.move([5, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Palm 1/); await pick(ann, /Put down here: Wardrobe/); await menu(ann); await shut(ann);
   owner.move([5, 0, 10]); await until('the wardrobe', () => /wardrobe/.test(text(owner)), 4000);
   let from = await press(owner, house, 'wardrobe'); await until('open', () => JSON.stringify(owner.events.slice(from).map(e => e.args)).includes('Wardrobe: Palm 1'), 4000);
-  await s.run(`t_put property:${house}:2:wardrobe`, /t_put: (.*)/); owner.move([0, 1, 10]); await sleep(400);
+  const wardrobe = `property:${house}:${(await prop(house)).turn}:wardrobe`; await s.run(`t_put ${wardrobe}`, /t_put: (.*)/); owner.move([0, 1, 10]); await sleep(400);
   from = await press(owner, house); await pick(owner, /someone near/); await owner.told(/Empty its storage/, from); await shut(owner);
-  await s.run(`t_clear property:${house}:2:wardrobe`, /t_clear: true/);
+  await s.run(`t_clear ${wardrobe}`, /t_clear: true/);
   // Someone of theirs is inside when it is sold.
   const guest = ann; guest.move([0, 1, 10]); await sleep(400); await press(owner, house); await pick(owner, /^Go in/); await until('in', async () => await zone(owner) === 70000 + house, 4000);
   owner.move([50, 0, 10]); await press(guest, house); await pick(guest, /^Ring/); await form(owner); answer(owner, {}); await until('let in', async () => await zone(guest) === 70000 + house, 4000);
@@ -191,7 +193,7 @@ await test('a shop: its owner has a part of each sale, once', async () => {
   const store = await make(ann, /^Convenience store/, 'Corner', 50000); await shut(ann);
   await s.run('t_sale shop 100 205', /t_sale: done/); same((await prop(store)).till, 0, 'nobody owns it');
   await press(owner, store); await pick(owner, /^Buy/); await pick(owner, /bank/); await form(owner); answer(owner, {}); await until('bought', async () => (await prop(store)).owner, 4000);
-  for (const sale of ['shop 100 205', 'shop 100 900', 'clothing 100 205', 'shop -50 205']) await s.run(`t_sale ${sale}`, /t_sale: done/);
+  for (const sale of ['shop 50 205', 'shop 2 205', 'shop 1 205', 'shop 3 205', 'shop 44 205', 'shop 100 900', 'clothing 100 205', 'shop -50 205']) await s.run(`t_sale ${sale}`, /t_sale: done/);
   same((await prop(store)).till, 25, 'its till');
   const cash = owner.data.money.cash; await press(owner, store); await pick(owner, /till/); await until('paid', () => owner.data.money.cash === cash + 25, 4000);
   await pick(owner, /till/); await owner.told(/till is empty/); same(owner.data.money.cash, cash + 25, 'paid twice'); await shut(owner);
@@ -280,6 +282,35 @@ await test('leaving the game in there: back at the door the next time, in the wo
 await test('someone in a world of another script is left there', async () => {
   for (const world of [1003, 700001]) { await s.run(`t_world ${ann.id} ${world}`, /t_world: done/); await sleep(1600); same(await zone(ann), world, 'their world'); }
   await s.run(`t_world ${ann.id} 0`, /t_world: done/);
+});
+
+await test('sold between friends for a fortune: the city gives no more than half of its own price', async () => {
+  ann.move([1200, 0, 10]); owner.move([1200, 1, 10]); await sleep(400);
+  const id = await make(ann, /^House/, 'Friends', 1000); await shut(ann);
+  await s.run(`t_own ${id} ${owner.id}`, /t_own: done/); await s.run(`t_paid ${id} 400000`, /t_paid: done/);
+  const bank = owner.data.money.bank; await press(owner, id);
+  const line = Object.values((await menu(owner)).items).find(i => /back to the city/.test(i.label)); same(line.right, '$500', 'what it says');
+  await pick(owner, /back to the city/); await form(owner); answer(owner, {}); await until('sold', async () => !(await prop(id)).owner, 4000); await sleep(400);
+  same(owner.data.money.bank, bank + 500, 'what it gives');
+});
+
+await test('an inside far away: they stay in it while their game gets there; removed with someone in it, they are at its door', async () => {
+  const id = (await props()).find(p => p.name === 'Friends').id; await s.run(`t_own ${id} ${owner.id}`, /t_own: done/);
+  ann.move([2500, 0, 10]); await sleep(400); await s.run(`t_inside ${id} 2500`, /t_inside: done/);
+  await press(owner, id); await pick(owner, /^Go in/); await until('in', async () => await zone(owner) === 70000 + id, 4000);
+  await sleep(3500); same(await zone(owner), 70000 + id, 'on the way'); owner.move([2500, 0, 10]); await until('the way out', () => /Go out/.test(text(owner)), 4000);
+  // This script starts again: they are still in there, and can go out.
+  await s.run('restart xel_housing', /xel_housing/); await sleep(3500); owner.emit('xel_housing:hello'); await until('the way out again', () => /Go out/.test(text(owner)), 5000); same(await zone(owner), 70000 + id, 'after a restart');
+  ann.move([1200, 0, 10]); await sleep(400); ann.say('/property'); await pick(ann, /^Friends/); await pick(ann, /^Remove it/); await form(ann); answer(ann, {});
+  await until('out', async () => await zone(owner) === 0, 4000); await shut(ann);
+});
+
+await test('a key taken back while the storage is open: it closes', async () => {
+  ann.move([1300, 0, 10]); owner.move([1300, 1, 10]); await sleep(400);
+  const id = await make(ann, /^House/, 'Shared', 1000); await pick(ann, /Put down here: Storage/); await menu(ann); await shut(ann);
+  await s.run(`t_own ${id} ${ann.id}`, /t_own: done/); await press(ann, id); await pick(ann, /^Keys/); await pick(ann, /Give a key/); await until('given', async () => (await prop(id)).keys === 1, 3000);
+  const from = await press(owner, id, 'stash'); await until('open', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open), 4000);
+  await pick(ann, /Dale/); await until('closed', () => owner.events.slice(from).some(e => e.name === 'xel:client:inventory' && e.args[0].open === false), 4000); await shut(ann);
 });
 
 await test('a restart keeps everything', async () => {

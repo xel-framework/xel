@@ -33,15 +33,20 @@ local function done(player, p)
 	player:notify(say("saved"), "success")
 end
 
+-- `turn` begins at the clock: the number of one removed may be given again after a restart, and what was in its storage is still kept.
 local function add(def)
 	Housing.last += 1
-	local p = { id = Housing.last, name = def.name, kind = def.kind, price = def.price, entry = def.entry, points = {}, doors = {}, keys = {}, till = 0, turn = 1, parent = def.parent }
+	local p = { id = Housing.last, name = def.name, kind = def.kind, price = def.price, entry = def.entry, points = {}, doors = {}, keys = {}, till = 0, turn = os.time(), parent = def.parent }
 	all[p.id] = p
 	Housing.save(p)
 	return p
 end
 
 local function drop(p)
+	Housing.put_out(p)
+	for _, door in p.parent and {} or p.doors do
+		call("xel_doors", "setDoor", door, true)
+	end
 	all[p.id] = nil
 	p.zone = nil
 	Housing.follow_zone(p)
@@ -52,21 +57,26 @@ local function drop(p)
 	end)
 end
 
+-- After a form: it is still there, and so is their right.
+local function still(player, p): boolean
+	return all[p.id] == p and player.source ~= nil and player:can(PERMISSION)
+end
+
 local change = {} -- what a line of the menu does: fn(player, p, line)
 
 function change.name(player, p)
 	local form = player:input({ title = say("name"), fields = { { name = "name", label = say("name"), required = true, max = 40, default = p.name } } })
 	local name = form and XEL.trim(form.name)
-	if name and name ~= "" then
+	if name and name ~= "" and still(player, p) then
 		p.name = name
 		done(player, p)
 	end
 end
 
 function change.price(player, p)
-	local form = player:input({ title = p.name, fields = { { name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = p.price, required = true } } })
-	local price = form and XEL.int(form.price, 0, 1000000000)
-	if price then
+	local form = player:input({ title = p.name, fields = { { name = "price", label = say("price"), type = "number", min = 1, max = 1000000000, default = p.price, required = true } } })
+	local price = form and XEL.int(form.price, 1, 1000000000)
+	if price and still(player, p) then
 		p.price = price
 		done(player, p)
 	end
@@ -122,11 +132,11 @@ function change.units(player, p)
 		title = say("addUnits"),
 		fields = {
 			{ name = "count", label = say("unitsCount"), type = "number", min = 1, max = 50, default = 4, required = true },
-			{ name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = p.price, required = true },
+			{ name = "price", label = say("price"), type = "number", min = 1, max = 1000000000, default = p.price, required = true },
 		},
 	})
-	local count, price = form and XEL.int(form.count, 1, 50), form and XEL.int(form.price, 0, 1000000000)
-	if not count or not price or all[p.id] ~= p then
+	local count, price = form and XEL.int(form.count, 1, 50), form and XEL.int(form.price, 1, 1000000000)
+	if not count or not price or not still(player, p) then
 		return
 	end
 	local n = #Housing.units_of(p)
@@ -211,7 +221,11 @@ function change.evict(player, p)
 	local owner = p.owner
 	if owner and player:confirm(say("evictAsk", { name = p.name, owner = p.ownerName or "?" }), say("evictText")) and p.owner == owner and all[p.id] == p then
 		-- What is in its storage stays there, for nobody: whoever buys it next has an empty one.
-		p.owner, p.ownerName, p.paid, p.keys, p.till = nil, nil, nil, {}, 0
+		Housing.shut(p)
+		if p.owner ~= owner or all[p.id] ~= p then
+			return
+		end
+		p.owner, p.ownerName, p.paid, p.keys, p.till, p.part = nil, nil, nil, {}, 0, 0
 		p.turn += 1
 		Housing.save(p)
 		Housing.changed_hands(p)
@@ -302,10 +316,10 @@ local function make(player)
 		title = words.get("kinds", kind) or kind,
 		fields = {
 			{ name = "name", label = say("name"), required = true, max = 40 },
-			{ name = "price", label = say("price"), type = "number", min = 0, max = 1000000000, default = def.price or 100000, required = true },
+			{ name = "price", label = say("price"), type = "number", min = 1, max = 1000000000, default = def.price or 100000, required = true },
 		},
 	})
-	local name, price = form and XEL.trim(form.name), form and XEL.int(form.price, 0, 1000000000)
+	local name, price = form and XEL.trim(form.name), form and XEL.int(form.price, 1, 1000000000)
 	if not name or name == "" or not price or not player.source or not player:can(PERMISSION) then
 		return
 	end

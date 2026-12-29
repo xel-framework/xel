@@ -94,7 +94,7 @@ Makes a property where one stands, or changes one of those there are, the neares
 | `accounts` | list | `{ "bank", "cash" }` | What one may pay with |
 | `most` | number | `3` | Properties one character may own at once. `0`: as many as they like |
 | `keys` | number | `8` | Keys an owner may give, for each property |
-| `resale` | number | `0.5` | What the city gives back, as a part of the price paid. `0`: it buys nothing back |
+| `resale` | number | `0.5` | What the city gives back, as a part of the price paid, or of the city's own price if that is lower. `0`: it buys nothing back |
 | `reach` | number | `1.8` | Metres. How close one must be to a point of a property |
 | `offerReach` | number | `6` | Metres. How close the other player must be for a sale or a key |
 | `map.own` | boolean | `true` | One's own properties on the map, and those one has a key of |

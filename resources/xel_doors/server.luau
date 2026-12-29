@@ -466,6 +466,7 @@ function change.remove(player, d)
 		rule(d, nil)
 		swing(d, nil)
 		run("DELETE FROM xel_doors WHERE id = ?", { d.id })
+		emit("xel_doors:removed", d.id, d.name)
 		tell_all()
 		player:notify(say("removed", { name = d.name }), "success")
 	end

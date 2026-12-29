@@ -129,6 +129,7 @@ on pockets too (`"player:<citizen id>"`).
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
 | `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
+| `XEL.call("inventory.closeStash", id, source?)` | `true`. Nobody has it open any more, or that player doesn't |
 
 ```lua
 XEL.registerCommand("restock", { permission = "command.restock" }, function(ctx)

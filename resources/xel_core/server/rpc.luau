@@ -197,6 +197,21 @@ Methods["inventory.openStash"] = function(_, source, id, options)
 	return Core.inventory.open(source, inv, false, thing and { object = thing } or nil)
 end
 
+-- Whoever has it open has it open no longer: everyone, or only `source`.
+Methods["inventory.closeStash"] = function(_, id, source)
+	local inv, why = any_inventory(id)
+	if not inv then
+		return nil, why
+	end
+	for viewer in table.clone(inv.viewers) do
+		local s = Core.sessions[viewer]
+		if (source == nil or viewer == source) and s and s.looking and s.looking.other == inv then
+			Core.inventory.close(viewer)
+		end
+	end
+	return true
+end
+
 -- Goods for money. The goods are known to fit before the money moves, and both
 -- are saved together.
 Methods["shop.buy"] = with_character(function(from, c, cart, account, reason)

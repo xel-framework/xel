@@ -11,15 +11,17 @@ local AROUND = 25 -- metres: the points a game is told of
 local TOLD = 12 -- and how many
 local GRACE = 1.5 -- metres more: positions come a moment late
 local OUTSIDE = 80 -- metres from its inside: someone further was taken away, by a hospital or the staff
+local ARRIVE = 45 -- seconds to get there
 
 local worlds = type(set_zone) == "function"
 
 -- id -> {id, name, kind, price, entry = {x, y, z}, points = {[name] = {x, y, z, own}}, doors = {ids}, keys = {{id, name}}, zone?, parent?,
---   owner?, ownerName?, paid?, till, turn}. `own`: the point is in the world of its inside. `turn`: how often it changed hands,
--- so that a new owner never opens the old one's storage.
+--   owner?, ownerName?, paid?, till, part, turn}. `own`: the point is in the world of its inside. `turn`: another number for each
+-- owner, never used before, so that a new one doesn't open the old one's storage. `part`: of the till, less than 1.
 local all = {}
 local zones = {} -- id -> its zone
 local inside = {} -- source -> id of the property whose inside they are in
+local coming = {} -- source -> when they were sent in, until they are seen there: their game loads the place first
 local busy = {} -- id -> true: it is being bought or sold
 local shown, marked = {}, {} -- source -> what their game was told last
 
@@ -107,6 +109,14 @@ local function stash_of(p, which: string?): string
 	return `property:{p.id}:{p.turn}{if which and which ~= "stash" then ":" .. which else ""}`
 end
 
+-- Waits. Nobody has its storages open any more, or only `source` doesn't.
+local STORAGES = { "stash", "wardrobe", "locker" }
+local function shut(p, source: number?)
+	for _, which in STORAGES do
+		XEL.call("inventory.closeStash", stash_of(p, which), source)
+	end
+end
+
 -- One of the game's gestures (xel_core's config/anims.luau), for everyone to see.
 local function gesture(player, name: string)
 	if player.source then
@@ -121,13 +131,16 @@ end
 local function plain(p): string
 	return json.encode({
 		name = p.name, kind = p.kind, price = p.price, entry = p.entry, points = p.points, doors = p.doors, keys = p.keys, zone = p.zone,
-		parent = p.parent, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, turn = p.turn,
+		parent = p.parent, owner = p.owner, ownerName = p.ownerName, paid = p.paid, till = p.till, part = p.part, turn = p.turn,
 	})
 end
 
 local SAVE = "INSERT INTO xel_properties(id, data) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data"
 
 function Housing.save(p)
+	if all[p.id] ~= p then
+		return -- removed meanwhile: it stays so
+	end
 	db.run(SAVE, { p.id, plain(p) }, function(_, problem)
 		if problem then
 			print(`database: property {p.id} is not saved: {problem}`)
@@ -137,6 +150,9 @@ end
 
 -- Waits. False: it isn't kept, and what was done must be undone.
 local function saved(p): boolean
+	if all[p.id] ~= p then
+		return false
+	end
 	local problem = XEL.await(function(resolve)
 		db.run(SAVE, { p.id, plain(p) }, function(_, why)
 			resolve(why or false)
@@ -208,18 +224,17 @@ local function tell(player)
 		local here = inside[source]
 		for _, p in all do
 			local base = base_of(p)
-			local mine = may(p, player.citizenid)
 			if who.zone == 0 then
-				if not p.parent then
+				if not p.parent and XEL.distance(p.entry, at) <= AROUND then
 					add(p, "entry", p.entry, entry_text(p, player))
 				end
 			elseif here == p.id and base.points.inside then
 				add(p, "inside", base.points.inside, say("promptLeave"))
 			end
-			for _, name in mine and { "stash", "wardrobe", "locker", "garage" } or {} do
+			for name, text in PROMPTS do
 				local point = base.points[name]
-				if point and who.zone == world_of(p, point) then
-					add(p, name, point, say(PROMPTS[name]))
+				if point and who.zone == world_of(p, point) and XEL.distance(point, at) <= AROUND and may(p, player.citizenid) then
+					add(p, name, point, say(text))
 				end
 			end
 		end
@@ -253,14 +268,17 @@ local function mark(player)
 	if not at then
 		return
 	end
-	local list = {}
+	local list, theirs, vacant = {}, {}, {} -- of the buildings: one of theirs in it, one for sale in it
+	for _, u in all do
+		if u.parent then
+			theirs[u.parent] = theirs[u.parent] or may(u, player.citizenid)
+			vacant[u.parent] = vacant[u.parent] or not u.owner
+		end
+	end
 	for _, p in all do
 		if not p.parent then
-			local mine, open = may(p, player.citizenid), not p.owner and not kind_of(p).units
-			for _, u in kind_of(p).units and units_of(p) or {} do
-				mine = mine or may(u, player.citizenid)
-				open = open or not u.owner
-			end
+			local units = kind_of(p).units
+			local mine, open = may(p, player.citizenid) or (units and theirs[p.id]), if units then vacant[p.id] else not p.owner
 			if (mine and Config.map.own) or (open and Config.map.forSale) then
 				table.insert(list, {
 					far = (mine and 0 or 1e6) + XEL.distance(p.entry, at),
@@ -301,6 +319,8 @@ end
 -- Going in and out
 ---------------------------------------------------------------------------
 
+Housing.shut = shut
+
 local function go_in(player, p): boolean
 	local point = base_of(p).points.inside
 	local source = player.source
@@ -312,7 +332,7 @@ local function go_in(player, p): boolean
 	if player.source ~= source or not free(player) then
 		return false
 	end
-	inside[source] = p.id
+	inside[source], coming[source] = p.id, now()
 	set_zone(source, WORLDS + p.id)
 	player:teleport(point)
 	return true
@@ -324,7 +344,7 @@ local function go_out(player, entry)
 	if not source then
 		return
 	end
-	inside[source] = nil
+	inside[source], coming[source] = nil, nil
 	set_zone(source, 0)
 	if entry then
 		player:teleport(entry)
@@ -335,14 +355,21 @@ end
 -- It has another owner, or none: whoever was in there without a key now is outside, and its doors are locked. A flat's doors are
 -- its building's, which the others who live there keep as they are.
 function Housing.changed_hands(p)
-	for source, id in table.clone(inside) do
-		local who = id == p.id and XEL.getPlayer(source)
-		if who and not may(p, who.citizenid) then
-			go_out(who, base_of(p).entry)
-		end
-	end
+	Housing.put_out(p, function(who)
+		return may(p, who.citizenid)
+	end)
 	for _, door in p.parent and {} or p.doors do
 		call("xel_doors", "setDoor", door, true)
+	end
+end
+
+-- Whoever is in there is at its door again, save those `stays` answers true for.
+function Housing.put_out(p, stays)
+	for source, id in table.clone(inside) do
+		local who = id == p.id and XEL.getPlayer(source)
+		if who and not (stays and stays(who)) then
+			go_out(who, base_of(p).entry)
+		end
 	end
 end
 
@@ -389,7 +416,12 @@ end
 
 local function hand_to(p, player, paid: number)
 	p.owner, p.ownerName, p.paid = player.citizenid, player.fullname, paid
-	p.keys, p.till = {}, 0
+	p.keys, p.till, p.part = {}, 0, 0
+end
+
+-- What the city gives for it: never more than it asks itself, whatever one player paid another.
+local function city_price(p): number
+	return math.floor(math.min(p.paid or p.price, p.price) * Config.resale)
 end
 
 local function buy(player, p)
@@ -444,7 +476,7 @@ local function cleared(player, p): boolean
 		player:notify(say("tillFirst"), "warning")
 		return false
 	end
-	for _, which in { "stash", "wardrobe", "locker" } do
+	for _, which in STORAGES do
 		local storage, why = XEL.call("inventory.get", stash_of(p, which))
 		if storage and type(storage.items) == "table" and next(storage.items) then
 			player:notify(say("notEmpty"), "warning")
@@ -458,17 +490,18 @@ local function cleared(player, p): boolean
 end
 
 local function sell_city(player, p)
-	local price = math.floor((p.paid or p.price) * Config.resale)
+	local price = city_price(p)
 	if price <= 0 or not cleared(player, p) then
 		return
 	end
 	if not player:confirm(say("sellAsk", { name = p.name }), say("sellText", { price = XEL.money(price) })) then
 		return
 	end
-	if not at_point(player, p, "entry") or not is_owner(p, player.citizenid) then
+	if not at_point(player, p, "entry") or not is_owner(p, player.citizenid) or city_price(p) ~= price then
 		return player:notify(say("walked"), "warning")
 	end
 	alone(player, p, function()
+		shut(p) -- and nobody opens one until it is done
 		if not cleared(player, p) or not is_owner(p, player.citizenid) or all[p.id] ~= p then
 			return
 		end
@@ -522,6 +555,7 @@ local function sell_player(player, p)
 		return other:notify(say("tooMany", { most = Config.most }), "warning")
 	end
 	alone(player, p, function()
+		shut(p)
 		if not cleared(player, p) or not is_owner(p, player.citizenid) or all[p.id] ~= p then
 			return
 		end
@@ -591,6 +625,9 @@ local function keys(player, p)
 					if them and them.source and inside[them.source] == p.id then
 						go_out(them, base_of(p).entry)
 					end
+					if them and them.source then
+						shut(p, them.source)
+					end
 					break
 				end
 			end
@@ -638,8 +675,8 @@ local function door_menu(player, p)
 					table.insert(items, { label = say("till"), right = XEL.money(p.till or 0), value = "till" })
 				end
 				table.insert(items, { label = say("keys"), right = tostring(#p.keys), value = "keys" })
-				if Config.resale > 0 then
-					table.insert(items, { label = say("sellCity"), right = XEL.money(math.floor((p.paid or p.price) * Config.resale)), value = "city" })
+				if city_price(p) > 0 then
+					table.insert(items, { label = say("sellCity"), right = XEL.money(city_price(p)), value = "city" })
 				end
 				table.insert(items, { label = say("sellPlayer"), value = "player" })
 			end
@@ -747,6 +784,16 @@ local function garage(player, p)
 	if type(choice) ~= "table" or not at_point(player, p, "garage") or not may(p, player.citizenid) then
 		return
 	end
+	-- The menu may have been open a while: is it still theirs, and still where it was?
+	local theirs = false
+	for _, v in player:getVehicles() or {} do
+		if v.id == (choice.store or choice.out) then
+			theirs = if choice.store then v.state == "out" else v.state == "stored" and (v.garage == name or homeless(v.garage, player.citizenid))
+		end
+	end
+	if not theirs or not at_point(player, p, "garage") or not may(p, player.citizenid) then
+		return player:notify(say("failed"), "error")
+	end
 	if choice.store then
 		local ok = XEL.vehicles.store(player, name, choice.store)
 		player:notify(ok and say("garageStored", { label = choice.label }) or say("failed"), ok and "success" or "error")
@@ -774,6 +821,8 @@ net.on("xel_housing:use", function(source, id, point)
 	end
 	if not at_point(player, p, point) then
 		return
+	elseif busy[p.id] and PROMPTS[point] then
+		return player:notify(say("taken"), "warning") -- it is changing hands
 	end
 	using[source] = true
 	XEL.thread(function()
@@ -850,7 +899,10 @@ on("xel:sale", function(sale)
 		end
 	end
 	if best then
-		best.till = (best.till or 0) + math.floor(sale.total * (kind_of(best).share or 0))
+		-- Many small sales make a whole: what is less than 1 is kept for the next.
+		local part = (best.part or 0) + sale.total * (kind_of(best).share or 0)
+		local whole = math.floor(part + 1e-6)
+		best.till, best.part = (best.till or 0) + whole, math.max(part - whole, 0)
 		Housing.save(best)
 	end
 end)
@@ -901,8 +953,14 @@ local function look_inside(player)
 		local point = p and base_of(p).points.inside
 		if not point then
 			go_out(player, p and base_of(p).entry)
-		elseif who.zone == WORLDS + id and XEL.distance(who.pos, point) > OUTSIDE then
-			go_out(player, nil)
+		elseif who.zone == WORLDS + id then
+			if XEL.distance(who.pos, point) <= OUTSIDE then
+				coming[source] = nil
+			elseif not coming[source] then
+				go_out(player, nil)
+			elseif now() - coming[source] > ARRIVE then
+				go_out(player, base_of(p).entry) -- they never got there
+			end
 		end
 	elseif who.zone > WORLDS and who.zone <= WORLDS + Housing.last then
 		-- Only ours: other scripts and the platform have worlds too. This script started again while they were in there.
@@ -941,21 +999,50 @@ XEL.on("playerLoaded", function(player)
 	shown[source], marked[source] = nil, nil
 	-- They left the game in there: back at the entrance, or they would stand in the same rooms in everyone's world.
 	local id = player:getMeta("housing")
-	if id and not inside[source] then
-		local p = all[id]
-		go_out(player, p and base_of(p).entry)
+	if not id then
+		return
 	end
+	XEL.thread(function()
+		-- After a restart of this script they are there before the properties are.
+		while not Housing.ready do
+			XEL.wait(200)
+			if player.source ~= source or XEL.getPlayer(source) ~= player then
+				return
+			end
+		end
+		local who = record(source)
+		if inside[source] or not who then
+			return
+		end
+		local p = all[id]
+		if p and base_of(p).points.inside and who.zone == WORLDS + p.id then
+			inside[source] = p.id -- still in there: only this script started again
+		else
+			go_out(player, p and base_of(p).entry)
+		end
+	end)
 end)
 
 XEL.on("playerUnloaded", function(_, _, source)
 	if inside[source] and worlds then
 		set_zone(source, 0)
 	end
-	inside[source], shown[source], marked[source] = nil, nil, nil
+	inside[source], coming[source], shown[source], marked[source] = nil, nil, nil, nil
 end)
 
 on("player_left", function(who)
-	inside[who.id], shown[who.id], marked[who.id], using[who.id] = nil, nil, nil, nil
+	inside[who.id], coming[who.id], shown[who.id], marked[who.id], using[who.id] = nil, nil, nil, nil, nil
+end)
+
+-- A lock that is gone: its number may be another door's one day.
+on("xel_doors:removed", function(door)
+	for _, p in all do
+		local i = table.find(p.doors, door)
+		if i then
+			table.remove(p.doors, i)
+			Housing.save(p)
+		end
+	end
 end)
 
 -- Put down anywhere with /place: everyone has their own weapons in it.

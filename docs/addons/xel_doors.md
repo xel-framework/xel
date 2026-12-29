@@ -85,6 +85,7 @@ end
 on("xel_doors:changed", function(id, name, locked, source)
 	print(name, locked and "locked" or "unlocked", source or "by itself, or by a script")
 end)
+on("xel_doors:removed", function(id, name) end) -- its number may be given to another door one day
 ```
 
 `setDoor` gives `true`, or `nil` and `unknown` or `invalid`. These work on the server.
