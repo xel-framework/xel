@@ -26,8 +26,9 @@ local BUTTONS = {
 	{ pad = "b", key = "backspace", also = { "r" } },
 }
 -- Escape is the button of the game's own menu, which the platform doesn't let anyone hide:
--- what it does is blocked instead.
-local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" }
+-- what it does is blocked instead. So are the phone (up) and crouching (B): seen in the game
+-- to come through with their buttons hidden.
+local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE", "INPUT_PHONE", "INPUT_DUCK" }
 
 local wishes = {}
 local taken, paused, let_go_at = false, false, -10
@@ -60,7 +61,7 @@ local function settle()
 			input.hide_pad(b.pad, hide)
 		end
 	end
-	local block = taken or (paused and still_down("escape"))
+	local block = taken or (paused and (still_down("escape") or still_down("backspace")))
 	if block ~= paused then
 		paused = block
 		Body.block("menu", PAUSE, block)

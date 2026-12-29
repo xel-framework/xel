@@ -962,6 +962,7 @@ case("a menu leaves the player free: no focus, no mouse, only its own keys", fun
 	eq(HOST.shown("menu").free, true) eq(HOST.shown("menu").back, true)
 	for _, button in { "up", "down", "left", "right", "a", "b" } do eq(HOST.hidden[button], true, button .. " reaches the game") end
 	assert(HOST.blocked.INPUT_FRONTEND_PAUSE and HOST.blocked.INPUT_FRONTEND_PAUSE_ALTERNATE, "Escape opens the game's menu")
+	assert(HOST.blocked.INPUT_PHONE and HOST.blocked.INPUT_DUCK, "up is the phone, B crouches")
 	eq(HOST.blocked.INPUT_MOVE_UD, nil, "can't walk") eq(HOST.hidden.x, nil)
 	-- Keys that stand for the same button still work: running, reloading.
 	HOST.held_keys = { shift = true } HOST.frame()
@@ -1001,7 +1002,7 @@ case("a menu leaves the player free: no focus, no mouse, only its own keys", fun
 	eq(HOST.hidden.a, true, "Enter reaches the game") assert(HOST.blocked.INPUT_FRONTEND_PAUSE, "Escape reaches the game")
 	eq(HOST.hidden.up, nil, "the phone's button kept")
 	HOST.held_keys = nil HOST.frame()
-	eq(next(HOST.hidden), nil) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil)
+	eq(next(HOST.hidden), nil) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil) eq(HOST.blocked.INPUT_PHONE, nil) eq(HOST.blocked.INPUT_DUCK, nil)
 end)
 
 case("a step back: the script is told, and the menu stays up until the one before comes", function()
