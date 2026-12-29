@@ -3,10 +3,10 @@ Config = {
 	key = "tab", -- held for the weapons, as the game's own wheel
 	hold = 0.5, -- seconds: let go sooner, it puts the weapon in the hand away or takes the last one again
 	switch = "a", -- the other half: weapons, items. The letter on the keyboard
-	-- With the wheel open: the first thing that heals and the first to eat or drink of the pockets, and the weapon aimed at let go.
-	keys = { care = "r", food = "f", drop = "ctrl" },
+	-- With the wheel open: the first thing to eat and the first to drink of the pockets, and the weapon aimed at let go.
+	keys = { food = "r", drink = "f", drop = "ctrl" },
 	-- The same with a controller, where the right stick aims. `switch` opens XEL's own inventory, which knows the controller.
-	pad = { key = "lb", switch = "rb", care = "left", food = "right", drop = "down" },
+	pad = { key = "lb", switch = "rb", food = "left", drink = "right", drop = "down" },
 }
 
 -- What players read.

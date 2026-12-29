@@ -3,7 +3,7 @@
 ## Unreleased
 
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
-  (heal, eat or drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
+  (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
   every other container open in it too, with the bag beside them. The wheel can be used with a controller.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
   in with `arms = true`.

@@ -12,7 +12,7 @@ It is new and still changes. Without it, everything it shows is in XEL's own inv
 |---|---|
 | **Tab**, pressed | The weapon in the hand is put away, or the last one taken again |
 | **Tab**, held for half a second | The wheel. The mouse aims, and letting go takes what was aimed at |
-| **R**, **F** | The first thing that heals and the first to eat or drink of the pockets: both are shown at the lower left, with how many there are |
+| **R**, **F** | The first thing to eat and the first to drink of the pockets: both are shown at the lower left, with how many there are. What heals isn't there: it is used from the items |
 | **Ctrl** | Puts the weapon aimed at on the ground |
 | **A**, or the right mouse button | The items, and back |
 
@@ -27,7 +27,7 @@ click sends it across, and a click opens its card, to use, give, drop or destroy
 
 ## With a controller
 
-Hold the left bumper, aim with the right stick, and let go. The cross heals, feeds and lets go of the weapon aimed at. The right bumper opens
+Hold the left bumper, aim with the right stick, and let go. On the cross, left eats, right drinks, and down lets go of the weapon aimed at. The right bumper opens
 XEL's own inventory rather than the grid, and so do boots and storages: the grid is for a mouse.
 
 ## Boots, storages and lockers
@@ -55,12 +55,12 @@ open: the platform can't read it.
 | `key` | string | `"tab"` | The key |
 | `hold` | number | `0.5` | Seconds it is held before the wheel opens |
 | `switch` | string | `"a"` | From the weapons to the items and back. The letter on the keyboard |
-| `keys.care` | string | `"r"` | With the wheel open: heal |
-| `keys.food` | string | `"f"` | With the wheel open: eat or drink |
+| `keys.food` | string | `"r"` | With the wheel open: eat |
+| `keys.drink` | string | `"f"` | With the wheel open: drink |
 | `keys.drop` | string | `"ctrl"` | With the wheel open: let go of the weapon aimed at |
 | `pad.key` | string | `"lb"` | With a controller: the button held |
 | `pad.switch` | string | `"rb"` | With a controller: XEL's own inventory |
-| `pad.care`, `pad.food`, `pad.drop` | string | `"left"`, `"right"`, `"down"` | With a controller: as `keys` |
+| `pad.food`, `pad.drink`, `pad.drop` | string | `"left"`, `"right"`, `"down"` | With a controller: as `keys` |
 | `text` | table | `en`, `fr` | `Config.text`: the words of each language |
 
 `stats.luau` has the figures of the card, by item. A gun that isn't in it has no card.

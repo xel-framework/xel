@@ -83,7 +83,7 @@ body.open.glass { background: none; }
 #stage > .key { background: #ffffff8c; }
 .small .foot { font-size: 18px; line-height: 23px; }
 .small svg.sign { width: 17px; height: 17px; margin: 0 0 -3px 2px; padding: 2px; border-radius: 50%; background: #17151f; }
-.small .sign.care { fill: #ff8fb4; }
+.small .sign.drink { fill: #8fc7ff; }
 .small .sign.food { fill: #f3b56b; }
 .card { background: #ffffff24; }
 .card .head { background: #25243aeb; height: 53px; padding: 7px 10px; font-size: 19px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

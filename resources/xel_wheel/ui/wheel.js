@@ -122,20 +122,21 @@ function wheel() {
   return [...nodes, mid, ...quick(), ...(item ? card(item) : [])];
 }
 
-// The two things at hand of the game's wheel: what heals, and what feeds.
+// The two things at hand, where the game's wheel has its own: something to eat, and something to drink.
 const key = (name, x, y) => el('key', name, { left: x, top: y });
 const ARROWS = { left: '◀', right: '▶', down: '▼', up: '▲' };
 const label = (k) => ARROWS[k] ?? String(k ?? '').toUpperCase();
-const handy = (what) => S.view?.player.items.find((item) => item.usable && !item.weapon && kindOf(item) === what);
+const handy = (what) => S.view?.player.items.find((item) => item.usable && !item.weapon && !item.wear && itemKind(item) === what);
 function quick() {
-  return ['care', 'food'].flatMap((what, i) => {
+  return ['food', 'drink'].flatMap((what, i) => {
     const item = handy(what);
     const t = el(`tile foot-on small${item ? '' : ' gone'}`, undefined, { left: 27 + i * 90, top: 652, width: 79, height: 78 });
     t.style.setProperty('--art', '46px');
     t.style.setProperty('--w', '79px');
-    t.append(item ? drawing(item.name) : icon(what === 'care' ? 'heart' : 'food'));
+    const glyph = what === 'drink' ? 'water' : 'food';
+    t.append(item ? drawing(item.name) : icon(glyph));
     const foot = el('foot', `${item?.count ?? 0} `);
-    const sign = icon(what === 'care' ? 'heart' : 'food');
+    const sign = icon(glyph);
     sign.classList.add('sign', what);
     foot.append(sign);
     t.append(foot);
