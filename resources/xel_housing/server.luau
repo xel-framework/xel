@@ -682,6 +682,21 @@ local function building(player, p)
 end
 
 -- Its garage: a vehicle put away here waits here. xel_garage's own rule holds: one whose garage is gone comes out anywhere.
+-- A car whose garage is gone, or is that of a property they no longer have: it can be taken out here.
+local function homeless(name, citizen): boolean
+	local id = type(name) == "string" and tonumber(string.match(name, "^property%-(%d+)$"))
+	if id then
+		return not (all[id] and may(all[id], citizen))
+	end
+	local known = XEL.getPlaces("garage")
+	for _, place in known or {} do
+		if place.name == name then
+			return false
+		end
+	end
+	return known ~= nil
+end
+
 local function garage(player, p)
 	local name = `property-{p.id}`
 	local list = player:getVehicles()
@@ -693,7 +708,7 @@ local function garage(player, p)
 	for _, v in list do
 		if v.state == "out" and v.position and XEL.distance(v.position, base_of(p).points.garage) <= 15 then
 			table.insert(items, 1, { label = `{v.label}`, right = v.plate, description = say("promptGarage"), value = { store = v.id, label = v.label } })
-		elseif v.state == "stored" and v.garage == name then
+		elseif v.state == "stored" and (v.garage == name or homeless(v.garage, player.citizenid)) then
 			table.insert(items, { label = v.label, right = v.plate, value = { out = v.id, label = v.label } })
 		end
 	end
