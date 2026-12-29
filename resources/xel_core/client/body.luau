@@ -1591,14 +1591,23 @@ net.on("xel:body:kill", function()
 	end
 end)
 
+-- The platform refuses a move while it makes another, and whoever came in or went out just before would be left in the wrong
+-- place. So it waits for its turn; of several, only the last is made.
+local asked = 0
 net.on("xel:body:teleport", function(at)
 	if not teleport or type(at) ~= "table" then
 		return
-	elseif car_comes() then
+	end
+	asked += 1
+	local mine = asked
+	if not teleport.busy() and car_comes() then
 		return jump(at.x, at.y, at.z)
 	end
 	XEL.thread(function()
-		if out_of_car() then
+		wait_for(function()
+			return mine ~= asked or not teleport.busy()
+		end, 15)
+		if mine == asked and (car_comes() or out_of_car()) and mine == asked then
 			jump(at.x, at.y, at.z)
 		end
 	end)

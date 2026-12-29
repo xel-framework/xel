@@ -484,7 +484,7 @@ await test('a restart while a piece is in hand: told that they are done, and not
 
 await test('sold to the city: its furniture is paid for and gone, and the next owner finds it as it was', async () => {
   const bank = owner.data.money.bank; owner.move([3000, 0, 10]); await sleep(500);
-  await s.run(`t_paid ${flat} 1000`, /t_paid: done/); await press(owner, flat); await pick(owner, /back to the city/); const f = await form(owner); if (!/\$575, \$75 of it for the furniture/.test(JSON.stringify(f))) throw new Error(JSON.stringify(f)); answer(owner, {});
+  await s.run(`t_paid ${flat} 1000`, /t_paid: done/); await press(owner, flat); same(Object.values((await menu(owner)).items).find(i => /back to the city/.test(i.label)).right, '$575', 'what the menu says'); await pick(owner, /back to the city/); const f = await form(owner); if (!/\$575, \$75 of it for the furniture/.test(JSON.stringify(f))) throw new Error(JSON.stringify(f)); answer(owner, {});
   await until('paid', () => owner.data.money.bank === bank + 575, 4000); same(await kept(flat), null, 'what is kept'); await until('gone', () => !ann.decor[flat], 4000);
 });
 
@@ -494,6 +494,9 @@ await test('in an inside of its own: only who is in there is told, and another s
   await press(owner, id); await pick(owner, /^Decorate/); await until('in, at work', async () => await zone(owner) === 70000 + id && owner.work?.id === id, 4000); owner.move([3303, 0, 10]); await sleep(500);
   await take(owner, /^Seats/, /^Stool/); same(await put(owner, 'stool', 3300, 0.2), false, 'in the way in'); same(await put(owner, 'stool', 3304), true, 'put down');
   await sleep(1200); if (ann.decor?.[id]) throw new Error('told from another world');
+  // Out by its way out, with a piece in hand: done at once.
+  await take(owner, /^Seats/, /^Stool/); owner.move([3300, 0, 10]); await sleep(500); await press(owner, id, 'inside'); await pick(owner, /^Go out/); await until('done at the door', () => owner.work === undefined, 1000); await until('out', async () => await zone(owner) === 0, 4000);
+  await press(owner, id); await pick(owner, /^Decorate/); await until('in again', async () => await zone(owner) === 70000 + id && owner.work?.id === id, 4000);
   ann.say('/property'); await pick(ann, /^Decor 2/); await pick(ann, /^Inside: choose it/); await menu(ann); await shut(ann);
   await until('put away', async () => (await kept(id)).pieces[0].x === undefined, 4000); same(owner.work, undefined, 'still at work');
   ann.say('/property'); await pick(ann, /^Decor 2/); await pick(ann, /^Remove it/); await form(ann); answer(ann, {}); await until('forgotten', async () => await kept(id) === null, 4000); await shut(ann);

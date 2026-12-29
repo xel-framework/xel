@@ -273,6 +273,8 @@ local function stop(source: number)
 	end
 end
 
+Decor.quit = stop -- they go out: done at once, with nothing left in their hands
+
 -- `arriving`: they are on their way in.
 function Decor.start(player, p, arriving: boolean?)
 	if not player.source or not Decor.can(player, p) then

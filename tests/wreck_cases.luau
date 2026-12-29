@@ -82,6 +82,11 @@ case("a move asked for while the platform holds another: made as soon as it lets
 	HOST.server("xel:client:spawn", { id = 2, position = { x = 5, y = 4, z = 5 } })
 	HOST.wait(2.6)
 	eq(refused, 0, "refused") eq(HOST.pos.x, 5, "there within half a second")
+	-- The same when a script asks; of two, the last one.
+	HOST.pos, held = { x = 0, y = 0, z = 5 }, now() + 2
+	HOST.server("xel:body:teleport", { x = 100, y = 0, z = 5 }) HOST.server("xel:body:teleport", { x = 200, y = 0, z = 5 })
+	HOST.wait(1) eq(HOST.pos.x, 0, "before its turn")
+	HOST.wait(1.6) eq(refused, 0, "refused") eq(HOST.pos.x, 200, "the last one asked for")
 	teleport.busy = busy
 end)
 

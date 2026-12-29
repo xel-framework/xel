@@ -393,6 +393,7 @@ local function go_out(player, entry)
 		return
 	end
 	inside[source], coming[source] = nil, nil
+	Decor.quit(source)
 	set_zone(source, 0)
 	if entry then
 		player:teleport(entry)
@@ -760,7 +761,7 @@ local function door_menu(player, p, where: string)
 				end
 				table.insert(items, { label = say("keys"), right = tostring(#p.keys), value = "keys" })
 				if city_price(p) > 0 then
-					table.insert(items, { label = say("sellCity"), right = XEL.money(city_price(p)), value = "city" })
+					table.insert(items, { label = say("sellCity"), right = XEL.money(city_price(p) + Decor.worth(p)), value = "city" })
 				end
 				table.insert(items, { label = say("sellPlayer"), value = "player" })
 			end
