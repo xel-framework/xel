@@ -10,7 +10,7 @@
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
 local VERSION = "1.1.2"
-local RELEASE: string? = nil -- in a copy: the version of its resource, from resource.toml (`node tools/sdk.mjs`)
+local RELEASE: string? = "1.1.2" -- in a copy: the version of its resource, from resource.toml (`node tools/sdk.mjs`)
 local CORE = "xel_core"
 
 XEL = {
