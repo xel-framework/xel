@@ -96,11 +96,8 @@ end
 -- what was there before the limit stays. `leaving`: what makes room for it.
 local function misfit(inv, name: string, leaving: any?, count: number?): string?
 	-- A weapon locker: guns, blades, their rounds and parts.
-	if inv.only == "weapons" then
-		local def = definition(name)
-		if not (def and (def.kind == "weapon" or def.weapon or (type(def.use) == "table" and (def.use.weapon or def.use.ammo)))) then
-			return "only_weapons"
-		end
+	if inv.only == "weapons" and not (definition(name) or {}).arms then
+		return "only_weapons"
 	end
 	local kind, limit = gun_limit(name)
 	if kind and limit and inv.owner then
