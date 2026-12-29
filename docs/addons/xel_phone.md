@@ -26,6 +26,10 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 
 In the game's phone, on its own screens:
 
+- **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
+  the bubbles and photos of both, and **Write** at the bottom. One that comes in shows at once. **New message** asks for a contact's name, or the
+  start of it, or a number. **Contacts** is above the conversations, with the player's own number: their list, and **New contact**. Choosing a
+  contact opens the conversation with them.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. With none, there is no card.
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
@@ -36,7 +40,8 @@ In the game's phone, on its own screens:
 
 What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
 
-The other screens aren't in this version yet: until they are, messages and calls show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+The phone shows the last 24 conversations, 24 contacts, and up to 40 bubbles of a conversation. Sending a photo, blocking someone and removing a
+contact have no screen yet; the server does all three. Calls have none either: they show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
 
 ## Lines
 
@@ -193,6 +198,7 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
 | `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
+| `messages` | `true` | Conversations and contacts as an app, on the phone's own messages screen |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 

@@ -19,6 +19,7 @@ local say = PHONE_SAY
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local tile = nil -- our app's id
 local limits, number = {}, nil
+local without = nil -- why there is no number, in the server's words
 local threads, contacts, names = {}, {}, {} -- names: number -> contact
 local talk = nil -- the open conversation: {id, messages}
 local book = false -- the list is of the contacts, not of the conversations
@@ -108,7 +109,7 @@ local function draw()
 	end
 	local list, above = {}, {}
 	if not number then
-		above[1] = { id = "none", name = PHONE_WORDS and PHONE_CLEAN(PHONE_WORDS.no_sim) or say("noNumber"), opens = false }
+		above[1] = { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false }
 	elseif book then
 		above[1] = { id = "back", name = say("allMessages"), opens = false }
 		above[2] = { id = "add", name = say("newContact"), opens = false }
@@ -349,8 +350,10 @@ table.insert(PHONE_STATES, function(got)
 		return close()
 	end
 	limits = type(got.limits) == "table" and got.limits or limits
-	local changed = got.number ~= number
-	number = got.number
+	local words = PHONE_WORDS or {}
+	local why = if (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
+	local changed = got.number ~= number or not number and why ~= without
+	number, without = got.number, why
 	if changed then
 		threads, contacts, names, talk, book = {}, {}, {}, nil, false -- another card: none of the last one's
 	end
