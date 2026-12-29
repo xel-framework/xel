@@ -66,6 +66,7 @@ body.open.glass { background: none; }
 /* A long thing is as wide as its place lets it be; its square is higher than the place, and empty there. */
 .tile .shot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(calc(var(--art) * 1.22 * var(--long, 1)), calc(var(--w) * .9)); }
 .tile.foot-on .shot { top: 38%; }
+.wheel .hand .shot { width: 74px; }
 .lift .shot { display: block; width: 74px; }
 .notice { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); background: #25243af0; border-left: 5px solid #fff; color: #fff; font: 600 2.5vh B, sans-serif; padding: 1vh 2vh; animation: come .15s; }
 .notice[data-kind="error"] { border-color: #f0475c; }

@@ -100,6 +100,7 @@ function wheel() {
       if (on) { name = S.text.none; sub = inHand ? S.text.away : S.text.hand; }
     } else if (item) {
       t.append(drawing(item.name));
+      if (item.weaponKind === 'handguns') t.classList.add('hand');
       const left = S.rounds?.[item.weapon];
       if (left) {
         const foot = el('foot', left.clip === undefined ? '' : `${left.clip} `);
