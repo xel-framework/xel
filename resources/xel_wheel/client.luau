@@ -15,6 +15,7 @@ end
 local STILL = { "attack", "aim", "punch", "grapple", "enter", "INPUT_DUCK", "INPUT_RELOAD", "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
+local was, pointed = false, nil -- the button of the controller a frame ago; the place its stick last pointed at
 local down = nil -- since when the key is down, before the wheel opens
 local asked = -10 -- when the pockets were last asked for: only that answer is ours
 local painted = false -- XEL's side counts it as open
@@ -33,7 +34,7 @@ local function act(...): boolean
 end
 
 local function claim()
-	pcall(call, "xel_core", "inventoryScreen", ME)
+	pcall(call, "xel_core", "inventoryScreen", ME, { pad = true })
 end
 claim()
 act("close") -- started again with it open: XEL would go on counting it as open, and open nothing any more
@@ -61,9 +62,26 @@ local function words()
 	return Config.text[string.sub(tostring(lang), 1, 2)] or Config.text.en
 end
 
+-- The controller now, nil without one or while the keys belong to something else.
+local function stick()
+	local ok, p = pcall(function()
+		return input.pad()
+	end)
+	return ok and type(p) == "table" and p.connected ~= false and p or nil
+end
+local by_pad = false -- opened with the controller
+
 local function hands(on_: boolean)
 	for _, name in STILL do
 		pcall(input.block, name, on_)
+	end
+	for name, button in Config.pad do
+		if name ~= "key" then
+			pcall(input.hide_pad, button, on_)
+		end
+	end
+	if by_pad then
+		return -- no pointer: the stick is read here
 	end
 	SetNuiFocusKeepInput(on_) -- they walk on: only the pointer is the page's
 	SetNuiFocus(false, on_)
@@ -160,7 +178,7 @@ local function show(more)
 end
 
 local function opening(tab: number)
-	return { open = true, tab = tab, glass = glass(true), rounds = rounds(), text = words(), stats = Config.stats, keys = Config.keys }
+	return { open = true, tab = tab, glass = glass(true), rounds = rounds(), text = words(), stats = Config.stats, pad = by_pad, keys = if by_pad then Config.pad else Config.keys }
 end
 
 -- Straight to the items: a boot, a storage, somebody's bag. The weapons' half isn't there meanwhile.
@@ -170,7 +188,7 @@ end
 
 provide("showInventory", function(message)
 	local ours = mode or now() - asked <= 3
-	if not ours and not box(message) then
+	if not ours and (message.pad or not box(message)) then
 		return false -- opened by its own key: XEL's page
 	end
 	view, asked = message, -10 -- one answer to one question: the next may be to XEL's own key
@@ -181,7 +199,7 @@ provide("showInventory", function(message)
 		end
 		show({ rounds = rounds() })
 	elseif box(message) then
-		mode, painted, aim = "stay", true, nil
+		mode, painted, aim, by_pad = "stay", true, nil, false
 		hands(true)
 		pause(true)
 		show(opening(2))
@@ -210,29 +228,33 @@ provide("closeInventory", function()
 	away()
 end)
 
-local function open()
+local function open(pad_: boolean)
 	if not act("open") then
 		return -- a menu, the map, someone down
 	end
-	asked, mode, aim = now(), "hold", nil
+	asked, mode, aim, by_pad, pointed = now(), "hold", nil, pad_, nil
 	hands(true)
 	pause(true)
 	show(opening(1))
 end
 
 on("tick", function()
+	local p = stick()
+	local button = p ~= nil and p[Config.pad.key] == true
 	if not mode then
-		if input.pressed(Config.key) then
-			down = now()
-		elseif down and not input.down(Config.key) then
+		if input.pressed(Config.key) or (button and not was) then
+			down, by_pad = now(), button
+		elseif down and not (if by_pad then button else input.down(Config.key)) then
 			down = nil
 			act("hand")
 		elseif down and now() - down >= Config.hold then
 			down = nil
-			open()
+			open(by_pad)
 		end
+		was = button
 		return
 	end
+	was = button
 	if not painted and asked > 0 and now() - asked > 0.7 then
 		-- Seen once: empty places, as no answer came. Asked again.
 		print("xel_wheel: no answer to the pockets, asked again")
@@ -241,6 +263,34 @@ on("tick", function()
 	end
 	if input.pressed("escape") or (mode == "stay" and input.pressed(Config.key)) then
 		return away()
+	end
+	if by_pad and mode == "hold" then
+		if p and math.sqrt(p.rx * p.rx + p.ry * p.ry) > 0.5 then
+			local way = math.floor(math.atan2(p.rx, p.ry) / math.pi * 4 + 8.5) % 8
+			if way ~= pointed then
+				pointed = way
+				SendNUIMessage({ place = way })
+			end
+		end
+		for name, b in Config.pad do
+			if name ~= "key" and input.pad_pressed(b) then
+				if name == "switch" then
+					away()
+					set_timeout(150, function()
+						if not mode then
+							asked = -10
+							act("open") -- the answer isn't ours: XEL's own page
+						end
+					end)
+					return
+				end
+				SendNUIMessage({ pressed = name })
+			end
+		end
+		if not button then
+			choose()
+		end
+		return
 	end
 	if input.pressed(Config.switch) and not (view and box(view)) then
 		SendNUIMessage({ switch = true })

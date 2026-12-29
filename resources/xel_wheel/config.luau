@@ -5,6 +5,8 @@ Config = {
 	switch = "a", -- the other half: weapons, items. The letter on the keyboard
 	-- With the wheel open: the first thing that heals and the first to eat or drink of the pockets, and the weapon aimed at let go.
 	keys = { care = "r", food = "f", drop = "ctrl" },
+	-- The same with a controller, where the right stick aims. `switch` opens XEL's own inventory, which knows the controller.
+	pad = { key = "lb", switch = "rb", care = "left", food = "right", drop = "down" },
 }
 
 -- What players read.

@@ -146,6 +146,7 @@ end
 -- Another resource draws the inventory in place of this page. As with clearScreen, it says so again at least every
 -- three seconds and is forgotten otherwise: then the inventory is this page's again.
 local painter, painter_until = nil, 0
+local painter_pad = false
 local painted = false -- what they have open is on its page
 local function painting(): boolean
 	return painter ~= nil and now() < painter_until
@@ -171,11 +172,13 @@ end
 
 local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
 if type(provide) == "function" then
-	provide("inventoryScreen", function(name)
+	-- `more.pad`: its page can be used with a controller too.
+	provide("inventoryScreen", function(name, more)
 		if type(name) ~= "string" or name == "" or #name > 64 or (painter ~= name and painting()) then
 			return false
 		end
 		painter, painter_until = name, now() + 3
+		painter_pad = type(more) == "table" and more.pad == true
 		return true
 	end)
 	-- What the player did on its page. The server checks it all, as it does for ours.
@@ -948,8 +951,9 @@ net.on("xel:client:inventory", function(message)
 		end
 		opening = message.n
 	end
-	-- Not with a gamepad: this page knows how to be used with one, another may not.
-	if message.open and painting() and not Page.onPad then
+	-- With a gamepad only if it says so: this page knows how to be used with one, another may not.
+	if message.open and painting() and (painter_pad or not Page.onPad) then
+		message.pad = Page.onPad or nil
 		local ok, taken = pcall(call, painter, "showInventory", message)
 		if ok and taken == true then
 			painted = true

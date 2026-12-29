@@ -124,7 +124,8 @@ function wheel() {
 
 // The two things at hand of the game's wheel: what heals, and what feeds.
 const key = (name, x, y) => el('key', name, { left: x, top: y });
-const label = (k) => String(k ?? '').toUpperCase();
+const ARROWS = { left: '◀', right: '▶', down: '▼', up: '▲' };
+const label = (k) => ARROWS[k] ?? String(k ?? '').toUpperCase();
 const handy = (what) => S.view?.player.items.find((item) => item.usable && !item.weapon && kindOf(item) === what);
 function quick() {
   return ['care', 'food'].flatMap((what, i) => {
@@ -351,7 +352,7 @@ function draw() {
     return h;
   });
   if (boxed()) stage.replaceChildren(el('title', S.view.other.label), ...grid());
-  else stage.replaceChildren(...halves, mouse(), ...(S.tab === 1 ? wheel() : grid()));
+  else stage.replaceChildren(...halves, S.pad ? key(label(S.keys.switch), 687, 40) : mouse(), ...(S.tab === 1 ? wheel() : grid()));
   const down = stage.querySelector('.scroll');
   if (down) down.scrollTop = scrolled;
 }
@@ -380,7 +381,7 @@ addEventListener('message', ({ data: m }) => {
     return;
   }
   if (m.text) S.text = m.text;
-  if (m.keys) S.keys = m.keys;
+  if (m.keys) Object.assign(S, { keys: m.keys, pad: m.pad === true });
   if (m.stats) S.stats = m.stats;
   if ('glass' in m) S.glass = m.glass;
   if (m.view) {
@@ -406,6 +407,12 @@ addEventListener('message', ({ data: m }) => {
   if (still) {
     place = HANDS;
     weapons().forEach((list, p) => { const i = list.findIndex((item) => item.held); if (i >= 0) { place = p; turn[p] = i; } });
+  }
+  if ('place' in m && S.open && S.tab === 1) {
+    moved = true;
+    place = m.place;
+    draw();
+    return aimed();
   }
   if (m.pressed && S.open && S.tab === 1) {
     const item = m.pressed === 'drop' ? front(weapons()[place], place) : handy(m.pressed);
