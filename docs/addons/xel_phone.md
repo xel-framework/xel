@@ -21,10 +21,44 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 - **Calls** go by voice, on a channel of the platform's `voice` resource. They hold their usual key to talk. A call ends when one of them
   goes down, is handcuffed, or loses the phone or the card.
 - Down or in handcuffs, nobody uses a phone.
-- **A card that is gone is gone**, with its number, contacts and messages: dropped and left on the ground, thrown away, or lost in the hospital
-  with [`death.loseItems`](../xel_core/configuration/main.md). By default, pockets are kept. The first card isn't given twice.
+- **A lost card is replaced in a shop**, with the same number: see [Lines](#lines). Dropped and left, thrown away, stolen, or lost in the hospital
+  with [`death.loseItems`](../xel_core/configuration/main.md), it is the same. The first card isn't given twice.
 
 The screens in the game's phone for all this aren't in this version yet: until they are, messages, calls and notices show as a line on the screen.
+
+## Lines
+
+A number is a **line**, and a line has a **holder**: the character the number was first given to, kept in the database. Carrying a card and
+holding its line are two things:
+
+| | Whoever carries the card | The holder of the line |
+|---|---|---|
+| Calls, writes, reads the messages and contacts | Yes | Only with the card |
+| Has a lost card replaced | No | Yes |
+| Hands the line over | No | Yes |
+
+**My phone lines**, in the general and electronics shops, lists the lines in one's name. Choose one, then:
+
+- **New card**: the same number, contacts, messages and calls, for `Config.sim.replace.price`. The old card is blocked for good, wherever it is: it
+  loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as it is in their pockets. Nobody pays while the working
+  card is on them. A payment that is refused changes nothing.
+- **Hand the line over** to someone here: both say yes, and one of them has the card. The line is then in the other's name, and the card
+  goes to them. There is no way back but them handing it over again.
+
+A card given by hand, dropped or stolen changes no name: it works for whoever has it until the holder has it replaced.
+
+Each card has an id of its own, and the database keeps the only one that works for a number. So two cards never have the same number, even if
+the server stops in the middle of a purchase: before the payment the old one works, after it the new one does. A card from before lines had a
+holder belongs to the first character seen with it.
+
+A shop offers this with a line `{ service = "xel_phone" }` in its [`Config.stock`](xel_shops.md#configstock).
+
+## Taking a phone or a SIM card
+
+**Take their phone or SIM card**, in the list of what one can do with a player, works on someone with their hands up, tied up, cuffed or down,
+within 1.8 m, both on foot. It lasts 3 seconds and stops when they get away or are free again. Then the thief chooses one phone or one card; nothing
+else in the pockets is shown. After that, 15 seconds before the next try. These are the rules of [`xel_bag`](xel_bag.md), without pulling from
+behind. `Config.theft.enabled = false` takes it all away. The search by the police isn't changed by it.
 
 ## The colour of a phone
 
@@ -156,7 +190,8 @@ person.
 |---|---|
 | `Config.phones` | The items that are a phone, and the look of each. An item can carry its own: `player:addItem("phone", 1, { look = "slim", tint = 6 })` |
 | `Config.looks` | The five phones the game has, by name: `{ model = "27ff07a669b198f4", tint = 0 }` |
-| `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once |
+| `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once. `replace`: `enabled`, `price` (50), `accounts`, `reach` in metres from the shop, `rate`. `transfer`: whether a line can be handed over, `transferReach` in metres |
+| `Config.theft` | `enabled`, `phones`, `sims`, `reach` (1.8 m), `ms` (3000), `pause` in seconds between two tries (15) |
 | `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
 | `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |
 | `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `keepDays` (60, 0: for ever), `page` |
