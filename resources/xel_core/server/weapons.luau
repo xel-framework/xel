@@ -235,9 +235,14 @@ end
 function Weapons.toggles(source: number, c): number?
 	local s = Core.sessions[source]
 	local last, first = nil, nil
-	for slot = 1, c.inventory.slots do
+	local slots = {} -- weapons have places of their own, past those of the pockets
+	for slot in c.inventory.items do
+		table.insert(slots, slot)
+	end
+	table.sort(slots)
+	for _, slot in slots do
 		local item = c.inventory.items[slot]
-		local def = item and Core.shared.items[item.name]
+		local def = Core.shared.items[item.name]
 		local weapon = def and def.weapon
 		local w = weapon and Config.weaponHashes[weapon]
 		if w and not w.thrown then

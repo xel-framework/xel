@@ -149,6 +149,7 @@ local function fetch(citizenid: string)
 	end
 	inv.owner = c
 	c.inventory = inv
+	Core.inventory.tidy(inv) -- from before what is worn and the weapons had places of their own
 	Core.inventory.carried(inv) -- what is in their bag counts from the start
 	return c
 end

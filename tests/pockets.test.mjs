@@ -31,6 +31,9 @@ ask("buy", function(p, name, n, price) return p:buy({ { name = name, count = n, 
 ask("sell", function(p, name, n) return p:exchange({ take = { { name = name, count = n } }, money = n }, "test") end)
 ask("bagfirst", function(p, name, n) return p:exchange({ give = { { name = name, count = n } }, bag = true }, "test") end)
 ask("hand", function(p, name, n, to) return p:giveItem(XEL.getPlayer(tonumber(to)), name, n) end)
+ask("back", function(p, name, n) return XEL.call("item.giveBack", p.citizenid, name, n) end)
+ask("swap", function(p, name, n) return p:exchange({ take = { { name = name, count = n } }, give = { { name = name, count = 1 } } }) end)
+ask("worse", function(p, name, n) return p:exchange({ take = { { name = name, count = 1 } }, give = { { name = name, count = n } } }) end)
 ask("list", function(p, name)
 	local out = {}
 	for _, item in p:getItems() do
@@ -235,6 +238,35 @@ await test('a bag that is not in memory yet: read first, then all at once as bef
   await ask('take', ann.id, 'scrap', 2);
   eq(await ask('fresh', ann.id), '3 30', 'into a new bag');
   await ask('take', ann.id, 'scrap', 30);
+});
+
+await test('a short press of the wheel: the weapon in its own room is taken, and put away', async () => {
+  ann.inventory = null; ann.emit('xel:inv:open'); await until('open', () => ann.inventory); await give('machete');
+  await until('the machete', () => all('machete')[0]?.slot >= 2001);
+  ann.emit('xel:inv:hand'); await until('in the hand', () => all('machete')[0].drawn, 4000); await sleep(600);
+  ann.emit('xel:inv:hand'); await until('put away', () => !all('machete')[0].drawn, 4000);
+});
+
+await test('ten to throw and no more', async () => {
+  eq(await ask('add', ann.id, 'grenade', 10), 'true', 'ten'); eq(await ask('add', ann.id, 'grenade', 1), 'nil thrown_full', 'one more');
+  await ask('take', ann.id, 'grenade', 10);
+});
+
+await test('a weapon from the ground goes on them, not in the bag', async () => {
+  ann.emit('xel:inv:drop', all('machete')[0].slot, 1); await until('dropped', () => !all('machete').length);
+  const pile = await until('at her feet', () => ann.events.findLast(e => e.name === 'xel:client:drops')?.args[0][0]);
+  ann.emit('xel:drop:take', pile.id); await sleep(500); if (ann.ui?.kind) await ann.choose(/./).catch(() => {});
+  await until('on her', () => all('machete')[0]?.slot >= 2001, 4000);
+});
+
+await test('given back though it is too much, and a deal that makes them lighter', async () => {
+  const cat = await s.join('cat', [2, 0, 10]); await cat.hello(); await cat.create('Cat', 'Hill');
+  const holds = async () => Number(await ask('count', cat.id, 'scrap'));
+  eq(await ask('back', cat.id, 'scrap', 40), 'true', 'forty back, and she has no bag'); eq(await holds(), 40, 'all of it');
+  eq(await ask('add', cat.id, 'scrap', 1), 'nil too_heavy', 'one more as usual');
+  eq(await ask('swap', cat.id, 'scrap', 5), 'true', 'five for one of the same weight'); eq(await holds(), 36, 'after it');
+  eq(await ask('worse', cat.id, 'scrap', 5), 'nil too_heavy', 'one for five');
+  await cat.leave();
 });
 
 await test('the bag on the ground: what is in it counts no more, and comes back with it', async () => {

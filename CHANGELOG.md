@@ -17,6 +17,9 @@
   `canCarry`, `buy` and `exchange` go on in the bag. New: `player:getItems`, every stack of both. A stash without a size still has 30 slots and 30 kg.
 - Lighter, so that the pockets take them: a parcel (1 kg), a jerrycan, the drying table and the lab's bench, stove and mixer (3 kg at most).
   The miner's job sells a bag as well.
+- At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure
+  (`XEL.call("item.giveBack", ...)`) goes in even where there is no room any more.
+- Something of the game's own that was paid for is never lost when the pockets fill up meanwhile.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).

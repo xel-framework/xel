@@ -141,6 +141,7 @@ on pockets too (`"player:<citizen id>"`): adding, and removing without a slot, t
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
 | `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
+| `XEL.call("item.giveBack", citizenid, name, count?, metadata?)` | `true`. For what your script took from them a moment ago: it goes in even without the room |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 
 ```lua

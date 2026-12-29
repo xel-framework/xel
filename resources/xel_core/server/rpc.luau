@@ -123,6 +123,12 @@ end
 Methods["item.add"] = with_character(function(_, c, name, count, metadata)
 	return put(c, name, count, metadata)
 end)
+-- What a script took a moment ago and gives back: it goes in even where there is no room any more.
+Methods["item.giveBack"] = with_character(function(_, c, name, count, metadata)
+	return with_bags({ c }, function()
+		return Core.inventory.giveBack(c.inventory, name, count, metadata)
+	end)
+end)
 Methods["item.remove"] = with_character(function(_, c, name, count, slot)
 	return take_out(c, name, count, slot)
 end)

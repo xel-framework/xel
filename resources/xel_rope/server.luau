@@ -125,7 +125,7 @@ local function bind(player, target)
 	end
 	-- After a timeout nobody knows whether they are tied: the rope isn't given twice.
 	if reason ~= "timeout" then
-		player:addItem(Config.item, 1)
+		XEL.call("item.giveBack", player.citizenid, Config.item, 1)
 	end
 	player:notify(say("failed"), "error")
 end

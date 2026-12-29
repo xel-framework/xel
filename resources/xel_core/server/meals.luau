@@ -156,6 +156,11 @@ net.on("xel:meal:done", function(source)
 	end
 end)
 
+-- What tells it from the plain item of its kind, or nil.
+local function mark_of(thing: string)
+	return if first[things[thing].item] ~= thing then { game = thing } else nil
+end
+
 -- Something of the game's is in the hand, and no item of ours: paid, it goes to the pockets. Their game puts it away first.
 local function pocket(source: number, mine, tries: number)
 	local c = playing(source)
@@ -176,7 +181,7 @@ local function pocket(source: number, mine, tries: number)
 		end
 		return
 	end
-	if not Core.inventory.fits(c.inventory, t.item, 1) then
+	if not Core.inventory.fits(c.inventory, t.item, 1, mark_of(mine.thing)) then
 		return Core.tell(source, "meal.noRoom", nil, "warning") -- it stays in the hand, to eat now
 	end
 	mine.paid = true
@@ -200,8 +205,7 @@ net.on("xel:meal:away", function(source)
 	end
 	taken[source] = nil
 	local item = things[mine.thing].item
-	local metadata = if first[item] ~= mine.thing then { game = mine.thing } else nil
-	if Core.inventory.put(c.inventory, item, 1, metadata) then
+	if Core.inventory.giveBack(c.inventory, item, 1, mark_of(mine.thing)) then -- paid: it is theirs, whatever came in meanwhile
 		local def = Core.shared.items[item]
 		Core.tell(source, "meal.pocketed", { what = def and def.label or item }, "success")
 	end

@@ -104,7 +104,7 @@ local Defaults = {
 		enforce = true,
 		blockUnknown = false,
 		wheel = true,
-		most = { handguns = 2, longGuns = 2 },
+		most = { handguns = 2, longGuns = 2, thrown = 10 },
 		strip = true,
 		keep = {},
 		loose = false,

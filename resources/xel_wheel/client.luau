@@ -18,6 +18,7 @@ local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid,
 local was, pointed = false, nil -- the button of the controller a frame ago; the place its stick last pointed at
 local down = nil -- since when the key is down, before the wheel opens
 local asked = -10 -- when the pockets were last asked for: only that answer is ours
+local again = -10 -- when they were asked for once more: that answer is ours too, though it comes after this has closed
 local painted = false -- XEL's side counts it as open
 local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
 
@@ -33,19 +34,27 @@ local function act(...): boolean
 	return ok and sent == true
 end
 
+-- The game's wheel is off only while XEL answers this one, and knows it: an older core has no `glass`, nor the places of the weapons.
+local ours, told = nil, false
 local function claim()
-	pcall(call, "xel_core", "inventoryScreen", ME, { pad = true })
+	local ok, yes = pcall(call, "xel_core", "inventoryScreen", ME, { pad = true })
+	local known, drawn = pcall(call, "xel_core", "glass", ME, mode ~= nil)
+	local mine = ok and yes == true and known and type(drawn) == "boolean"
+	if mine ~= ours then
+		ours = mine
+		input.block("wheel", mine)
+	end
+	if ok and yes == true and not mine and not told then
+		told = true
+		print("xel_wheel: it needs the xel_core it came with: the game's own wheel stays")
+	end
 end
 claim()
 act("close") -- started again with it open: XEL would go on counting it as open, and open nothing any more
 glass(false)
 set_interval(1000, function()
 	claim()
-	if mode then
-		glass(true)
-	end
 end)
-input.block("wheel", true)
 
 local paused = false
 local function pause(off: boolean)
@@ -187,9 +196,11 @@ local function box(message): boolean
 end
 
 provide("showInventory", function(message)
-	local ours = mode or now() - asked <= 3
-	if not ours and (message.pad or not box(message)) then
+	if not mode and now() - math.max(asked, again) > 3 and (message.pad or not box(message)) then
 		return false -- opened by its own key: XEL's page
+	end
+	if not mode then
+		again = -10
 	end
 	view, asked = message, -10 -- one answer to one question: the next may be to XEL's own key
 	if mode then
@@ -242,6 +253,10 @@ on("tick", function()
 	local p = stick()
 	local button = p ~= nil and p[Config.pad.key] == true
 	if not mode then
+		if not ours then
+			down, was = nil, button
+			return
+		end
 		if input.pressed(Config.key) or (button and not was) then
 			down, by_pad = now(), button
 		elseif down and not (if by_pad then button else input.down(Config.key)) then
@@ -257,8 +272,11 @@ on("tick", function()
 	was = button
 	if not painted and asked > 0 and now() - asked > 0.7 then
 		-- Seen once: empty places, as no answer came. Asked again.
+		if now() - again < 3 then
+			return away() -- nor to the second: handcuffs, or a server that has other things to do
+		end
 		print("xel_wheel: no answer to the pockets, asked again")
-		asked = now()
+		asked, again = now(), now()
 		act("open")
 	end
 	if input.pressed("escape") or (mode == "stay" and input.pressed(Config.key)) then
@@ -278,7 +296,7 @@ on("tick", function()
 					away()
 					set_timeout(150, function()
 						if not mode then
-							asked = -10
+							asked, again = -10, -10
 							act("open") -- the answer isn't ours: XEL's own page
 						end
 					end)

@@ -81,11 +81,11 @@ local function weapon_kind(def): string?
 	return if w.lethal then "melee" else "tools"
 end
 
--- "handguns" or "longGuns", and how many of them somebody carries at most (`weapons.most`): the game has a place for two of
--- each. Nil: no gun, or no limit.
+-- "handguns", "longGuns" or "thrown", and how many of them somebody carries at most (`weapons.most`): the game has a place for
+-- two guns of each, and what is thrown weighs nothing on them. Nil: no gun, or no limit.
 local function gun_limit(name: any): (string?, number?)
 	local kind = weapon_kind(definition(name))
-	if kind ~= "handguns" and kind ~= "longGuns" then
+	if kind ~= "handguns" and kind ~= "longGuns" and kind ~= "thrown" then
 		return nil, nil
 	end
 	local most = Config.weapons.most
@@ -100,7 +100,7 @@ local function misfit(inv, name: string, leaving: any?, count: number?): string?
 		return "only_weapons"
 	end
 	local kind, limit = gun_limit(name)
-	if kind and limit and inv.owner then
+	if kind and limit and inv.owner and not inv.anything then
 		local n = count or 1
 		for _, item in inv.items do
 			if item ~= leaving and gun_limit(item.name) == kind then
@@ -108,7 +108,7 @@ local function misfit(inv, name: string, leaving: any?, count: number?): string?
 			end
 		end
 		if n > limit then
-			return if kind == "handguns" then "handguns_full" else "long_guns_full"
+			return if kind == "handguns" then "handguns_full" elseif kind == "thrown" then "thrown_full" else "long_guns_full"
 		end
 	end
 	if not holds(name) then
@@ -237,6 +237,7 @@ local function tidy(inv): boolean
 	end
 	return moved
 end
+Inventory.tidy = tidy
 
 function Inventory.count(inv, name: string): number
 	local total = 0
@@ -598,12 +599,12 @@ local function good_metadata(metadata: any): boolean
 	return ok and #text <= 4000
 end
 
-function Inventory.canCarry(inv, name, count)
+function Inventory.canCarry(inv, name, count, metadata)
 	local n = good_count(count)
 	if not n then
 		return nil, "invalid_amount"
 	end
-	local steps, why = plan(inv, name, n)
+	local steps, why = plan(inv, name, n, metadata)
 	if not steps then
 		return nil, why
 	end
@@ -784,8 +785,22 @@ end
 -- `bag_first`, or `inBag` on a thing that comes, the other way round. A `slot` is one of the pockets, or with `inBag` of the bag.
 -- `before` runs once it is known to work; nil and a reason there stops it. It changes no inventory.
 function Inventory.exchange(inv, takes, gives, bag, bag_first: boolean?, before)
+	-- Somebody with more than there is room for now: they may end up with as much as they had, not with more.
+	local function stacks(of): (number, number)
+		local n, top = 0, 0
+		for slot in of.items do
+			if slot <= PAST then
+				n, top = n + 1, math.max(top, slot)
+			end
+		end
+		return n, top
+	end
 	local function copy(of)
-		return { slots = of.slots, maxWeight = of.maxWeight, items = Core.copy(of.items), frozen = of.frozen, owner = of.owner, inBag = of.inBag }
+		local n, top = stacks(of)
+		return {
+			slots = if n > of.slots then top else of.slots, most = math.max(n, of.slots), maxWeight = math.max(of.maxWeight, Inventory.weight(of)),
+			items = Core.copy(of.items), frozen = of.frozen, owner = of.owner, inBag = of.inBag,
+		}
 	end
 	for _, entry in takes do
 		if holds(entry.name) then
@@ -853,6 +868,11 @@ function Inventory.exchange(inv, takes, gives, bag, bag_first: boolean?, before)
 			place(b or a, entry.name, steps)
 		end
 	end
+	for _, one in { trial, inside } do
+		if stacks(one) > one.most then
+			return nil, "no_room"
+		end
+	end
 	if before then
 		local ok, why = before()
 		if not ok then
@@ -883,13 +903,14 @@ end
 -- What the pockets alone can't do, their bag may.
 local SHORT = { too_heavy = true, no_room = true, not_enough_items = true }
 Inventory.SHORT = SHORT
+local FULL = { handguns_full = true, long_guns_full = true, thrown_full = true }
 
 -- Into the pockets, and what doesn't fit there into the bag they carry: all of it or nothing. Where they carry no bag, or
 -- it isn't in memory yet, as `add`.
 function Inventory.put(inv, name, count, metadata, dry: boolean?)
 	local ok, why
 	if dry then
-		ok, why = Inventory.canCarry(inv, name, count)
+		ok, why = Inventory.canCarry(inv, name, count, metadata)
 	else
 		ok, why = Inventory.add(inv, name, count, metadata)
 	end
@@ -908,8 +929,25 @@ function Inventory.put(inv, name, count, metadata, dry: boolean?)
 end
 
 -- Whether `put` would.
-function Inventory.fits(inv, name, count)
-	return Inventory.put(inv, name, count, nil, true)
+function Inventory.fits(inv, name, count, metadata)
+	return Inventory.put(inv, name, count, metadata, true)
+end
+
+-- What was theirs a moment ago comes back, though there is no room for it: somebody with more than the pockets take now, from a
+-- time when they were bigger, or who picked something up meanwhile. It gets a slot past their size, to be taken out of.
+function Inventory.giveBack(inv, name, count, metadata)
+	local ok, why = Inventory.put(inv, name, count, metadata)
+	if ok or not (SHORT[why] or FULL[why]) then
+		return ok, why
+	end
+	local trial = { slots = PAST, maxWeight = math.huge, items = inv.items, owner = inv.owner, anything = true }
+	local steps, no = plan(trial, name, count, metadata)
+	if not steps then
+		return nil, no
+	end
+	place(inv, name, steps)
+	changed(inv)
+	return true
 end
 
 -- Out of the pockets, and what they lack out of the bag. From `slot`, one of the pockets, only if given.
@@ -1103,7 +1141,13 @@ function Inventory.collect(from, into)
 	for _, slot in slots do
 		local item = from.items[slot]
 		local where = nil
+		-- What is worn or carried on them goes there, before any bag.
+		local order, def = {}, definition(item.name)
 		for i, copy in copies do
+			table.insert(order, if room_of(copy, def) then 1 else #order + 1, i)
+		end
+		for _, i in order do
+			local copy = copies[i]
 			local steps
 			steps, why = plan(copy, item.name, item.count, item.metadata)
 			if steps then

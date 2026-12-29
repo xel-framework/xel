@@ -496,6 +496,7 @@ Locales.en = {
 	["error.one_bag"] = "You already carry a bag.",
 	["error.handguns_full"] = "You can't carry another handgun on you.",
 	["error.long_guns_full"] = "You can't carry another long gun on you.",
+	["error.thrown_full"] = "You can't carry more of these on you.",
 	["error.bag_in_bag"] = "A bag doesn't fit into a bag.",
 	["error.only_weapons"] = "Only weapons and what goes with them fit in here.",
 	["error.bag_not_empty"] = "Empty it first.",

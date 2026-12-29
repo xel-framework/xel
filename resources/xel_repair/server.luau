@@ -243,7 +243,7 @@ XEL.registerUsableItem("repairkit", function(player)
 		if said == "ok" then
 			return player:notify(say("repaired"), "success")
 		end
-		local back, problem = player:addItem("repairkit", 1)
+		local back, problem = XEL.call("item.giveBack", player.citizenid, "repairkit", 1)
 		if back then
 			player:notify(say(said) .. " " .. say("kitKept"), "warning")
 		else

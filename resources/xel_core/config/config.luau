@@ -177,7 +177,7 @@ Config = {
 		wheel = true,
 		-- How many guns somebody has in the pockets, as in the game: pistols, revolvers and the stun gun, then all the others.
 		-- More go in a bag, a trunk or a stash. A number left out: no limit for those. false: no limit at all.
-		most = { handguns = 2, longGuns = 2 },
+		most = { handguns = 2, longGuns = 2, thrown = 10 },
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
 		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
 		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.
