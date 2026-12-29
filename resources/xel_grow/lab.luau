@@ -307,9 +307,8 @@ end
 
 local function mix(player, t)
 	local def = Config.stations[t.type]
-	local pockets = player:getInventory()
 	local products, additives = {}, {}
-	for _, item in pockets and pockets.items or {} do
+	for _, item in player:getItems() or {} do
 		if Config.products[item.name] then
 			table.insert(products, item)
 		elseif Config.additives[item.name] then

@@ -478,27 +478,26 @@ end
 
 -- Waits. The tool with the least left, used once more: what goes out, what comes back, and whether it broke.
 local function worn_tool(player, step): (any, any, boolean)
-	local inventory = player:getInventory()
 	local best = nil
-	for _, item in inventory and inventory.items or {} do
+	for _, item in player:getItems() or {} do
 		if item.name == step.tool then
 			local left = tonumber(item.metadata and item.metadata.left) or 100
 			if not best or left < best.left then
-				best = { slot = item.slot, left = left, metadata = item.metadata or {} }
+				best = { slot = item.slot, inBag = item.inBag, left = left, metadata = item.metadata or {} }
 			end
 		end
 	end
 	if not best then
 		return nil, nil, false
 	end
-	local take = { name = step.tool, count = 1, slot = best.slot }
+	local take = { name = step.tool, count = 1, slot = best.slot, inBag = best.inBag }
 	local after = best.left - step.wear
 	if after <= 0.001 then
 		return take, nil, true
 	end
 	local metadata = table.clone(best.metadata)
 	metadata.left = math.floor(after * 100 + 0.5) / 100
-	return take, { name = step.tool, count = 1, metadata = metadata }, false
+	return take, { name = step.tool, count = 1, metadata = metadata, inBag = best.inBag }, false
 end
 
 local function learn(book, job, xp: number): boolean
