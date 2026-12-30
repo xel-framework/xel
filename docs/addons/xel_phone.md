@@ -32,10 +32,10 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 In the game's phone, on its own screens:
 
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
-  the bubbles and photos of both, and three buttons at the bottom: **Write**, **Call** and **Options**. One that comes in shows at once, without a
+  the bubbles and photos of both, and three buttons at the bottom: **Write a message**, **Call** and **Options**. One that comes in shows at once, without a
   line on the screen for the conversation one is reading. **New message** asks for a part of a contact's name, or a number; when it can be
   several people, they are shown, to choose. **Contacts** is above the conversations, with the player's own number: their list by the alphabet,
-  **New contact**, and **Blocked numbers**. Choosing a contact opens the conversation with them.
+  **New contact** (the name, then the number), and **Blocked numbers**. Choosing a contact opens the conversation with them.
 - **Long lists** come 22 at a time: **More** at the end goes on, **Before** at the top goes back. **Find someone** takes a part of a name, accents or
   not, or of a number, and shows the contacts and conversations that have it.
 - **Options**, in a conversation: send a photo of their gallery (looked at first, one after the other), add or delete the contact, block or
@@ -47,8 +47,8 @@ In the game's phone, on its own screens:
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. It shows 11: when there are more, that row says how many, clears those shown alone, and the next ones come. With none,
   there is no card.
-- **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
-  comments of a post, the button **Comment** writes one. A like is counted at once, but the number on the screen follows only when the post has
+- **The network** is the phone's feed. Its first entry, **New post**, opens on the page to write one; a photo taken in the last five minutes goes
+  with it. **Write / comments** opens the others: what was said, under the place to **Write a comment**. A like is counted at once, but the number on the screen follows only when the post has
   left the screen and come back. The first time, the player picks their name on the network.
 - **Photos**: with the camera open, its shutter (the left mouse button, or the right trigger) or **Keep a photo** (Enter, or A) puts one in the
   player's own gallery. There, a photo is posted from **My photos**, or deleted from **Delete a photo**. The phone shows the last 19. With
@@ -56,7 +56,11 @@ In the game's phone, on its own screens:
   The shutter also saves the game's own photo on the player's computer, as it does without the framework (32 at most).
 - **The wallpaper** chosen in the phone's settings stays with the character.
 
-What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
+**Writing** is the same everywhere: the button, the row or the comment one chooses becomes the field. The words show in it as they are typed, with a
+cursor, and the end of a long text stays in sight. The page says who or what it is for, and the keys: Enter sends and Escape gives up, or A and B
+with a controller (the words themselves are typed on the keyboard). The rest of the page steps aside until then, and the character doesn't move. A
+message, a post or a comment given up, or refused by the server, is still there the next time, as **Not sent**, until the player leaves. Only the words for a photo of the
+gallery show beside the phone, in the button that posts it: the game's photo viewer has no place for them.
 
 The phone shows up to 40 bubbles of a conversation: the last ones. It has no list of calls yet. The game has no call screen a script can open:
 that is why calls are on the messages screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
