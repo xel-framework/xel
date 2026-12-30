@@ -3,5 +3,5 @@
 -- xel_fishing, which puts it in their pockets.
 fx_version 'cerulean'
 description 'XEL catch: what players fish in the game itself, for xel_fishing'
-version '1.2.0'
+version '1.2.1'
 client_script 'client.lua'

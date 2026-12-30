@@ -1,4 +1,4 @@
 description = "XEL emotes: a menu of gestures"
-version = "1.2.0"
+version = "1.2.1"
 server_scripts = ["xel.luau", "config.luau", "emotes.luau", "server.luau"]
 client_scripts = ["xel.luau", "client.luau"]

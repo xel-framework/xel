@@ -1,5 +1,5 @@
 description = "XEL wheel: the weapons on a wheel, the pockets and the bag in a grid, on the key of the game's own wheel"
-version = "0.0.1"
+version = "1.2.1"
 client_scripts = ["config.luau", "stats.luau", "client.luau"]
 ui_page = "ui/index.html"
 files = [
