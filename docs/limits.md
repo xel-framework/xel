@@ -78,8 +78,8 @@ They are the platform's.
 
 ## Limits of XEL itself, for now
 
-- There is no housing. The only phone is the game's own. [`xel_phone`](addons/xel_phone.md) keeps numbers, contacts, messages, calls, photos and
-  a network for it on the server; the screens of the game's phone that show them are still to come.
+- There is no housing. The only phone is the game's own, with [`xel_phone`](addons/xel_phone.md) in it. There is no screen for a call: it
+  shows on the messages screen.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
   move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
   `cuffed` mark but a car's, and empties their hand when the mark comes. There is no pose of hands behind the back yet:

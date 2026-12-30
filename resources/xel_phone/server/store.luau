@@ -115,6 +115,25 @@ function Store.one(sql: string, values)
 	return rows and rows[1], why
 end
 
+-- The statement that takes away the oldest rows of a kind when there are more than `most`. `where` says which kind, with
+-- `values`. slowly: two at a time, so that a limit that was made smaller doesn't empty what was there at a stroke.
+function Store.last(from: string, where: string, values, most: number, slowly: boolean?)
+	local all = {}
+	for _ = 1, if slowly then 3 else 2 do
+		for _, value in values do
+			table.insert(all, value)
+		end
+	end
+	if slowly then
+		return {
+			`DELETE FROM {from} WHERE {where} AND at IN (SELECT at FROM {from} WHERE {where} ORDER BY at LIMIT (SELECT CASE `
+				.. `WHEN COUNT(*) > {most + 1} THEN 2 WHEN COUNT(*) > {most} THEN 1 ELSE 0 END FROM {from} WHERE {where}))`,
+			all,
+		}
+	end
+	return { `DELETE FROM {from} WHERE {where} AND at <= (SELECT at FROM {from} WHERE {where} ORDER BY at DESC LIMIT 1 OFFSET {most})`, all }
+end
+
 -- For a value that may be missing.
 function Store.maybe(value)
 	return if value == nil then db.NULL else value

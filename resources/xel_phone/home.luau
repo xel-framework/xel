@@ -6,7 +6,7 @@ if type(phone) ~= "table" then
 	return
 end
 
-local SHOWN = 11 -- notices on the card's page; one more row clears them all
+local SHOWN = 11 -- notices on the card's page; one more row clears those, and the next ones come
 -- The page's head, the card's button and the page with nothing on it, by the game's labels.
 local WORDS = { ["8aa9dd09"] = "notices", ["243fde89"] = "notices", ["28628aad"] = "noNotices" }
 local SAVE = 1500 -- milliseconds after the last choice: they try several
@@ -56,7 +56,8 @@ local function draw()
 		end
 	end
 	if #rows > above + 1 then
-		table.insert(rows, { title = PHONE_SAY("clearNotices") })
+		local more = #notices - (#rows - above)
+		table.insert(rows, { title = if more > 0 then (PHONE_SAY("clearShown"):gsub("{count}", tostring(more))) else PHONE_SAY("clearNotices") })
 	end
 	pcall(phone.notices, rows)
 	called = call ~= nil
@@ -89,7 +90,11 @@ local function chosen(row: number)
 	if not notice and row ~= shown + 1 then
 		return
 	end
-	XEL.callback(notice and "notices.open" or "notices.read", notice and notice.id or "all", function(done, why)
+	local ids = {}
+	for i = 1, shown do -- never one they haven't seen: more may wait on the server
+		ids[i] = notices[i].id
+	end
+	XEL.callback(notice and "notices.open" or "notices.read", notice and notice.id or ids, function(done, why)
 		if done == nil and PHONE_WORDS and PHONE_WORDS[why] then
 			XEL.notify(PHONE_WORDS[why])
 		end

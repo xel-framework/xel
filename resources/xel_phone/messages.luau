@@ -200,8 +200,17 @@ local function draw()
 	else
 		table.insert(above, { id = "new", name = say("newMessage"), text = say("newMessageHint"), opens = false })
 		table.insert(above, { id = "book", name = say("contacts"), text = say("myNumber") .. " " .. number, opens = false })
+		local known = 0
 		for _, one in threads do
-			if #list < THREADS then
+			known += if one.known then 1 else 0
+		end
+		-- However many strangers wrote last, half of the list is for the people they know.
+		local strangers = THREADS - math.min(known, THREADS // 2)
+		for _, one in threads do
+			if not one.known then
+				strangers -= 1
+			end
+			if #list < THREADS and (one.known or strangers >= 0) then
 				local text = PHONE_CLEAN(one.text) or say(one.photo and "photo" or "nothing")
 				table.insert(list, {
 					id = one.number, name = name_of(one.number), avatar = face(one.number), unread = (tonumber(one.unread) or 0) > 0,
