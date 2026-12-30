@@ -46,8 +46,52 @@ net.on("xel:rounds:count", function(hash, n)
 				pcall(ammo.fill, n)
 			end
 			XEL.wait(500) -- the game takes a moment
+			-- And may add some of its own to a weapon it has just given (seen once: 4 grenades for 2).
+			local after = count()
+			if exact and held() == gun and after and after > n then
+				pcall(ammo.set, n)
+			end
 		end
 		counting[gun] = counting[gun] or -1
+	end)
+end)
+
+-- A throwable, before it goes in the hand: its rounds first. One their game doesn't have yet is given now: its rounds go in
+-- as it comes, and the server hears it once the platform is done with the first request (3 s at most).
+local asked = 0
+net.on("xel:rounds:stock", function(hash, n)
+	if type(hash) ~= "string" or type(n) ~= "number" or not can then
+		return
+	end
+	asked += 1
+	local mine, began = asked, now()
+	local function put(): boolean
+		local called, have = pcall(ammo.count, hash)
+		if not called or type(have) ~= "number" then
+			return false
+		end
+		if have < n then
+			pcall(if exact then ammo.set else ammo.fill, n, hash)
+		end
+		return true
+	end
+	local carried = put()
+	net.emit("xel:rounds:stocked", hash)
+	if carried then
+		return
+	end
+	XEL.thread(function()
+		local gun, done = tonumber(hash, 16), false
+		while mine == asked and now() - began < 3.3 do
+			XEL.wait(100)
+			done = done or put()
+			if held() == gun then
+				return
+			end
+		end
+		if mine == asked and done then
+			net.emit("xel:rounds:stocked", hash)
+		end
 	end)
 end)
 
@@ -66,9 +110,9 @@ set_interval(1500, function()
 	if not last then
 		return
 	end
-	local n = count()
+	local n, most = count()
 	if n and n ~= last then
 		counting[gun] = n
-		net.emit("xel:rounds:left", string.format("%08x", gun), n)
+		net.emit("xel:rounds:left", string.format("%08x", gun), n, most)
 	end
 end)
