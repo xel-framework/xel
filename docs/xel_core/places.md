@@ -280,6 +280,7 @@ name nobody else uses.
 | `series` | boolean | For a type that comes after another (its `next`): several go with one place, called `north`, `north-2`, `north-3`. The menu asks for one more until they are done. `xel_garage`'s `"vehiclespawn"` has it |
 | `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |
 | `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
+| `retired` | boolean | `true`: the menu and the lists of types don't offer one, unless the server has some already, which go on as before. `/place add` still takes the name. For a type that others have replaced |
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
 | `except` | table | Job names that never need one, with `jobs = true` |
 | `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |

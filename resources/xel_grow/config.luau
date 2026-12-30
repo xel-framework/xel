@@ -223,6 +223,9 @@ Config.gestures = {
 --   blip     false: not on the map. icon: its icon there
 --   ped      who stands there: a name of xel_core/config/peds.luau, or "random". nil: nobody
 --   stores   also on this shelf of xel_shops ("general": the stores), while both resources run
+--   sort     what its things come under on that shelf, when it is a long one: a key of Config.text, or the name itself.
+--            Without it: its label
+--   retired  true: the menu of /place doesn't offer one, unless the server has some already
 -- "The city's shops" in /place puts the first four down at once, where xel_core/config/cityshops.luau says.
 Config.sellers = {
 	grow_garden = {
@@ -248,6 +251,7 @@ Config.sellers = {
 		label = "hardware",
 		icon = "blip_ambient_toolbox",
 		ped = "a_m_x_kl_genshopkeeper_00",
+		stores = "hardware",
 		items = {
 			{ name = "grow_rack", price = 450 },
 			{ name = "lab_bench", price = 1200 },
@@ -273,6 +277,7 @@ Config.sellers = {
 		icon = "blip_store_convenience",
 		ped = "s_f_x_aa_shopkeeperbodega_00",
 		stores = "general",
+		sort = "stores",
 		items = {
 			{ name = "mint_leaves", price = 6 },
 			{ name = "chili", price = 6 },
@@ -285,10 +290,11 @@ Config.sellers = {
 		},
 	},
 
-	-- The two that sold everything before there were others. Places of these types go on as they were; a small server may
-	-- want only them. Their prices are their own.
+	-- The two that sold everything before there were others. Places of these types go on as they were, with prices of their
+	-- own. New ones aren't offered: a small server that wants only these two takes `retired` out.
 	grow_supplier = {
 		label = "supplier",
+		retired = true,
 		icon = "blip_store_flower",
 		items = {
 			{ name = "weed_seed", price = 40 },
@@ -300,6 +306,7 @@ Config.sellers = {
 	},
 	lab_supplier = {
 		label = "chemist",
+		retired = true,
 		blip = false,
 		items = {
 			{ name = "coca_paste", price = 60 },

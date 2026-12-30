@@ -1318,7 +1318,8 @@ local function entries(scope, all)
 		elseif group_of(t) == scope.group then
 			need = t.need
 		end
-		if need ~= nil then
+		-- One nobody should put down any more is there for the places a server has already.
+		if need ~= nil and not (t.retired and #places_in(type_, scope, all) == 0) then
 			mine[type_] = need
 		end
 	end
