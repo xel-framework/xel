@@ -10,7 +10,8 @@ local words = XEL.texts(Config.serverText, Config.locale)
 Phone.say = words.say
 
 function Phone.why(reason: string): string
-	return words.get("reasons", reason) or words.get("reasons", "failed")
+	local text = words.get("reasons", reason) or words.get("reasons", "failed")
+	return (text:gsub("{example}", Phone.example or ""))
 end
 
 -- Every reason in the server's language: the screens show them.

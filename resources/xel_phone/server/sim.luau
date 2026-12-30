@@ -90,8 +90,8 @@ function Phone.cardWorks(player, item): (boolean?, string?)
 			if row or why then
 				return
 			end
-			local _, unknown = Phone.number(number)
-			if unknown and (unknown ~= "unknown_number" or not Phone.keepNumber(number)) or not insert(number, player.citizenid, card) then
+			local given = Phone.given(number)
+			if given == nil or not given and not Phone.keepNumber(number) or not insert(number, player.citizenid, card) then
 				why = "database"
 			end
 			row = rows[number]

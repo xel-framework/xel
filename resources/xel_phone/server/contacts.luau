@@ -21,8 +21,11 @@ function Phone.nameFor(number: string, other: string): string?
 	return row and row.name
 end
 
--- Waits. Whether `number` doesn't want to hear of `other`. When it can't be known: yes.
+-- Waits. Whether `number` doesn't want to hear of `other`. When it can't be known, or nobody has the number: yes.
 function Phone.blocks(number: string, other: string): boolean
+	if not Phone.given(number) then
+		return true
+	end
 	local row, why = Store.one("SELECT other FROM xel_phone_blocks WHERE number = ? AND other = ?", { number, other })
 	return row ~= nil or why ~= nil
 end
@@ -79,6 +82,15 @@ Phone.answer("contacts.list", { sim = "read" }, function(_, line, after)
 		return nil, why
 	end
 	return people(`({FIELDS})`, { line.number }, after, start)
+end)
+
+-- What the card says of one number.
+Phone.answer("contacts.person", { sim = "read" }, function(_, line, value)
+	local other, why = Phone.number(value)
+	if not other then
+		return nil, why
+	end
+	return Phone.person(line.number, other)
 end)
 
 -- A number without what stands between its digits.

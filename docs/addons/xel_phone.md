@@ -34,8 +34,16 @@ In the game's phone, on its own screens:
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
   the bubbles and photos of both, and three buttons at the bottom: **Write a message**, **Call** and **Options**. One that comes in shows at once, without a
   line on the screen for the conversation one is reading. **New message** asks for a part of a contact's name, or a number; when it can be
-  several people, they are shown, to choose. **Contacts** is above the conversations, with the player's own number: their list by the alphabet,
-  **New contact** (the name, then the number), and **Blocked numbers**. Choosing a contact opens the conversation with them.
+  several people, they are shown, to choose. **Contacts** above the conversations is the same list as in the app: there, choosing somebody opens the
+  conversation with them. With a number that isn't in the contacts, **Save the number** is one of the buttons of the conversation.
+- **Contacts** is an app of its own: **New contact** at the top (the name, then the number: one that is refused stays there to be put right), a search,
+  **Recent calls** with how many were missed, the player's own number, which can be given to somebody close by, **Blocked numbers**, and everybody by the alphabet.
+  Choosing somebody opens their page: the number, and **Write a message**, **Call**, **Change the name**, **Change the number**, **Block** and **Delete the
+  contact**. For a number that isn't saved: write, call, save, block.
+- **Recent calls** has each number once a page, with its last call. A missed one from a stranger is saved from there.
+- **A search never ends on an empty page.** A whole number that isn't a contact can be written to, called or saved at once. For a name
+  nobody has in the contacts, it says so, and to ask for the number or have it given from close by. **Whether somebody has a number is never told**: one
+  nobody was given is found, written to and rung like any other, and can't be reached. Else trying them all would tell who has a phone.
 - **Long lists** come 22 at a time: **More** at the end goes on, **Before** at the top goes back. **Find someone** takes a part of a name, accents or
   not, or of a number, and shows the contacts and conversations that have it.
 - **Options**, in a conversation: send a photo of their gallery (looked at first, one after the other), add or delete the contact, block or
@@ -62,7 +70,7 @@ with a controller (the words themselves are typed on the keyboard). The rest of 
 message, a post or a comment given up, or refused by the server, is still there the next time, as **Not sent**, until the player leaves. Only the words for a photo of the
 gallery show beside the phone, in the button that posts it: the game's photo viewer has no place for them.
 
-The phone shows up to 40 bubbles of a conversation: the last ones. It has no list of calls yet. The game has no call screen a script can open:
+The phone shows up to 40 bubbles of a conversation: the last ones. The game has no call screen a script can open:
 that is why calls are on the messages screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
 
 ## Lines
@@ -237,9 +245,9 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the five above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
 | `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
-| `order` | `{ "messages", "photos", "network" }` | Where the added tiles stand on the home screen, after the game's own: `messages`, `photos`, `network`, or the resource of an app. Those left out come next: `apps` in their order, then the tiles of other resources. On a platform that takes no place for a tile, they stand as they arrive |
+| `order` | `{ "messages", "contacts", "photos", "network" }` | Where the added tiles stand on the home screen, after the game's own: `messages`, `contacts`, `photos`, `network`, or the resource of an app. Those left out come next: `apps` in their order, then the tiles of other resources. On a platform that takes no place for a tile, they stand as they arrive |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
-| `messages` | `true` | Conversations, contacts and calls as an app, on the phone's own messages screen |
+| `messages` | `true` | The apps Messages and Contacts, calls included, on the phone's own messages screen |
 | `sounds.ring` | `0.6` | How loud the phone rings: 0 for not at all, 1 the most. The file is `ui/sounds/ring.ogg` of `xel_core`, made for XEL: put yours in its place |
 | `sounds.tone` | `0.25` | The same for the tone while calling someone, `ui/sounds/tone.ogg` of `xel_core` |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
