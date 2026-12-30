@@ -230,23 +230,33 @@ await test('the actions menu (F5) has both lines, and opens the trunk at hand', 
   await shut(bob);
 });
 
-await test('the game\'s targeting: on every car, checked on the server', async () => {
-  const sent = await until('the actions', () => bob.events.filter(e => e.name === 'xel:client:actions').at(-1));
-  const a = sent.args[0].find(x => x.id === 'xel_trunk/trunk');
-  if (!a) throw new Error('not sent: ' + sent.args[0].map(x => x.id));
-  same([a.kind, a.everyone, a.label], ['car', true, 'Open the trunk'], 'the action');
-  stand(bob, 0, -2.6); await sleep(400); await shut(bob);
-  bob.emit('xel:target', 'xel_trunk/trunk', { kind: 'car', car: car.object, x: 0, y: 0, z: 10 });
+await test('the button in an open boot: checked on the server', async () => {
+  let from = bob.events.length;
+  stand(bob, 0, -20); await sleep(1200);
+  bob.emit('xel_trunk:hello');
+  same((await bob.next('xel_trunk:words', () => true, 4000, from)).args, ['Open the trunk'], 'the words');
+  stand(bob, 0, -2.6);
+  const [id, at] = (await bob.next('xel_trunk:at', a => a[0] === car.object, 4000, from)).args;
+  same([Math.round(at.x), Math.round(at.y)], [0, -2], 'where the button goes'); // heading 0: its nose to the north
+  from = bob.events.length;
+  stand(bob, 0, 2.6);
+  await bob.next('xel_trunk:at', a => a[0] === false, 4000, from);
+  const sent = bob.events.filter(e => e.name === 'xel:client:actions').at(-1);
+  if (sent?.args[0].find(x => x.id === 'xel_trunk/trunk')) throw new Error('still an action one aims at');
+  stand(bob, 0, -2.6); await sleep(400); await shut(bob); await sleep(1100);
+  bob.emit('xel_trunk:open', car.object);
   await until('the trunk', () => trunkLabel.test(bob.inventory?.other?.label ?? ''));
   await shut(bob);
-  // From the front, whatever their game says; and a car that isn't there.
+  // From the front, whatever their game says; a car that isn't there; rubbish.
   stand(bob, 0, 2.6); await sleep(1100);
-  let from = bob.events.length;
-  bob.emit('xel:target', 'xel_trunk/trunk', { kind: 'car', car: car.object, x: 0, y: 0, z: 10 });
+  from = bob.events.length;
+  bob.emit('xel_trunk:open', car.object);
   await bob.told(/Go round to the back/, from);
   await sleep(1100); from = bob.events.length;
-  bob.emit('xel:target', 'xel_trunk/trunk', { kind: 'car', car: 999999, x: 0, y: 2.6, z: 10 });
+  bob.emit('xel_trunk:open', 999999);
   await bob.told(/no vehicle here/, from);
+  for (const junk of [null, -1, 'x', {}, 1.5]) bob.emit('xel_trunk:open', junk);
+  await sleep(500);
   if (bob.inventory?.other) throw new Error('opened');
 });
 

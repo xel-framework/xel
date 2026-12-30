@@ -1,0 +1,96 @@
+/* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
+/* Drawn on 1400 x 788, then made as big as the window: the game's own wheel follows its height too. */
+@font-face { font-family: B; font-weight: 600; src: url(fonts/barlow-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: B; font-weight: 600; src: url(fonts/barlow-condensed-600-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF, U+2020; }
+@font-face { font-family: B; font-weight: 700; src: url(fonts/barlow-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: B; font-weight: 700; src: url(fonts/barlow-condensed-700-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF, U+2020; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+body.open { background: radial-gradient(#0b0a144d, #0b0a1485); }
+body.open.glass { background: none; }
+[hidden] { display: none !important; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1400px; height: 788px; font: 600 21px B, sans-serif; color: #fff; text-transform: uppercase; }
+#stage.wheel { cursor: none; }
+#stage > * { position: absolute; }
+.mouse { left: 691px; top: 39px; width: 18px; height: 23px; }
+.half { top: 69px; height: 26px; line-height: 26px; text-align: center; font-size: 20px; background: #25243a; }
+.half.on { background: #fff; color: #25243a; }
+.half:nth-of-type(1) { left: 628px; width: 70px; clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%); }
+.half:nth-of-type(2) { left: 697px; width: 75px; clip-path: polygon(7% 0, 100% 0, 100% 100%, 0 100%); }
+.ring { left: 0; top: 0; width: 1400px; height: 788px; fill: none; stroke: #0005; stroke-width: 1.2; }
+.tile { background: #ffffff1f; border: 1px solid #0000004d; display: grid; place-items: center; }
+.tile svg { width: var(--art); height: var(--art); filter: drop-shadow(0 1px 1px #0006); pointer-events: none; }
+.icon:not(.art) { fill: #fff; }
+.art .edge { fill: none; stroke: #17151f; stroke-width: 1.5; stroke-linejoin: round; }
+.tile.none { background: #00000026; border-color: #ffffff12; }
+.tile.on { outline: 3px solid #fff; outline-offset: 1px; background: linear-gradient(#ffffff75, #ffffff24); }
+.tile.over { outline: 2px dashed #fff; }
+.tile.gone svg { opacity: .3; }
+.tile b { position: absolute; right: 6px; bottom: 2px; font-size: 17px; text-shadow: 0 1px 2px #000; }
+.tile .foot { position: absolute; left: 0; right: 0; bottom: 0; background: #25243ad9; text-align: center; font-size: 18px; line-height: 22px; }
+.tile .foot ~ svg, .tile.foot-on svg { margin-top: -20px; }
+.tile .foot i { font-style: normal; color: #a9a7b8; }
+.tile .foot i.out { color: #f0475c; }
+.tile.held { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), #ffffff30; }
+.tile.held.on { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), linear-gradient(#ffffff75, #ffffff24); }
+.tick { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #111; color: #111; display: grid; place-items: center; font-size: 14px; }
+.name { text-shadow: 0 0 3px #000, 0 1px 2px #000; font-size: 22px; line-height: 28px; letter-spacing: .2px; }
+.name small { display: block; font-size: 18.5px; color: #c9c6cc; }
+.name.mid { left: 600px; width: 200px; top: 357px; text-align: center; }
+.of { width: 140px; text-align: center; text-shadow: 0 1px 2px #000; }
+.kinds { left: 0; right: 0; top: 112px; display: flex; gap: 4px; justify-content: center; font-size: 18px; }
+.kinds span { background: #25243ad0; padding: 0 13px 0 9px; height: 30px; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+.kinds span.on { background: #fff; color: #25243a; }
+.kinds svg { width: 17px; height: 17px; }
+.kinds .on .icon:not(.art) { fill: #25243a; }
+.kinds i { font-style: normal; opacity: .6; }
+.tile.faded { opacity: .28; }
+.nobag { border: 1px dashed #ffffff40; background: #00000026; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; color: #c9c6cc; }
+.nobag svg { width: 54px; height: 54px; opacity: .5; }
+.box { text-shadow: 0 1px 2px #000; font-size: 22px; }
+.box i { font-style: normal; opacity: .65; }
+.load { height: 6px; background: #ffffff40; }
+.load div { height: 100%; background: #f3b56b; }
+.kg { text-align: right; font-size: 18px; text-shadow: 0 1px 2px #000; }
+.acts { right: 30px; bottom: 17px; display: flex; gap: 14px; font-size: 22px; text-shadow: 0 1px 2px #000; }
+.acts span { cursor: pointer; }
+.lift { pointer-events: none; z-index: 9; width: 60px; height: 60px; }
+.lift svg { width: 60px; height: 60px; }
+.title { left: 0; right: 0; top: 62px; text-align: center; font-size: 27px; font-weight: 700; letter-spacing: .4px; text-shadow: 0 1px 3px #000; }
+.zone { background: #25243a3d; }
+.scroll { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #ffffff80 transparent; }
+.scroll > .tile, #stage > .tile { position: absolute; }
+.box { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acts .step { min-width: 20px; text-align: center; background: #25243ad0; padding: 0 8px; }
+.shot { background: url(items.webp) 0 0 / 1300% 1200%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 1px 1px #0007); }
+/* A long thing is as wide as its place lets it be; its square is higher than the place, and empty there. */
+.tile .shot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(calc(var(--art) * 1.22 * var(--long, 1)), calc(var(--w) * .9)); }
+.tile.foot-on .shot { top: 38%; }
+.wheel .hand .shot { width: 74px; }
+.lift .shot { display: block; width: 74px; }
+.notice { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); background: #25243af0; border-left: 5px solid #fff; color: #fff; font: 600 2.5vh B, sans-serif; padding: 1vh 2vh; animation: come .15s; }
+.notice[data-kind="error"] { border-color: #f0475c; }
+.notice[data-kind="success"] { border-color: #6fd08c; }
+.notice[data-kind="warning"] { border-color: #f3b56b; }
+@keyframes come { from { opacity: 0; translate: 0 1vh; } }
+/* As the game's: the picture frosts first, then the wheel comes over it. */
+#stage:not([hidden]) { animation: open .09s .05s backwards; }
+@keyframes open { from { opacity: 0; } }
+.name.ready { color: #3fe6c3; }
+.name.ready small { color: #c9c6cc; }
+.key { background: #fff; color: #25243a; border-radius: 4px; min-width: 21px; height: 21px; padding: 0 5px; font-size: 14px; line-height: 21px; text-align: center; }
+.key.wide { font-size: 10px; font-weight: 700; height: 19px; line-height: 19px; }
+#stage > .key { background: #ffffff8c; }
+.small .foot { font-size: 18px; line-height: 23px; }
+.small svg.sign { width: 17px; height: 17px; margin: 0 0 -3px 2px; padding: 2px; border-radius: 50%; background: #17151f; }
+.small .sign.drink { fill: #8fc7ff; }
+.small .sign.food { fill: #f3b56b; }
+.card { background: #ffffff24; }
+.card .head { background: #25243aeb; height: 53px; padding: 7px 10px; font-size: 19px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .head small { display: block; font-size: 18px; color: #a9a7b8; }
+.stat { height: 45px; padding: 9px 10px 0; font-size: 19px; line-height: 22px; text-shadow: 0 0 2px #000, 0 1px 1px #000; }
+.stat:last-child { margin-bottom: 6px; }
+.stat i { float: right; font-style: normal; background: #25243ae0; padding: 0 5px 0 9px; clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+.bar { clear: both; height: 8px; border: 1px solid #0009; background: linear-gradient(#fff 0 0) 0 / calc(var(--n) * 100%) 100% no-repeat, #ffffff59; position: relative; }
+.bar::after { content: ''; position: absolute; left: calc(var(--n) * 100%); top: -4px; width: 3px; height: 14px; background: #fff; border: 1px solid #000; }
+.letgo { right: 27px; top: 744px; display: flex; gap: 9px; align-items: center; font-size: 20px; text-shadow: 0 1px 2px #000; }

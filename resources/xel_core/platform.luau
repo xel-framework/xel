@@ -24,12 +24,12 @@ local GAME = {
 	{ "passers", "a button on passers-by one aims at", "nothing on them", function() return has(peds, "focus") end },
 	{ "cuffs", "the game's stance in handcuffs", "a gesture", function() return has(ped, "cuff") end },
 	{ "food", "food held and eaten the game's way", "a gesture", function() return has(ped, "hold_item", "held_item", "put_item") end },
-	{ "seat", "knowing at once who sits where", "what the vehicle says", function() return has(seat, "current") end },
+	{ "seat", "knowing at once who sits where", "what the vehicle says", function() return has(seat, "current") or has(car, "model") end },
 	{ "accessories", "one accessory off by itself", "the whole look made again", function() return has(skin, "take_off") end },
 	{ "marks", "400 more marks and areas on the map", "the nearest 100, without areas", function() return has(map, "blips") end },
 	{ "prompts", "hiding buttons of the game", "they stay in sight", function() return has(interaction, "hide_prompts") end },
 	{ "shops", "hiding what the game's shops may not sell", "it stays in sight", function() return has(shop, "hide") end },
-	{ "thrown", "seeing at once what others throw", "seen by the others 10 minutes later", function() return has(objects, "nearest", "hide") end },
+	{ "thrown", "seeing at once what others throw", "seen by the others 10 minutes later", function() return has(prop, "nearest", "hide") or has(objects, "nearest", "hide") end },
 	{ "machines", "one's own movements in the cash machines", "the game's list", function() return has(atm, "movements") end },
 }
 local SERVER = {

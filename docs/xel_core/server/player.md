@@ -53,7 +53,7 @@ end
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
 | Look | [`setModel`](#setmodel) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
-| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`stow`](#stow), [`getBag`](#getbag), [`exchange`](#exchange), [`openStash`](#openstash) |
+| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`getItems`](#getitems), [`buy`](#buy), [`stow`](#stow), [`getBag`](#getbag), [`exchange`](#exchange), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
 | Body | [`position`](#position), [`isNear`](#isnear), [`isStillHere`](#isstillhere), [`isStillAt`](#isstillat), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
@@ -640,7 +640,8 @@ How slots, weight and stacks work is in [Inventory](../inventory.md).
 player:itemCount(name: string): number
 ```
 
-How many of an item they carry.
+How many of an item they carry: in the pockets, and in the [bag](../inventory.md#bags) on them. Weapons, things to wear and bags count
+only outside the bag.
 
 **Parameters**
 
@@ -664,7 +665,7 @@ end)
 player:hasItem(name: string, count: number?): boolean
 ```
 
-Whether they carry an item. Good for choosing what to show. Before taking something, it proves nothing:
+Whether they carry an item, as [`itemCount`](#itemcount) counts. Good for choosing what to show. Before taking something, it proves nothing:
 [take, don't check](../../getting-started/scripting.md#take-dont-check).
 
 **Parameters**
@@ -690,7 +691,8 @@ end)
 player:addItem(name: string, count: number?, metadata: table?): (true?, string?)
 ```
 
-Waits. Gives items: all of them, or none.
+Waits. Gives items: all of them, or none. What doesn't fit the pockets goes into the [bag](../inventory.md#bags) they carry; a
+weapon, a thing to wear or a bag never does.
 
 **Parameters**
 
@@ -723,13 +725,13 @@ end)
 player:removeItem(name: string, count: number?, slot: number?): (true?, string?)
 ```
 
-Waits. Takes items: all of them, or none.
+Waits. Takes items: all of them, or none. Out of the pockets, then out of the bag they carry.
 
 **Parameters**
 
 - `name`: `string`. The item
 - `count`: `number?`. 1 unless you say otherwise
-- `slot`: `number?`. From that slot only
+- `slot`: `number?`. From that slot of the pockets only
 
 **Returns**
 
@@ -756,7 +758,7 @@ player:giveItem(to: Player | string, name: string, count: number?): (true?, stri
 ```
 
 Waits. Hands items to another character, all or nothing: they leave one's pockets and reach the other's in one
-step, with their metadata. Looking at the distance is up to you.
+step, with their metadata. The bags count, on both sides, as for `addItem` and `removeItem`. Looking at the distance is up to you.
 
 **Parameters**
 
@@ -814,7 +816,7 @@ end)
 player:getInventory(): (Inventory?, string?)
 ```
 
-Waits. Everything in their pockets, slot by slot.
+Waits. Everything in their pockets, slot by slot. With what is in their bag: [`getItems`](#getitems).
 
 **Returns**
 
@@ -833,13 +835,28 @@ XEL.registerCommand("pockets", { playersOnly = true }, function(ctx)
 end)
 ```
 
+### getItems
+
+```luau
+player:getItems(): ({ Item }?, string?)
+```
+
+Waits. Every stack that [`itemCount`](#itemcount) counts: those of the pockets, then those of the bag they carry, but for the
+weapons, things to wear and bags in it. In the form of [`getInventory`](#getinventory)'s `items`; one in the bag has `inBag = true`.
+
+To take a certain stack, give [`exchange`](#exchange) its `slot`, its `inBag` and its `metadata`.
+
+**Returns**
+
+- the list, or `nil` and a reason
+
 ### buy
 
 ```luau
 player:buy(cart: { CartLine }, account: string, reason: string?): (number?, string?)
 ```
 
-Waits. Goods for money in one step: they pay only if everything fits, and receive only if they paid.
+Waits. Goods for money in one step: they pay only if everything fits, in the pockets or the bag, and receive only if they paid.
 
 The prices are yours. Never use one that a player's game sent.
 
@@ -912,13 +929,13 @@ The prices are yours. Never use one that a player's game sent.
 
 | In `deal` | Type | What it does |
 |---|---|---|
-| `take` | list | Up to 50 `{name, count, slot?, metadata?}` that leave the pockets. Their room counts for what comes. With a `slot` and the `metadata` you saw there, another stack put in that slot since is refused (`not_enough_items`); an item without any has `{}` |
-| `give` | list | Up to 50 `{name, count, metadata?}` that come in |
+| `take` | list | Up to 50 `{name, count, slot?, metadata?, inBag?}` that leave the pockets, and what they lack the [bag](../inventory.md#bags). Their room counts for what comes. A `slot` is one of the pockets, or of the bag with `inBag = true`. With a `slot` and the `metadata` you saw there, another stack put in that slot since is refused (`not_enough_items`); an item without any has `{}` |
+| `give` | list | Up to 50 `{name, count, metadata?, inBag?}` that come in: into the pockets, and what doesn't fit into the bag. With `inBag = true` the bag comes first |
 | `money` | number | Whole. Above 0 it is paid to them, below 0 it is taken |
 | `account` | string | `"cash"` (the default), `"bank"` or `"dirty"` |
 | `society` | table | `{name, amount}`: paid to that shared account, on top. Nothing is taken from them for it |
 | `meta` | table | `{key = value}`: kept with the character, as [`setMeta`](#setmeta) does |
-| `bag` | boolean | `true`: the [bag](../inventory.md#bags) they carry counts too. Things leave it first and go into it first, then the pockets. A `slot` is always one of the pockets. Without a bag, as without `bag` |
+| `bag` | boolean | `true`: things leave the bag first and go into it first, then the pockets |
 
 - `reason`: `string?`. What for, in the journals
 
@@ -958,7 +975,7 @@ Who may open it is your business: anyone you call this for can.
 - `options`: `table?`. `label` (the name shown; the id without it), `slots` (1 to 200), `maxWeight` (grams).
   Without the last two, those of the `inventory` settings. They don't apply to someone's pockets. `object`: the number of
   the shared vehicle or object the stash is in. It goes where that goes and closes when it is gone; without it, the stash
-  stays where the player opened it
+  stays where the player opened it. `only = "weapons"`: it takes weapons, their rounds and [`arms`](../configuration/items.md), and nothing else
 
 **Returns**
 

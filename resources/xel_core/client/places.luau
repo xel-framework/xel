@@ -26,9 +26,10 @@ if type(provide) == "function" then
 		if not here or here.place.prompt ~= text:sub(1, 200) then
 			here = { name = name, till = 0, pressed = here ~= nil and here.pressed, place = { prompt = text:sub(1, 200), guest = true } }
 		end
-		-- Where it is about, for the game's own button to stand there: {x, y, z}.
+		-- Where it is about, for the game's own button to stand there: {x, y, z}; `exact = true`: at that height too.
 		local set = type(at) == "table" and type(at.x) == "number" and type(at.y) == "number" and type(at.z) == "number"
 		here.place.x, here.place.y, here.place.z = set and at.x or nil, set and at.y or nil, set and at.z or nil
+		here.place.exact = set and at.exact == true or nil
 		local pressed = here.pressed
 		here.till, here.pressed = now() + 1, false
 		guest = here

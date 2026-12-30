@@ -7,6 +7,8 @@ import { boot, play, useItem, usePlace } from './cars.mjs';
 // A coke batch of 12 seconds: steps at 2.4, 6 and 9.6 s, each open 3 s. A mix of 1 second.
 const s = await boot({
   ours: ['xel_core', 'xel_grow'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_grow: t => t + `
 Config.tick, Config.pause = 1, 0
@@ -167,6 +169,32 @@ await test('the buyer pays for effects and purity', async () => {
   same(row.right, '$' + Math.floor(expect + 0.001).toLocaleString('en-US'), 'the price');
   if (!/Dreamy, Giggly/.test(row.description)) throw new Error('row: ' + row.description);
   await ann.shut();
+  ann.move([0, 0, 10]);
+});
+
+await test('a product and what goes into it, both in the bag: mixed from there', async () => {
+  await give(ann, 'duffelbag'); await give(ann, 'sugar_cubes', 4);
+  ann.emit('xel:inv:close'); ann.inventory = null; await sleep(350); ann.emit('xel:inv:open');
+  const away = async (name, purity) => {
+    const it = await until(name + ' and the bag', () => ann.inventory?.other && ann.inventory.player.items.find(i => i.name === name && (!purity || i.metadata?.purity === purity)));
+    ann.emit('xel:inv:move', 'player', it.slot, 'other', 0, it.count);
+    await until(name + ' in the bag', () => Object.values(ann.inventory.other.items).some(i => i.name === name) && !ann.inventory.player.items.some(i => i.slot === it.slot));
+  };
+  await away('coke', 55); await away('sugar_cubes');
+  ann.emit('xel:inv:close');
+  const mixer = (await things()).find(t => t.type === 'mixer');
+  ann.move([5, 0, 10]); await sleep(500);
+  const from = ann.events.length, had = ann.data.items.coke;
+  await press(ann, await fresh(mixer));
+  await ann.choose('Mix something in');
+  const list = await until('the products', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Mix what?' && ann.ui);
+  ann.ui = {}; ann.emit('xel:ui:result', list.id, list.def.items.findIndex(i => /^Purity 55%/.test(i.description)) + 1);
+  await ann.choose('Sugar cubes');
+  await ann.fill({ count: 4 });
+  await bar(ann, from);
+  await ann.told(/Mixing/, from);
+  await until('gone from the bag', () => ann.data.items.coke === had - 4 && !ann.data.items.sugar_cubes);
+  same((await fresh(mixer)).batch.purity, 55, 'what is mixed');
   ann.move([0, 0, 10]);
 });
 

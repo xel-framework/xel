@@ -46,7 +46,7 @@ Config.items = {
 	radio = { label = "Radio", weight = 400, description = "Short range.", stack = false },
 	lockpick = { label = "Lockpick", weight = 60 },
 	rope = { label = "Rope", weight = 900 },
-	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 40, maxWeight = 50000 } },
+	duffelbag = { label = "Duffel bag", weight = 900, description = "Room for a lot more. Others can take it.", holds = { slots = 24, maxWeight = 30000 } },
 
 	-- Care
 	bandage = { label = "Bandage", weight = 80, description = "For someone trained to use it." },

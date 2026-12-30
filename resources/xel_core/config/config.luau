@@ -102,8 +102,11 @@ Config = {
 	},
 
 	inventory = {
-		slots = 30,
-		maxWeight = 30000, -- grams
+		slots = 6, -- the pockets are for little: the bag is where things go
+		maxWeight = 5000, -- grams
+		-- What they have on them has its own places, outside the pockets, and weighs nothing there: how many things to wear
+		-- (hats, glasses, masks, folded clothes, the bag), and how many weapons (with `weapons.wheel`). false: in the pockets.
+		apart = { wear = 24, weapons = 14 },
 		-- Where it stands on the screen. "stacked": on the right, a stash or a trunk over the pockets. "belt": along
 		-- the bottom, wide and low. "sides": the pockets on the left, the other on the right.
 		layout = "stacked",
@@ -168,10 +171,13 @@ Config = {
 		enforce = true,
 		blockUnknown = false, -- also cancel weapons this server has no item for
 		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
-		-- there, and can't be held: see config/weapons.luau). The platform can add one only by putting it in the hand for a moment:
+		-- there, and can't be held: see config/weapons.luau): the long ones are seen on the back. An older platform can add one only by putting it in the hand for a moment:
 		-- players see each one as they join. false: only the one that was used is there: one weapon out
 		-- at a time, and using another puts it back in the pockets.
-		wheel = false,
+		wheel = true,
+		-- How many guns somebody has in the pockets, as in the game: pistols, revolvers and the stun gun, then all the others.
+		-- More go in a bag, a trunk or a stash. A number left out: no limit for those. false: no limit at all.
+		most = { handguns = 2, longGuns = 2, thrown = 10 },
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
 		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
 		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.

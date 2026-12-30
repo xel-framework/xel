@@ -120,7 +120,7 @@ deliveries go to the places you have already, so the first two run as soon as th
 |---|---|---|
 | Postal round | Load the van (3 times 2 parcels), 6 doors drawn from the places of the map, the van back | The start at a depot. The van's spot |
 | Pizza delivery | 4 pizzas, 4 doors in 4 minutes each for the tip, back to the shop | The start at a pizzeria |
-| Miner | Rock with a pickaxe that wears (stone, coal, iron, copper; gold from level 3, gems from 5), a furnace, a buyer | Rocks in a quarry, the furnace, the buyer. The pickaxe is sold at the start |
+| Miner | Rock with a pickaxe that wears (stone, coal, iron, copper; gold from level 3, gems from 5), a furnace, a buyer | Rocks in a quarry, the furnace, the buyer. The pickaxe is sold at the start, and a bag: the pockets don't take what a round brings |
 | County Water and Sewage | Valves to read, drains to clear, tanks to empty into the truck, samples, the plant, the lab. Up to 4 together | Points for each step, around the city |
 | Baggage handler | Bags from the belt into the tug, to the plane, into the hold, sign. 12 minutes a round | The belt, the plane |
 

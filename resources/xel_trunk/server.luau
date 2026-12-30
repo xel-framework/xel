@@ -467,19 +467,65 @@ end)
 -- Where players reach it
 ---------------------------------------------------------------------------
 
--- The game's targeting: on any car, the one looked at. The server still checks that they stand at its back.
-XEL.registerAction("trunk", {
-	label = function() return say("trunkAction") end,
-	everyone = true,
-	target = "car",
-	reach = math.min(Config.reach, 10),
-	icon = "car",
-}, function(player, target)
-	local object = type(target) == "table" and XEL.int(target.car, 1) or nil
-	if not object then
-		return player:notify(say("noTrunk"), "warning")
+-- At a boot that stands open: the game's own button in it (client.luau). The server says at whose back they stand, and
+-- where its button goes; their game knows whether the boot is open.
+local hinted = {} -- source -> the car they were told of
+local function buttons(): boolean
+	local config = XEL.shared and XEL.shared.config
+	return not (config and config.interaction == "menus") -- "menus": xel_core wants no prompts
+end
+local function hint(source: number, o)
+	local id = o and o.id or nil
+	if hinted[source] == id then
+		return
 	end
-	open_trunk(player, object)
+	hinted[source] = id
+	if not o then
+		return net.emit(source, "xel_trunk:at", false)
+	end
+	local h = math.rad(tonumber(o.heading) or 0)
+	net.emit(source, "xel_trunk:at", id, { x = o.pos.x + math.sin(h) * 2, y = o.pos.y - math.cos(h) * 2, z = o.pos.z })
+end
+set_interval(500, function()
+	local on_foot = {}
+	if buttons() then
+		for source in hinted do
+			on_foot[source] = false
+		end
+		for _, p in players() do
+			local r = XEL.getPlayer(p.id) and record(p.id)
+			on_foot[p.id] = r and r.pos and type(r.car) ~= "table" and r or false
+		end
+	end
+	local best, least = {}, {}
+	for _, o in if next(on_foot) ~= nil then objects() else {} do
+		if o.kind == "vehicle" and type(o.pos) == "table" then
+			for source, r in on_foot do
+				local d = r and flat(r.pos, o.pos) or math.huge
+				if d <= math.min(Config.reach, 10) and d < (least[source] or math.huge) and not at_back(source, o.id) then
+					best[source], least[source] = o, d
+				end
+			end
+		end
+	end
+	for source in on_foot do
+		hint(source, best[source])
+	end
+end)
+on("player_left", function(p)
+	hinted[type(p) == "table" and p.id or p] = nil
+end)
+net.on("xel_trunk:hello", function(source)
+	hinted[source] = nil
+	net.emit(source, "xel_trunk:words", say("trunkAction"))
+end)
+net.on("xel_trunk:open", function(source, object)
+	local player, id = XEL.getPlayer(source), XEL.int(object, 1)
+	if player and id then
+		XEL.thread(function()
+			open_trunk(player, id)
+		end)
+	end
 end)
 
 -- The actions menu (F5): the vehicle whose back they stand at, and the one they sit in.

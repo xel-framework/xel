@@ -92,11 +92,15 @@ end)
 ```
 
 Say `inventoryScreen` at least every three seconds: if your script stops, XEL's own inventory is back by itself. It is also
-what a player with a gamepad gets.
+what a player with a controller gets, unless you say that yours knows one: `call("xel_core", "inventoryScreen", "my_inventory", { pad = true })`.
+`view.pad` is then true for them.
 
-`view` is `{ player, other?, carried?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
-an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, metadata? }`. `carried`: `other` is the bag they
-wear. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
+The mouse doesn't turn the view while your page is up, and the view comes along when they walk: nothing to do for it.
+
+`view` is `{ player, other?, carried?, bag?, only?, nearby, drop?, wear? }`. `player` and `other` are `{ label, slots, weight, maxWeight, items }`,
+an item is `{ slot, name, label, count, weight, description?, usable, drawn?, held?, weapon?, weaponKind?, metadata? }`. `weapon`: its number in
+the game, and `weaponKind` what it is: `"handguns"`, `"longGuns"`, `"melee"`, `"thrown"` or `"tools"`. `carried`: `other` is the bag they
+wear. `bag`: that bag, shaped like `other`, while `other` is something else. `only`, in `other`: `"weapons"` for a weapon locker. `nearby`: who can be given something, `{ id, name }`. `drop`: things can be put on the ground. `wear`: [what they wear](../inventory.md#what-they-wear), `{ part, label, item }`
 for each place, where an item whose `wear` is that `part` goes. It comes again, whole, after
 every change.
 
@@ -106,12 +110,23 @@ What the player does on your page goes back with `call("xel_core", "inventoryAct
 |---|---|
 | `"open"` | |
 | `"close"` | when they closed your page |
-| `"move"` | `from, fromSlot, to, toSlot, count`, with `"player"` or `"other"`. `toSlot` 0: wherever it fits |
+| `"move"` | `from, fromSlot, to, toSlot, count`, with `"player"`, `"other"` or `"bag"`. `toSlot` 0: wherever it fits |
 | `"use"` | `slot`. Also with nothing open, for a key of your own |
+| `"hand"` | with nothing open: puts the weapon in the hand away, or takes the last one again |
 | `"give"` | `slot, count, player` |
 | `"drop"`, `"destroy"` | `slot, count` |
 
 `true`: it was sent. The server decides, and the next `view` shows what became of it.
+
+Your page lies over XEL's notices. To show them on it, provide `inventoryNotice`: it gets `{ text, type, title }`, and `true` says that you
+showed it. Anything else, and XEL shows it as usual.
+
+### Frosted glass behind it
+
+`call("xel_core", "glass", "my_inventory", true)` puts the game out of focus, as its own wheel does, with XEL's HUD sharp over it. The game
+does it with the effect of that wheel, as smoothly as it moves; on a platform build that doesn't have it, it is made of small pictures of the game,
+a few a second. `true` as the answer: it is there. `false`: this build can do neither.
+Say it again at least every three seconds, and `false` at the end.
 
 ## Not over XEL's menus
 
@@ -249,6 +264,8 @@ end)
 [`XEL.prompt`](#prompt) shows the text beside the key of places, and answers `true` once after the key was pressed. In a
 script without XEL's SDK it is `call("xel_core", "prompt", "my_job", text)`, with the name of your resource. A fourth value, `true`,
 says that the prompt is about a player, and that an action on players does the same: it isn't shown while the button on them is.
+A fifth, `{ x, y, z }`, is where in the world the game's own button stands; without it, it is in the corner of the screen. It stands at the height
+of their chest; with `exact = true` in it, at `z` itself, if that is within a metre of theirs: in the boot of a car.
 
 `task` shows a few lines in the HUD's own hand. `title` and `text` are what it is and what to do now; `note` is a line
 more; `done` of `count` fills a bar; `seconds` counts down to nothing. Say it again at least every three seconds; `false`

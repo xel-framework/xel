@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_grow', 'xel_delivery', 'xel_bills', 'xel_jail', 'xel_taxi', 'xel_rope', 'xel_ads', 'xel_dice', 'xel_template', 'xel_loading'];
 const s = await new Server({
   ours: ALL,
-  config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
+  config: 'Config.debug = true\nConfig.weapons.wheel = false\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
     // The test players don't read the paint of a car as a game does: each new one has its own here, read after a second. A
     // paint put on before is lost.
     + `
@@ -723,6 +723,8 @@ await test('two characters never have the same name; needs are there again after
   await carl.next('xel:client:charactersError', l => /already has that name/.test(l[0]), 4000, 0);
   await sleep(1100);
   await carl.create('Carl', 'Moss');
+  // Without the wheel, guns are in the pockets with the rest.
+  await s.run(`clearinventory ${carl.id}`);
   await s.run(`giveitem ${carl.id} pistol`, /pistol/);
   await s.run(`addmoney ${carl.id} cash 1`, /cash/);
   carl.emit('xel:inv:open');
@@ -884,7 +886,7 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await progress(cop, 4100);
   await until('her pockets', () => cop.inventory?.other?.items.some(i => i.name === 'phone'));
   const phone = cop.inventory.other.items.find(i => i.name === 'phone');
-  cop.emit('xel:inv:move', 'other', phone.slot, 'player', 25, 1);
+  cop.emit('xel:inv:move', 'other', phone.slot, 'player', 0, 1);
   await until('the phone to change hands', () => !ann.data.items.phone && cop.data.items.phone === 2);
   cop.emit('xel:inv:close');
   from = cop.events.length;
@@ -1081,6 +1083,8 @@ await test('chat: story mode and free roam are kept apart', async () => {
 });
 
 await test('the template works as it stands, callback included', async () => {
+  // His six places are taken by now: the flyer goes into his bag, and counts.
+  await s.run(`giveitem ${bob.id} duffelbag`, /duffelbag/);
   await go(bob, 'stand');
   await use(bob, 'flyerstand');
   await bob.fill({});

@@ -783,9 +783,8 @@ end
 
 local function load_station(player, t)
 	local def = station_def(t)
-	local pockets = player:getInventory()
 	local stacks = {}
-	for _, item in pockets and pockets.items or {} do
+	for _, item in player:getItems() or {} do
 		if item.name == def.takes then
 			table.insert(stacks, item)
 		end
@@ -823,7 +822,7 @@ local function load_station(player, t)
 	local purity = type(stack.metadata) == "table" and XEL.int(stack.metadata.purity, 0, 100) or 0
 	local batch = { count = count, purity = purity, ready = os.time() + math.floor(def.minutes * 60) }
 	-- That very stack: another one of the same name may be in its slot by now.
-	local ok, reason = commit(player, t, { take = { { name = def.takes, count = count, slot = stack.slot, metadata = stack.metadata or {} } } }, { set = { batch = batch } })
+	local ok, reason = commit(player, t, { take = { { name = def.takes, count = count, slot = stack.slot, inBag = stack.inBag, metadata = stack.metadata or {} } } }, { set = { batch = batch } })
 	if not ok then
 		return player:notify(why_not(reason), "error")
 	end
@@ -1330,16 +1329,15 @@ local function effects_words(metadata): string
 	return type(words) == "string" and words ~= "" and " · " .. words or ""
 end
 
--- Their stacks the buyer takes: {{slot, name, count, purity, worth}}, each as if sold alone, and what all of them bring
+-- Their stacks the buyer takes, those in the bag too: {{slot, inBag, name, count, purity, worth}}, each as if sold alone, and what all of them bring
 -- together: the price falls from one stack to the next as it does within one.
 local function sellable(player)
-	local pockets = player:getInventory()
 	local list, sum, counted = {}, 0, {}
-	for _, item in pockets and pockets.items or {} do
+	for _, item in player:getItems() or {} do
 		if Config.buyer.prices[item.name] then
 			local purity = type(item.metadata) == "table" and XEL.int(item.metadata.purity, 0, 100) or 0
 			local value = worth(item.name, purity, item.count, item.metadata)
-			table.insert(list, { slot = item.slot, name = item.name, count = item.count, purity = purity, worth = value, metadata = item.metadata })
+			table.insert(list, { slot = item.slot, inBag = item.inBag, name = item.name, count = item.count, purity = purity, worth = value, metadata = item.metadata })
 			sum += worth(item.name, purity, item.count, item.metadata, counted[item.name])
 			counted[item.name] = (counted[item.name] or 0) + item.count
 		end
@@ -1381,7 +1379,7 @@ XEL.registerPlaceType("grow_buyer", {
 	if wanted then
 		local again = nil
 		for _, line in list do
-			if line.slot == wanted.slot and line.name == wanted.name then
+			if line.slot == wanted.slot and line.inBag == wanted.inBag and line.name == wanted.name then
 				again = line
 			end
 		end
@@ -1396,7 +1394,7 @@ XEL.registerPlaceType("grow_buyer", {
 	end
 	local take = {}
 	for _, line in list do
-		table.insert(take, { name = line.name, count = line.count, slot = line.slot, metadata = line.metadata or {} })
+		table.insert(take, { name = line.name, count = line.count, slot = line.slot, inBag = line.inBag, metadata = line.metadata or {} })
 		add_sold(line.name, line.count)
 	end
 	local ok, reason = player:exchange({ take = take, money = sum, account = Config.account }, say("saleReason"))

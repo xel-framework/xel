@@ -118,20 +118,20 @@ local function is_own(player, metadata): boolean
 	return not owner or owner == player.citizenid
 end
 
--- Waits: the pockets are looked at, because someone else's card doesn't count.
+-- Waits: the cards are looked at, also one in the bag, because someone else's card doesn't count.
 local function has_card(player): boolean
 	if not Config.needItem then
 		return true
 	end
-	local pockets, reason
+	local cards, reason
 	if player:hasItem(Config.item) then
-		pockets, reason = player:getInventory()
-		if not pockets and reason then
+		cards, reason = player:getItems()
+		if not cards and reason then
 			player:notify(say("failed"), "error")
 			return false
 		end
 	end
-	for _, item in pockets and pockets.items or {} do
+	for _, item in cards or {} do
 		if item.name == Config.item and is_own(player, item.metadata) then
 			return true
 		end

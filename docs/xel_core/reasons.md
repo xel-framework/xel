@@ -63,6 +63,7 @@ end)
 | Reason | Meaning |
 |---|---|
 | `one_bag` | They already carry a [bag](inventory.md#bags) |
+| `handguns_full`, `long_guns_full`, `thrown_full` | As many guns, or grenades and the like, in their pockets as [`weapons.most`](./configuration/main.md) lets them have. A bag, a trunk or a stash takes more |
 | `bag_in_bag` | A bag doesn't go into a bag |
 | `bag_not_empty` | A bag with things in it isn't destroyed |
 | `unknown_item` | No item of that name |

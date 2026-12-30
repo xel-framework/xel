@@ -49,7 +49,7 @@ await test('a public job is taken at once, at its lowest grade; not two in a row
 });
 
 await test('its work fills the company account, on top of the pay, with no duty to go on', async () => {
-  const sell = async p => { await s.run(`giveitem ${p.id} fish 10`, /fish/); p.move([50, 0, 10]); await sleep(1100); p.ui = {}; p.emit('xel:place:use', (await place('fish_market')).id); return told(p, /Sold for/, () => p.choose('Sell everything')); };
+  const sell = async p => { await s.run(`giveitem ${p.id} duffelbag`, /duffelbag/); await s.run(`giveitem ${p.id} fish 10`, /fish/); p.move([50, 0, 10]); await sleep(1100); p.ui = {}; p.emit('xel:place:use', (await place('fish_market')).id); return told(p, /Sold for/, () => p.choose('Sell everything')); };
   const before = await company('fisher');
   if (!ann.data.job.onDuty) throw new Error('not at work');
   const cash = ann.data.money.cash, text = await sell(ann), paid = Number(text.match(/\$([\d,]+)/)[1].replace(',', ''));

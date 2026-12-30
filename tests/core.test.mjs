@@ -7,6 +7,7 @@ import { Server, test, finish, until, sleep, root } from './harness.mjs';
 const CONFIG = `
 Config.debug = true
 Config.death.seconds = 2
+Config.weapons.wheel = false
 Config.start.money = { cash = 500, bank = 2500, dirty = 0 }
 `;
 const s = await new Server({ ours: ['xel_core'], config: CONFIG }).start();
@@ -196,9 +197,9 @@ await test('inventory: stacking, splitting, weight, slots', async () => {
   ann.emit('xel:inv:open');
   await until('the inventory', () => ann.inventory);
   const water = ann.inventory.player.items.find(i => i.name === 'water');
-  ann.emit('xel:inv:move', 'player', water.slot, 'player', 20, 2);
+  ann.emit('xel:inv:move', 'player', water.slot, 'player', 6, 2);
   await until('a split stack', () => ann.inventory.player.items.filter(i => i.name === 'water').length === 2);
-  ann.emit('xel:inv:move', 'player', 20, 'player', water.slot, 2);
+  ann.emit('xel:inv:move', 'player', 6, 'player', water.slot, 2);
   await until('one stack again', () => ann.inventory.player.items.filter(i => i.name === 'water').length === 1);
   for (const bad of [['player', water.slot, 'player', 999, 1], ['player', water.slot, 'player', 5, -3], ['player', water.slot, 'player', 5, 1e9], ['player', water.slot, 'other', 1, 1], ['player', 77, 'player', 5, 1], ['player', water.slot, 'player', 1.5, 1], [null, null, null, null, null], ['player', {}, 'player', [], 'x']]) ann.emit('xel:inv:move', ...bad);
   await sleep(300);
@@ -225,6 +226,8 @@ await test('dropping: on the ground, onto the same pile, picked up by whoever st
   const piles = p => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0] ?? [];
   const slot = (p, name, side = 'player') => p.inventory?.[side]?.items.find(i => i.name === name)?.slot;
   const all = name => (ann.data.items[name] ?? 0) + (bob.data.items[name] ?? 0);
+  // Pockets hold little: room for what they are about to pick up.
+  await s.run(`removeitem ${bob.id} water 4`, /water/);
   await s.run(`giveitem ${ann.id} rope 3`, /\+3 rope/);
   await s.run(`giveitem ${ann.id} scrap 1`, /\+1 scrap/);
   ann.emit('xel:inv:open');

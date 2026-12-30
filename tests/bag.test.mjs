@@ -103,7 +103,7 @@ await test('two players; a bag opens beside the pockets, with room of its own', 
   await s.run(`giveitem ${ann.id} duffelbag 1`, /duffelbag|Duffel/i);
   await s.run(`giveitem ${ann.id} orange 6`, /orange/i);
   const inv = await open(ann, 'Duffel bag');
-  if (inv.other.slots !== 40 || inv.other.maxWeight !== 50000) throw new Error(JSON.stringify(inv.other));
+  if (inv.other.slots !== 24 || inv.other.maxWeight !== 30000) throw new Error(JSON.stringify(inv.other));
   ann.emit('xel:inv:move', 'player', slot(inv.player, 'orange'), 'other', 0, 4);
   await until('four in the bag', () => items(ann.inventory.other).orange === 4 && items(ann.inventory.player).orange === 2);
   await until('the hand going in', () => ann.events.some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_in'));
@@ -618,6 +618,35 @@ await test('a throwable that left the pockets while their game puts its rounds i
   p.given.length = 0; p.emit('xel:inv:use', slot); await p.next('xel:rounds:stock', () => true, 4000, from);
   await s.run(`removeitem ${p.id} grenade 1`, /-1 grenade/); await sleep(2000);
   if (p.given.includes(GRENADE)) throw new Error('a grenade out of nowhere');
+  await p.leave();
+});
+
+await test('with the wheel, a throwable has its rounds first whatever was in the hand, and a gun chosen after it stays', async () => {
+  const GRENADE = 'c24e18bf', PISTOL = '362c337e', BAT = '29e48687', RIFLE = '13a8dc79';
+  const p = await arrive('uma', 'Uma', [840, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300);
+  // Its game puts the rounds in at once, and says so.
+  const take = p.take.bind(p); let answers = true, stocks = 0;
+  p.take = e => { take(e); if (e.name === 'xel:rounds:stock') { stocks++; if (answers) p.emit('xel:rounds:stocked', e.args[0]); } };
+  for (const what of ['grenade 3', 'bat 1', 'pistol 1']) await s.run(`giveitem ${p.id} ${what}`, /./);
+  await until('the pistol in the wheel', () => p.wheel.has(PISTOL), 15000); await sleep(4000);
+  const use = async name => { p.emit('xel:inv:use', slot((await open(p)).player, name)); };
+  // After a bat, which goes back to the pockets first.
+  await use('bat'); await until('the bat', () => p.holds === BAT); await sleep(1700);
+  stocks = 0; await use('grenade'); await until('the grenade', () => p.holds === GRENADE, 5000);
+  if (stocks !== 1) throw new Error(`its rounds asked for ${stocks} times`);
+  // A short press puts it away, and the next one takes the gun or the blade, not a grenade.
+  await sleep(700); p.emit('xel:inv:hand'); await until('away', () => p.holds === BARE, 5000); await sleep(700);
+  p.emit('xel:inv:hand'); await until('the last one', () => p.holds === BAT, 5000); await sleep(700);
+  p.emit('xel:inv:hand'); await until('away too', () => p.holds === BARE, 5000); await sleep(1500);
+  // While the wheel is being filled.
+  stocks = 0; await s.run(`giveitem ${p.id} rifle 1`, /./); await until('the rifle on its way', () => p.wheel.has(RIFLE), 5000);
+  await use('grenade'); await until('the grenade, once it is full', () => p.holds === GRENADE, 9000); if (stocks !== 1) throw new Error('without its rounds');
+  // Put away, and a gun at once: the gun comes.
+  await sleep(1000); await use('grenade'); await sleep(520); await use('pistol'); await until('the pistol', () => p.holds === PISTOL, 6000);
+  // A game slow to say that the rounds are in: the gun taken meanwhile isn't pushed out by the grenade.
+  await sleep(1000); answers = false; await use('grenade'); await sleep(600); p.holds = BARE; p.order({ do: 'hold', weapon: BARE }); await sleep(100); await use('pistol');
+  await until('the pistol again', () => p.holds === PISTOL, 5000); p.emit('xel:rounds:stocked', GRENADE); await sleep(1500);
+  if (p.holds !== PISTOL) throw new Error('the grenade came over it');
   await p.leave();
 });
 

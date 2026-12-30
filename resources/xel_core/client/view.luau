@@ -25,6 +25,11 @@ local function wanted(): boolean
 		and Body.onFoot() -- driving, or driven: their own view comes along better
 end
 
+-- They can walk with it open. On the page of another resource nobody knows whether they can: as if.
+local function comes_along(): boolean
+	return Page.walks() or Page.elsewhere()
+end
+
 local function put(at): boolean
 	local x, y, z = at.x + shot.off.x, at.y + shot.off.y, at.z + shot.off.z
 	local look = { x = x + shot.ahead.x, y = y + shot.ahead.y, z = z + shot.ahead.z }
@@ -63,13 +68,13 @@ on("tick", function()
 	local at = open and wanted() and position()
 	if from then
 		local far = at and XEL.distance(at, from) or 0
-		free = free or far > (Page.walks() and JUMP or AWAY)
+		free = free or far > (comes_along() and JUMP or AWAY)
 		if not at or free then
 			from = nil
 			if camera.held() and not Body.inScene() then
 				camera.clear(200)
 			end
-		elseif far > 0.001 and Page.walks() then
+		elseif far > 0.001 and comes_along() then
 			put(at)
 		end
 	elseif at and not free and not camera.held() then

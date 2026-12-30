@@ -18,12 +18,14 @@ on the road.
 
 | `Config.interaction` of `xel_core` | What players get |
 |---|---|
-| `"native"` (default) | **Open the trunk** on the game's own targeting, on any car (hold Left Alt, look at it), where the platform has it. And the two lines of the actions menu below |
+| `"native"` (default) | At the back of a vehicle whose boot stands open: **Open the trunk**, the game's own button, in the boot. And the two lines of the actions menu below |
 | `"menus"` | The lines **The trunk here** (the vehicle whose back they stand at) and **The glovebox** in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
 
 [`/trunk`](#trunk) and [`/glovebox`](#glovebox) do the same, in both modes.
 
-The game's targeting has not been tried in the game yet.
+Players open and shut the lid as the game has it. The game's own actions at a boot (stow the long guns, put the bag down) are off while
+`xel_trunk` runs, where the platform can (`interaction.block`): they know nothing of XEL's items. The button in the boot needs
+`car.doors` of the platform, and shared vehicles: a parked car of the street has none until somebody has sat in it.
 
 ## Who may open them
 

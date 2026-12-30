@@ -64,7 +64,7 @@ function Jobs.care(medic, patient, rule, down: boolean)
 		end
 		if not ok then
 			if not tool.keep then
-				medic:addItem(tool.name, 1)
+				XEL.call("item.giveBack", medic.citizenid, tool.name, 1)
 			end
 			return medic:notify(Jobs.why(reason), "error")
 		end

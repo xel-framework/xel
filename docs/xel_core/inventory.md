@@ -4,8 +4,11 @@ What a character carries, and what is in shared containers.
 
 ## How it works
 
-- Pockets have **slots** (30) and a **weight limit** (30 kg). Both are
-  [settings](configuration/main.md#inventory).
+- Pockets are small: **6 places** and **5 kg**. Both are [settings](configuration/main.md#inventory).
+- What a character has on them has places of its own and weighs nothing: things to wear and the bag, and the weapons
+  (`inventory.apart`).
+- What doesn't fit the pockets goes into the [bag](#bags) they carry, by itself. What is sold, handed over or used for work comes
+  out of the pockets first, then out of the bag.
 - The same items share a slot, unless the item has `stack = false`: a phone or a weapon takes one slot each.
 - A stack can carry **metadata**, a small table of its own: a serial number, a note. Two stacks with
   different metadata stay apart.
@@ -25,6 +28,8 @@ The gear of the pockets lets each player [move and size](interface.md#each-playe
 the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
+
+[`xel_wheel`](../addons/xel_wheel.md) shows all of this another way: the weapons on a wheel, as in the game, and the rest in a grid.
 
 ## What they wear
 
@@ -60,14 +65,18 @@ says how to make them by hand.
 
 ## Bags
 
-An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own (the duffel bag: 40 slots and 50 kg, more than the pockets' 30 and 30 kg), and opens beside the pockets
+An item with [`holds`](configuration/items.md) is a bag: `duffelbag` is one. It has room of its own (the duffel bag: 24 places and 30 kg), and opens beside the pockets
 of who carries it.
 
 - What is in it goes where the bag goes: onto the ground, into a trunk, to somebody else.
 - One for each person, and none inside another.
 - On the ground, anyone can look into it or take it as it is. Unlike other things it is saved: it still lies there after a restart, for
   three days.
-- What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
+- What they buy, find or are given goes there once the pockets are full, and it counts as theirs: a shop buys it, a job works
+  with it, a door opens for the card in it.
+- Not so for weapons, things to wear and other bags: those never go into it by themselves, and in it nobody counts them as on
+  them. A weapon in it can't be used.
+- To eat, drink or use a thing, or to load rounds, it has to be in the pockets.
 - It can't be destroyed with things in it.
 
 With [`xel_bag`](../addons/xel_bag.md), it is seen on the back of who carries it, and players can take one off somebody.
@@ -87,7 +96,8 @@ With [`xel_bag`](../addons/xel_bag.md), it is seen on the back of who carries it
 
 | | |
 |---|---|
-| Counting | [`player:itemCount`](server/player.md#itemcount), [`player:hasItem`](server/player.md#hasitem), [`player:getInventory`](server/player.md#getinventory) |
+| Counting, with the bag | [`player:itemCount`](server/player.md#itemcount), [`player:hasItem`](server/player.md#hasitem), [`player:getItems`](server/player.md#getitems) |
+| The pockets, the bag | [`player:getInventory`](server/player.md#getinventory), [`player:getBag`](server/player.md#getbag) |
 | Giving and taking | [`player:addItem`](server/player.md#additem), [`player:removeItem`](server/player.md#removeitem), [`player:canCarry`](server/player.md#cancarry) |
 | Selling | [`player:buy`](server/player.md#buy) |
 | New items | [`XEL.registerItem`](server/functions.md#registeritem), [`XEL.registerUsableItem`](server/functions.md#registerusableitem) |
@@ -113,6 +123,9 @@ end)
 - Once someone is more than 8 metres from where they opened it, it closes. So do someone's pockets, 8 metres from that
   person. Staff who look into pockets with `/openinv` may do so from anywhere, but have to go there to move something.
 - Made smaller, a stash keeps what was beyond its new size: those things can be taken out, and nothing put in their place.
+- One that doesn't say its size has 30 slots and 30 kg.
+- With `only = "weapons"` it is a weapon locker: weapons, their rounds and their parts, and nothing else.
+- Whoever carries a bag has it beside the stash too, and can move things straight between the two.
 - Give ids a prefix of your own (`"evidence:"`), so that two scripts don't share one by accident.
 - The id `"player:<citizen id>"` is someone's pockets: that is how a search works.
 - [`xel_trunk`](../addons/xel_trunk.md) makes the trunks and gloveboxes of vehicles: `"trunk:<plate>"`, `"glovebox:<plate>"`.
@@ -120,7 +133,7 @@ end)
 ### Stashes by script
 
 There is no function of its own for these yet. Use [`XEL.call`](server/functions.md#call). They wait, and work
-on pockets too (`"player:<citizen id>"`).
+on pockets too (`"player:<citizen id>"`): adding, and removing without a slot, then go on in the bag. The others are about the pockets alone.
 
 | Call | Returns |
 |---|---|
@@ -128,6 +141,7 @@ on pockets too (`"player:<citizen id>"`).
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
 | `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
+| `XEL.call("item.giveBack", citizenid, name, count?, metadata?)` | `true`. For what your script took from them a moment ago: it goes in even without the room |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 | `XEL.call("inventory.closeStash", id, source?)` | `true`. Nobody has it open any more, or that player doesn't |
 

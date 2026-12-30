@@ -819,6 +819,27 @@ case("a bat thrown: its place is told once it lies still, and the game's own one
 	ped = was
 end)
 
+case("a bat thrown, where the platform has the two calls under `prop`", function()
+	local model, hid = "1b2f3b04d7780028", {}
+	local was, had = ped, prop
+	ped = setmetatable({ weapon_model = function() return model end, weapon = function() return "29e48687" end }, { __index = was })
+	prop = {
+		nearest = function(m, radius) eq(m, "1b2f3b04d7780028") return { model = m, x = 500, y = 2, z = 3 } end,
+		hide = function(id, spec) hid[id] = spec return true end,
+	}
+	HOST.wait(0.6)
+	model = nil
+	HOST.server("xel:body:slipped", 21, "29e48687")
+	HOST.wait(3)
+	local e = HOST.last("xel:body:lies")
+	eq(e[1], 21) eq(e[2], 500) eq(next(hid), nil, "not before the server's word")
+	HOST.server("xel:body:hidden", 21)
+	local found
+	for _, o in hid do found = found or o.x == 500 and o end
+	eq(found and found.radius, 0.3) eq(found.model, "1b2f3b04d7780028")
+	ped, prop = was, had
+end)
+
 case("the game's buttons the server hides: asked of the platform where it can, nothing elsewhere", function()
 	local asked
 	interaction = { hide_prompts = function(list) asked = list return true end }
@@ -1326,6 +1347,12 @@ case("another resource draws the inventory: it is shown there, acted on from the
 	HOST.map_open = false
 	eq(HOST.count("xel:inv:open"), opened) eq(HOST.count("xel:inv:use"), used)
 	eq(act("my_inventory", "use", 3), true, "a key of its own") eq(HOST.last("xel:inv:use")[1], 3) eq(HOST.count("xel:inv:close"), closed + 2)
+	eq(act("my_inventory", "hand"), true, "the last weapon") eq(HOST.count("xel:inv:hand"), 1)
+	-- What the server had sent before it heard of the closing opens nothing: on that page, nor on ours. The next opening does.
+	local shown = #calls view.n = 7
+	screen("my_inventory") HOST.server("xel:client:inventory", view) eq(open(), true) act("my_inventory", "use", 3) act("my_inventory", "close")
+	HOST.server("xel:client:inventory", view) eq(open(), false, "open again by itself") eq(#calls, shown + 1)
+	view.n = 8 HOST.server("xel:client:inventory", view) eq(open(), true, "the next one") act("my_inventory", "close") view.n = nil
 	-- The server closes it.
 	HOST.server("xel:client:inventory", view) HOST.server("xel:client:inventory", { open = false })
 	eq(calls[#calls], "closeInventory") eq(open(), false)
@@ -1817,6 +1844,14 @@ case("the view stays still while the inventory is open", function()
 	local settings = table.clone(INIT) settings.stillView = false
 	HOST.server("xel:client:init", settings) HOST.server("xel:client:inventory", pockets) HOST.wait(0.1) eq(cam.sets, sets, "held though switched off")
 	HOST.server("xel:client:inventory", { open = false }) HOST.server("xel:client:init", INIT)
+	-- Another resource draws it: they may be walking, and the view comes along.
+	local real = call
+	call = function(to, name, ...) if to == "my_inventory" then return true end return real(to, name, ...) end
+	HOST.provided.inventoryScreen("my_inventory")
+	HOST.server("xel:client:inventory", pockets) HOST.wait(0.1)
+	eq(HOST.provided.menuOpen(), true, "drawn elsewhere") eq(cam.sets, sets + 1, "not held for another resource's page")
+	x = HOST.pos.x HOST.pos.x = x + 5 HOST.wait(0.1) eq(cam.held, true, "left behind") eq(cam.sets > sets + 1, true, "stays where it was") HOST.pos.x = x HOST.wait(0.1)
+	HOST.server("xel:client:inventory", { open = false }) HOST.wait(4) call = real
 	camera = nil
 end)
 

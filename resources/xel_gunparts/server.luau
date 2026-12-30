@@ -193,6 +193,7 @@ for part, def in Config.parts do
 			return say("about")
 		end,
 		weight = def.weight,
+		arms = true,
 	})
 	XEL.registerUsableItem(part, function(player)
 		if XEL.cooldown(player.source, "part", 0.5) then

@@ -124,6 +124,14 @@ function Page.show(action: string, message, takes_mouse: boolean?)
 	focus()
 end
 
+-- Closed on this side: what the server had already sent about that opening (the answer to a "use" and the like) comes
+-- after this, and must not open it again.
+local opening, closed_opening = 0, 0
+local function told_closed()
+	closed_opening = opening
+	net.emit("xel:inv:close")
+end
+
 Page.shutAt = -1 -- when the inventory was last taken down
 function Page.hide(action: string, message)
 	if action == "inventory" and modal.inventory then
@@ -139,6 +147,7 @@ end
 -- Another resource draws the inventory in place of this page. As with clearScreen, it says so again at least every
 -- three seconds and is forgotten otherwise: then the inventory is this page's again.
 local painter, painter_until = nil, 0
+local painter_pad = false
 local painted = false -- what they have open is on its page
 local function painting(): boolean
 	return painter ~= nil and now() < painter_until
@@ -149,7 +158,7 @@ local function unpaint()
 	if painted then
 		painted = false
 		pcall(call, painter, "closeInventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 end
 
@@ -158,17 +167,19 @@ local function put_away()
 	unpaint()
 	if modal.inventory then
 		Page.hide("inventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 end
 
 local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
 if type(provide) == "function" then
-	provide("inventoryScreen", function(name)
+	-- `more.pad`: its page can be used with a controller too.
+	provide("inventoryScreen", function(name, more)
 		if type(name) ~= "string" or name == "" or #name > 64 or (painter ~= name and painting()) then
 			return false
 		end
 		painter, painter_until = name, now() + 3
+		painter_pad = type(more) == "table" and more.pad == true
 		return true
 	end)
 	-- What the player did on its page. The server checks it all, as it does for ours.
@@ -176,17 +187,17 @@ if type(provide) == "function" then
 		if name ~= painter or not painting() then
 			return false
 		end
-		if not painted and (what == "open" or what == "use") then
+		if not painted and (what == "open" or what == "use" or what == "hand") then
 			-- The pockets, or a key for one thing in them, as our own key would: only with nothing on the screen,
 			-- the game's own map and pause menu included.
 			local map = type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true
-			if XEL.player and not Body.down and not Page.isOpen() and not Page.clear() and not map then
+			if XEL.player and not Body.down and not XEL.player.metadata.cuffed and not Page.isOpen() and not Page.clear() and not map then
 				net.emit("xel:inv:" .. what, ...)
 				return true
 			end
 		elseif painted and what == "close" then
 			painted = false
-			net.emit("xel:inv:close")
+			told_closed()
 			return true
 		elseif painted and ACTS[what] then
 			net.emit("xel:inv:" .. what, ...)
@@ -207,6 +218,11 @@ function Page.inventory(): boolean
 	return modal.inventory == true or modal.edit == true or painted
 end
 
+-- The inventory is on another resource's page.
+function Page.elsewhere(): boolean
+	return painted
+end
+
 function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
 end
@@ -220,6 +236,13 @@ if type(provide) == "function" then
 end
 
 function Page.notify(n)
+	-- Its page lies over this one: it says it too, if it can.
+	if painted then
+		local ok, said = pcall(call, painter, "inventoryNotice", { text = n.text, type = n.type, title = n.title })
+		if ok and said == true then
+			return
+		end
+	end
 	if Page.works then
 		send({ action = "notify", text = n.text, type = n.type, title = n.title, ms = n.ms or 5000, tag = n.tag })
 	else
@@ -464,7 +487,7 @@ local function ask(kind: string, id: any, def, as_text)
 	if kind ~= "progress" and modal.inventory then
 		-- Asked from their pockets: left open, these would take the keys from what is asked.
 		Page.hide("inventory")
-		net.emit("xel:inv:close")
+		told_closed()
 	end
 	for _, other in kind == "progress" and { "progress" } or { "menu", "dialog" } do
 		if asking[other] then
@@ -955,12 +978,19 @@ end)
 
 function Page.closeInventory()
 	Page.hide("inventory")
-	net.emit("xel:inv:close")
+	told_closed()
 end
 
 net.on("xel:client:inventory", function(message)
-	-- Not with a gamepad: this page knows how to be used with one, another may not.
-	if message.open and painting() and not Page.onPad then
+	if message.open and message.n then
+		if message.n <= closed_opening then
+			return
+		end
+		opening = message.n
+	end
+	-- With a gamepad only if it says so: this page knows how to be used with one, another may not.
+	if message.open and painting() and (painter_pad or not Page.onPad) then
+		message.pad = Page.onPad or nil
 		local ok, taken = pcall(call, painter, "showInventory", message)
 		if ok and taken == true then
 			painted = true
@@ -984,7 +1014,7 @@ net.on("xel:client:inventory", function(message)
 		Page.show("inventory", message, true)
 	elseif message.open then
 		ui.notify("The inventory needs the interface, which can't open here.", 6000)
-		net.emit("xel:inv:close")
+		told_closed()
 	else
 		Page.hide("inventory")
 	end

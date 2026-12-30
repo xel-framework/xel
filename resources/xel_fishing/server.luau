@@ -326,7 +326,7 @@ local function sell(player, list, sum: number)
 		add_sold(line.name, -line.count)
 	end
 	for _, line in taken do
-		player:addItem(line.name, line.count)
+		XEL.call("item.giveBack", player.citizenid, line.name, line.count)
 	end
 	local words = { not_enough_items = "gone", account_full = "accountFull" }
 	player:notify(say(words[why] or "failed"), "error")

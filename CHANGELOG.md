@@ -39,6 +39,35 @@
   ones down, then remove the old when you like. With a `config.luau` of your own from before, your two lists and their prices stay as well, and the
   new sellers come once you take `Config.sellers` and its texts over from the `.new` file.
 - `brought` in `xel_shops`: other resources can put things on the shelves of a shop while they run.
+- `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
+  (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
+  every other container open in it too, with the bag beside them. The wheel can be used with a controller.
+- The trunk of a vehicle opens with the game's own button, in its open boot, and no longer by aiming at the vehicle. The game's own actions there
+  (stow the long guns, put the bag down) are off: they know nothing of XEL's items.
+  Look at the lid and the button is the game's, to shut it; look into the boot and it opens the trunk.
+- Behind the wheel, the game is blurred by its own effect where the platform has it: it moves as smoothly as without the wheel. Before, and on
+  other builds still, it is a few pictures a second.
+- Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.
+- Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
+  in with `arms = true`.
+- New pictures for the items, in one style, in XEL's own inventory too.
+- For an inventory of your own look: `view.bag`, `other.only`, `inventoryNotice`, `call("xel_core", "glass", ...)`, and `{ pad = true }`
+  for one that knows a controller.
+- Pockets are small: 6 places and 5 kg (`inventory.slots`, `inventory.maxWeight`). What one wears, the bag and the weapons have places of their
+  own (`inventory.apart`). The duffel bag has 24 places and 30 kg: what doesn't fit the pockets goes into it by itself, and what is
+  sold, handed over or worked with comes out of the pockets, then out of it.
+- For scripts: `player:itemCount` and `hasItem` count the bag too, but not the weapons and clothes in it; `addItem`, `removeItem`, `giveItem`,
+  `canCarry`, `buy` and `exchange` go on in the bag. New: `player:getItems`, every stack of both. A stash without a size still has 30 slots and 30 kg.
+- Lighter, so that the pockets take them: a parcel (1 kg), a jerrycan, the drying table and the lab's bench, stove and mixer (3 kg at most).
+  The miner's job sells a bag as well.
+- At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure
+  (`XEL.call("item.giveBack", ...)`) goes in even where there is no room any more.
+- Food and drink of the game's own that were paid for are never lost when the pockets fill up meanwhile. A gun of the game's counters is
+  another matter: with two of its kind on oneself already (`weapons.most`), it is taken off, the player reads why, and the staff's log has the payment.
+- A throwable has its rounds before it comes, also after a bat, and while the wheel is being filled. A short press of the wheel's key puts it away.
+  On the wheel its number is that of the pockets. A gun taken right after it, or right after another was put away, comes and stays.
+- XEL knows again a platform that puts a weapon in the wheel without the hand and can empty the hand. It did not, so what 1.2.0 does
+  with the rounds of throwables did not start in the game.
 
 ## 1.2.0 - 2026-12-30
 

@@ -8,6 +8,8 @@ import { boot, play } from './cars.mjs';
 // A short bar, no pause, and toxicity that stays put: the sums below are exact.
 const s = await boot({
   ours: ['xel_core', 'xel_grow'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_grow: t => t + `
 Config.use.seconds, Config.use.pause, Config.use.toxicity.decay = 1, 0, 0

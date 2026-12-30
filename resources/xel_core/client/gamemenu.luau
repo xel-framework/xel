@@ -208,6 +208,11 @@ local function mark(at): boolean
 	return tonumber(at.radius) ~= nil
 end
 
+-- How high it stands: at their chest, or where `at` says to the letter (`exact`: in an open boot), if that is within reach.
+local function height(at, from): number
+	return if at.exact and math.abs(at.z - from.z) <= 1 then at.z else from.z + 0.3
+end
+
 local function point_for(at, from)
 	local away = XEL.distance(at, from)
 	local x, y = at.x, at.y
@@ -215,7 +220,7 @@ local function point_for(at, from)
 		local share = 1.2 / away
 		x, y = from.x + (at.x - from.x) * share, from.y + (at.y - from.y) * share
 	end
-	return { x = x, y = y, z = from.z + 0.3 }
+	return { x = x, y = y, z = height(at, from) }
 end
 
 -- Shows it, or keeps it: false where the game can't, and the page's own is for the caller to draw. `at`: what it is
@@ -231,7 +236,7 @@ function GameMenu.prompt(text: string, at): boolean
 		if not from then
 			return true
 		end
-		local fits = if mark(at) then math.abs(up.point.z - from.z - 0.3) <= 0.5 else XEL.distance(up.point, from) <= REACH + 0.2
+		local fits = if mark(at) then math.abs(up.point.z - height(at, from)) <= 0.5 else XEL.distance(up.point, from) <= REACH + 0.2
 		if fits and XEL.distance(up.was, at) <= 0.4 then
 			return true
 		end

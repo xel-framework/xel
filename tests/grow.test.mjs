@@ -9,6 +9,8 @@ import { boot, play, useItem, usePlace } from './cars.mjs';
 // Ripe in 6 seconds with water, thirsty in 2 of them, dry in 4; a drying table that takes 2 seconds.
 const options = {
   ours: ['xel_core', 'xel_grow'],
+  // Room for all of it in the pockets: what they take and what goes into a bag is pockets.test.mjs.
+  config: 'Config.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   settings: {
     xel_grow: t => t + `
 Config.tick, Config.pause = 1, 0
@@ -251,6 +253,40 @@ await test('another stack put in the slot during the bar is not taken for the on
   same((await items(bob, 'weed_bud')).split(',').sort(), ['2@20', '2@95'], 'the buds');
   bob.emit('xel:inv:close');
   await s.run(`t_take ${bob.id} weed_bud 4`, /t_take: true/);
+});
+
+await test('buds in the bag are laid out from there, and weed in it is sold', async () => {
+  await give(bob, 'duffelbag');
+  await s.run(`t_give ${bob.id} weed_bud 3 88 1`, /t_give: 1/);
+  bob.emit('xel:inv:close'); bob.inventory = null; await sleep(350); bob.emit('xel:inv:open');
+  const away = async (name, purity) => {
+    const it = await until(name + ' and the bag', () => bob.inventory?.other && bob.inventory.player.items.find(i => i.name === name && (!purity || i.metadata?.purity === purity)));
+    bob.emit('xel:inv:move', 'player', it.slot, 'other', 0, it.count);
+    await until(name + ' in the bag', () => Object.values(bob.inventory.other.items).some(i => i.name === name) && !bob.inventory.player.items.some(i => i.slot === it.slot));
+  };
+  await away('weed_bud');
+  let [t] = await mine(bob), from = bob.events.length;
+  await press(bob, t);
+  await bob.choose('Lay out');
+  await bob.fill({ count: 3 });
+  await bar(bob, from);
+  await bob.told(/Laid out/, from);
+  same(bob.data.items.weed_bud ?? 0, 0, 'buds left');
+  await until('dry', async () => ([t] = await mine(bob), t.ready), 5000);
+  from = bob.events.length;
+  await press(bob, t);
+  await bob.choose('^Take');
+  await bar(bob, from);
+  await until('the weed', () => bob.inventory?.player.items.some(i => i.name === 'weed'));
+  await away('weed');
+  bob.move([200, 0, 10]); await sleep(1100); bob.ui = {};
+  const before = bob.data.money.dirty;
+  await usePlace(bob, 'grow_buyer');
+  await bob.choose('6 × Weed');
+  await bob.told(/Sold for/, from);
+  await until('sold', () => !bob.data.items.weed && bob.data.money.dirty > before);
+  bob.emit('xel:inv:close');
+  await s.run(`t_take ${bob.id} duffelbag 1`, /t_take: true/);
 });
 
 await test('the police seize a plant from their job menu, and keep a ripe one\'s buds', async () => {

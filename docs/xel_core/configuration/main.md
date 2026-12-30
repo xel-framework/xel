@@ -192,7 +192,7 @@ What `"native"` brings:
 
 - **The button on a player** ("F  Interact"): [what can be done to them](../interaction.md#the-menu-on-a-person). Turn off the platform's own
   button on players in `server.toml` (`gestures = false`), else there are two.
-- **The game's targeting** (hold Left Alt, look, pick) for things, such as the trunk of a car.
+- **The game's targeting** (hold Left Alt, look, pick) for things, such as a vehicle or an object.
 - **The button of a place** ("F  Garage") stands on the person or the spot it is about once the player is within a step or two and turned
   to it. In a vehicle it is in the corner of the screen, with the key the game gives it there, so that the key to get out stays free; it
   counts once the vehicle stands still. [`keys.interact`](#keys) works as well.
@@ -417,7 +417,7 @@ Without it, ask for the game's own ATMs to be off (`block_atms = true`): they op
 with the character's cash, at the price the game shows. **A gun bought at a counter of the city's gun shops** becomes the item in the pockets
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
 it. Else it is taken off, and **the money doesn't come back by itself**: only the player's game says what was bought and that the gun is
-gone, and a changed game could keep both. The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
+gone, and a changed game could keep both. A third handgun or long gun is refused the same way ([`weapons.most`](#weapons)). The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
 paid how much, for which gun and why it was refused, for each payment of $100 or more. `/addmoney` gives it back.
 
 #### The game's gun shops
@@ -457,8 +457,10 @@ The salary goes to whoever is on duty when the time is up, and to jobs with
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `inventory.slots` | number | `30` | Slots of a character's pockets, and of a stash that doesn't say |
-| `inventory.maxWeight` | number | `30000` | Grams they can carry |
+| `inventory.slots` | number | `6` | Places of a character's pockets. What doesn't fit goes into the [bag](../inventory.md#bags) they carry |
+| `inventory.maxWeight` | number | `5000` | Grams the pockets take |
+| `inventory.apart.wear` | number | `24` | What they have on them has places of its own and weighs nothing there: how many things to wear, with the bag. `inventory.apart = false`: all of it is in the pockets |
+| `inventory.apart.weapons` | number | `14` | The same for weapons, with `weapons.wheel` |
 | `inventory.layout` | string | `"stacked"` | Where it stands on the screen. `"stacked"`: on the right, a stash or a trunk over the pockets. `"belt"`: along the bottom, wide and low. `"sides"`: larger, the pockets on the left and the other on the right |
 | `inventory.walk` | boolean | `true` | On foot, with mouse and keyboard, players walk, run and jump while their inventory is open; the pointer does the rest. `false`: they stand still, and the inventory has its keys |
 | `inventory.stillView` | boolean | `true` | While the inventory, or the edit mode of `/ui`, is open on foot, the view doesn't turn and the mouse only moves the pointer. It comes along with who walks. `false`: the game keeps its camera, which with some ways to run the game follows the mouse |
@@ -487,7 +489,10 @@ Each person can take one vehicle out at a time, beside those they left in the st
 |---|---|---|---|
 | `weapons.enforce` | boolean | `true` | A hit with a weapon that isn't in the attacker's pockets does nothing. The game itself gives weapons away, and a changed game could do the same: this is what makes weapon items worth something |
 | `weapons.blockUnknown` | boolean | `false` | `true`: also cancels bullets from weapons this server has no item for |
-| `weapons.wheel` | boolean | `false` | `true`: every weapon in the pockets is in the game's weapon wheel, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. Platform p11.201 can add one only by putting it in the hand for a moment; a later platform build (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: only the one that is out is there. One is out at a time: using another puts the first back in the pockets, and using the one that is out puts it away |
+| `weapons.wheel` | boolean | `true` | `true`: every weapon in the pockets is in the game's weapon wheel, the long ones on the back, also after joining, and none that isn't: one that goes into a bag, a trunk or to somebody else leaves it. A [small one](weapons.md) may still be seen there, and leaves the hand at once. A [melee one](weapons.md), such as a bat, isn't put in the wheel: it comes to the hand when used. Platform p11.201 can add one only by putting it in the hand for a moment; a later platform build (with `select_weapon`, and a player's game that has it) adds it without, and empties the hand without a spare weapon. A spare weapon that XEL hands over only to empty the hand is put away again at once, and is not told to the player as a weapon that left their pockets. `false`: only the one that is out is there. One is out at a time: using another puts the first back in the pockets, and using the one that is out puts it away |
+| `weapons.most.handguns` | number | `2` | How many pistols, revolvers and stun guns somebody has in the pockets, as in the game. More go in a bag, a trunk or a stash. Those already there stay. Left out: no limit. `weapons.most = false`: no limit for any gun |
+| `weapons.most.longGuns` | number | `2` | The same for all the other guns |
+| `weapons.most.thrown` | number | `10` | Grenades, molotovs and the like, all together |
 | `weapons.strip` | boolean | `true` | A weapon in the hand that no item in the pockets backs is taken off at once, out of the game's weapon wheel too where the game lets it: one taken from a person the player fought (a police officer's gun), one off the ground, one the game or the platform's `/weapon` handed out. Each time it is picked again it goes again, and the player reads "Only weapons in your pockets can be used here". With the wheel on or off. XEL's own weapons stay: those in the pockets, a thrown one for two minutes, and the spare it hands over for a moment to empty a hand. A weapon only seen in the wheel, never picked, can't be seen by the server: it goes the first time it comes to the hand. `false`: only the damage of such a weapon is cancelled (`enforce`, and `blockUnknown` for one with no item at all) |
 | `weapons.keep` | list | `{}` | Hashes, as `player(id).weapon` gives them (`"1b06d571"`), of things the game holds like a weapon that `strip` never takes off. Empty unless something of the game's own is taken that shouldn't be |
 | `weapons.loose` | boolean | `false` | `true`: a thing the game holds like a weapon that this server has no item for at all, such as a bottle, stays in the hand, to swing or throw; `strip` leaves it. The server can't tell a bottle from a gun it doesn't know, so bullets and explosions of anything without an item never hurt anyone while this is on. It isn't an item: it can't be put in the pockets or given. A weapon on the [list](weapons.md) with no item in the pockets still goes. The first time each one is held, its number is said in the server's console (50 of them at most), so that it can be given an item. Not checked in the game yet |

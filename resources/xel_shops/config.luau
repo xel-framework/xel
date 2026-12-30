@@ -312,8 +312,8 @@ Config.text = {
 		-- Why the core said no.
 		reasons = {
 			not_enough_money = "You can't afford that.",
-			no_room = "Your pockets are full.",
-			too_heavy = "That is too heavy for you to carry.",
+			no_room = "Your pockets are full. Make room, or carry a bag: a duffel bag takes a lot more.",
+			too_heavy = "Too much for your pockets. Make room, or carry a bag: a duffel bag takes a lot more.",
 			unknown_item = "They are out of that.",
 			unknown_model = "They are out of that one.",
 			invalid_amount = "That number isn't valid.",
@@ -402,8 +402,8 @@ Config.text = {
 		licences = { weapon = "armes" },
 		reasons = {
 			not_enough_money = "Vous n'avez pas de quoi payer.",
-			no_room = "Vos poches sont pleines.",
-			too_heavy = "C'est trop lourd pour vous.",
+			no_room = "Vos poches sont pleines. Faites de la place, ou portez un sac : un sac de sport en prend bien plus.",
+			too_heavy = "C'est trop pour vos poches. Faites de la place, ou portez un sac : un sac de sport en prend bien plus.",
 			unknown_item = "Il n'y en a plus.",
 			unknown_model = "Il n'y en a plus.",
 			invalid_amount = "Ce nombre n'est pas valable.",

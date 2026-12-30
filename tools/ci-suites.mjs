@@ -21,7 +21,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'cuffs', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'gunparts', 'garage', 'street', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
   'robbery', 'dispatch', 'phone', 'phone_lines', 'phone_keep', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'grow_sellers', 'casino', 'mechanic',
-  'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry', 'meals', 'housing'];
+  'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry', 'meals', 'housing', 'pockets'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
 
@@ -77,6 +77,7 @@ export const RESOURCES = {
   xel_taxi: ['taxi', 'jobmenu'],
   xel_template: ['core'],
   xel_trunk: ['trunk'],
+  xel_wheel: ['pockets'],
   xel_vitals: ['core'],
 };
 

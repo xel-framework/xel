@@ -8,7 +8,7 @@ const PISTOL = '362c337e', BARE = '5595784f';
 const s = new Server({
   ours: ['xel_core', 'xel_jobs', 'xel_shops', 'xel_robbery'],
   ambient: true, // The platform's server follows the game's own shop robberies only with the game's people on
-  config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }',
+  config: 'Config.debug = true\nConfig.start.money = { cash = 0, bank = 0, dirty = 0 }\nConfig.inventory.slots, Config.inventory.maxWeight = 30, 30000',
   files: {
     // Short bars, the alarm at once, a vault door of two seconds, one police officer is enough everywhere.
     // XEL's own hold-ups on (off by default), and the game's robberies only at places, until a test turns that on.
@@ -798,7 +798,7 @@ await test('with a bag: what they take goes into it, then the pockets, and a fen
   await rob.told(/Hold-up: /, from);
   rob.emit('t_native', 'loot', BAGSHOP[0] + 1, BAGSHOP[1], BAGSHOP[2], 700);
   await rob.told(/700/, from);
-  same(bills(rob), before, 'bills in the pockets');
+  same(bills(rob), before + 700, 'bills counted, with those in the bag');
   same((await room(rob)).markedbills, 700, 'bills in the bag');
   await s.run(`giveitem ${rob.id} markedbills 40`);
   const dirtyBefore = dirty(rob);
@@ -807,7 +807,7 @@ await test('with a bag: what they take goes into it, then the pockets, and a fen
   rob.emit('xel:place:use', fence);
   await rob.fill({});
   await until('paid for both', () => dirty(rob) === dirtyBefore + before + 740);
-  same(bills(rob), 0, 'bills left in the pockets');
+  same(bills(rob), 0, 'bills left');
   same((await room(rob)).markedbills ?? 0, 0, 'bills left in the bag');
 });
 

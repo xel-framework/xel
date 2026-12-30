@@ -38,10 +38,10 @@ Templates = {
 	},
 	{
 		label = T("Miner", "Mineur"),
-		about = T("Break rock, melt the ore, sell the bars. The pickaxe wears out.", "Cassez la roche, fondez le minerai, vendez les lingots. La pioche s'use."),
+		about = T("Break rock, melt the ore, sell the bars. The pickaxe wears out, and all of it takes a bag.", "Cassez la roche, fondez le minerai, vendez les lingots. La pioche s'use, et il faut un sac pour tout porter."),
 		icon = "blip_ambient_toolbox", colour = "yellow",
 		crew = 4, levelXp = 60, levelMax = 15, levelPay = 2,
-		shop = { { name = "pickaxe", price = 60 } },
+		shop = { { name = "pickaxe", price = 60 }, { name = "duffelbag", price = 120 } },
 		steps = {
 			{
 				kind = "gather", label = T("Break the rock", "Cassez la roche"), prompt = T("Swing the pickaxe", "Donner un coup de pioche"),

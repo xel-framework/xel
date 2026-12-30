@@ -29,6 +29,7 @@
   const inv = (side) => (side === 'player' ? data?.player : data?.[side]);
   const itemAt = (side, slot) => inv(side)?.items.find((i) => i.slot === slot) ?? null;
   const chosen = () => itemAt(at.side, at.slot);
+  const real = (side, slot) => inv(side)?.real?.[slot - inv(side).pockets - 1] ?? slot; // see read
   const otherSide = (side) => (side === 'player' ? 'other' : 'player');
 
   // ---------------------------------------------------------------- trays
@@ -85,7 +86,7 @@
   }
 
   const contents = (item, n) => [
-    UI.picture(text(item.name)),
+    UI.itemPicture(text(item.name)),
     h('span', { class: 'name' }, text(item.label) || text(item.name)),
     ...(n > 1 ? [h('span', { class: 'count' }, UI.count(n))] : [])];
   // An item in the hand: under the pointer, or over the slot it would go to.
@@ -113,9 +114,10 @@
       const left = item && carry?.side === side && carry.slot === i + 1 ? item.count - carry.count : item?.count;
       const place = box.places?.[i];
       const key = !item ? (place ? `${UI.style}|${text(place.item)}` : '') : `${UI.style}|${item.name}|${item.kind}|${item.label}|${left}|${item.usable}|${item.drawn}|${item.worn}`;
+      button.toggleAttribute('data-apart', i >= (box.pockets ?? box.slots));
       if (tray.drawn[i] === key) return;
       tray.drawn[i] = key;
-      button.replaceChildren(...(place ? [UI.picture(text(item?.name ?? place.item))] : item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
+      button.replaceChildren(...(place ? [UI.itemPicture(text(item?.name ?? place.item))] : item ? [...contents(item, left), badge(item)].filter(Boolean) : []));
       if (place) button.title = text(place.label);
       button.classList.toggle('empty', !item);
       if (item) button.dataset.kind = itemKind(item);
@@ -235,7 +237,7 @@
   function describe(item, n) {
     const kind = itemKind(item);
     return h('div', { class: 'what' },
-      h('span', { class: 'portrait chosen' }, UI.picture(text(item.name))),
+      h('span', { class: 'portrait chosen' }, UI.itemPicture(text(item.name))),
       h('h2', {}, text(item.label) || text(item.name)),
       h('span', { class: 'kind' }, t(`kind_${kind}`)),
       text(item.description) ? h('p', { class: 'about' }, text(item.description)) : null,
@@ -382,20 +384,20 @@
   function use() {
     const item = chosen();
     if (at.side !== 'player' || !item?.usable) return;
-    request('inventoryUse', { slot: item.slot });
+    request('inventoryUse', { slot: real('player', item.slot) });
   }
 
   function give(target) {
-    request('inventoryGive', { slot: at.slot, count: amount, target });
+    request('inventoryGive', { slot: real('player', at.slot), count: amount, target });
   }
 
   function destroy() {
-    request('inventoryDestroy', { slot: at.slot, count: amount });
+    request('inventoryDestroy', { slot: real('player', at.slot), count: amount });
   }
 
   // On the ground where they stand.
   function drop(n, slot = at.slot) {
-    request('inventoryDrop', { slot, count: n });
+    request('inventoryDrop', { slot: real('player', slot), count: n });
   }
 
   // What they wear: a thing put there is put on, wherever it is let go of, and one taken from there is taken off. The server
@@ -403,7 +405,7 @@
   function putOn(slot) {
     const item = itemAt('player', slot);
     if (item?.worn) return;
-    if (item?.wear && data.worn?.places.some((p) => p.part === item.wear)) request('inventoryUse', { slot });
+    if (item?.wear && data.worn?.places.some((p) => p.part === item.wear)) request('inventoryUse', { slot: real('player', slot) });
     else { error = t('inventory_no_wear', { label: text(item?.label) }); drawDetails(); }
   }
   function takeOff(place) {
@@ -421,14 +423,14 @@
       to = { side: 'player', slot: 0 }; // out of a box: to the pockets first
       follow = false;
     }
-    request('inventoryMove', { from: from.side, fromSlot: from.slot, to: to.side, toSlot: to.slot, count: n },
+    request('inventoryMove', { from: from.side, fromSlot: real(from.side, from.slot), to: to.side, toSlot: real(to.side, to.slot), count: n },
       () => { if (follow) { asked = { side: from.side, slot: from.slot }; at = { side: to.side, slot: to.slot }; } });
   }
 
   function freeSlot(side) {
     const box = inv(side);
     const taken = new Set(box.items.map((i) => i.slot));
-    for (let slot = 1; slot <= box.slots; slot += 1) if (!taken.has(slot)) return slot;
+    for (let slot = 1; slot <= (box.pockets ?? box.slots); slot += 1) if (!taken.has(slot)) return slot;
     return 0;
   }
 
@@ -739,16 +741,29 @@
 
   function read(box) {
     if (!box || typeof box !== 'object' || Array.isArray(box)) return null;
+    // What somebody has on them is not in their pockets: its slots have numbers of their own. Here those things follow the
+    // pockets, one after the other, and `real` has the number the server knows.
+    const pockets = Math.max(0, Math.min(500, Math.round(number(box.slots))));
+    const real = [];
+    const spots = new Map();
+    for (const room of list(box.rooms)) {
+      for (const i of list(box.items).filter((i) => i.slot >= room.first && i.slot < room.first + room.slots).sort((a, b) => a.slot - b.slot)) {
+        real.push(i.slot);
+        spots.set(i.slot, pockets + real.length);
+      }
+    }
     return {
       id: box.id,
       label: box.label,
-      slots: Math.max(0, Math.min(500, Math.round(number(box.slots)))),
+      slots: pockets + real.length,
+      pockets,
+      real,
       weight: number(box.weight),
       maxWeight: number(box.maxWeight),
       // `weight` comes for the whole stack; here it is that of one.
       items: list(box.items).map((i) => {
         const count = Math.max(1, number(i.count, 1));
-        return { ...i, slot: number(i.slot), count, weight: number(i.weight) / count };
+        return { ...i, slot: spots.get(i.slot) ?? number(i.slot), count, weight: number(i.weight) / count };
       }),
     };
   }

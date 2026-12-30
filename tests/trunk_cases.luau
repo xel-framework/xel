@@ -21,7 +21,73 @@ else
 	end }
 end
 
+local doors, prompts, blocked = {}, {}, {}
+if not OLD then
+	car.doors = function(id) assert(id == 12, "another car") return doors end
+	interaction = { block = function(name, on_) blocked[name] = on_ return true end }
+	local real = call
+	function call(to, name, ...)
+		if to == "xel_core" and name == "prompt" then
+			local who, words, _, at = ...
+			assert(who == "xel_trunk", "whose")
+			prompts.now, prompts.at = words or nil, at
+			local hit = prompts.press == true
+			prompts.press = false
+			return words and hit or false
+		end
+		return real(to, name, ...)
+	end
+end
+
 LOAD()
+
+case("the button in an open boot", function()
+	if OLD then
+		return
+	end
+	local function look(id, open_)
+		doors = open_ and { "boot" } or {}
+		HOST.server("xel_trunk:at", id, id and { x = 0, y = -2, z = 10 } or nil)
+		HOST.wait(0.5)
+		return prompts.now
+	end
+	eq(look(12, true), nil, "before the words")
+	eq(blocked.trunk, nil, "the game's own, before them")
+	HOST.server("xel_trunk:words", "Open the trunk")
+	eq(blocked.trunk, true, "the game's own actions there")
+	eq(look(12, true), "Open the trunk", "an open boot")
+	eq(prompts.at.y, -2, "in the boot")
+	prompts.press = true
+	HOST.frame()
+	eq(HOST.last("xel_trunk:open")[1], 12, "pressed")
+	eq(look(12, false), nil, "a shut boot")
+	eq(look(12, true), "Open the trunk", "open again")
+	eq(look(false, true), nil, "they left")
+end)
+
+case("the lid is the game's to shut, the inside is ours", function()
+	if OLD then
+		return
+	end
+	local SHUT, pitch = "3491773f", -40
+	camera = { get = function() return { x = 0, y = -5, z = 12, pitch = pitch, heading = 0 } end }
+	doors = { "boot" }
+	HOST.server("xel_trunk:at", 12, { x = 0, y = -2, z = 10 })
+	HOST.wait(0.5)
+	eq(prompts.now, "Open the trunk", "looking in")
+	eq(blocked[SHUT], true, "the game's, looking in")
+	pitch = 0
+	HOST.frame()
+	eq(prompts.now, nil, "looking at the lid")
+	eq(blocked[SHUT], false, "the game's, looking at the lid")
+	pitch = -40
+	HOST.frame()
+	eq(blocked[SHUT], true, "in again")
+	HOST.server("xel_trunk:at", false)
+	HOST.wait(0.5)
+	eq(blocked[SHUT], false, "they left")
+	camera = nil
+end)
 
 case("open, then shut", function()
 	HOST.server("xel_trunk:boot", 12, true)
