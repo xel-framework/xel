@@ -33,7 +33,7 @@ In the game's phone, on its own screens:
   left the screen and come back. The first time, the player picks their name on the network.
 - **Photos**: with the camera open, its shutter or **Keep a photo** puts one in the player's own gallery. There, a photo is posted from
   **My photos**, or deleted from **Delete a photo**. The phone shows the last 19.
-  The shutter also saves the game's own photo on the player's computer, as it does without the framework (32 at most); **Keep a photo** doesn't.
+  The shutter also saves the game's own photo on the player's computer, as it does without the framework (32 at most).
 - **The wallpaper** chosen in the phone's settings stays with the character.
 
 What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
