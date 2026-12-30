@@ -106,17 +106,26 @@ await test('all they have, to the dollar, is a payment like another: nothing com
   await s.run(`addmoney ${ann.id} cash 300`, /\+\$300 cash/);
 });
 
-await test('a gun of a counter: taken off, and its price back, once, whichever is told first', async () => {
+const logs = from => s.lines.slice(from).filter(l => l.includes('[staff] gun shop:'));
+// Only their game says that a gun was bought and is gone: a changed one would have the money and the gun.
+await test('a gun of a counter: taken off, no money back, one line for the staff and one for the player', async () => {
   const gun = (weapon = '1b06d571') => ann.order({ do: 'hold', weapon });
+  const at = s.lines.length;
   await game(-120, 0); await has(180, 0, 'the price');
-  await gun(); await has(300, 0, 'the price back');
-  await ann.told(/your \$120 is back/);
-  await sleep(2500); await has(300, 0, 'only once'); // still in the hand: taken off again
-  await game(-30, 0); await sleep(1700); await has(270, 0, 'a gun kept in the hand pays for nothing more');
+  gun();
+  await ann.told(/\$120 paid doesn't come back by itself: ask the staff/); await has(180, 0, 'nothing back');
+  await s.line(/\[staff\] gun shop: #\d+ Ann Dale \(\w+\) paid \$120 in cash and \$0 by bank .* taken off: away from the gun shops/, 3000, at);
+  await sleep(2500); await has(180, 0, 'nor later'); // still in the hand: taken off again
+  // The same gun paid again: that payment is in the log too, and once.
+  await s.run(`addmoney ${ann.id} cash 120`, /\+\$120 cash/);
+  gun('5595784f'); await sleep(3200); await game(-100, 0); gun(); await sleep(1700);
+  if (logs(at).length !== 2 || !/paid \$100 in cash/.test(logs(at)[1])) throw new Error(logs(at).join('\n'));
+  await s.run(`addmoney ${ann.id} cash 70`, /\+\$70 cash/); await has(270, 0, 'as the staff gives');
   gun('5595784f'); await sleep(3200); // bare hands
   gun('13a8dc79'); await sleep(400);
   ann.emit('wallet:game', -70, 0, 'Game'); // another gun, its price told just after it
-  await sleep(1000); await has(270, 0, 'its own price back, not the one before');
+  await sleep(1000); await has(200, 0, 'nor for this one');
+  await s.run(`addmoney ${ann.id} cash 70`, /\+\$70 cash/);
   gun('5595784f'); await sleep(3200);
   await game(-50, 0, 'Fuel'); gun('362c337e'); await sleep(1500); await has(220, 0, 'petrol is not a gun');
   gun('5595784f'); await s.run(`addmoney ${ann.id} cash 80`, /\+\$80 cash/);
@@ -157,7 +166,7 @@ await test('the game\'s food and drink fill the needs, ten portions of each in t
   await s.run(`t_needs ${ann.id} 100 100`, /needs set/);
 });
 
-await test('at a gun shop of the city: the gun paid is the item, with a licence; else the money is back where it came from', async () => {
+await test('at a gun shop of the city: the gun paid is the item, with a licence; else the staff decides', async () => {
   const gun = weapon => ann.order({ do: 'hold', weapon });
   const COUNTER = [-755.8, 654.9, 3.6], before = [ann.data.money.cash, ann.data.money.bank];
   const was = ann.at;
@@ -165,13 +174,10 @@ await test('at a gun shop of the city: the gun paid is the item, with a licence;
   await has(before[0] + 2000, before[1] + 3000, 'the money');
   ann.move(COUNTER); await sleep(400);
   await game(-900, 0); gun('362c337e');
-  await ann.told(/You need a weapon licence.*\$900 is back/); await has(before[0] + 2000, before[1] + 3000, 'no licence');
-  gun('5595784f'); await sleep(4500);
-  await game(-950, 0); gun('362c337e'); // the same one again
-  await ann.told(/You need a weapon licence.*\$950 is back/); await has(before[0] + 2000, before[1] + 3000, 'back each time');
+  await ann.told(/You need a weapon licence.*\$900 paid doesn't come back/); await has(before[0] + 1100, before[1] + 3000, 'no licence');
   gun('5595784f'); await sleep(4500);
   await s.run(`t_licence ${ann.id}`, /licence set/);
-  await game(-20, 0); gun('362c337e'); await ann.told(/your \$20 is back|Only weapons in your pockets/); await sleep(1500);
+  await game(-20, 0); gun('362c337e'); await ann.told(/Only weapons in your pockets/); await sleep(1500);
   if (await s.run(`t_has ${ann.id} pistol`, /has (\d+)/).then(m => m[1] !== '0')) throw new Error('a pistol for twenty dollars');
   gun('5595784f'); await sleep(4500);
   const [cash, bank] = [ann.data.money.cash, ann.data.money.bank];
@@ -182,9 +188,9 @@ await test('at a gun shop of the city: the gun paid is the item, with a licence;
   await s.run(`t_clear ${ann.id} pistol`, /cleared/); gun('5595784f'); await sleep(2500);
   ann.move(was ?? [0, 0, 10]); await sleep(400);
   await game(-700, -200); gun('63701876');
-  await ann.told(/your \$900 is back/); await has(cash - 400, bank - 500, 'away from a counter: back to both accounts');
+  await ann.told(/\$900 paid doesn't come back/); await has(cash - 1100, bank - 700, 'away from a counter');
   gun('5595784f'); await sleep(1500);
-  await s.run(`removemoney ${ann.id} cash ${cash - 400 - before[0]}`, /cash/); await s.run(`removemoney ${ann.id} bank ${bank - 500 - before[1]}`, /bank/);
+  await s.run(`setmoney ${ann.id} cash ${before[0]}`, /cash/); await s.run(`setmoney ${ann.id} bank ${before[1]}`, /bank/);
   await has(before[0], before[1], 'as before');
 });
 
@@ -208,9 +214,10 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   if (off.some(gun => gun in tags())) throw new Error('a price for what is hidden');
   await ann.told(/only shows you what needs none/, from);
   ann.emit('xel:counter:reads');
-  // Paid all the same (a platform that hides nothing): the money goes back, and the gun leaves the locker.
+  // Paid all the same (a platform that hides nothing): the gun leaves the locker, and the staff decides.
   await game(-900, 0); ann.emit('xel:counter:new', PISTOL);
-  await ann.told(/You need a weapon licence.*\$900 is back/, from); await has(cash, bank, 'no licence');
+  await until('it leaves the locker', () => drops(from).includes(PISTOL), 5000); await has(cash - 900, bank, 'no licence');
+  await s.run(`addmoney ${ann.id} cash 900`, /cash/);
   if (!drops(from).includes(PISTOL)) throw new Error('it stays in the locker');
   await s.run(`t_licence ${ann.id}`, /licence set/);
   await until('the pistol to show', () => !told(from).at(-1)[1].includes('362c337e'), 4000);
@@ -264,7 +271,7 @@ await test('the journal says what it was, in our words', async () => {
   const { all, close } = await s.disk();
   const reasons = new Set(all(`SELECT DISTINCT reason FROM xel_transactions WHERE source = 'game'`).map(r => r.reason));
   close();
-  if ([...reasons].sort().join() !== 'the game: ATM,the game: gun given back,the game: petrol,the game: shop') throw new Error([...reasons].join());
+  if ([...reasons].sort().join() !== 'the game: ATM,the game: petrol,the game: shop') throw new Error([...reasons].join());
 });
 
 await test('no script error', async () => { if (s.errors().length) throw new Error(s.errors().join('\n')); });

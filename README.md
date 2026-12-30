@@ -143,14 +143,14 @@ get wrong most often.
 
 ## Status
 
-Version 1.1.2, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
+Version 1.2.0, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
 [Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
 next is on the [roadmap](docs/roadmap.md).
 
-- Tested on the official platform release p11.203 (build 198), on a real server, with scripted players who join over the network,
+- Tested on build 215 of the platform, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
   shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
@@ -162,7 +162,7 @@ Known limits:
 
 - Controllers, and servers with many real players at once, are still to be tried.
 - The newest parts, such as gestures and getting up after a fall, may still need fixing.
-- There is no housing, phone, crafting or drug trade yet.
+- There are no calls or messages between characters: the phone is the game's own, with XEL's apps in it.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)

@@ -33,6 +33,8 @@ driver leaves the server, with its doors locked.
 - It is a car like the others for whoever passes by, can be forced as any other, and what is in its boot stays in it.
 - Its owner finds it on their map, with [`xel_garage`](../addons/xel_garage.md), and drives on with it.
 - It is there again after a restart of the server. The papers say where it stands, so there is never a second one.
+  They are put back some 200 a second, and the server is ready meanwhile; one that is asked for, by its owner's garage or a script, comes at once.
+- The platform keeps so many cars for one resource, 1024 on build 215. Past that, a vehicle waits in its garage.
 - Each person leaves [one](configuration/main.md#vehicles) there. After 48 hours without anybody in it, it goes to the impound.
 - Damage isn't kept: the game makes the car again when somebody comes near.
 - In a place of its own such as an apartment, and on a platform without `world_car`, it goes back to its garage instead.

@@ -72,6 +72,40 @@ await test('the core starts again: it is there once, locked, in the same place',
   if ((await car_of(first)).state !== 'stored') throw new Error('the other one came out');
 });
 
+// More than the platform keeps for one resource (1024), written straight into the papers: none may stay "out" with no car.
+await test('5000 left there: the start waits for none, each stands or is in its garage, and one asked for early comes at once', async () => {
+  const MANY = 5000, now = Math.floor(Date.now() / 1000), late = now - 49 * 3600;
+  await s.run('stop xel_core', /xel_core stopped/); await sleep(1000);
+  let disk = await s.disk();
+  const c = disk.get(`SELECT citizenid, model FROM xel_vehicles WHERE id = ${first.id}`);
+  const from = disk.get('SELECT max(id) AS n FROM xel_vehicles').n;
+  disk.run(`INSERT INTO xel_vehicles(id, plate, citizenid, model, label, garage, state, fee, created_at, place)
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${MANY})
+    SELECT ${from} + i, 'T' || i, 'NOBODY' || i, '${c.model}', 'Tulip', 'central', 'out', 0, ${now},
+      '{"x":' || (3000 + i) || ',"y":5000,"z":10,"heading":0,"at":' || (CASE WHEN i <= 10 THEN ${late} ELSE ${now} END) || '}' FROM n`);
+  disk.close();
+  const at = s.lines.length, began = Date.now();
+  await s.run('start xel_core'); await s.line(/XEL .* ready/, 20000, at);
+  const ready = Date.now() - began;
+  // Far down the list: its turn is many seconds away. Asked for, it stands there; and its turn makes no second one.
+  const early = await car_of({ id: from + 900 });
+  if (!early.street || early.x !== 3900 || !early.locked) throw new Error('asked for early: ' + JSON.stringify(early));
+  if (await world() > 700) throw new Error('all put back at once');
+  if (ready > 10000) throw new Error(`the start took ${ready} ms`);
+  await s.line(/had no room there any more/, 90000, at);
+  await sleep(6000); // written
+  disk = await s.disk();
+  const count = where => Number(disk.get(`SELECT count(*) AS n FROM xel_vehicles WHERE id > ${from} AND ${where}`).n);
+  const [stand, stored, impound, lost] = [count(`state = 'out' AND place IS NOT NULL`), count(`state = 'stored' AND place IS NULL`), count(`state = 'impound'`), count(`state = 'out' AND place IS NULL`)];
+  disk.close();
+  const there = await world();
+  console.log(`      ready in ${ready} ms; ${stand} stand, ${stored} in their garage, ${impound} in the impound; ${there} in the world; all done in ${Math.round((Date.now() - began) / 1000)} s`);
+  if (stand + stored + impound !== MANY || lost || impound !== 10) throw new Error('forgotten: ' + (MANY - stand - stored - impound));
+  // With the one of the test before.
+  if (stand + 1 !== there) throw new Error(`${stand} in the papers, ${there} in the world`);
+  if ((await car_of({ id: from + 900 })).object !== early.object) throw new Error('there twice');
+});
+
 await test('no script error', async () => {
   const bad = s.errors();
   if (bad.length) throw new Error(bad.slice(0, 4).join('\n'));

@@ -1,5 +1,5 @@
 description = "XEL jobs: duty, police and ambulance work, dispatch"
-version = "1.1.2"
+version = "1.2.0"
 server_scripts = [
     "xel.luau",
     "config.luau",

@@ -1,7 +1,7 @@
 # Platform limits
 
 What the platform doesn't let a script do today, and what XEL does about it. The platform moves fast, and several of these are
-being worked on there. This page is about build 197 (release p11.202), the oldest XEL runs on.
+being worked on there. XEL runs on build 197 (release p11.202) and newer; what a newer one adds is said where it matters.
 
 | What isn't possible | What XEL does |
 |---|---|
@@ -10,7 +10,7 @@ being worked on there. This page is about build 197 (release p11.202), the oldes
 | **Listing the parts and paints of a car** | A script can fit them (build 194), but not ask which ones a model takes, or which colour a paint is. [`xel_mechanic`](addons/xel_mechanic.md) has a list made from the game's names, and notices what a model refuses |
 | **Reading the revs, the gear, or whether the engine runs** | The [speedometer](xel_core/speedometer.md) shows the speed instead, measured from the way the player goes |
 | **Hiding the game's mini-map** | A full screen can ask XEL's HUD to [go away](xel_core/client/functions.md#a-screen-of-your-own), not the game's |
-| **Plates on cars** | Plates are in the papers: menus, `/vehicleinfo`, scripts |
+| **Plates on cars**, on older builds | Plates are in the papers: menus, `/vehicleinfo`, scripts. Where the platform draws the plate it is given, the car shows it too |
 | **Two vehicles out for one person** | When a script gives a player another car, the platform takes the empty one before away. XEL sends it back to its garage |
 | **Reading a player's health on the server** | The server knows "down" and "not down", because the player's game says so. It can ask for full health, not read it |
 | **Trusting who hurt whom** | The player's own game reports it. XEL passes it on as a hint |
@@ -19,7 +19,7 @@ being worked on there. This page is about build 197 (release p11.202), the oldes
 | **Places that show from afar on the map** | Zoomed out, every icon of a script is a small square: the platform gives them all the same [style](xel_core/blips.md#zooming-out) |
 | **More than 100 marks on the map from one resource** (500 from all together; 20 before build 194) | XEL shows the staff's [blips](xel_core/blips.md#blips-made-in-game) first, then the nearest places, 70 unless you change [`blips.max`](xel_core/configuration/main.md#blips), 100 in all at most |
 | **Noclip keys that follow the keyboard** | The platform's noclip reads the letters W, A, S and D, not the keys in their places: on a French (AZERTY) keyboard forward is the key marked W, and Z does nothing. A script can't read a key by its place. [`/noclip`](xel_core/commands.md#noclip) says so, and only counts Space and Ctrl to tell whether noclip is stuck |
-| **The made body and face of a character, seen by the others** | On p11.202, a look made to measure (the character creator) shows only in its own player's game. The others see the plain body and face of the model, and some of the clothes may stay the model's own. It is the platform's to fix: the clothes are corrected in its code since, not released yet; the body and face are being worked on |
+| **The made body and face of a character, seen by the others** | On p11.202, a look made to measure (the character creator) shows only in its own player's game, and the others see the plain body and face of the model. Newer platforms show it to everyone. Clothes that only some of the game's own people have still need a platform that brings them (`skin.make` with donors): elsewhere the others see the character without them |
 | **Names of characters** over heads and in the player list | Those are the platform's and show the name people have there. XEL shows the character's name in its chat, menus and messages |
 
 ## What yours does without
@@ -60,6 +60,15 @@ A platform can also put a button of its own on the player in front of you, on th
 Without the game's lists, that button is all the key opens on a player. XEL's list is on **Left Alt**, held, as for
 vehicles and things, and on F5 and F6. Where the platform can switch its button off for a server (`gestures = false` in `server.toml`), do.
 
+What build 215 does without:
+
+| In the players' games | On the server |
+|---|---|
+| Knowing at once who sits where | Parts of a gun seen by the others |
+| Hiding buttons of the game | Handcuffs put on by the server |
+| Seeing at once what others throw | |
+| One's own movements in the cash machines | |
+
 `/xel` says it again. Nothing to set: with a newer platform, the game's own way comes back by itself. A platform that doesn't take
 Luau resources can't run XEL.
 
@@ -78,13 +87,12 @@ They are the platform's.
 
 ## Limits of XEL itself, for now
 
-- Phones are items without a use. Scripts can give them one.
-- A [property](addons/xel_housing.md) has no furniture to put down. The only phone is the game's own, with [the bank's app](addons/xel_banking.md#an-app-in-the-games-phone) in it: no calls or
-  messages between characters.
+- Flats of a building without an inside of their own can't be [furnished](addons/xel_housing.md).
+- The phone is the game's own, with [XEL's apps](addons/xel_phone.md) in it: no calls or messages between characters.
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
   move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
-  `cuffed` mark but a car's, and empties their hand when the mark comes. There is no pose of hands behind the back yet:
-  [`Config.gestures`](addons/xel_jobs.md#gestures) uses names from the public list, not seen with handcuffs in the game.
+  `cuffed` mark but a car's, and empties their hand when the mark comes. The hands go behind the back only where the platform has the
+  game's own stance (`ped.cuff`); elsewhere it is a [gesture](addons/xel_jobs.md#gestures).
 - [`/escort`](addons/xel_jobs.md#escort) on build 196: there is no way to hang one player on another, so the led person's
   own game moves them a step from the officer ten times a second. Others see them slide along, a little behind, without
   walking; on stairs and slopes they may drop a little each step. After build 196, the platform's `attach_player` does it for
