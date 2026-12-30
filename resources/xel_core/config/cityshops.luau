@@ -101,9 +101,9 @@ Config.cityShops = {
 	-- The sellers of xel_grow (Config.sellers there): real nurseries and tool shops; the others out of the way. The fourth number is
 	-- the way they face. Keep the seed dealers you want, and remove the rest.
 	{ id = "growing", person = true, at = {
-		{ -2868.6, 817.2, 3.6, 180, type = "grow_garden" }, { -2229.4, -2415.9, 4.1, 135, type = "grow_garden" }, { -4901.3, 2746.9, 30.1, 0, type = "grow_garden" },
+		{ -2866.8, 821.7, 3.6, 180, type = "grow_garden" }, { -2229.4, -2415.9, 4.1, 135, type = "grow_garden" }, { -4901.3, 2746.9, 30.1, 0, type = "grow_garden" },
 		{ -706.8, 1797.9, 4.2, 270, type = "grow_hardware" }, { -1323.7, 420.6, 2.2, 270, type = "grow_hardware" }, { -2246.9, -5639.5, 4.5, 24, type = "grow_hardware" },
-		{ -412.7, 1732.6, 3, 270, type = "grow_seeds" }, { 1892.6, 231.3, 4.1, 180, type = "grow_seeds" }, { -2673.6, 552.8, 3.4, 0, type = "grow_seeds" },
+		{ -412.7, 1732.6, 3, 270, type = "grow_seeds" }, { 1892.6, 231.3, 4.1, 180, type = "grow_seeds" }, { -2673.6, 553.7, 3.4, 0, type = "grow_seeds" },
 		{ -3853.3, 3024.2, 29.7, 270, type = "grow_chemist" }, { -1520.6, 4501.5, 21.4, 0, type = "grow_chemist" },
 	} },
 }
