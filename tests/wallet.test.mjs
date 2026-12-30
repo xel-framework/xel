@@ -303,6 +303,7 @@ await test('at a gun shop: one gun too many of a kind, or no room for it, is not
   // Their game alone knows whether its shop shows those as owned: it is told that a second one couldn't be kept.
   if (![PISTOL, WCR1].every(g => told(from).at(-1)[4].includes(g)) || told(from).at(-1)[4].includes(M1922)) throw new Error(`not twice: ${told(from).at(-1)[4]}`);
   if (M1922 in told(from).at(-1)[3]) throw new Error('a price for what is hidden');
+  if (told(from).at(-1)[3]['3ca840bd'] !== 2800) throw new Error('a page that is open would show another price than ours');
   if (off(hash(SHOTGUN))) throw new Error('a long gun is hidden: they carry none');
   await sleep(1500); if (said(HANDGUNS)) throw new Error('said to somebody walking past');
   ann.move([-755.8, 654.9, 3.6]); await until('why', () => said(HANDGUNS) === 1, 3000);
