@@ -21,7 +21,7 @@ const labels = ui => ui.def.items.map(i => i.label);
 // Opens the seller at x, and says what it has.
 const look = async (p, type, x) => {
   p.move([x, 0, 10]); await sleep(300);
-  await usePlace(p, type);
+  await usePlace(p, type, [x, 0]);
   return labels(await menu(p));
 };
 const buy = async (p, type, x, item, n) => {
