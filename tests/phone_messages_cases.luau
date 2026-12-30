@@ -153,8 +153,8 @@ case("writing: the button, the server's answer, and a refusal in its words", fun
 	say({ kind = "select", thread = LEA, action = "write" })
 	HOST.typed = " \r" HOST.wait(0.1)
 	eq(PHONE_WRITING(), true, "the press that opened it") eq(buttons(), "| Type here")
-	type_in("Hel") HOST.wait(0.2) eq(buttons(), "Hel|", "as they type")
-	type_in("lo") HOST.wait(0.2) eq(buttons(), "Hello|")
+	type_in("Hel") HOST.wait(0.4) eq(buttons(), "Hel|", "as they type")
+	type_in("lo") HOST.wait(0.4) eq(buttons(), "Hello|")
 	press("a")
 	eq(buttons(), "Write a message,Call,Options") m = shown.conversation.messages
 	eq(m[#m - 1].text, "Hello") eq(m[#m - 1].mine, true) eq(m[#m].line, "Sending...", "not sent before the server says so")
@@ -167,16 +167,18 @@ case("given up: the words are there the next time; the end of a long one shows; 
 	HOST.wait(1.1)
 	say({ kind = "select", thread = LEA, action = "write" })
 	eq(buttons(), "Hello|")
-	type_in(string.rep("\u{e9}", 200) .. "end") HOST.wait(0.2)
+	type_in(string.rep("\u{e9}", 200) .. "end") HOST.wait(0.4)
 	local words = shown.conversation.buttons[1]
 	assert(words:sub(1, 3) == "\u{2026}" and words:sub(-4) == "end|" and utf8.len(words) and #words <= 255, words)
-	press("up") HOST.wait(0.2)
+	press("up") HOST.wait(0.4)
 	local m = shown.conversation.messages
 	eq(m[#m].line, "A: send \u{b7} B: cancel", "with a controller")
+	eq(HOST.blocked.INPUT_GAME_MENU_CANCEL, true, "the phone would go back with it")
 	type_in("\27")
+	eq(HOST.blocked.INPUT_GAME_MENU_CANCEL, true, "until the press is over") HOST.wait(0.5) eq(HOST.blocked.INPUT_GAME_MENU_CANCEL, nil)
 	eq(PHONE_WRITING(), false) eq(times("messages.send"), 1) assert(shown.conversation.buttons[1]:find("^Not sent: Hello"), "lost")
 	HOST.wait(1.1) say({ kind = "select", thread = LEA, action = "write" })
-	type_in(string.rep("\b", 250)) HOST.wait(0.2) eq(buttons(), "| Type here") press("b")
+	type_in(string.rep("\b", 250)) HOST.wait(0.4) eq(buttons(), "| Type here") press("b")
 	eq(buttons(), "Write a message,Call,Options") eq(PHONE_WRITING(), false)
 	HOST.wait(1.1) say({ kind = "select", thread = LEA, action = "write" }) type_in("x")
 	say({ kind = "back", thread = LEA, action = "close" })
@@ -329,6 +331,7 @@ case("contacts: their list, one is added, the blocked ones", function()
 	pick("book") eq(shown.suggested[1].id, "new", "until they are there") answer("contacts.list", { people = PEOPLE, more = false })
 	eq(#shown.threads, 2) eq(shown.threads[2].text, "512-7777") eq(shown.suggested[1].id, "back")
 	say({ kind = "select", thread = "add", action = "pick" })
+	eq(#shown.suggested, 2) eq(shown.suggested[1].name, "Name of the contact") eq(shown.suggested[2].id, "keys") eq(#shown.threads, 0)
 	type_in("Marco") press("a") type_in(MARCO) press("a")
 	eq(asked("contacts.save")[3].name, "Marco") eq(asked("contacts.save")[3].number, MARCO) refuse("contacts.save", "unknown_number")
 	HOST.wait(0.7) eq(PHONE_WRITING(), true, "the number is there to be put right") eq(shown.suggested[1].text, MARCO .. "|") press("b") eq(PHONE_WRITING(), false)
@@ -362,6 +365,7 @@ case("hundreds of them: a page at a time, on and back, never more rows than the 
 end)
 
 local function touch(id, action, n) HOST.wait(1.1) event({ app = BOOK_, kind = "select", thread = id, action = action or "pick", button = n }) end
+local function settle(name, value) local n repeat n = times(name) pcall(answer, name, value) HOST.wait(1.7) until n == times(name) end
 local function rows(given) local out = {} for _, one in given.suggested do table.insert(out, one.id) end return table.concat(out, ",") end
 local function card() return table.concat(book.conversation.buttons, ",") end
 local KNOWN = "Write a message,Call,Change the name,Change the number,Block,Delete the contact"
@@ -374,7 +378,7 @@ case("the contacts are an app of their own: everybody, and what one does first a
 	refuse("contacts.save", "unknown_number") HOST.wait(0.7) eq(book.suggested[1].text, "555|", "still there") type_in("0142") press("a")
 	eq(asked("contacts.save")[3].name, "Marco") eq(asked("contacts.save")[3].number, "5550142")
 	answer("contacts.save", { id = "m", name = "Marco", number = MARCO }) eq(PHONE_WRITING(), false) eq(rows(book), "add,find,calls,mine,blocked")
-	HOST.wait(1.1) answer("contacts.list", { people = PEOPLE, more = false })
+	settle("contacts.list", { people = PEOPLE, more = false })
 end)
 
 case("a contact's own page: the number, and what can be done with it; what waits there stays unread", function()
@@ -403,7 +407,6 @@ case("writing to a contact from their page: the conversation, and back to the pa
 	event({ app = BOOK_, kind = "back", action = "close" }) eq(book.conversation, nil)
 end)
 
-local function settle(name, value) local n repeat n = times(name) pcall(answer, name, value) HOST.wait(1.7) until n == times(name) end
 case("a search never ends on an empty page: a number is written to, called or saved, a name says what to do", function()
 	settle("contacts.list", { people = PEOPLE, more = false })
 	local function find(words) touch("find") type_in(words) press("a") eq(asked("contacts.find")[3], words) end

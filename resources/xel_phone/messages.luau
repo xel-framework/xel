@@ -13,6 +13,7 @@ end
 local ROWS = 40 -- of a conversation, shown at most. Its lists: 24, a page of the server's and the two that turn it
 local BYTES = 255 -- of one bubble; a longer message goes on in the next
 local LETTERS, NAME_LETTERS = 250, 40 -- until the server says
+local CALM = 0.35 -- seconds between two drawings of the field in a conversation: the bubbles above it hop each time
 local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
@@ -47,7 +48,7 @@ local function app_of(name: string, icon: string, home: string)
 		turning = false, -- another one is on its way
 		narrow = false, -- only the first row of the list, for a moment: the finger goes to it
 		talk = nil, -- who is open: {id, thread, card, messages, menu?, photos?, photo?}. thread: the row it was opened by; card: their page, not the conversation
-		typing = nil, -- what they write in a row of the list: {id, field}; a page of its own, with nothing else on it
+		typing = nil, -- what they write in a row of the list: {id, field}
 		shown = {}, -- the ids of the buttons under it, the lowest first, as the phone has them
 		stale = false, busy = false, last = -AGAIN,
 	}
@@ -282,12 +283,7 @@ local function draw(a)
 	end
 	local list, above = {}, {}
 	call_rows(above)
-	if a.typing then
-		-- The row they chose is the field, and the next one says the keys. (With another row after it, the phone changes it without a jump.)
-		local field = a.typing.field
-		table.insert(above, { id = a.typing.id, name = PHONE_CLEAN(field.what), text = PHONE_CLEAN(field.text), opens = false })
-		table.insert(above, { id = "keys", name = PHONE_CLEAN(field.send), text = field.stop and PHONE_CLEAN(field.stop), opens = false })
-	elseif not number then
+	if not number then
 		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	else
 		local list_, kind = a.view, a.view.kind
@@ -360,6 +356,16 @@ local function draw(a)
 	end
 	if a.narrow then
 		list = { list[1] }
+	end
+	if a.typing then
+		-- A page of its own: the field, then the keys (with another row after it, the phone changes a row without a jump). The
+		-- finger is on one of the two, and moves nothing until the end.
+		local field = a.typing.field
+		above = {
+			{ id = a.typing.id, name = PHONE_CLEAN(field.what), text = PHONE_CLEAN(field.text), opens = false },
+			{ id = "keys", name = PHONE_CLEAN(field.send), text = field.stop and PHONE_CLEAN(field.stop), opens = false },
+		}
+		list = {}
 	end
 	local ok, why = pcall(phone.screen_messages, a.name, { threads = list, suggested = above, conversation = a.talk and talk_of(a, a.talk) or nil })
 	if not ok then
@@ -552,7 +558,7 @@ local function send(a, to: string, mine, id: string?): boolean
 	local show = if mine then in_talk(a, mine) else in_list(a, id :: string)
 	local text, left = PHONE_WRITE({
 		what = say("writingTo") .. " " .. name_of(to), verb = "send", most = limits.message or LETTERS, text = drafts[to],
-		show = show, fits = if mine then nil else WIDE, next = mine == nil, keep = mine == nil,
+		show = show, fits = if mine then nil else WIDE, every = if mine then CALM else nil, next = mine == nil, keep = mine == nil,
 	})
 	if who ~= loaded then
 		return false
@@ -861,7 +867,7 @@ local BUTTONS = {
 		if not contact or not contact.id then
 			return refresh(a) -- not known yet
 		end
-		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, text = contact.name, show = in_talk(a, mine) })
+		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, text = contact.name, show = in_talk(a, mine), every = CALM })
 		if name and name ~= "" and name ~= contact.name then
 			done_(a, "contactKept", XEL.callback("contacts.save", { id = contact.id, name = name, number = mine.id }))
 		end
@@ -873,7 +879,7 @@ local BUTTONS = {
 		end
 		local form = { id = contact.id, name = contact.name }
 		local show = in_talk(a, mine)
-		local kept = save_number(a, form, { what = `{say("contactNumber")} {contact.name}`, verb = "save", most = 16, text = mine.id, show = show, keep = true })
+		local kept = save_number(a, form, { what = `{say("contactNumber")} {contact.name}`, verb = "save", most = 16, text = mine.id, show = show, every = CALM, keep = true })
 		if kept then
 			names[mine.id] = nil
 			mine.id, mine.messages = kept.number, {}
@@ -899,7 +905,7 @@ local BUTTONS = {
 		done_(a, "photoSent", XEL.callback("messages.send", { to = mine.id, photo = one.id }))
 	end,
 	addContact = function(a, mine)
-		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, show = in_talk(a, mine) })
+		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, show = in_talk(a, mine), every = CALM })
 		if name and name ~= "" then
 			done_(a, "contactKept", XEL.callback("contacts.save", { name = name, number = mine.id }))
 		end

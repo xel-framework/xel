@@ -66,7 +66,7 @@ In the game's phone, on its own screens:
 
 **Writing** is the same everywhere: the button, the row or the comment one chooses becomes the field. The words show in it as they are typed, with a
 cursor, and the end of a long text stays in sight. The page says who or what it is for, and the keys: Enter sends and Escape gives up, or A and B
-with a controller (the words themselves are typed on the keyboard). The rest of the page steps aside until then, and the character doesn't move. A
+with a controller (the words themselves are typed on the keyboard). The rest of the page steps aside until then, the character doesn't move, and the phone doesn't go back. A
 message, a post or a comment given up, or refused by the server, is still there the next time, as **Not sent**, until the player leaves. Only the words for a photo of the
 gallery show beside the phone, in the button that posts it: the game's photo viewer has no place for them.
 
