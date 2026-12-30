@@ -207,7 +207,8 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
 | `messages` | `true` | Conversations and contacts as an app, on the phone's own messages screen |
-| `sounds` | `ring = 0.6, tone = 0.25` | How loud the phone rings, and the tone while calling someone: 0 for none, 1 the most. The files are `stream/ring.opus` and `stream/tone.opus`, made for XEL: put yours in their place |
+| `sounds.ring` | `0.6` | How loud the phone rings: 0 for not at all, 1 the most. The file is `stream/ring.opus`, made for XEL: put yours in its place |
+| `sounds.tone` | `0.25` | The same for the tone while calling someone, `stream/tone.opus` |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 

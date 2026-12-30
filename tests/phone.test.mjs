@@ -310,9 +310,13 @@ await test('a call: it rings, is answered, both are on one channel, and off it a
   await s.line(new RegExp(`t_voice: join ${ann.id} 740000 phone`), 3000, lines);
   await s.line(new RegExp(`t_voice: join ${bobby.id} 740000 phone`), 3000, lines);
   await sleep(1100);
+  const again = s.lines.length; // the voice resource may have been restarted meanwhile
+  await s.line(new RegExp(`t_voice: join ${ann.id} 740000 phone`), 4000, again);
   await good(bobby, 'calls.hangup');
   await s.line(new RegExp(`t_voice: leave ${ann.id} 740000`), 3000, lines);
   await s.line(new RegExp(`t_voice: leave ${bobby.id} 740000`), 3000, lines);
+  const over = s.lines.length; await sleep(2500);
+  if (s.lines.slice(over).some(l => /t_voice: join/.test(l))) throw new Error('put on a channel after the end');
   same(calls(ann, a0), [['calling', null], ['talking', null], ['ended', 'hung_up']], 'what ann saw');
   const l = await until('the list', async () => { const r = list(await good(ann, 'calls.log')); return r.length && r; });
   same([l[0].number, l[0].mine, l[0].answered, l[0].seconds >= 1], [B, true, true, true], "ann's list");
