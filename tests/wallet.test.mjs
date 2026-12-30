@@ -28,6 +28,24 @@ if register_command then
 		Config.weapons.most = w[1] == "on" and { handguns = 2, longGuns = 2, thrown = 10 } or false
 		print("most set")
 	end)
+	register_command("t_give", function(_, w)
+		print("given", Core.inventory.add(Core.sessions[tonumber(w[1])].character.inventory, w[2], 1))
+	end)
+	register_command("t_bag", function(_, w) -- a gun from the pockets into the bag they carry
+		XEL.thread(function()
+			local inv = Core.sessions[tonumber(w[1])].character.inventory
+			local bag = Core.inventory.carried(inv)
+			for slot, item in table.clone(inv.items) do
+				if item.name == w[2] then
+					print("bagged", Core.inventory.move(inv, slot, bag, 1, 1))
+				end
+			end
+		end)
+	end)
+	register_command("t_room", function(_, w)
+		Config.inventory.apart.weapons = tonumber(w[1])
+		print("room set")
+	end)
 	register_command("t_clear", function(_, w)
 		print("cleared", Core.inventory.remove(Core.sessions[tonumber(w[1])].character.inventory, w[2], 1))
 	end)
@@ -264,6 +282,54 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   ann.emit('xel:counter:new', WCR1); await sleep(300);
   for (const name of ['pistol', 'revolver_wcr1', 'pistol_1922']) await s.run(`t_clear ${ann.id} ${name}`, /cleared/);
   await s.run(`removemoney ${ann.id} cash ${ann.data.money.cash - cash + 5000}`, /cash/); await s.run(`removemoney ${ann.id} bank ${ann.data.money.bank - bank + 5000}`, /bank/);
+});
+
+// Before they pay: what they couldn't keep isn't offered, and they read why, once.
+await test('at a gun shop: one gun too many of a kind, or no room for it, is not offered', async () => {
+  const told = (from = 0) => ann.events.slice(from).filter(e => e.name === 'xel:counter').map(e => e.args);
+  const run = (line, re) => s.run(line, re), was = ann.at;
+  const PISTOL = '362c337e', WCR1 = '40c2bfb8', M1922 = '63701876', SHOTGUN = shelves.match(/name = "(shotgun_\w+)"/)[1];
+  const hash = name => new RegExp(`"${name}", "[^"]*", "([0-9a-f]{8})"`).exec(readFileSync(new URL('../resources/xel_core/config/guns.luau', import.meta.url), 'utf8'))[1];
+  let from = ann.events.length;
+  const off = gun => told(from).at(-1)?.[1].includes(gun);
+  const shows = (what, ...guns) => until(what, () => told(from).length && guns.every(g => !off(g)), 4000);
+  const hides = (what, ...guns) => until(what, () => told(from).length && guns.every(g => off(g)), 4000);
+  const said = (re, at = from) => ann.events.slice(at).filter(e => re.test(JSON.stringify(e.args ?? ''))).length;
+  const HANDGUNS = /as many handguns as you can \(2\)/, ROOM = /no room on you for some of the guns/;
+  await run('t_most on', /most set/); await run(`t_give ${ann.id} pistol`, /given\s+true/); await run(`t_give ${ann.id} revolver_wcr1`, /given\s+true/);
+  // From the street, 20 metres away: nothing is offered already, and nothing said yet.
+  ann.move([-737.3, 653.1, 3.1]); await hides('a third handgun hidden', M1922);
+  if (off(PISTOL) || off(WCR1)) throw new Error('the guns they have are hidden: no rounds or parts for them');
+  if (M1922 in told(from).at(-1)[3]) throw new Error('a price for what is hidden');
+  if (off(hash(SHOTGUN))) throw new Error('a long gun is hidden: they carry none');
+  await sleep(1500); if (said(HANDGUNS)) throw new Error('said to somebody walking past');
+  ann.move([-755.8, 654.9, 3.6]); await until('why', () => said(HANDGUNS) === 1, 3000);
+  const still = told(from).length; await sleep(3000);
+  if (told(from).length !== still || said(HANDGUNS) !== 1) throw new Error('told again while nothing changes');
+  // One goes: another can be bought, and the one that went as well. It comes back: not offered again, and not said twice.
+  await run(`t_clear ${ann.id} revolver_wcr1`, /cleared/); await shows('two to choose from', M1922, WCR1);
+  if (told(from).at(-1)[2].includes(WCR1)) throw new Error('the revolver is still theirs');
+  await run(`t_give ${ann.id} revolver_wcr1`, /given\s+true/); await hides('full again', M1922);
+  // In the bag it isn't on them (`weapons.most`): the same.
+  await run(`t_give ${ann.id} duffelbag`, /given\s+true/); await run(`t_bag ${ann.id} revolver_wcr1`, /bagged\s+true/);
+  await shows('one in the bag', M1922, WCR1);
+  await sleep(1200); if (said(HANDGUNS) !== 1) throw new Error('said twice in one visit');
+  // One handgun on them, and one new in the locker: a third isn't offered while the server looks at it. Never paid: offered again.
+  let at = ann.events.length;
+  ann.emit('xel:counter:new', parseInt(WCR1, 16));
+  await until('the next one hidden at once', () => told(at).at(-1)?.[1].includes(M1922), 900);
+  if (told(at).at(-1)[1].includes(WCR1)) throw new Error('the gun just bought vanishes from the counter');
+  await until('dropped', () => ann.events.slice(at).some(e => e.name === 'xel:counter:drop'), 7000); await shows('not bought after all', M1922, WCR1);
+  // Paid: theirs, and full.
+  await run(`addmoney ${ann.id} cash 1700`, /cash/); at = ann.events.length;
+  await game(-1700, 0); ann.emit('xel:counter:new', parseInt(WCR1, 16));
+  await ann.told(/WCR1 revolver: in your pockets, for \$1,700/, at); await hides('full', M1922);
+  // No limit, but no room.
+  await run('t_most off', /most set/); await shows('no limit', M1922);
+  await run('t_room 2', /room set/); await hides('no room', M1922, hash(SHOTGUN)); await until('why', () => said(ROOM) === 1, 3000);
+  await run(`t_clear ${ann.id} revolver_wcr1`, /cleared/); await shows('room for one', M1922, hash(SHOTGUN));
+  await run('t_room 12', /room set/); await run(`t_clear ${ann.id} pistol`, /cleared/); await run(`t_clear ${ann.id} duffelbag`, /cleared/);
+  from = ann.events.length; ann.move(was ?? [0, 0, 10]); await until('gone', () => told(from).at(-1)?.[0] === false, 4000);
 });
 
 await test('nonsense changes nothing', async () => {

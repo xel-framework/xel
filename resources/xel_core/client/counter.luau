@@ -1,5 +1,5 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
--- At a gun shop of the game's (server/counter.luau): what this server doesn't sell isn't shown, the rest has its
+-- At a gun shop of the game's (server/counter.luau): what this server doesn't sell them isn't shown, the rest has its
 -- prices, and a gun bought is told to the server. The game puts it in a locker of its own, where it stays as "owned" for as long as it is in XEL's pockets.
 
 local able = type(items) == "table" and type(items.list) == "function" and type(items.remove) == "function"
@@ -52,6 +52,7 @@ local function tag(prices)
 end
 
 net.on("xel:counter", function(here, off, guns, prices)
+	local were = theirs
 	theirs = {}
 	for _, hash in type(guns) == "table" and guns or {} do
 		theirs[tonumber(hash, 16) or 0] = true
@@ -62,7 +63,17 @@ net.on("xel:counter", function(here, off, guns, prices)
 	if tags then
 		tag(here == true and type(prices) == "table" and prices or {})
 	end
-	if not able or (here == true) == near then
+	if not able then
+		return
+	end
+	if (here == true) == near then
+		-- Dropped, given or put in the bag while they stand here: it can be bought again. One that was never in the pockets is
+		-- a gun they just bought, which the server is looking at.
+		for id, gun in if near then locker() else {} do
+			if were[gun] and not theirs[gun] then
+				items.remove(id)
+			end
+		end
 		return
 	end
 	near = here == true

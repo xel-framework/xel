@@ -417,21 +417,25 @@ Without it, ask for the game's own ATMs to be off (`block_atms = true`): they op
 with the character's cash, at the price the game shows. **A gun bought at a counter of the city's gun shops** becomes the item in the pockets
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
 it. Else it is taken off, and **the money doesn't come back by itself**: only the player's game says what was bought and that the gun is
-gone, and a changed game could keep both. A third handgun or long gun is refused the same way ([`weapons.most`](#weapons)). The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
+gone, and a changed game could keep both. The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
 paid how much, for which gun and why it was refused, for each payment of $100 or more. `/addmoney` gives it back.
 
 #### The game's gun shops
 
 The game keeps the guns bought there in a locker of its own. With a platform that has `items.list` and `shop.hide`, XEL works with it:
 
-- **The counters show what `xel_shops` sells** on its `guns` shelf, and only that. A gun that asks for a licence is hidden from whoever lacks it.
+- **The counters show what `xel_shops` sells** on its `guns` shelf, and only that. A gun the player
+  couldn't keep is hidden from them: one that asks for a licence they lack, a handgun or long gun when they carry as many as they may
+  ([`weapons.most`](#weapons)), any gun they have no room for. Standing at the counter they read why, once a visit. It changes with what
+  they carry while they are there, within about a second. The guns they have, rounds, parts and vests stay. What is in a bag isn't counted, as everywhere in `weapons.most`.
 - **A gun bought is the item in the pockets** at once, with its serial number, and the game's own menu goes on: the player can fit parts to
   it there. The guns they own show as owned.
-- **A gun they no longer have** (given, sold, seized) leaves the locker too, and can be bought again.
+- **A gun they no longer have** (given, sold, seized) leaves the locker too, also while they stand there, and can be bought again.
 - **Rounds** bought there stay in the gun: XEL counts more of them after a payment at a gun shop, within a quarter of an hour. Armour is the
   game's own.
 
-The game's prices are its own, and are what the player pays. Without `shop.hide` everything shows, and what XEL doesn't sell is taken off, with a line in the staff's log.
+The game's prices are its own, and are what the player pays. Without `shop.hide` everything shows, and what XEL doesn't sell
+them, or they can't keep, is taken off once paid, with a line in the staff's log. So is a second gun bought in the same instant as the last one there was room for.
 
 **On a server with `empty_world = true`, the platform doesn't add its own resources, `wallet` included**: copy the folder
 `wallet` of your release of the platform into

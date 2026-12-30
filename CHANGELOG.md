@@ -67,8 +67,12 @@
   The miner's job sells a bag as well.
 - At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure
   (`XEL.call("item.giveBack", ...)`) goes in even where there is no room any more.
-- Food and drink of the game's own that were paid for are never lost when the pockets fill up meanwhile. A gun of the game's counters is
-  another matter: with two of its kind on oneself already (`weapons.most`), it is taken off, the player reads why, and the staff's log has the payment.
+- Food and drink of the game's own that were paid for are never lost when the pockets fill up meanwhile.
+- The counters of the game's gun shops no longer offer a gun that couldn't be kept: one more handgun or long gun than one may carry
+  (`weapons.most`), or one there is no room for, as they did for a missing licence. At the counter the player reads why, once a visit. It follows
+  what they carry while they stand there, and a gun they put away or drop can be bought there again. Rounds, parts and vests stay on sale. It
+  needs a platform with `shop.hide`; a gun paid for all the same is taken off as before, with a line in the staff's log and no money back by
+  itself ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
 - A throwable has its rounds before it comes, also after a bat, and while the wheel is being filled. A short press of the wheel's key puts it away.
   On the wheel its number is that of the pockets. A gun taken right after it, or right after another was put away, comes and stays.
 - XEL knows again a platform that puts a weapon in the wheel without the hand and can empty the hand. It did not, so what 1.2.0 does

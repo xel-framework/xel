@@ -5,8 +5,9 @@
 -- what left the accounts (wallet.luau). At one of the city's gun shops (config/cityshops.luau), and for a price that is one
 -- (`weapons.counter`), the gun comes as the item. Else nothing is given back by itself: what was paid for, and whether the gun
 -- is gone from their game, only that game says, and a changed one could keep both. The staff's log has it, and they decide.
--- What this server doesn't sell them isn't shown there at all, and the rest has this server's price, where the platform can
--- do it (`shop.hide`, `shop.price`).
+-- What they couldn't keep isn't shown there at all, so that nobody pays for it: what this server doesn't sell them, a gun they
+-- have no licence or no room for, one more of a kind than they may carry (`weapons.most`). They read why at the counter. The rest
+-- has this server's price. Both where the platform can do it (`shop.hide`, `shop.price`).
 
 local Counter = {}
 Core.counter = Counter
@@ -16,6 +17,7 @@ local TOGETHER = 20 -- seconds: what was paid that long ago can still be for a g
 -- A gun that comes to the hand, where their game can't read the locker or away from those shops. Only the last purchase,
 -- within BACK seconds, for a gun that has just come to the hand (one that stays there would make every purchase free).
 local BACK = 180
+local TELLS = 8 -- metres from where a customer stands: there they read why something isn't sold to them
 local LEAST = 100 -- dollars: less isn't the price of a gun
 
 -- A gun is two things in the game's shop: the gun, whose price is taken, and its plain look, whose price is shown. Both are
@@ -38,7 +40,7 @@ local LOOK = {
 }
 
 local bought = {} -- player number -> what they paid the game's shops lately: a list of {citizenid, cash, bank, at}
-local visits = {} -- player number -> who is at a gun shop: {stock, sent?, reads?, fresh, told?}
+local visits = {} -- player number -> who is at a gun shop: {stock, sent?, reads?, fresh, told}
 local shopped = {} -- player number -> {citizenid, at}: their last payment at a gun shop
 local ROUNDS = 900 -- seconds after it in which more rounds in a gun can be the ones they bought there
 
@@ -47,18 +49,19 @@ local function playing(source: number)
 	return s and s.stage == "playing" and s.character or nil
 end
 
-local function on(): boolean
+local function active(): boolean
 	return Config.money.game and Config.weapons.strip ~= false
 end
 
--- The gun shop of the city within `reach` of them: what its shelf is called in xel_shops, or false.
-local function shop_near(source: number, reach: number): any
+-- The gun shop of the city within `reach` of them: what its shelf is called in xel_shops, or false. And how far it is.
+local function shop_near(source: number, reach: number): (any, number?)
 	local p = player(source)
 	for _, kind in p and p.pos and Config.cityShops or {} do
 		if kind.id == "guns" then
 			for _, at in kind.at do
-				if XEL.distance(p.pos, { x = at[1], y = at[2], z = at[3] }) <= reach then
-					return kind.data and kind.data.stock or "guns"
+				local far = XEL.distance(p.pos, { x = at[1], y = at[2], z = at[3] })
+				if far <= reach then
+					return kind.data and kind.data.stock or "guns", far
 				end
 			end
 		end
@@ -243,6 +246,7 @@ local function settle_new(source: number, visit, again: boolean?)
 			net.emit(source, "xel:counter:drop", gun.number)
 		end
 	end
+	Counter.look(source, c) -- the next one may be one too many
 end
 
 -- Their game: this gun is new in the locker.
@@ -257,6 +261,7 @@ net.on("xel:counter:new", function(source, gun)
 		return -- one XEL gave them
 	end
 	table.insert(visit.fresh, { number = gun, name = name })
+	Counter.look(source, c) -- it counts as theirs already: they may be about to pay for another
 	if #visit.fresh == 1 then
 		set_timeout(1500, function()
 			settle_new(source, visit)
@@ -271,20 +276,53 @@ net.on("xel:counter:reads", function(source)
 	end
 end)
 
--- What a gun shop of the game's doesn't show them: what this server doesn't sell there, and what they have no licence for.
--- And the price of the rest, by its number.
-local function hidden(c, stock: string): ({ string }, boolean, { [string]: number })
-	local list, off, unlicensed, prices = shelf(stock), {}, false, {}
+-- Why they couldn't keep a gun of this shelf, or nil: as `settle` would find it, once they had paid. `coming`: the items of the
+-- guns they just bought, which aren't in the pockets yet.
+local function refused(c, line, coming: { any }): string?
+	if not licensed(c, line) then
+		return "licence"
+	end
+	local ok, why
+	if #coming == 0 then
+		ok, why = Core.inventory.canCarry(c.inventory, line.item, 1)
+	else
+		local all = table.clone(coming)
+		table.insert(all, { name = line.item, count = 1 })
+		ok, why = Core.inventory.addAll(c.inventory, all, function()
+			return nil, "fits" -- only asked: nothing goes in
+		end)
+		ok = why == "fits"
+	end
+	return if ok then nil else why
+end
+
+-- What a gun shop of the game's doesn't show them: what this server doesn't sell there, and what they couldn't keep. Why, for
+-- the latter: {reason = true}. And the price of the rest, by its number. A gun they have stays, for its rounds and parts: the
+-- game doesn't sell it twice.
+local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]: boolean }, { [string]: number })
+	local list, off, reasons, prices = shelf(stock), {}, {}, {}
 	local none = type(Config.weapons.counter) ~= "number" -- no gun of the counter counts
 	if not list and not none then
-		return off, false, prices
+		return off, reasons, prices
+	end
+	local bought_now, coming = {}, {}
+	for _, gun in fresh do
+		local line = gun.name and list and list[gun.name]
+		if line and not Core.weapons.theirs(c, gun.name) then
+			bought_now[gun.name] = true
+			table.insert(coming, { name = line.item, count = 1 })
+		end
 	end
 	for name, w in Config.weaponHashes do
 		local line = not none and list[name]
+		local why = line and refused(c, line, coming)
+		if why and why ~= "licence" and (bought_now[name] or Core.weapons.theirs(c, name)) then
+			why = nil
+		end
 		if not line then
 			table.insert(off, w.hash)
-		elseif not licensed(c, line) then
-			unlicensed = true
+		elseif why then
+			reasons[why] = true
 			table.insert(off, w.hash)
 		else
 			prices[w.hash] = line.price
@@ -294,7 +332,7 @@ local function hidden(c, stock: string): ({ string }, boolean, { [string]: numbe
 		end
 	end
 	table.sort(off)
-	return off, unlicensed, prices
+	return off, reasons, prices
 end
 
 local function pockets(c): { string }
@@ -308,10 +346,17 @@ local function pockets(c): { string }
 	return list
 end
 
+-- What they read for a reason, once a visit, at the counter: a text, and the kind of `weapons.most` it counts.
+local WHY = {
+	licence = { "weapon.counterLicence" },
+	handguns_full = { "weapon.counterHandguns", "handguns" }, long_guns_full = { "weapon.counterLongGuns", "longGuns" },
+	no_room = { "weapon.counterRoom" }, too_heavy = { "weapon.counterRoom" },
+}
+
 -- Tells their game that a gun shop is near, what it hides and which guns are theirs, and the prices; again when any of it changes.
-local function look(source: number, c)
+function Counter.look(source: number, c)
 	local visit = visits[source]
-	local stock = shop_near(source, if visit then GONE else THERE)
+	local stock, far = shop_near(source, if visit then GONE else THERE)
 	if not stock then
 		if visit then
 			visits[source] = nil
@@ -320,10 +365,10 @@ local function look(source: number, c)
 		return
 	end
 	if not visit then
-		visit = { stock = stock, fresh = {} }
+		visit = { stock = stock, fresh = {}, told = {} }
 		visits[source] = visit
 	end
-	local off, unlicensed, prices = hidden(c, stock)
+	local off, reasons, prices = hidden(c, stock, visit.fresh)
 	local theirs = pockets(c)
 	local tags = {}
 	for hash, price in prices do
@@ -335,20 +380,26 @@ local function look(source: number, c)
 		visit.sent = state
 		net.emit(source, "xel:counter", true, off, theirs, prices)
 	end
-	if unlicensed and not visit.told then
-		visit.told = true
-		Core.tell(source, "weapon.counterLicence", nil, "info")
+	if far > TELLS or #visit.fresh > 0 then
+		return -- walking past, or a gun is being settled: what is left to say is said after
+	end
+	for reason in reasons do
+		local why = WHY[reason]
+		if why and not visit.told[why[1]] then
+			visit.told[why[1]] = true
+			Core.tell(source, why[1], why[2] and { count = Config.weapons.most[why[2]] }, "info")
+		end
 	end
 end
 
 set_interval(1000, function()
-	if not on() then
+	if not active() then
 		return
 	end
 	for source, s in Core.sessions do
 		local c = playing(source)
 		if c and s.settled then
-			look(source, c)
+			Counter.look(source, c)
 		else
 			visits[source] = nil
 		end

@@ -179,6 +179,14 @@ for (const [takes, photos] of [['true', true], ['false', true], ['false', false]
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// At a counter of the game's gun shops, the same way.
+for (const head of ['', 'OLD = true\n']) {
+  const file = join(dir, 'counter.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `${head}function COUNTER()\n${text('resources/xel_core/client/counter.luau')}\nend\n${text('tests/counter_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The sheets of xel_tattoos are pictures, and there is one for each tattoo of xel_character's list.
 {
   const list = readFileSync(join(root, 'resources/xel_character/tattoos.luau'), 'utf8'), folder = join(root, 'resources/xel_tattoos/pictures');
