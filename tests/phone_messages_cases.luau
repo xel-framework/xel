@@ -81,7 +81,7 @@ local function buttons() return table.concat(shown.conversation.buttons, ",") en
 local function sent(name) for i = #HOST.sent, 1, -1 do if HOST.sent[i].name == name then return HOST.sent[i] end end return nil end
 local function say(e) e.app = "0badf0de" event(e) end
 local LEA, MARCO = LEA_, "555-0142"
-local function state(more) local s = { phone = true, number = "512-0001", holder = true, words = { no_sim = "No SIM card.", unknown_number = "Nobody has this number." }, limits = { message = 250, name = 24 } } for k, v in more or {} do s[k] = v end return s end
+local function state(more) local s = { phone = true, number = "512-0001", holder = true, words = { no_sim = "No SIM card.", unknown_number = "Nobody has this number.", not_yours = "Not your card." }, limits = { message = 250, name = 24 } } for k, v in more or {} do s[k] = v end return s end
 local PEOPLE = { { id = 1, name = "Lea", number = LEA }, { id = 2, name = "Leon", number = "512-7777" } }
 local function talks(list, more) for _, t in list do t.name = t.name or t.number == LEA_ and "Lea" or nil end answer("messages.threads", { threads = list, more = more == true }) end
 local function bubbles(list, person) answer("messages.read", { messages = list, more = false, person = person or { id = 1, number = LEA_, name = "Lea", blocked = false } }) end
@@ -320,13 +320,15 @@ case("somebody else's card: all of it is there to read, no button the server wou
 	HOST.server("xel_phone:state", state({ number = "512-0009", holder = false }))
 	talks({ { number = LEA, text = "Hi", at = 9, unread = 2 } })
 	eq(shown.suggested[1].name, "Read only") eq(shown.suggested[2].id, "find") eq(shown.suggested[3].text, "Its number: 512-0009") eq(#shown.suggested, 3)
-	pick("none") eq(PHONE_WRITING(), false)
+	local told = 0 local notify = XEL.notify XEL.notify = function(text, ...) if text == "Not your card." then told += 1 end return notify(text, ...) end
+	pick("none") eq(PHONE_WRITING(), false) eq(told, 1, "why, in full")
 	say({ kind = "select", thread = LEA, action = "open" }) HOST.wait(1.1)
 	talks({ { number = LEA, text = "Hi", at = 9, unread = 2 } }) bubbles({ { at = 9 * HOUR, text = "Hi" } })
-	eq(#shown.conversation.buttons, 0) eq(shown.conversation.messages[2].text, "Hi") eq(shown.threads[1].unread, true, "for its holder")
+	eq(buttons(), "Read only") eq(shown.conversation.messages[2].text, "Hi") eq(shown.threads[1].unread, true, "for its holder")
 	local before = #HOST.sent
 	for i = 1, 6 do button(i) end
 	for i = before + 1, #HOST.sent do local a = HOST.sent[i].args or HOST.sent[i] assert(a[2] ~= "messages.send" and a[2] ~= "calls.start", "sent") end
+	eq(told > 1, true, "and in the conversation") XEL.notify = notify
 	say({ kind = "back", thread = LEA, action = "close" })
 	pick("book") answer("contacts.list", { people = PEOPLE, more = false }) eq(#shown.suggested, 3) eq(shown.suggested[2].id, "find", "none is added")
 	-- Handed over at a counter while they look: everything is there.

@@ -156,7 +156,7 @@ end
 local function buttons_of(mine)
 	local call, contact = PHONE_CALL(), names[mine.id] and names[mine.id].name
 	if not own then
-		return {}
+		return { { "readOnly", say("readOnly") } } -- says why, and does nothing else
 	elseif mine.menu == "photo" then
 		return { { "less", say("back") }, { "sendPhoto", say("sendThis") }, { "nextPhoto", say("nextPhoto") } }
 	elseif mine.menu == "noContact" or mine.menu == "noTalk" then
@@ -471,6 +471,12 @@ local function choose(id: string)
 		end
 	elseif id == "refuse" then
 		CALLS.refuse()
+	elseif id == "none" then -- its row is too short for the whole of it
+		if number then
+			tell("not_yours")
+		elseif without then
+			XEL.notify(without)
+		end
 	elseif id == "back" then
 		back()
 	elseif id == "book" or id == "blocked" then
@@ -552,6 +558,7 @@ local function next_photo(mine)
 end
 
 local BUTTONS = {
+	readOnly = function() tell("not_yours") end,
 	write = function(mine) send(mine.id) end,
 	call = function(mine) PHONE_CALL_TO(mine.id) end,
 	photo = function(mine)

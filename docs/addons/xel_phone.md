@@ -82,7 +82,7 @@ holding its line are two things:
   goes to them. There is no way back but them handing it over again. Who said no isn't asked again for a minute.
 
 A card given by hand, dropped or stolen changes no name. Whoever has it **only reads** what is on it, until the holder has it replaced: the server
-refuses everything else, the phone shows none of those buttons, and says why once. Nothing is marked as read for the holder. A call to that number
+refuses everything else. The phone shows none of those buttons but **Read only** in their place, which says why. Nothing is marked as read for the holder. A call to that number
 doesn't ring there: the caller hears that nobody can be reached, and the holder has a missed call. Photos, notices and the network
 belong to the character, so they work with anybody's card. With several cards, one's own is used first. Handed over at the
 counter, the line is the new holder's, with all that is on it.
