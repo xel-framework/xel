@@ -427,10 +427,12 @@ The game keeps the guns bought there in a locker of its own. With a platform tha
 - **The counters show what `xel_shops` sells** on its `guns` shelf, and only that. A gun the player
   couldn't keep is hidden from them: one that asks for a licence they lack, a handgun or long gun when they carry as many as they may
   ([`weapons.most`](#weapons)), any gun they have no room for. Standing at the counter they read why, once a visit. It changes with what
-  they carry while they are there, within about a second. The guns they have, rounds, parts and vests stay. What is in a bag isn't counted, as everywhere in `weapons.most`.
+  they carry while they are there, within about a second. On a page of the shop that is open already, such a gun still shows, and the game refuses to
+  sell it. Guns bought there, rounds, parts and vests stay. What is in a bag isn't counted, as everywhere in `weapons.most`.
 - **A gun bought is the item in the pockets** at once, with its serial number, and the game's own menu goes on: the player can fit parts to
   it there. The guns they own show as owned.
-- **A gun they no longer have** (given, sold, seized) leaves the locker too, also while they stand there, and can be bought again.
+- **A gun they no longer have** (given, sold, seized) leaves the locker too, also while they stand there, and can be bought again. Where the platform's `items.remove`
+  doesn't take a gun out of the locker (seen on 30 December 2026), that one stays "owned" there, and only the others can be bought.
 - **Rounds** bought there stay in the gun: XEL counts more of them after a payment at a gun shop, within a quarter of an hour. Armour is the
   game's own.
 

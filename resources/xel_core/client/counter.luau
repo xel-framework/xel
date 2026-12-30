@@ -33,7 +33,10 @@ local function tidy()
 	end
 end
 
--- This server's prices in the game's shop while one is near; elsewhere, and for the other guns, the game's own.
+-- This server's prices in the game's shop while one is near; elsewhere, and for the other guns, the game's own. A page of the
+-- shop that is open already goes on showing and selling what is hidden from then on (seen in the game, 2026-12-30): nobody
+-- has what that costs, so the game itself refuses it.
+local BEYOND = 1000000000
 local priced = {}
 local function tag(prices)
 	local was = priced
@@ -51,24 +54,41 @@ local function tag(prices)
 	end
 end
 
-net.on("xel:counter", function(here, off, guns, prices)
+net.on("xel:counter", function(here, off, guns, prices, once)
 	local were = theirs
 	theirs = {}
 	for _, hash in type(guns) == "table" and guns or {} do
 		theirs[tonumber(hash, 16) or 0] = true
 	end
+	off = here == true and type(off) == "table" and table.clone(off) or {}
+	-- One they have and couldn't have twice: "owned" in the shop only if it is in the locker. XEL's own guns aren't, and it
+	-- would be sold again (seen in the game, 2026-12-30).
+	local owned = {}
+	for _, gun in if here == true then locker() else {} do
+		owned[gun] = true
+	end
+	for _, hash in here == true and type(once) == "table" and once or {} do
+		if not owned[tonumber(hash, 16) or 0] then
+			table.insert(off, hash)
+		end
+	end
 	if hides then
-		pcall(shop.hide, here == true and type(off) == "table" and off or {})
+		pcall(shop.hide, off)
 	end
 	if tags then
-		tag(here == true and type(prices) == "table" and prices or {})
+		local all = here == true and type(prices) == "table" and table.clone(prices) or {}
+		for _, hash in off do
+			all[hash] = BEYOND
+		end
+		tag(all)
 	end
 	if not able then
 		return
 	end
 	if (here == true) == near then
-		-- Dropped, given or put in the bag while they stand here: it can be bought again. One that was never in the pockets is
-		-- a gun they just bought, which the server is looking at.
+		-- Dropped, given or put in the bag while they stand here: it can be bought again, where the platform's `items.remove`
+		-- takes a gun out (on the build of 2026-12-30 it says so and doesn't: it stays "owned" there). One that was never in
+		-- the pockets is a gun they just bought, which the server is looking at.
 		for id, gun in if near then locker() else {} do
 			if were[gun] and not theirs[gun] then
 				items.remove(id)

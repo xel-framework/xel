@@ -297,13 +297,13 @@ local function refused(c, line, coming: { any }): string?
 end
 
 -- What a gun shop of the game's doesn't show them: what this server doesn't sell there, and what they couldn't keep. Why, for
--- the latter: {reason = true}. And the price of the rest, by its number. A gun they have stays, for its rounds and parts: the
--- game doesn't sell it twice.
-local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]: boolean }, { [string]: number })
-	local list, off, reasons, prices = shelf(stock), {}, {}, {}
+-- the latter: {reason = true}. And the price of the rest, by its number. Last, the guns they have and couldn't have twice: their
+-- game shows those as owned, for rounds and parts, or sells them again if they came from elsewhere. Only it knows (`locker`).
+local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]: boolean }, { [string]: number }, { string })
+	local list, off, reasons, prices, once = shelf(stock), {}, {}, {}, {}
 	local none = type(Config.weapons.counter) ~= "number" -- no gun of the counter counts
 	if not list and not none then
-		return off, reasons, prices
+		return off, reasons, prices, once
 	end
 	local bought_now, coming = {}, {}
 	for _, gun in fresh do
@@ -318,6 +318,7 @@ local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]
 		local why = line and refused(c, line, coming)
 		if why and why ~= "licence" and (bought_now[name] or Core.weapons.theirs(c, name)) then
 			why = nil
+			table.insert(once, w.hash)
 		end
 		if not line then
 			table.insert(off, w.hash)
@@ -332,7 +333,8 @@ local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]
 		end
 	end
 	table.sort(off)
-	return off, reasons, prices
+	table.sort(once)
+	return off, reasons, prices, once
 end
 
 local function pockets(c): { string }
@@ -360,7 +362,7 @@ function Counter.look(source: number, c)
 	if not stock then
 		if visit then
 			visits[source] = nil
-			net.emit(source, "xel:counter", false, {}, pockets(c), {})
+			net.emit(source, "xel:counter", false, {}, pockets(c), {}, {})
 		end
 		return
 	end
@@ -368,17 +370,17 @@ function Counter.look(source: number, c)
 		visit = { stock = stock, fresh = {}, told = {} }
 		visits[source] = visit
 	end
-	local off, reasons, prices = hidden(c, stock, visit.fresh)
+	local off, reasons, prices, once = hidden(c, stock, visit.fresh)
 	local theirs = pockets(c)
 	local tags = {}
 	for hash, price in prices do
 		table.insert(tags, hash .. "=" .. price)
 	end
 	table.sort(tags)
-	local state = table.concat(off, " ") .. "/" .. table.concat(theirs, " ") .. "/" .. table.concat(tags, " ")
+	local state = table.concat(off, " ") .. "/" .. table.concat(theirs, " ") .. "/" .. table.concat(tags, " ") .. "/" .. table.concat(once, " ")
 	if visit.sent ~= state then
 		visit.sent = state
-		net.emit(source, "xel:counter", true, off, theirs, prices)
+		net.emit(source, "xel:counter", true, off, theirs, prices, once)
 	end
 	if far > TELLS or #visit.fresh > 0 then
 		return -- walking past, or a gun is being settled: what is left to say is said after

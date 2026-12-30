@@ -70,7 +70,8 @@
 - Food and drink of the game's own that were paid for are never lost when the pockets fill up meanwhile.
 - The counters of the game's gun shops no longer offer a gun that couldn't be kept: one more handgun or long gun than one may carry
   (`weapons.most`), or one there is no room for, as they did for a missing licence. At the counter the player reads why, once a visit. It follows
-  what they carry while they stand there, and a gun they put away or drop can be bought there again. Rounds, parts and vests stay on sale. It
+  what they carry while they stand there, also with a page of the shop open: the game refuses the purchase then. A gun they have from elsewhere than
+  the counter is no longer sold to them a second time when they couldn't keep two. Rounds, parts and vests stay on sale. It
   needs a platform with `shop.hide`; a gun paid for all the same is taken off as before, with a line in the staff's log and no money back by
   itself ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
 - A throwable has its rounds before it comes, also after a bat, and while the wheel is being filled. A short press of the wheel's key puts it away.

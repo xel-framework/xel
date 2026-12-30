@@ -300,6 +300,8 @@ await test('at a gun shop: one gun too many of a kind, or no room for it, is not
   // From the street, 20 metres away: nothing is offered already, and nothing said yet.
   ann.move([-737.3, 653.1, 3.1]); await hides('a third handgun hidden', M1922);
   if (off(PISTOL) || off(WCR1)) throw new Error('the guns they have are hidden: no rounds or parts for them');
+  // Their game alone knows whether its shop shows those as owned: it is told that a second one couldn't be kept.
+  if (![PISTOL, WCR1].every(g => told(from).at(-1)[4].includes(g)) || told(from).at(-1)[4].includes(M1922)) throw new Error(`not twice: ${told(from).at(-1)[4]}`);
   if (M1922 in told(from).at(-1)[3]) throw new Error('a price for what is hidden');
   if (off(hash(SHOTGUN))) throw new Error('a long gun is hidden: they carry none');
   await sleep(1500); if (said(HANDGUNS)) throw new Error('said to somebody walking past');
@@ -308,6 +310,7 @@ await test('at a gun shop: one gun too many of a kind, or no room for it, is not
   if (told(from).length !== still || said(HANDGUNS) !== 1) throw new Error('told again while nothing changes');
   // One goes: another can be bought, and the one that went as well. It comes back: not offered again, and not said twice.
   await run(`t_clear ${ann.id} revolver_wcr1`, /cleared/); await shows('two to choose from', M1922, WCR1);
+  if (told(from).at(-1)[4].length) throw new Error('a second pistol would fit');
   if (told(from).at(-1)[2].includes(WCR1)) throw new Error('the revolver is still theirs');
   await run(`t_give ${ann.id} revolver_wcr1`, /given\s+true/); await hides('full again', M1922);
   // In the bag it isn't on them (`weapons.most`): the same.
