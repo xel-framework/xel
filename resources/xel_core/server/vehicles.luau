@@ -77,19 +77,12 @@ local function save(v)
 end
 
 -- Waits. At start nothing is out, as cars don't outlive the server, but those left in the street: Vehicles.putBack makes them again.
-local left_out = {}
 function Vehicles.load(): boolean
 	local highest, why = Core.db.scalar("SELECT coalesce(max(id), 0) FROM xel_vehicles")
 	if why then
 		return false
 	end
 	last_id = highest
-	if stays then
-		left_out, why = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE state = 'out' AND place IS NOT NULL ORDER BY id LIMIT 1000`)
-		if not left_out then
-			return false
-		end
-	end
 	local state = Config.vehicles.onLeave == "impound" and "impound" or "stored"
 	Core.db.append(if stays then "UPDATE xel_vehicles SET state = ?, fee = ? WHERE state = 'out' AND place IS NULL"
 		else "UPDATE xel_vehicles SET state = ?, fee = ?, place = NULL WHERE state = 'out'", {
@@ -109,6 +102,8 @@ local function keep(row)
 	return v
 end
 
+local arrive -- (v): one left in the street before a restart, whose turn hasn't come yet, is put back now
+
 -- Waits. A vehicle by id.
 local function find(id: any)
 	local n = type(id) == "number" and XEL.int(id, 1)
@@ -126,6 +121,7 @@ local function find(id: any)
 	if v.deleted then
 		return nil, "not_found"
 	end
+	arrive(v)
 	return v
 end
 
@@ -149,6 +145,7 @@ function Vehicles.byPlate(plate: any)
 	if v.deleted then
 		return nil, "not_found"
 	end
+	arrive(v)
 	return public(v)
 end
 
@@ -174,6 +171,9 @@ function Vehicles.list(citizenid: string)
 			end
 			owned[citizenid] = mine
 		end
+	end
+	for _, v in table.clone(mine) do
+		arrive(v)
 	end
 	local sorted = {}
 	for _, v in mine do
@@ -455,7 +455,8 @@ local function write_place(v, at)
 end
 
 -- Makes it as a car of the world's own, standing there with its doors locked: nobody is in it, it has just been made.
-local function stand(v, at): boolean
+-- `many`: one of thousands after a restart. No timer for its looks, as the platform allows a script 1024 of them at once.
+local function stand(v, at, many: boolean?): boolean
 	local ok, looks = pcall(json.decode, v.looks or "")
 	local props = ok and type(looks) == "table" and looks.kit and looks.parts and { kit = looks.kit, parts = looks.parts, dirt = looks.dirt } or nil
 	local def = { model = v.model, x = at.x, y = at.y, z = at.z, heading = at.heading, props = props }
@@ -472,8 +473,10 @@ local function stand(v, at): boolean
 	v.position, v.leftAt = Core.point(at), v.leftAt or os.time()
 	out[object], known[v.id] = v, v
 	put_plate(v)
-	if not def.props then
+	if not def.props and not many then
 		put_looks(v)
+	elseif not def.props and props and type(set_car_looks) == "function" then
+		pcall(set_car_looks, object, looks)
 	end
 	if type(car_lock) == "function" then
 		car_lock(object, true)
@@ -517,18 +520,65 @@ local function leave_there(v): boolean
 	return true
 end
 
--- After a restart: those left in the street are there again.
-function Vehicles.putBack()
-	for _, row in left_out do
-		local v = keep(row)
-		local ok, at = pcall(json.decode, v.place or "")
-		local point = ok and type(at) == "table" and Core.point(at) or nil
-		v.leftAt = point and tonumber(at.at) or nil
-		if not point or not stand(v, { x = point.x, y = point.y, z = point.z, heading = tonumber(at.heading) or 0 }) then
-			bring_in(v, "stored", 0)
-		end
+-- After a restart: those left in the street are there again, all of them, a few at a time so that nobody waits for it. Until
+-- its turn comes one is "out" in the papers, with no car yet: whoever asks for it (its owner's garage or phone, a script, the
+-- staff) brings its turn forward, so it is never there twice nor said to be nowhere. The platform keeps so many cars for one
+-- resource (1024 on build 215): the rest wait in their garage.
+local PAGE, AT_ONCE, EVERY = 250, 50, 250 -- papers read together; put back together, and milliseconds between
+local sent_home = 0
+
+function arrive(v)
+	if v.state ~= "out" or v.object or not v.place or v.deleted then
+		return
 	end
-	left_out = {}
+	local ok, at = pcall(json.decode, v.place)
+	local point = ok and type(at) == "table" and Core.point(at) or nil
+	v.leftAt = point and tonumber(at.at) or nil
+	local hours = tonumber(street.hours)
+	if hours and v.leftAt and os.time() - v.leftAt > hours * 3600 then
+		return bring_in(v, "impound", Config.vehicles.impoundFee)
+	end
+	if not point or not stand(v, { x = point.x, y = point.y, z = point.z, heading = tonumber(at.heading) or 0 }, true) then
+		sent_home += 1
+		return bring_in(v, "stored", 0)
+	end
+	if owned[v.citizenid] then
+		thin_out(v.citizenid) -- they are back, and may have left another one meanwhile
+	end
+end
+
+function Vehicles.putBack()
+	if not stays then
+		return
+	end
+	XEL.thread(function()
+		local last = 0
+		while true do
+			local rows = Core.db.all(`SELECT {COLUMNS} FROM xel_vehicles WHERE state = 'out' AND place IS NOT NULL AND id > ? ORDER BY id LIMIT {PAGE}`, { last })
+			if not rows then
+				XEL.wait(5000) -- the database didn't answer: the same page again
+				continue
+			end
+			-- Held from now on: one that changes before its turn changes here too.
+			local page = {}
+			for i, row in rows do
+				page[i] = keep(row)
+				last = row.id
+			end
+			for i, v in page do
+				arrive(v)
+				if i % AT_ONCE == 0 then
+					XEL.wait(EVERY)
+				end
+			end
+			if #rows < PAGE then
+				break
+			end
+		end
+		if sent_home > 0 then
+			print(`vehicles: {sent_home} of those left in the street had no room there any more: they are in their garage`)
+		end
+	end)
 end
 
 -- Once a second. `in_use`: object -> true, somebody sits in it.
