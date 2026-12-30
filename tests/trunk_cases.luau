@@ -65,6 +65,26 @@ case("the button in an open boot", function()
 	eq(look(false, true), nil, "they left")
 end)
 
+case("a boot in front: its lid may be the hood", function()
+	if OLD then
+		return
+	end
+	local function look(open_, front)
+		doors = open_
+		HOST.server("xel_trunk:at", 12, { x = 0, y = 2, z = 10 }, front)
+		HOST.wait(0.5)
+		return prompts.now
+	end
+	eq(look({ "hood" }, true), "Open the trunk", "called the hood")
+	eq(prompts.at.y, 2, "in front")
+	eq(look({ "front_left", "boot" }, true), "Open the trunk", "called the boot")
+	eq(look({ "front_left" }, true), nil, "shut")
+	eq(look({ "hood" }, false), nil, "the hood of a car with its boot at the back")
+	eq(look({ "hood" }, "yes"), nil, "rubbish")
+	HOST.server("xel_trunk:at", false)
+	HOST.wait(0.5)
+end)
+
 case("the lid is the game's to shut, the inside is ours", function()
 	if OLD then
 		return

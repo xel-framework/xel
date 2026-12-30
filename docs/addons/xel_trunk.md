@@ -6,7 +6,7 @@ restarts.
 
 | | Where | Id of the stash |
 |---|---|---|
-| **Trunk** | Standing at the back of the vehicle, within `reach` of its middle | `trunk:<plate>` |
+| **Trunk** | Standing at the back of the vehicle, or before it when its [boot is in front](#boots-in-front), within `reach` of its middle | `trunk:<plate>` |
 | **Glovebox** | Sitting in the driver's seat or the one beside it | `glovebox:<plate>` |
 
 Items move through the core's inventory, as between the pockets and any stash: nothing is made twice, and two people can
@@ -54,6 +54,16 @@ whose numbers start again, they are emptied too. With `street = false`, these ve
 
 Where the platform can (`car.door`, after p11.201), the boot opens in the game while somebody stands at it with the trunk
 open, and shuts when the last of them walks away, gets in, or after `bootSeconds`. Older builds leave the boot as it is.
+
+## Boots in front
+
+Some sports cars have their boot in front. The platform doesn't tell scripts where a boot is, so two lists do:
+
+- `front`: the trunk opens from the front alone. At the back, players read *Go round to the front of the vehicle: its boot is there.*
+- `either`: vehicles that may have it in front and that nobody has looked at yet. Their trunk opens from both ends. Move a name to
+  `front` once seen, or take it out when its boot is at the back.
+
+A vehicle in neither has its boot at the back. With a `config.luau` from before these lists, the vehicles known to have it in front still work.
 
 ## Sizes
 
@@ -106,6 +116,8 @@ Opens the glovebox of the vehicle they sit in, in front.
 | `commands.glovebox` | string | `"glovebox"` | The name of the command for the glovebox |
 | `reach` | number | `4.5` | Metres from the middle of the vehicle to whoever opens its trunk |
 | `behind` | number | `0.8` | And at least this many metres behind its middle, along its length |
+| `front` | list | `{ "thrax" }` | Vehicles with their boot in front, by name or by the model's hash in hex |
+| `either` | list | nine sports cars | Vehicles whose trunk opens from both ends, until somebody has looked where their boot is |
 | `police` | list | `{ "law" }` | Types of jobs that open any trunk and glovebox while on duty |
 | `staff` | string | `"admin.trunk"` | A permission: staff who have it open any of them. `""`: nobody |
 | `street` | boolean | `true` | Vehicles without papers get a trunk and a glovebox for as long as they exist |
@@ -123,7 +135,7 @@ Opens the glovebox of the vehicle they sit in, in front.
 ## Good to know
 
 - **The server checks everything**: where the player stands, as it last saw them and the vehicle (at its back: the side its
-  nose doesn't point to), which seat they sit in, and who they are. What their game says it looked at is only a hint.
+  nose doesn't point to; or before it, for a boot in front), which seat they sit in, and who they are. What their game says it looked at is only a hint.
 - On platform p11.201 the server doesn't know which way a vehicle faces: any side within `reach` counts as its back there.
   p11.202 says it.
 - The plate is the key of the stash: a vehicle deleted for good leaves its trunk behind, under its plate. A new vehicle given

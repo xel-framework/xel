@@ -6,7 +6,15 @@ Config = {
 	commands = { trunk = "trunk", glovebox = "glovebox" }, -- what one types, beside the actions menu (F5)
 
 	reach = 4.5, -- metres from the middle of the vehicle to whoever opens its trunk
-	behind = 0.8, -- and at least this far behind its middle, along its length: at its back
+	behind = 0.8, -- and at least this far behind its middle, along its length: at its back (or before it, for those below)
+
+	-- Vehicles with their boot in front: names of xel_core/config/vehicles.luau, or a model's hash in hex.
+	front = { "thrax" },
+	-- Those that may have it in front, not looked at yet: their trunk opens from both ends. Move a name to `front` once
+	-- you have seen it there, or take it out when its boot is at the back.
+	either = {
+		"emerus", "furia", "tempesta", "vitello", "zorrusso", "cheetah2", "infernus2", "comet7", "cometretro",
+	},
 
 	police = { "law" }, -- types of jobs (xel_core/config/jobs.luau) that open any trunk on duty, to search it
 	staff = "admin.trunk", -- staff with this permission open any trunk. Admins have "admin.*". "": nobody
@@ -100,6 +108,7 @@ Config.text = {
 		vehicle = "vehicle",
 		noVehicle = "There is no vehicle here.",
 		notBehind = "Go round to the back of the vehicle.",
+		notFront = "Go round to the front of the vehicle: its boot is there.",
 		inVehicle = "Get out of the vehicle first.",
 		notInVehicle = "Sit in a vehicle first.",
 		frontSeat = "Only from the front seats.",
@@ -123,6 +132,7 @@ Config.text = {
 		vehicle = "véhicule",
 		noVehicle = "Il n'y a pas de véhicule ici.",
 		notBehind = "Passez à l'arrière du véhicule.",
+		notFront = "Passez à l'avant du véhicule : son coffre est là.",
 		inVehicle = "Sortez d'abord du véhicule.",
 		notInVehicle = "Montez d'abord dans un véhicule.",
 		frontSeat = "Seulement depuis les sièges avant.",
