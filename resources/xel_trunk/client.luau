@@ -19,9 +19,6 @@ end
 local CORE, ME = "xel_core", "xel_trunk"
 local words, at, spot = nil, nil, nil -- what the button says; the car at whose boot they stand, and where its button goes
 local open_, till = false, 0
--- The doors that are the lid of it. In front, the platform may call it the hood: not seen yet for every vehicle.
-local REAR, NOSE = { "boot" }, { "boot", "hood" }
-local lids = REAR
 
 -- The game's button that shuts the boot has the same key, and the game shows nothing else while it is up. So it is theirs
 -- while they look at the lid, and ours while they look lower, into the boot.
@@ -64,10 +61,9 @@ net.on("xel_trunk:words", function(text)
 		end
 	end
 end)
-net.on("xel_trunk:at", function(id, where, front)
+net.on("xel_trunk:at", function(id, where)
 	local good = type(id) == "number" and type(where) == "table" and type(where.x) == "number" and type(where.y) == "number" and type(where.z) == "number"
 	at, spot = good and id or nil, good and { x = where.x, y = where.y, z = where.z + 0.2, exact = true } or nil
-	lids = if front == true then NOSE else REAR
 end)
 net.emit("xel_trunk:hello")
 
@@ -76,9 +72,7 @@ set_interval(200, function()
 	open_ = false
 	if at and words then
 		local ok, doors = pcall(car.doors, at)
-		for _, lid in lids do
-			open_ = open_ or (ok and type(doors) == "table" and table.find(doors, lid) ~= nil)
-		end
+		open_ = ok and type(doors) == "table" and table.find(doors, "boot") ~= nil
 	end
 	if was and not open_ then
 		pcall(call, CORE, "prompt", ME, false)

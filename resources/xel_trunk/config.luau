@@ -6,14 +6,12 @@ Config = {
 	commands = { trunk = "trunk", glovebox = "glovebox" }, -- what one types, beside the actions menu (F5)
 
 	reach = 4.5, -- metres from the middle of the vehicle to whoever opens its trunk
-	behind = 0.8, -- and at least this far behind its middle, along its length: at its back (or before it, for those below)
+	behind = 0.8, -- and at least this far behind its middle, along its length: at its back (or this far before it, for those below)
 
 	-- Vehicles with their boot in front: names of xel_core/config/vehicles.luau, or a model's hash in hex.
-	front = { "thrax" },
-	-- Those that may have it in front, not looked at yet: their trunk opens from both ends. Move a name to `front` once
-	-- you have seen it there, or take it out when its boot is at the back.
-	either = {
-		"emerus", "furia", "tempesta", "vitello", "zorrusso", "cheetah2", "infernus2", "comet7", "cometretro",
+	front = {
+		"thrax", "furia", "tempesta", "vitello", "zorrusso", "cheetah2", "infernus2", "comet7", "cometretro", "coquettewrapped",
+		"coquette4", "italirsx",
 	},
 
 	police = { "law" }, -- types of jobs (xel_core/config/jobs.luau) that open any trunk on duty, to search it

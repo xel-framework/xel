@@ -52,8 +52,8 @@
 - The trunk of a vehicle opens with the game's own button, in its open boot, and no longer by aiming at the vehicle. The game's own actions there
   (stow the long guns, put the bag down) are off: they know nothing of XEL's items.
   Look at the lid and the button is the game's, to shut it; look into the boot and it opens the trunk.
-- The trunk of a vehicle that has its boot in front opens from there: `Config.front` of `xel_trunk`, and `Config.either` for those that open from
-  both ends until somebody has looked ([Boots in front](docs/addons/xel_trunk.md#boots-in-front)).
+- The trunk of a vehicle that has its boot in front opens from there, not from the back: `Config.front` of `xel_trunk`
+  ([Boots in front](docs/addons/xel_trunk.md#boots-in-front)).
 - Behind the wheel, the game is blurred by its own effect where the platform has it: it moves as smoothly as without the wheel. Before, and on
   other builds still, it is a few pictures a second.
 - Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.

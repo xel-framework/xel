@@ -11,7 +11,10 @@ local thing = object -- the platform's object(id)
 local english = Config.text.en
 
 -- For a config.luau from before the front boots.
-local FRONT = { "thrax" }
+local FRONT = {
+	"thrax", "furia", "tempesta", "vitello", "zorrusso", "cheetah2", "infernus2", "comet7", "cometretro", "coquettewrapped",
+	"coquette4", "italirsx",
+}
 local later = {
 	en = { notFront = "Go round to the front of the vehicle: its boot is there." },
 	fr = { notFront = "Passez à l'avant du véhicule : son coffre est là." },
@@ -30,7 +33,7 @@ end
 -- Model hash (lower case hex) -> kind, -> its own size, and -> its name. Made once xel_core can say which name is which
 -- hash.
 local kinds, own_sizes, labels = nil, nil, {}
-local ends = {} -- and -> where its boot is: "front", or "either" when nobody has looked yet. Not in it: at the back
+local fronts = {} -- and -> true when its boot is in front
 
 local function hex(text: any): string?
 	return type(text) == "string" and text:match("^%x+$") and text:lower() or nil
@@ -64,12 +67,10 @@ local function index()
 			end
 		end
 	end
-	for where, list in { either = Config.either or {}, front = Config.front or FRONT } do
-		for _, name in list do
-			local model = type(name) == "string" and hashes(name)
-			if model and ends[model] ~= "front" then
-				ends[model] = where
-			end
+	for _, name in Config.front or FRONT do
+		local model = type(name) == "string" and hashes(name)
+		if model then
+			fronts[model] = true
 		end
 	end
 	for name, size in Config.models or {} do
@@ -231,20 +232,16 @@ local function at_boot(source: number, object: number): (string?, boolean?)
 		return "inVehicle"
 	end
 	index()
-	local where = ends[hex(o.model) or ""]
+	local front = fronts[hex(o.model) or ""] == true
 	local heading = tonumber(o.heading)
 	if heading then
 		local h = math.rad(heading)
 		local along = (p.pos.x - o.pos.x) * -math.sin(h) + (p.pos.y - o.pos.y) * math.cos(h)
-		if where ~= nil and along >= Config.behind then
-			return nil, true
-		elseif where == "front" then
-			return "notFront"
-		elseif along > -Config.behind then
-			return "notBehind"
+		if (if front then along else -along) < Config.behind then
+			return if front then "notFront" else "notBehind"
 		end
 	end
-	return nil, where == "front"
+	return nil, front
 end
 
 -- The shared car whose boot they stand at; else the nearest one's reason.
@@ -366,12 +363,6 @@ end
 
 local function lift(object: number, source: number)
 	if not Config.boot then
-		return
-	end
-	-- A lid in front may be the "hood" of the platform: open already, there is nothing to lift.
-	local _, front = at_boot(source, object)
-	local o = front and thing(object)
-	if type(o) == "table" and type(o.doors) == "table" and table.find(o.doors, "hood") then
 		return
 	end
 	local b = boots[object]
@@ -498,24 +489,24 @@ end)
 
 -- At a boot that stands open: the game's own button in it (client.luau). The server says at whose boot they stand, and
 -- where its button goes; their game knows whether the boot is open.
-local hinted = {} -- source -> the car they were told of, and which end of it
+local hinted = {} -- source -> the car they were told of
 local BACK, NOSE = -2, 1.6 -- metres from the middle of a vehicle to its boot, along its length
 local function buttons(): boolean
 	local config = XEL.shared and XEL.shared.config
 	return not (config and config.interaction == "menus") -- "menus": xel_core wants no prompts
 end
 local function hint(source: number, o, front: boolean?)
-	local key_ = if o then `{o.id} {front == true}` else nil
-	if hinted[source] == key_ then
+	local id = o and o.id or nil
+	if hinted[source] == id then
 		return
 	end
-	hinted[source] = key_
+	hinted[source] = id
 	if not o then
 		return net.emit(source, "xel_trunk:at", false)
 	end
 	local h = math.rad(tonumber(o.heading) or 0)
 	local along = if front then NOSE else BACK
-	net.emit(source, "xel_trunk:at", o.id, { x = o.pos.x - math.sin(h) * along, y = o.pos.y + math.cos(h) * along, z = o.pos.z }, front == true)
+	net.emit(source, "xel_trunk:at", id, { x = o.pos.x - math.sin(h) * along, y = o.pos.y + math.cos(h) * along, z = o.pos.z })
 end
 set_interval(500, function()
 	local on_foot = {}
@@ -528,7 +519,7 @@ set_interval(500, function()
 			on_foot[p.id] = r and r.pos and type(r.car) ~= "table" and r or false
 		end
 	end
-	local best, least, fronts = {}, {}, {}
+	local best, least, nose = {}, {}, {}
 	for _, o in if next(on_foot) ~= nil then objects() else {} do
 		if o.kind == "vehicle" and type(o.pos) == "table" then
 			for source, r in on_foot do
@@ -536,14 +527,14 @@ set_interval(500, function()
 				if d <= math.min(Config.reach, 10) and d < (least[source] or math.huge) then
 					local no, front = at_boot(source, o.id)
 					if not no then
-						best[source], least[source], fronts[source] = o, d, front
+						best[source], least[source], nose[source] = o, d, front
 					end
 				end
 			end
 		end
 	end
 	for source in on_foot do
-		hint(source, best[source], fronts[source])
+		hint(source, best[source], nose[source])
 	end
 end)
 on("player_left", function(p)

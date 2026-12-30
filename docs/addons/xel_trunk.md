@@ -57,13 +57,11 @@ open, and shuts when the last of them walks away, gets in, or after `bootSeconds
 
 ## Boots in front
 
-Some sports cars have their boot in front. The platform doesn't tell scripts where a boot is, so two lists do:
+Some sports cars have their boot in front. The platform doesn't tell scripts where a boot is, so the list `front` does: the trunk of
+those opens from the front alone. At the back, players read *Go round to the front of the vehicle: its boot is there.* Any other
+vehicle has its boot at the back. The list was read in the game, from the vehicles themselves; add the ones you bring.
 
-- `front`: the trunk opens from the front alone. At the back, players read *Go round to the front of the vehicle: its boot is there.*
-- `either`: vehicles that may have it in front and that nobody has looked at yet. Their trunk opens from both ends. Move a name to
-  `front` once seen, or take it out when its boot is at the back.
-
-A vehicle in neither has its boot at the back. With a `config.luau` from before these lists, the vehicles known to have it in front still work.
+With a `config.luau` from before this list, the one that comes with XEL is used.
 
 ## Sizes
 
@@ -116,8 +114,7 @@ Opens the glovebox of the vehicle they sit in, in front.
 | `commands.glovebox` | string | `"glovebox"` | The name of the command for the glovebox |
 | `reach` | number | `4.5` | Metres from the middle of the vehicle to whoever opens its trunk |
 | `behind` | number | `0.8` | And at least this many metres behind its middle, along its length |
-| `front` | list | `{ "thrax" }` | Vehicles with their boot in front, by name or by the model's hash in hex |
-| `either` | list | nine sports cars | Vehicles whose trunk opens from both ends, until somebody has looked where their boot is |
+| `front` | list | twelve sports cars | Vehicles with their boot in front, by name or by the model's hash in hex |
 | `police` | list | `{ "law" }` | Types of jobs that open any trunk and glovebox while on duty |
 | `staff` | string | `"admin.trunk"` | A permission: staff who have it open any of them. `""`: nobody |
 | `street` | boolean | `true` | Vehicles without papers get a trunk and a glovebox for as long as they exist |

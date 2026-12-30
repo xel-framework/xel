@@ -4,7 +4,7 @@
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
 
-const TULIP = '3d45e1e69ec09232', BURRITO = '6d2e53bdc0867be1', BMX = '70d54e4d43616bcb', THRAX = '98616824b640027a', FURIA = '53a3f4ae497e0c3b';
+const TULIP = '3d45e1e69ec09232', BURRITO = '6d2e53bdc0867be1', BMX = '70d54e4d43616bcb', THRAX = '98616824b640027a';
 // The platform since build 197 says which way a car faces and who sits in which seat (`heading` and `occupants` in object()
 // and objects()). For a server that doesn't, the test says it, as the players' games would; `t_seats <car> hide` keeps from
 // xel_trunk who sits where, as such a server would.
@@ -270,7 +270,7 @@ await test('the boot opens in the game that runs the car, and shuts when they wa
   await shut(bob);
 });
 
-await test('a boot in front: from there alone, its button there; from both ends when nobody has looked', async () => {
+await test('a boot in front: from there alone, its button there', async () => {
   const at = from => bob.next('xel_trunk:at', a => typeof a[0] === 'number', 4000, from).then(e => e.args);
   const make = async (model, x, heading) => {
     const id = Number((await s.run(`t_street ${bob.id} ${model}`, /t_street: (\d+)/))[1]);
@@ -278,11 +278,11 @@ await test('a boot in front: from there alone, its button there; from both ends 
     stand(bob, x, -30); await sleep(1200);
     return id;
   };
-  const spot = a => [a[0], Math.round(a[1].x * 10) / 10, Math.round(a[1].y * 10) / 10, a[2]];
+  const spot = a => [a[0], Math.round(a[1].x * 10) / 10, Math.round(a[1].y * 10) / 10];
   const thrax = await make(THRAX, 100, 0);
   let from = bob.events.length;
   stand(bob, 100, 2.6);
-  same(spot(await at(from)), [thrax, 100, 1.6, true], 'the button in front');
+  same(spot(await at(from)), [thrax, 100, 1.6], 'the button in front');
   await sleep(1100); from = bob.events.length;
   bob.emit('xel_trunk:open', thrax);
   await until('its trunk', () => /^Trunk: Thrax$/.test(bob.inventory?.other?.label ?? ''));
@@ -301,24 +301,12 @@ await test('a boot in front: from there alone, its button there; from both ends 
   await park(bob, thrax, 100, 0, 90, THRAX);
   stand(bob, 100, -30); await sleep(1200); from = bob.events.length;
   stand(bob, 97.4, 0);
-  same(spot(await at(from)), [thrax, 98.4, 0, true], 'the button, turned');
+  same(spot(await at(from)), [thrax, 98.4, 0], 'the button, turned');
   await s.run(`t_gone ${thrax}`);
-
-  const furia = await make(FURIA, 120, 0);
-  for (const [y, where, front] of [[2.6, 1.6, true], [-2.6, -2, false]]) {
-    from = bob.events.length;
-    stand(bob, 120, y);
-    same(spot(await at(from)), [furia, 120, where, front], 'the button at this end');
-    await ask(bob, '/trunk', /^Trunk: Furia$/);
-    await shut(bob);
-  }
-  stand(bob, 122.6, 0); await sleep(400);
-  await refused(bob, '/trunk', /Go round to the back/);
-  await s.run(`t_gone ${furia}`);
 });
 
 await test('a config.luau from before: the boot in front still works, and has its words', async () => {
-  await change(t => t.replace(/\tfront = \{ "thrax" \},\n/, '').replace(/\teither = \{[^}]*\},\n/, '').replace(/\t\tnotFront = .*\n/g, ''));
+  await change(t => t.replace(/\tfront = \{[^}]*\},\n/, '').replace(/\t\tnotFront = .*\n/g, ''));
   const thrax = Number((await s.run(`t_street ${bob.id} ${THRAX}`, /t_street: (\d+)/))[1]);
   await park(bob, thrax, 100, 0, 0, THRAX);
   stand(bob, 100, -2.6); await sleep(400);
