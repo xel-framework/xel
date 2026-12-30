@@ -28,6 +28,9 @@
 - What one writes in the phone shows in the page itself as it is typed, where it will be, with a cursor and the keys that send it or give it up, for the
   keyboard or a controller. Messages, contacts, searches, posts and comments all work the same way, and what isn't sent is kept
   ([Writing](docs/addons/xel_phone.md)).
+- Contacts are an app of their own on the phone: everybody by the alphabet, a new one at the top, the recent and missed calls, one's own number, and a page for
+  each contact to write, call, rename, change the number, block or delete. A search never ends on an empty page: a number that isn't saved can be written
+  to, called or saved at once. Whether somebody has a number is no longer told ([In the game's phone](docs/addons/xel_phone.md)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).
 - The phone's added apps keep their places on the home screen: `Config.order` of `xel_phone`.
 - A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.

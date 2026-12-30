@@ -31,7 +31,29 @@ end
 
 local known = {} -- digits -> the number as it is shown
 
--- Waits. The number a player means by what they typed or sent, or nil and why.
+-- As the format writes them; nil when they aren't a number of that kind.
+local function written(digits: string): string?
+	local at, fits = 0, true
+	local number = FORMAT:gsub("[#%d]", function(sign)
+		at += 1
+		local digit = digits:sub(at, at)
+		fits = fits and digit ~= "" and (sign == "#" or sign == digit)
+		return digit
+	end)
+	return if fits and at == #digits then number else nil
+end
+
+-- A number, to show what one looks like.
+do
+	local next_ = 0
+	Phone.example = FORMAT:gsub("#", function()
+		next_ = next_ % 9 + 1
+		return tostring(next_)
+	end)
+end
+
+-- Waits. The number a player means by what they typed or sent, or nil and why. One nobody has is a number like any other: were it
+-- said, trying them all would tell who has a phone.
 function Phone.number(value: any): (string?, string?)
 	if type(value) ~= "string" or #value > 40 then
 		return nil, "invalid"
@@ -44,10 +66,24 @@ function Phone.number(value: any): (string?, string?)
 	end
 	local row, why = Store.one("SELECT number FROM xel_phone_numbers WHERE digits = ?", { digits })
 	if not row then
-		return nil, why or "unknown_number"
+		local number = if why then nil else written(digits)
+		return number, if number then nil else why or "unknown_number"
 	end
 	known[digits] = row.number
 	return row.number
+end
+
+-- Waits. Whether a number was ever given to somebody; nil and why when it can't be known. Never told to a game.
+function Phone.given(number: string): (boolean?, string?)
+	local digits = digits_of(number)
+	if known[digits] then
+		return true
+	end
+	local row, why = Store.one("SELECT number FROM xel_phone_numbers WHERE digits = ?", { digits })
+	if why then
+		return nil, why
+	end
+	return row ~= nil
 end
 
 function Phone.keepNumber(number: string): boolean
@@ -67,13 +103,11 @@ local function new_number(): string?
 			leading = false
 			return tostring(digit)
 		end)
-		local taken, why = Phone.number(number)
-		if not taken then
-			if why ~= "unknown_number" then
-				return nil
-			elseif Phone.keepNumber(number) then
-				return number
-			end
+		local taken = Phone.given(number)
+		if taken == nil then
+			return nil
+		elseif not taken and Phone.keepNumber(number) then
+			return number
 		end
 	end
 	print(`no free number found for the format "{FORMAT}": give Config.numberFormat more #`)

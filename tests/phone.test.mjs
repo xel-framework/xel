@@ -179,6 +179,26 @@ await test('contacts: added, changed, removed, and refused', async () => {
   same((await good(ann, 'contacts.save', { id: contact.id, name: 'Bob', number: B })).name, 'Bob', 'renamed');
 });
 
+await test("a number nobody has is like any other: found, written to, rung, kept, and nothing tells it from one that doesn't answer", async () => {
+  const free = '599-0000';
+  const found = await good(cat, 'contacts.find', ' 5990000 '), taken = await good(cat, 'contacts.find', A);
+  same([found.exact, list(found.people).length, taken.exact, list(taken.people).length], [free, 0, A, 0], 'found alike');
+  for (const short of ['599-000', '599-00000', '699-0000']) same((await good(cat, 'contacts.find', short)).exact ?? null, null, short);
+  await gap();
+  const said = [await send(cat, 'messages.send', { to: free, text: 'x' }), await send(cat, 'messages.send', { to: '599-0001', text: 'x' })];
+  same(said.map(r => r.no ?? 'sent'), ['sent', 'sent'], 'written to');
+  const saved = await good(cat, 'contacts.save', { name: 'Who', number: free });
+  const person = await good(cat, 'contacts.person', free);
+  same([person.id, person.name, person.number, person.blocked], [saved.id, 'Who', free, false], 'what the card says');
+  const from = cat.events.length;
+  await good(cat, 'calls.start', free);
+  await cat.next('xel_phone:call', a => a[0].state === 'ended' && a[0].why === 'unavailable', 12000, from);
+  await no(cat, 'unknown_number', 'contacts.person', '12');
+  if (!(await state(cat)).words.unknown_number.includes('512-3456')) throw new Error('no example in the words');
+  await good(cat, 'contacts.remove', saved.id);
+  for (const number of [free, '599-0001']) await good(cat, 'messages.delete', number);
+});
+
 await test('a number given to somebody near: they accept, refuse, or are too far', async () => {
   same(list(await good(ann, 'contacts.near')).map(p => p.source), [bob.id], 'who is near');
   await no(ann, 'too_far', 'contacts.share', { to: cat.id });

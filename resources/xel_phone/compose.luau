@@ -15,6 +15,7 @@
 --        next     a question right after another one, not opened by a button
 --        keep     another one may follow: the field stays, saying to wait, until the page is drawn otherwise
 -- PHONE_WRITING(): boolean
+-- PHONE_AWAY(): boolean                the phone was put away, or never came out
 -- PHONE_PAD(): boolean                 a controller was the last thing they used
 -- PHONE_BUTTON(who, words?, click?): boolean   each tick: a button of ours beside the phone, or none; whether it was just pressed.
 --                                      `click`: the left mouse button is a press of it too (it does something else on some pages)
@@ -33,6 +34,7 @@ local now_writing -- what was asked, and {letters, done, from, till, draw}
 local ended = -AGAIN
 local button, holder = nil, nil -- the one shown, and who asked for it
 local on_pad = false
+local used = false -- a press on the phone while the game said it was away: it was seen to go on saying so with the phone in the hand
 
 local function pair(key: string, verb: string): string
 	return (PHONE_SAY("keyDoes"):gsub("{(%a+)}", { key = key, verb = verb }))
@@ -119,6 +121,10 @@ function PHONE_WRITING(): boolean
 	return now_writing ~= nil
 end
 
+function PHONE_AWAY(): boolean
+	return not used and type(phone.state) == "function" and phone.state() == -1
+end
+
 function PHONE_PAD(): boolean
 	return on_pad
 end
@@ -191,6 +197,9 @@ local function device(typed: boolean)
 end
 
 on("tick", function()
+	if used and phone.state() ~= -1 then
+		used = false -- it says so again
+	end
 	local line = now_writing
 	local text = line and input.typed() or ""
 	local other = device(text ~= "")
@@ -223,7 +232,7 @@ on("tick", function()
 		again(line)
 	elseif open and (input.pad_pressed("a") or input.pressed("enter")) then
 		return finish(true)
-	elseif input.pad_pressed("b") or input.pressed("escape") or now() > line.till or (type(phone.state) == "function" and phone.state() == -1) then
+	elseif input.pad_pressed("b") or input.pressed("escape") or now() > line.till or PHONE_AWAY() then
 		return finish(false) -- the phone went away with what they were writing it on
 	end
 	if line.draw and now() >= line.draw then
@@ -233,6 +242,11 @@ end)
 
 -- They left the page they were writing on.
 table.insert(PHONE_HEARS, function(e): boolean
+	if e.kind == "exit" then
+		used = false
+	elseif PHONE_AWAY() and (e.kind == "select" or e.kind == "launch" or e.kind == "row" or e.kind == "focus") then
+		used = true
+	end
 	if now_writing and (e.kind == "back" or e.kind == "exit" or (e.kind == "focus" and e.action == nil)) then
 		finish(false)
 	end
