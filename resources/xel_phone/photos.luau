@@ -25,6 +25,7 @@ local pictures, order = {}, {} -- photo id -> key; the last used at the end
 local tile, list = nil, {} -- our app's id, and the photos in it
 local level, album, photo = nil, 1, 1 -- where they are in it: "albums", "grid", "photo"
 local reading, stale = false, false
+local late = false -- they have photos, and none could be had yet
 local taken, taken_at = nil, 0
 local since, shooting = nil, false -- since when the camera is open
 
@@ -159,7 +160,11 @@ local function fill()
 		keys[i] = one.key
 	end
 	-- Two albums of the same photos: the phone's viewer has one button for us, and what it does is the album's.
-	local albums = if #keys > 0 then { { title = PHONE_SAY("myPhotos"), photos = keys }, { title = PHONE_SAY("deletePhotos"), photos = keys } } else { { title = PHONE_SAY("noPhotos"), photos = {} } }
+	local albums = { { title = PHONE_SAY("myPhotos"), photos = keys }, { title = PHONE_SAY("deletePhotos"), photos = keys } }
+	if #keys == 0 then
+		-- Never an album without a picture: its page has nothing on it, and the screen is all white.
+		albums = { { title = PHONE_SAY(if late then "wait" else "noPhotos"), photos = { PHONE_ICON("photos") } } }
+	end
 	return pcall(phone.screen_gallery, NAME, albums)
 end
 
@@ -204,6 +209,10 @@ local function read()
 			end
 		end
 	end
+	local none = #fresh == 0
+	if none and not PHONE_ICON("photos") then
+		missed = true -- the picture of an empty gallery is one too
+	end
 	tries = if missed then tries + 1 else 0
 	if missed and tries <= 20 then
 		set_timeout(math.min(3000 * tries, 30000), function()
@@ -216,7 +225,7 @@ local function read()
 		stale = true -- not under their fingers: what they choose is a photo's number
 		return
 	end
-	list = fresh
+	list, late = fresh, none and #got.photos > 0
 	if tile then
 		fill()
 	else
@@ -280,11 +289,13 @@ table.insert(PHONE_HEARS, function(e): boolean
 	return true
 end)
 
--- The camera's own shutter: the same press takes the game's photo and theirs.
+-- The camera's own shutter, the trigger or the left mouse button: the same press takes the game's photo and theirs. For
+-- somebody without a controller `input.pad` gives nothing, though the mouse stands in for its trigger in the game.
 local trigger = false
 local function shutter(): boolean
 	local pad = type(input.pad) == "function" and input.pad() or nil
-	local down = pad ~= nil and (pad.rt or 0) > 0.5
+	local ok, mouse = pcall(input.down, "mouse1")
+	local down = (pad ~= nil and (pad.rt or 0) > 0.5) or (ok and mouse == true)
 	local pressed_now = down and not trigger
 	trigger = down
 	return pressed_now

@@ -185,7 +185,25 @@ case("a photo deleted, by the server", function()
 	event({ kind = "exit", app = ids.photos, index = 0, id = "x" })
 	eq(times("photos.list"), before + 1, "read again once they left it")
 	answer("photos.list", { photos = {} })
-	eq(#albums, 1) eq(#albums[1].photos, 0, "a word instead")
+	eq(#albums, 1) eq(albums[1].title, "No photos yet") eq(#albums[1].photos, 1, "a picture, or the screen is all white")
+	local before = #prompts
+	to_photo(0)
+	eq(#prompts, before, "nothing to post nor to delete in it")
+	event({ kind = "exit", app = ids.photos, index = 0, id = "x" })
+end)
+
+case("an empty gallery after a restart: its picture is asked for again, and photos that are late aren't told as none", function()
+	local picture = phone.picture
+	phone.picture = function() error("this name is taken") end
+	HOST.server("xel_phone:changed", "photos") answer("photos.list", { photos = { { id = "late" } } })
+	answer("photos.get", { data = "AAAA", parts = 1 })
+	eq(#albums, 1) eq(albums[1].title, "One moment...") eq(#albums[1].photos, 1)
+	phone.picture = picture
+	local before = times("photos.list")
+	HOST.wait(3.2)
+	eq(times("photos.list"), before + 1)
+	answer("photos.list", { photos = {} })
+	eq(albums[1].title, "No photos yet") eq(#albums[1].photos, 1)
 end)
 
 case("the camera: one photo at a press, sent in parts", function()
@@ -202,6 +220,33 @@ case("the camera: one photo at a press, sent in parts", function()
 	eq(PHONE_TAKEN(), "cc")
 	state_now = 9
 	HOST.wait(0.1) eq(prompts[#prompts], "-")
+end)
+
+case("the camera's own shutter keeps it too: the mouse without a controller, the trigger with one", function()
+	state_now = 13
+	HOST.held_keys = { mouse1 = true } HOST.wait(0.5)
+	local before, kept = times("photos.start"), PHONE_TAKEN()
+	HOST.wait(1)
+	eq(times("photos.start"), before, "the button held since before the camera")
+	local function shot(down, up)
+		HOST.wait(0.1) png = "AAAABBBBCC=="
+		down() HOST.wait(0.5)
+		eq(times("photos.start"), before + 1, "once, however long it is held") before += 1
+		up() refuse("photos.start", "slow_down") HOST.wait(0.1)
+	end
+	HOST.held_keys = nil
+	shot(function() HOST.held_keys = { mouse1 = true } end, function() HOST.held_keys = nil end)
+	local rt = 0
+	input.pad = function() return { rt = rt } end
+	shot(function() rt = 1 end, function() rt = 0 end)
+	shot(function() HOST.held_keys = { mouse1 = true } end, function() HOST.held_keys = nil end)
+	input.pad = nil
+	HOST.keys.enter = true HOST.wait(0.02) HOST.keys.enter = nil png = "AAAABBBBCC==" HOST.wait(0.2)
+	eq(times("photos.start"), before + 1, "our own button, on the keyboard") refuse("photos.start", "slow_down")
+	eq(PHONE_TAKEN(), kept)
+	state_now = 9
+	HOST.held_keys = { mouse1 = true } HOST.wait(0.2) HOST.held_keys = nil
+	eq(times("photos.start"), before + 1, "not out of the camera")
 end)
 
 case("the feed's first entry writes a post, with the photo just taken", function()

@@ -50,8 +50,9 @@ In the game's phone, on its own screens:
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
   comments of a post, the button **Comment** writes one. A like is counted at once, but the number on the screen follows only when the post has
   left the screen and come back. The first time, the player picks their name on the network.
-- **Photos**: with the camera open, its shutter or **Keep a photo** puts one in the player's own gallery. There, a photo is posted from
-  **My photos**, or deleted from **Delete a photo**. The phone shows the last 19.
+- **Photos**: with the camera open, its shutter (the left mouse button, or the right trigger) or **Keep a photo** (Enter, or A) puts one in the
+  player's own gallery. There, a photo is posted from **My photos**, or deleted from **Delete a photo**. The phone shows the last 19. With
+  none, **No photos yet** stands under a picture of a camera.
   The shutter also saves the game's own photo on the player's computer, as it does without the framework (32 at most).
 - **The wallpaper** chosen in the phone's settings stays with the character.
 
