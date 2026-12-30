@@ -42,6 +42,7 @@ register_command("t_decor", function(_, w) db.all("SELECT data FROM xel_property
 register_command("t_rooms", function(_, w) local p = Housing.all[tonumber(w[1])] p.rooms = { x1 = tonumber(w[2]), y1 = -5, z1 = 8, x2 = tonumber(w[3]), y2 = 5, z2 = 13 } Housing.save(p) print("t_rooms: done") end)
 register_command("t_limit", function(_, w) Config.decor[w[1]] = tonumber(w[2]) print("t_limit: done") end)
 register_command("t_models", function() local seen, bad = {}, 0 for _, c in Catalogue do if #c.pieces > 12 then bad += 1 end for _, x in c.pieces do if seen[x.key] or seen[x.model] or not x.model:match("^0x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$") or not x.label.fr or x.price < 1 then bad += 1 print(x.key) end seen[x.key], seen[x.model] = true, true end end print("t_models: " .. bad) end)
+register_command("t_locker", function() XEL.thread(function() print("t_locker: " .. tostring(XEL.addPlace({ type = "locker", name = "locker", x = 0, y = 0, z = 10 }) ~= nil)) end) end)
 register_command("t_clear", function(_, w) XEL.thread(function() print("t_clear: " .. tostring(XEL.call("inventory.clear", w[1]))) end) end)
 `;
 const s = new Server({ ours: ['xel_core', 'xel_housing'], config: 'Config.paycheck.minutes = 0' });
@@ -189,6 +190,19 @@ await test('its garage: a car comes out ahead of the one who asks, and goes back
   await press(ann, id, 'garage'); await pick(ann, /Put away: Tulip/i);
   await until('the car in', async () => (await out())[0]?.garage === `property-${id}`, 5000);
   let from = await press(ann, id, 'locker'); await until('the locker', () => JSON.stringify(ann.events.slice(from).map(e => e.args)).includes('Weapon locker: Garage 1'), 4000);
+  // This one, and the one /place puts down.
+  const mine = name => Object.values(ann.inventory?.player.items ?? {}).find(i => i.name === name), there = () => Object.values(ann.inventory?.other?.items ?? {}).map(i => i.name).join();
+  await s.run(`giveitem ${ann.id} machete 1`, /machete/i); await s.run(`giveitem ${ann.id} water 1`, /water/i);
+  const weaponsOnly = async what => {
+    await until(what, () => ann.inventory?.other?.only === 'weapons' && mine('machete') && mine('water'), 4000);
+    from = ann.events.length; ann.emit('xel:inv:move', 'player', mine('water').slot, 'other', 0, 1); await ann.told(/weapons/i, from); same(there(), '', `water in ${what}`);
+    ann.emit('xel:inv:move', 'player', mine('machete').slot, 'other', 0, 1); await until('the machete in', () => there() === 'machete' && !mine('machete'), 4000);
+    ann.emit('xel:inv:move', 'other', Object.values(ann.inventory.other.items)[0].slot, 'player', 0, 1); await until('and out', () => mine('machete') && !there(), 4000);
+    ann.emit('xel:inv:close'); ann.inventory = null; await sleep(400);
+  };
+  await weaponsOnly('the locker of the house');
+  await s.run('t_locker', /t_locker: true/); const place = await until('the other locker', () => ann.places?.find(p => p.type === 'locker'), 4000);
+  await sleep(800); ann.emit('xel:place:use', place.id); await weaponsOnly('their own locker');
   await shut(ann); await s.run(`t_own ${id} 0`, /t_own: done/);
 });
 

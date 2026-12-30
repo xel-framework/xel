@@ -14,8 +14,9 @@
   wallpaper. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
 - A lost SIM card can be replaced in a shop, with the same number, contacts, messages and calls: **My phone lines**, for the character the number was
   first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
-- Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
+- Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, out of their pockets or their bag, and nothing else. On by default:
   `Config.theft` of `xel_phone`.
+- A phone and a SIM card work in the bag one carries as in the pockets.
 - What others do in the phone pushes out nothing one keeps. There is no limit on contacts, conversations or blocked numbers: messages and calls go by their
   age alone (`keepDays`), long lists are read page by page, and people are found by a part of their name or number. Likes, comments and follows
   have a room of their own, and one person can't fill the comments of a post ([Settings](docs/addons/xel_phone.md#settings)).
@@ -58,6 +59,8 @@
   sold, handed over or worked with comes out of the pockets, then out of it.
 - For scripts: `player:itemCount` and `hasItem` count the bag too, but not the weapons and clothes in it; `addItem`, `removeItem`, `giveItem`,
   `canCarry`, `buy` and `exchange` go on in the bag. New: `player:getItems`, every stack of both. A stash without a size still has 30 slots and 30 kg.
+  `XEL.call("item.transfer", ...)` takes `exact`, one certain thing and no other, and `inventory.setMetadata` writes on one in the bag
+  ([Stashes by script](docs/xel_core/inventory.md#stashes-by-script)).
 - Lighter, so that the pockets take them: a parcel (1 kg), a jerrycan, the drying table and the lab's bench, stove and mixer (3 kg at most).
   The miner's job sells a bag as well.
 - At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure

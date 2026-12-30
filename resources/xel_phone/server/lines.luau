@@ -148,24 +148,12 @@ end
 
 local lines = {} -- player number -> what they carried when last looked at: only to know whom to ask first
 
--- Waits. Whether the bag they wear has a card in it that could work: a full pocket sends what one buys there.
-local function in_bag(player): boolean
-	local bag = player:getBag()
-	for _, item in type(bag) == "table" and bag.items or {} do
-		local data = type(item.metadata) == "table" and item.metadata or {}
-		if item.name == Config.sim.item and not data.blocked and (type(data.number) ~= "string" or Phone.isCard(data)) then
-			return true
-		end
-	end
-	return false
-end
-
--- Why there is no number: a card in the bag is no use to the phone, one is told to move it.
+-- Why there is no number.
 function Phone.whyNoNumber(line): string
-	return if line.inBag then "sim_in_bag" elseif line.blocked > 0 then "sim_blocked" else "no_sim"
+	return if line.blocked > 0 then "sim_blocked" else "no_sim"
 end
 
--- Waits. {item?, look?, model?, tint?, number?, mine, sims, inBag, blocked, off} of what is in their pockets now, or nil and why. mine: the line of that
+-- Waits. {item?, look?, model?, tint?, number?, mine, sims, blocked, off} of what is in their pockets and the bag they carry now, or nil and why. mine: the line of that
 -- number is in their name; if not, they may only read what is on it. A card from a shop
 -- or a command has no number yet: it gets one here.
 function Phone.look(player)
@@ -174,12 +162,12 @@ function Phone.look(player)
 		return nil, "database"
 	end
 	for _ = 1, 8 do
-		local pockets = player:isStillHere() and player:getInventory()
-		if not pockets then
+		local carried = player:isStillHere() and player:getItems() -- the pockets first, then the bag
+		if not carried then
 			return nil, "failed"
 		end
 		local line, blank, chosen = { sims = {}, blocked = 0, off = p.off }, nil, false
-		for _, item in pockets.items do
+		for _, item in carried do
 			local data = type(item.metadata) == "table" and item.metadata or {}
 			if Config.phones[item.name] and (not line.item or (not chosen and key_of(item.name, data) == p.item)) then
 				line.item = item.name
@@ -210,7 +198,6 @@ function Phone.look(player)
 			end
 			line.number = line.number or line.sims[1]
 			line.mine = line.number ~= nil and Phone.holds(player.citizenid, line.number)
-			line.inBag = line.item ~= nil and not line.number and in_bag(player)
 			if player.source then
 				lines[player.source] = line
 			end
@@ -222,7 +209,7 @@ function Phone.look(player)
 			return nil, "database"
 		end
 		-- Only on the card that was there: if it moved meanwhile, look again.
-		if not XEL.call("inventory.setMetadata", "player:" .. player.citizenid, blank.slot, data, blank.metadata or {}) then
+		if not XEL.call("inventory.setMetadata", "player:" .. player.citizenid, blank.slot, data, blank.metadata or {}, blank.inBag) then
 			Phone.dropLine(number)
 		end
 	end
@@ -264,7 +251,6 @@ local function state_of(player, line)
 		number = line.number,
 		sims = line.sims,
 		blocked = line.blocked,
-		inBag = line.inBag == true,
 		holder = line.mine,
 		off = p.off == true,
 		wallpaper = p.wallpaper,
@@ -359,7 +345,7 @@ local function first_card(player)
 end
 
 local function same(a, b): boolean
-	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.mine == b.mine and a.blocked == b.blocked and a.inBag == b.inBag
+	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.mine == b.mine and a.blocked == b.blocked
 		and table.concat(a.sims, " ") == table.concat(b.sims, " ")
 end
 
@@ -382,9 +368,6 @@ local function refresh(player)
 			told[source] = line
 			if Config.sim.first and line.item then
 				first_card(player)
-			end
-			if line.inBag and not (before and before.inBag) then
-				player:notify(Phone.why("sim_in_bag"), "warning")
 			end
 			if line.item and line.number and not line.mine and not (before and before.item and before.number == line.number) then
 				player:notify(Phone.why("not_yours"), "warning")

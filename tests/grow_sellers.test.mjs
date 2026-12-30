@@ -7,6 +7,14 @@ import { boot, play, usePlace, close } from './cars.mjs';
 const probe = `
 go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = tonumber(w[3]), y = tonumber(w[4]), z = 10 }) ~= nil end)
 go("t_items", function(w) return XEL.getPlayer(tonumber(w[1])):itemCount(w[2]) end)
+go("t_add", function(w) local ok, why = XEL.getPlayer(tonumber(w[1])):addItem(w[2], tonumber(w[3])) return ok and "yes" or why end)
+go("t_where", function(w)
+	local out = { pockets = 0, bag = 0 }
+	for _, item in XEL.getPlayer(tonumber(w[1])):getItems() do
+		if item.name == w[2] then out[item.inBag and "bag" or "pockets"] += item.count end
+	end
+	return `{out.pockets}+{out.bag}`
+end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):getMoney(w[2] or "cash") end)
 go("t_broke", function(w) local p = XEL.getPlayer(tonumber(w[1])) return p:removeMoney("cash", p:getMoney("cash") - tonumber(w[2])) end)
 go("t_shelf", function(w) return json.encode(call("xel_grow", "shopLines", w[1])) end)
@@ -78,6 +86,8 @@ const SELLERS = {
     let from = await buy(bob, 'grow_hardware', 200, 'Camping stove', 1);
     await bob.told(/Not bought: You don't have enough money/, from);
     same([await count(s, bob, 'lab_stove'), await cash(s, bob)], [0, 700], 'after the refusal');
+    // Twenty jugs are 20 kg: with a bag, once.
+    await s.run(`t_add ${bob.id} duffelbag 1`, /t_add: yes/);
     from = await buy(bob, 'grow_garden', 0, 'Water jug', 20);
     await bob.told(/Bought for/, from);
     from = await buy(bob, 'grow_garden', 0, 'Water jug', 20);
@@ -101,6 +111,28 @@ const SELLERS = {
     }
     same([await count(s, bob, 'grow_pot'), await cash(s, bob)], [had, money], 'nothing changed');
     await bob.leave();
+  });
+
+  await test('full pockets: no bag, no sale and no money gone; with a bag it goes there, paid once', async () => {
+    const eve = await play(s, 'eve', [0, 0, 10]);
+    const where = async name => (await s.run(`t_where ${eve.id} ${name}`, /t_where: (\S+)/))[1];
+    for (const name of ['rope', 'lockpick', 'radio', 'bandage', 'cola', 'burger']) await s.run(`t_add ${eve.id} ${name} 1`, /t_add: /);
+    await s.run(`t_add ${eve.id} scrap 1`, /t_add: (no_room|too_heavy)/);
+    const money = await cash(s, eve);
+    for (const [type, x, item, name] of [['grow_garden', 0, 'Plant pot', 'grow_pot'], ['grow_seeds', 100, 'Cannabis seed', 'weed_seed'], ['grow_chemist', 300, 'Solvent', 'chem_solvent']]) {
+      const from = await buy(eve, type, x, item, 1);
+      await eve.told(/Not bought: .*(pockets|room|carry)/i, from);
+      same([await where(name), await cash(s, eve)], ['0+0', money], type);
+    }
+    // The stores of xel_shops, the same way.
+    await look(eve, 'shop', 1000); await eve.choose('Herbs and spices'); await until('the additives', () => eve.ui.kind === 'menu' && eve.ui.def.items.some(i => i.label === 'Honey'));
+    let from = eve.events.length;
+    await eve.choose('Honey'); await eve.choose('Pay in cash'); await eve.told(/pockets/i, from); eve.ui = {};
+    same([await where('honey'), await cash(s, eve)], ['0+0', money], 'the store');
+    await s.run(`t_add ${eve.id} duffelbag 1`, /t_add: yes/);
+    await eve.told(/Bought for/, await buy(eve, 'grow_garden', 0, 'Plant pot', 2));
+    same([await where('grow_pot'), money - await cash(s, eve)], ['0+2', 30], 'in the bag');
+    await eve.leave();
   });
 
   await test('the stores have the additives while xel_grow runs, at the price of its list', async () => {

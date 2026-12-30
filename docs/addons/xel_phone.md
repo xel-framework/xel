@@ -23,8 +23,8 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
   (`keepDays`), or because it is beyond the last 200 messages of its own conversation (`history`).
 - **Calls** go by voice, on a channel of the platform's `voice` resource, one for each call. They hold their usual key to talk. A call ends when one
   of them hangs up, goes down, is handcuffed, leaves, turns the phone off, or loses the phone or the card.
-- **A SIM card in the bag** is no use to the phone: with full pockets, a new card goes there. The player is told once, and the phone says it
-  instead of the number, until the card is moved to the pockets.
+- **In the bag they carry**, a phone and a SIM card work as in the pockets: with full pockets, what one buys goes there. Those in the pockets
+  come first. To choose another with several, it has to be in the pockets, as anything one uses.
 - Down or in handcuffs, nobody uses a phone.
 - **A lost card is replaced in a shop**, with the same number: see [Lines](#lines). Dropped and left, thrown away, stolen, or lost in the hospital
   with [`death.loseItems`](../xel_core/configuration/main.md), it is the same. The first card isn't given twice.
@@ -75,9 +75,8 @@ holding its line are two things:
 **My phone lines**, in the general and electronics shops, lists the lines in one's name. Choose one, then:
 
 - **New card**: the same number, contacts, messages and calls, for `Config.sim.replace.price`. The old card is blocked for good, wherever it is: it
-  loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as it is in their pockets. Nobody pays while the working
-  card is in their pockets. When it is in the bag they wear, the list says so, and they are asked before they pay: moving it to the pockets is free. A
-  payment that is refused changes nothing.
+  loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as they carry it. Nobody pays while the working
+  card is in their pockets or in the bag they carry. A payment that is refused changes nothing, and without room for the card nobody pays.
 - **Hand the line over** to someone here: both say yes, and one of them has the card. The line is then in the other's name, and the card
   goes to them. There is no way back but them handing it over again. Who said no isn't asked again for a minute.
 
@@ -96,8 +95,8 @@ A shop offers this with a line `{ service = "xel_phone" }` in its [`Config.stock
 ## Taking a phone or a SIM card
 
 **Take their phone or SIM card**, in the list of what one can do with a player, works on someone with their hands up, tied up, cuffed or down,
-within 1.8 m, both on foot. It lasts 3 seconds and stops when they get away or are free again. Then the thief chooses one phone or one card; nothing
-else in the pockets is shown. After that, 15 seconds before the next try. These are the rules of [`xel_bag`](xel_bag.md), without pulling from
+within 1.8 m, both on foot. It lasts 3 seconds and stops when they get away or are free again. Then the thief chooses one phone or one card, of the pockets or of
+the bag they carry; nothing else is shown. It goes to the thief's pockets, else to their bag; without room there it stays where it was. After that, 15 seconds before the next try. These are the rules of [`xel_bag`](xel_bag.md), without pulling from
 behind. `Config.theft.enabled = false` takes it all away. The search by the police isn't changed by it.
 
 ## The colour of a phone

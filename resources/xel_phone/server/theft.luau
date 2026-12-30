@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Taking a phone or a SIM card off somebody who can't stop it, as xel_bag does with a bag: hands up, tied up, cuffed or
--- down, close by, one thing at a time. Nothing else of their pockets is shown or can be taken.
+-- down, close by, one thing at a time, out of their pockets or the bag they carry. Nothing else is shown or can be taken.
 
 local platform_player, say = player, Phone.say
 local RULES = Config.theft
@@ -33,7 +33,7 @@ end
 
 local function loot(victim)
 	local list = {}
-	for _, item in (victim:getInventory() or { items = {} }).items do
+	for _, item in victim:getItems() or {} do
 		if takes(item.name) then
 			table.insert(list, item)
 		end
@@ -81,7 +81,7 @@ local function take(thief, victim)
 		return thief:isStillHere() and thief:notify(say("theftStopped"), "warning")
 	end
 	-- That very one: they may have two, and it may have moved meanwhile.
-	local ok, why = XEL.call("item.transfer", victim.citizenid, thief.citizenid, item.name, 1, { slot = item.slot, metadata = item.metadata or {} })
+	local ok, why = XEL.call("item.transfer", victim.citizenid, thief.citizenid, item.name, 1, { slot = item.slot, metadata = item.metadata or {}, inBag = item.inBag })
 	if not ok then
 		return thief:notify(Phone.why(why or "failed"), "error")
 	end

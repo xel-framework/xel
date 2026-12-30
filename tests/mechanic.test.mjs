@@ -23,6 +23,7 @@ go("t_set", function(w)
 	for slot, item in w[3]:gmatch("(%x+)=(%x+)") do table.insert(parts, { slot, item }) end
 	return set_car_looks(tonumber(w[1]), { kit = w[2], parts = parts })
 end)
+go("t_drives", function(w) local p = player(tonumber(w[1])) return type(p.car) == "table" and p.car.driver == true and p.car.object or 0 end)
 go("t_loose", function(w) return spawn_car(tonumber(w[1]), w[2] or "3d45e1e69ec09232", { handoff = true }) end)
 `,
 });
@@ -70,10 +71,12 @@ const game = p => {
 const bob = game(await play(s, 'bob', [0, 0, 10])), meg = game(await play(s, 'meg', [5, 0, 10])), max = game(await play(s, 'max', [6, 0, 10]));
 const hire = async p => { await s.run(`setjob ${p.id} mechanic 1`, /job mechanic/); await s.run(`t_duty ${p.id}`); await until('on duty', () => p.data.job.name === 'mechanic' && p.data.job.onDuty); };
 await hire(meg); await hire(max);
+// At the wheel, and the server knows it: what their game says of a car counts only from then on.
+const drive = async (p, c) => { sit(p, c); await until(`${p.name} at the wheel`, async () => Number((await s.run(`t_drives ${p.id}`, /t_drives: (\d+)/))[1]) === c.object); };
 const car = await own(s, bob);
 await out(s, bob, car);
 await wear(car.object, FIRST);
-sit(bob, car); await sleep(1300);
+await drive(bob, car);
 bob.emit('xel_repair:glass', 0); // it was brand new once, with all its windows
 
 const press = (p, what, a, b) => p.emit('xel_mechanic:do', p.sheet?.id ?? p.old, what, a, b);
@@ -96,7 +99,7 @@ await test('nothing without an empty-handed yes: no vehicle, a no, and someone o
   getOut(bob); await sleep(300);
   let m = meg.events.length;
   await desk(meg); await meg.told(/No vehicle in the bay/, m);
-  sit(bob, car); await sleep(300);
+  await drive(bob, car); await sleep(300);
   m = meg.events.length;
   await desk(meg); await close(bob); await meg.told(/Bob Dale doesn't want to/, m);
   if (meg.sheet) throw new Error('a sheet all the same');
@@ -144,7 +147,7 @@ await test('tried on the vehicle, paid, kept: the company, the mechanic and the 
   await s.run(`t_recall ${car.id}`, /t_recall: in/);
   await out(s, bob, car);
   await until('the same paint', async () => (await looks(car.object))[PAINT] === paint);
-  await wear(car.object, FIRST); bob.worn = { ...FIRST }; sit(bob, car); await sleep(1300);
+  await wear(car.object, FIRST); bob.worn = { ...FIRST }; await drive(bob, car); await sleep(1300);
 });
 
 await test('a no, a quote taken back, and one that is too dear', async () => {
@@ -240,7 +243,7 @@ await test('put away while parts are tried on it: it comes back as it was', asyn
   getOut(bob); bob.worn = { ...FIRST }; await sleep(300);
   await out(s, bob, car);
   await until('its own paint', async () => (await looks(car.object))[PAINT] === FIRST[PAINT]);
-  sit(bob, car); await sleep(1300);
+  await drive(bob, car); await sleep(1300);
 });
 
 await test('the money is gone by the time it is paid', async () => {
@@ -274,12 +277,12 @@ await test('nobody inside: the server shows it to everyone, but somebody has to 
   if (bob.fits !== fits || (await looks(car.object))[PAINT] === FIRST[PAINT]) throw new Error('not shown');
   press(meg, 'quote'); await settled(meg, 'the wheel', st => /must be at the wheel/.test(st.told));
   // The mechanic takes it: their game does the work, the client still pays.
-  meg.worn = { ...FIRST }; sit(meg, car); await sleep(300);
+  meg.worn = { ...FIRST }; await drive(meg, car); await sleep(300);
   const before = total(bob), m = meg.events.length;
   press(meg, 'quote'); await bob.choose('bank'); await bar(meg, m); await meg.told(/Done, and paid: \$1,000/, m);
   await until('the money', () => total(bob) === before - 1000);
   if (meg.worn[PAINT] === FIRST[PAINT]) throw new Error('not fitted by the mechanic');
-  getOut(meg); await wear(car.object, FIRST); sit(bob, car); await sleep(1300);
+  getOut(meg); await wear(car.object, FIRST); await drive(bob, car); await sleep(1300);
 });
 
 await test('a vehicle nobody owns, worked on by a mechanic alone, who pays like anyone', async () => {
@@ -287,7 +290,7 @@ await test('a vehicle nobody owns, worked on by a mechanic alone, who pays like 
   const loose = { object: Number((await s.run(`t_loose ${max.id}`, /t_loose: (\d+)/))[1]) };
   await wear(loose.object, { ...FIRST, [STITCH]: '321f77dd' });
   max.worn = { ...FIRST, [STITCH]: '321f77dd' };
-  sit(max, loose); await sleep(1300);
+  await drive(max, loose); await sleep(1300);
   const before = total(max), x = max.events.length;
   const sheet = await take(max, max);
   same([sheet.papers, sheet.client], ['No papers', 'You work for yourself'], 'papers');
@@ -297,7 +300,7 @@ await test('a vehicle nobody owns, worked on by a mechanic alone, who pays like 
   press(max, 'quote'); await max.choose('cash'); await bar(max, x); await max.told(/You paid \$250/, x);
   // 150 of parts, 60 gone; 90 + 100, half to the company.
   await until('the money', () => total(max) === before - 250 + 95);
-  getOut(max); bob.move([0, 0, 10]); sit(bob, car); await sleep(1300);
+  getOut(max); bob.move([0, 0, 10]); await drive(bob, car); await sleep(1300);
 });
 
 await test('a vehicle whose parts can\'t be read: only the repair; a game that says nothing or lies', async () => {
@@ -323,7 +326,7 @@ await test('a vehicle whose parts can\'t be read: only the repair; a game that s
 await test('a part where there was none comes off again; a wrap and a design share one place', async () => {
   // Two vehicles in the bay: the mechanic says which.
   const other = { object: Number((await s.run(`t_loose ${max.id}`, /t_loose: (\d+)/))[1]) };
-  sit(max, other); await sleep(400);
+  await drive(max, other); await sleep(400);
   await desk(meg); await meg.choose('^Bob Dale'); await yes(bob);
   let sheet = await until('the job sheet', () => meg.sheet);
   getOut(max); await sleep(300);
@@ -342,9 +345,9 @@ await test('a part where there was none comes off again; a wrap and a design sha
   press(meg, 'end'); await until('closed', () => !meg.sheet); await sleep(300);
   same((await take()).lines[bonnet - 1].count, count, 'still offered: one word isn\'t enough');
   press(meg, 'end'); await until('closed', () => !meg.sheet); getOut(bob); await sleep(200);
-  meg.worn = { ...FIRST }; sit(meg, car); await sleep(1300);
+  meg.worn = { ...FIRST }; await drive(meg, car); await sleep(1300);
   await take(meg, meg); meg.refuses = true; press(meg, 'pick', bonnet, 2); await settled(meg, 'a no', st => /doesn't take it/.test(st.told)); meg.refuses = null;
-  press(meg, 'end'); await until('closed', () => !meg.sheet); getOut(meg); sit(bob, car); await sleep(1300);
+  press(meg, 'end'); await until('closed', () => !meg.sheet); getOut(meg); await drive(bob, car); await sleep(1300);
   same((await take()).lines[bonnet - 1].count, count - 1, 'gone');
   await giveBack();
 });
@@ -365,7 +368,7 @@ await test('a window that a model doesn\'t have isn\'t broken', async () => {
   // It is remembered.
   await s.run('restart xel_repair'); await sleep(1500);
   same(await look(), [1, 0, '$160'], 'after a restart');
-  getOut(max); max.body = 0.5; bob.move([0, 0, 10]); sit(bob, car); await sleep(1300);
+  getOut(max); max.body = 0.5; bob.move([0, 0, 10]); await drive(bob, car); await sleep(1300);
 });
 
 await test('the bonnet is up while the engine is looked at', async () => {

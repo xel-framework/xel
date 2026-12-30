@@ -22,7 +22,6 @@ local say = PHONE_SAY
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local tile = nil -- our app's id
 local limits, number = {}, nil
-local bagged = false -- their only card is in the bag
 local without = nil -- why there is no number, in the server's words
 local own = false -- the line is in their name; if not they only read, and see no button the server would refuse
 local names = {} -- number -> what the card says of it: {id?, name?, photo?, key?, blocked}
@@ -210,8 +209,7 @@ local function draw()
 	local list, above = {}, {}
 	call_rows(above)
 	if not number then
-		-- Too long for a row, the server's words about the bag: said once on the screen, short here.
-		table.insert(above, if bagged then { id = "none", name = say("simInBag"), text = say("simInBagHint"), opens = false } else { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
+		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	else
 		if view.kind ~= "talks" then
 			table.insert(above, { id = "back", name = say("allMessages"), opens = false })
@@ -695,9 +693,9 @@ table.insert(PHONE_STATES, function(got)
 	end
 	limits = type(got.limits) == "table" and got.limits or limits
 	local words = PHONE_WORDS or {}
-	local why = if got.inBag then words.sim_in_bag or words.no_sim elseif (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
+	local why = if (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
 	local changed = got.number ~= number or (got.holder == true) ~= own or not number and why ~= without
-	number, own, without, bagged = got.number, got.holder == true, why, got.inBag == true
+	number, own, without = got.number, got.holder == true, why
 	if changed then
 		loaded += 1 -- nor an answer about it that is still on its way
 		first, names, talk, busy, turning = list_of("talks"), {}, nil, false, false -- another card: none of the last one's
