@@ -132,10 +132,11 @@ local function settle(source: number, c, gun: number, name: string?, paid, stock
 	if sum < LEAST then
 		return false
 	end
-	local why = if lacks == "licence" then "no licence" elseif lacks then "no room in the pockets" elseif stock then "not sold for that" else "away from the gun shops"
+	local most = lacks == "handguns_full" or lacks == "long_guns_full" -- `weapons.most`
+	local why = if lacks == "licence" then "no licence" elseif most then "as many guns of that kind on them as they may have" elseif lacks then "no room in the pockets" elseif stock then "not sold for that" else "away from the gun shops"
 	Core.staffSaid("gun shop", `#{source} {c.fullname} ({c.citizenid}) paid {XEL.money(paid.cash)} in cash and {XEL.money(paid.bank)} by bank in the game, `
 		.. `whose game then showed a {name or string.format("%08x", gun)}, taken off: {why}. Nothing was given back`)
-	Core.tell(source, if lacks == "licence" then "weapon.unlicensed" elseif lacks then "weapon.noRoom" else "weapon.refunded",
+	Core.tell(source, if lacks == "licence" then "weapon.unlicensed" elseif most then "weapon.mostGuns" elseif lacks then "weapon.noRoom" else "weapon.refunded",
 		{ amount = XEL.money(sum) }, "warning")
 	return false
 end

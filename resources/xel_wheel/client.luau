@@ -119,7 +119,9 @@ local function rounds()
 	magazine()
 	local out = {}
 	for _, item in view and view.player.items or {} do
-		if item.weapon then
+		if item.weaponKind == "thrown" then
+			out[item.weapon] = { all = item.count } -- the game holds fewer than the pockets do
+		elseif item.weapon then
 			local ok, have = pcall(function()
 				return (ammo.count(item.weapon))
 			end)

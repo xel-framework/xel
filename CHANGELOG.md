@@ -25,7 +25,12 @@
   The miner's job sells a bag as well.
 - At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure
   (`XEL.call("item.giveBack", ...)`) goes in even where there is no room any more.
-- Something of the game's own that was paid for is never lost when the pockets fill up meanwhile.
+- Food and drink of the game's own that were paid for are never lost when the pockets fill up meanwhile. A gun of the game's counters is
+  another matter: with two of its kind on oneself already (`weapons.most`), it is taken off, the player reads why, and the staff's log has the payment.
+- A throwable has its rounds before it comes, also after a bat, and while the wheel is being filled. A short press of the wheel's key puts it away.
+  On the wheel its number is that of the pockets. A gun taken right after it, or right after another was put away, comes and stays.
+- XEL knows again a platform that puts a weapon in the wheel without the hand and can empty the hand. It did not, so what 1.2.0 does
+  with the rounds of throwables did not start in the game.
 
 ## 1.2.0 - 2026-12-30
 

@@ -24,6 +24,10 @@ if register_command then
 		end
 		print("has " .. n)
 	end)
+	register_command("t_most", function(_, w)
+		Config.weapons.most = w[1] == "on" and { handguns = 2, longGuns = 2, thrown = 10 } or false
+		print("most set")
+	end)
 	register_command("t_clear", function(_, w)
 		print("cleared", Core.inventory.remove(Core.sessions[tonumber(w[1])].character.inventory, w[2], 1))
 	end)
@@ -239,6 +243,14 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   at = ann.events.length;
   await game(-1550, 0); ann.emit('xel:counter:new', WCR1); ann.emit('xel:counter:new', M1922);
   await ann.told(/WCR1 revolver: in your pockets/, at); await ann.told(/1922 pistol: in your pockets/, at); await has(cash - 2000, bank - 450, 'both paid');
+  // As many handguns as one may have: the gun leaves the locker, and both the player and the staff read why.
+  at = ann.events.length; const line = s.lines.length;
+  await s.run('t_most on', /most set/); await s.run(`addmoney ${ann.id} cash 900`, /cash/);
+  await game(-900, 0); ann.emit('xel:counter:new', PISTOL);
+  await ann.told(/as many guns of that kind as you can\. The \$900 paid/, at); await until('it leaves the locker', () => drops(at).includes(PISTOL), 5000);
+  await s.line(/\[staff\] gun shop: .*as many guns of that kind on them as they may have/, 3000, line);
+  if (await count('pistol') !== 1) throw new Error('one more pistol');
+  await s.run('t_most off', /most set/);
   // Said, and never paid: nothing.
   at = ann.events.length;
   ann.emit('xel:counter:new', 0x298d4e30); await until('it leaves the locker', () => drops(at).includes(0x298d4e30), 7000);

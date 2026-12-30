@@ -137,6 +137,18 @@ net.on("xel:rounds:stocked", function(source, hash)
 	end
 end)
 
+-- Into the hand, the way its kind goes there.
+local function bring(source: number, weapon: string)
+	local s = Core.sessions[source]
+	if not s or not s.character or not owns(s.character, weapon) then
+		return
+	elseif Config.weaponHashes[weapon].thrown and Weapons.ways(source) then
+		stocked(source, weapon)
+	else
+		apply(source, weapon)
+	end
+end
+
 function Weapons.holding(source: number, hash: string): boolean
 	local p = player(source)
 	return p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(hash, 16)
@@ -169,6 +181,9 @@ function Weapons.equip(source: number, weapon: string)
 	local falls = not wheel() and not w.thrown and only(source, weapon)
 	local queue = Weapons.filling(source)
 	local s0 = Core.sessions[source]
+	if s0 then
+		s0.stocking = nil -- a throwable still on its way doesn't come over this one
+	end
 	if wheel() and w.melee and s0 and s0.character and Weapons.drawn(s0.character, weapon) then
 		-- Already out, as XEL knows it: never a second one, even if the first fell to the ground.
 		return true
@@ -177,14 +192,10 @@ function Weapons.equip(source: number, weapon: string)
 	elseif falls or (wheel() and Weapons.letGoMelee(source, weapon)) then
 		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
 		set_timeout(800, function()
-			if Core.sessions[source] then
-				apply(source, weapon)
-			end
+			bring(source, weapon)
 		end)
-	elseif w.thrown and Weapons.ways(source) then
-		stocked(source, weapon)
 	else
-		apply(source, weapon)
+		bring(source, weapon)
 	end
 	-- Remembered, so that it is taken back when its item leaves the pockets or the character leaves.
 	local s = Core.sessions[source]
@@ -240,7 +251,11 @@ function Weapons.toggles(source: number, c): number?
 		local def = Core.shared.items[item.name]
 		local weapon = def and def.weapon
 		local w = weapon and Config.weaponHashes[weapon]
-		if w and not w.thrown then
+		if w and w.thrown then
+			if Weapons.held(c, weapon) then
+				return slot -- put away; the key takes the last gun again, never a grenade
+			end
+		elseif w then
 			if Weapons.held(c, weapon) then
 				s.lastWeapon = weapon -- it may have come from the game's own wheel
 				return slot
@@ -612,6 +627,11 @@ function Weapons.fill(source: number)
 					XEL.wait(800) -- a melee one in the hand goes to the pockets first, as in `equip`
 				end
 				hand_over(source, c, last)
+			elseif last and Config.weaponHashes[last].thrown and owns(c, last) then
+				if Weapons.letGoMelee(source) then
+					XEL.wait(800)
+				end
+				bring(source, last) -- never marked as drawn, and its rounds go first
 			elseif empty then
 				empty_hand(source, c)
 			end
@@ -1120,10 +1140,16 @@ function Weapons.emptyHand(source: number)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	if c and not filling[source] then
-		filling[source] = {}
+		local queue = {}
+		filling[source] = queue
+		s.stocking = nil
 		XEL.thread(function()
 			empty_hand(source, c)
 			filling[source] = nil
+			local now_ = Core.sessions[source]
+			if queue.last and now_ and now_.character == c then
+				bring(source, queue.last) -- used while the hand was being emptied
+			end
 			Core.inventory.refresh(c.inventory)
 		end)
 	end

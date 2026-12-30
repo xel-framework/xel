@@ -463,6 +463,7 @@ Locales.fr = {
 	["weapon.unlicensed"] = "Il faut un permis de port d'arme pour cette arme. Les {amount} payés ne reviennent pas tout seuls : demandez au staff, c'est dans son journal.",
 	["weapon.counterLicence"] = "Sans permis de port d'arme, cette armurerie ne vous montre que ce qui n'en demande pas.",
 	["weapon.noRoom"] = "Pas de place dans vos poches pour cette arme. Les {amount} payés ne reviennent pas tout seuls : demandez au staff, c'est dans son journal.",
+	["weapon.mostGuns"] = "Vous portez déjà autant d'armes de ce genre que possible. Les {amount} payés ne reviennent pas tout seuls : demandez au staff, c'est dans son journal.",
 	["meal.busy"] = "Finissez d'abord ce que vous avez en main.",
 	["meal.noRoom"] = "Plus de place dans vos poches : ça reste dans votre main.",
 	["meal.pocketed"] = "{what} : dans vos poches.",

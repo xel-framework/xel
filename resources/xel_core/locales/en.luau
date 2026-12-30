@@ -468,6 +468,7 @@ Locales.en = {
 	["weapon.unlicensed"] = "You need a weapon licence for that gun. The {amount} paid doesn't come back by itself: ask the staff, it is in their log.",
 	["weapon.counterLicence"] = "Without a weapon licence, this gun shop only shows you what needs none.",
 	["weapon.noRoom"] = "No room in your pockets for that gun. The {amount} paid doesn't come back by itself: ask the staff, it is in their log.",
+	["weapon.mostGuns"] = "You carry as many guns of that kind as you can. The {amount} paid doesn't come back by itself: ask the staff, it is in their log.",
 	["meal.busy"] = "Finish what is in your hand first.",
 	["meal.noRoom"] = "No room in your pockets: it stays in your hand.",
 	["meal.pocketed"] = "{what}: in your pockets.",
