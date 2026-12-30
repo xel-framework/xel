@@ -108,7 +108,7 @@ console.log(`XEL ${version}${before && before !== version ? `, from ${before},` 
 for (const name of off) console.log(`Switched off ${name}: ${STOCK_OFF[name]}.`);
 if (!existsSync(join(target, 'weapons'))) console.log('The `weapons` resource of the platform is missing: weapon items won\'t work without it.');
 // Settings may differ from ours; the rest is code, made to go together.
-const isSettings = key => /^[^/]+\/(config\.luau|config\/|config\.lua$|locales\/)/.test(key);
+const isSettings = key => /^[^/]+\/((server_)?config\.luau|config\/|config\.lua$|locales\/)/.test(key);
 const settings = kept.filter(isSettings), code = [...kept, ...waiting].filter(k => !isSettings(k));
 if (settings.length) {
   console.log('\nYou changed these settings, so yours stay. Compare each with the .new file beside it, then delete the .new:');

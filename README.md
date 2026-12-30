@@ -162,7 +162,7 @@ Known limits:
 
 - Controllers, and servers with many real players at once, are still to be tried.
 - The newest parts, such as gestures and getting up after a fall, may still need fixing.
-- There is no housing, phone, crafting or drug trade yet.
+- There is no housing, crafting or drug trade yet.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)

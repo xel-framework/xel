@@ -1,7 +1,129 @@
 # xel_phone
 
-More apps in the phone the game gives every player, next to those of [`xel_banking`](xel_banking.md) and
-[`xel_bills`](xel_bills.md). Any script can add its own.
+A number to give to others, contacts, messages, calls, photos and a network of the players' own, kept on the server; and more
+apps in the phone the game gives every player, next to those of [`xel_banking`](xel_banking.md) and [`xel_bills`](xel_bills.md).
+
+## What a player has
+
+| | Belongs to | Without a SIM card | Without a phone |
+|---|---|---|---|
+| Number, contacts, blocked numbers, messages, calls | The SIM card | Nothing works, all of it is kept | Nothing works, messages go on arriving |
+| Photos, notices, wallpaper | The character | They work | Kept |
+| Account on the network, posts | The character: a new card changes nothing | They work, unless `Config.social.needSim` | Kept |
+
+- **The phone** is an item: `phone`, `phone_classic`, `phone_blue`, `phone_slim`, `phone_edge` or `phone_pro`. Each has its look in the
+  hand, a shape and [a colour](#the-colour-of-a-phone), always the same. With several, using one in the inventory makes it the one that comes out.
+- **The SIM card** is the item `simcard`. The number is written on the card: given, dropped, stolen or lost, the number goes with it, and
+  so do the contacts and messages. Everyone gets one card, once, as soon as they carry a phone. Shops sell more, each with a new number. With
+  several, using one makes it theirs for now. A number is never given twice.
+- **Giving a number**: **Give my number**, in the list of what one can do with a player. The other says yes or no.
+- **Messages** to someone away, or whose phone is off, wait on the number. Someone who is blocked isn't told.
+- **Calls** go by voice, on a channel of the platform's `voice` resource. They hold their usual key to talk. A call ends when one of them
+  goes down, is handcuffed, or loses the phone or the card.
+- Down or in handcuffs, nobody uses a phone.
+- **A lost card is replaced in a shop**, with the same number: see [Lines](#lines). Dropped and left, thrown away, stolen, or lost in the hospital
+  with [`death.loseItems`](../xel_core/configuration/main.md), it is the same. The first card isn't given twice.
+
+In the game's phone, on its own screens:
+
+- **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
+  is the last row. With none, there is no card.
+- **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
+  comments of a post, the button **Comment** writes one. A like is counted at once, but the number on the screen follows only when the post has
+  left the screen and come back. The first time, the player picks their name on the network.
+- **Photos**: with the camera open, its shutter or **Keep a photo** puts one in the player's own gallery. There, a photo is posted from
+  **My photos**, or deleted from **Delete a photo**. The phone shows the last 19.
+  The shutter also saves the game's own photo on the player's computer, as it does without the framework (32 at most).
+- **The wallpaper** chosen in the phone's settings stays with the character.
+
+What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
+
+The other screens aren't in this version yet: until they are, messages and calls show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+
+## Lines
+
+A number is a **line**, and a line has a **holder**: the character the number was first given to, kept in the database. Carrying a card and
+holding its line are two things:
+
+| | Whoever carries the card | The holder of the line |
+|---|---|---|
+| Calls, writes, reads the messages and contacts | Yes | Only with the card |
+| Has a lost card replaced | No | Yes |
+| Hands the line over | No | Yes |
+
+**My phone lines**, in the general and electronics shops, lists the lines in one's name. Choose one, then:
+
+- **New card**: the same number, contacts, messages and calls, for `Config.sim.replace.price`. The old card is blocked for good, wherever it is: it
+  loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as it is in their pockets. Nobody pays while the working
+  card is on them. A payment that is refused changes nothing.
+- **Hand the line over** to someone here: both say yes, and one of them has the card. The line is then in the other's name, and the card
+  goes to them. There is no way back but them handing it over again. Who said no isn't asked again for a minute.
+
+A card given by hand, dropped or stolen changes no name: it works for whoever has it until the holder has it replaced.
+
+Each card has an id of its own, and the database keeps the only one that works for a number. So two cards never have the same number, even if
+the server stops in the middle of a purchase: before the payment the old one works, after it the new one does. A card from before lines had a
+holder belongs to the first character seen with it.
+
+A shop offers this with a line `{ service = "xel_phone" }` in its [`Config.stock`](xel_shops.md#configstock).
+
+## Taking a phone or a SIM card
+
+**Take their phone or SIM card**, in the list of what one can do with a player, works on someone with their hands up, tied up, cuffed or down,
+within 1.8 m, both on foot. It lasts 3 seconds and stops when they get away or are free again. Then the thief chooses one phone or one card; nothing
+else in the pockets is shown. After that, 15 seconds before the next try. These are the rules of [`xel_bag`](xel_bag.md), without pulling from
+behind. `Config.theft.enabled = false` takes it all away. The search by the police isn't changed by it.
+
+## The colour of a phone
+
+A model of the game is only the shape of a phone. Its colour is a **tint**, a whole number from 0 to 23. Each look of `Config.looks` has both, and
+an item can carry a tint of its own, which stays with it when it is given, dropped or after a restart:
+
+```lua
+XEL.registerCommand("blackphone", { playersOnly = true }, function(ctx)
+	ctx.player:addItem("phone_blue", 1, { tint = 6, label = "Large Phone, black" })
+end)
+```
+
+A tint that isn't a whole number from 0 to 23 is ignored: the look's own is used. Without `label` the item keeps its usual name.
+
+The large phone (`phone_blue`) has its colour all over; the other four on the back, which is what the others see, and in a thin edge around the
+glass. From 5 on the numbers are the same colours on all five phones, darker on the pro one (13 teal, 23 plum):
+
+| Tint | Colour | Tint | Colour | Tint | Colour |
+|---|---|---|---|---|---|
+| 5 | Black, gold edge | 12 | Bronze | 18 | Yellow |
+| 6, 8 | Black | 13 | Turquoise | 19 | Red-orange |
+| 7 | Amber | 14 | Royal blue | 20 | Dusty pink |
+| 9 | Silver | 15 | Navy | 21 | Lilac |
+| 10 | White | 16 | Apple green | 22 | Pale pink |
+| 11 | Cream | 17 | Dark green | 23 | Magenta |
+
+From 0 to 4 each has its own:
+
+| Look | 0 | 1 | 2 | 3 | 4 | Without a tint |
+|---|---|---|---|---|---|---|
+| `large`, `classic` | Blue | Light green | Orange | Pale yellow | Beige | `large` blue, `classic` black |
+| `edge` | Black | Royal blue | Green | Silver | Cream | Black |
+| `pro` | Blue | Light green | Copper | Olive | Taupe | Silver |
+| `slim` | Black | Indigo | Khaki | Pink | Dark grey | Black |
+
+Shops sell the large and the classic phone in twelve colours and the three others in eight: `colours` of a line of
+[`Config.stock`](xel_shops.md#configstock). The plain `phone` is the classic one in black, with nothing to choose.
+
+On the ground, a dropped phone lies there in its own colour, the same for everyone, where the platform's `prop.place` takes a `tint`. The
+colour of a phone that carries no tint of its own is in `Config.tints` of `xel_ground`: change it there too when you change a look.
+
+## /phonereports
+
+What players reported on the network, the most reported first: remove it, remove it and suspend the account, or leave it. For the group of
+`Config.social`, `mod` unless changed, and those above it, and any group with the permission `command.phonereports`.
+
+## /phonerestore
+
+`/phonerestore handle` gives a suspended account back. For the same people.
+
+## Apps of other resources
 
 | App | From | What it does |
 |---|---|---|
@@ -22,6 +144,28 @@ block_phone = false
 ```
 
 A tile comes the next time the phone is opened. Where a game's phone can't be changed, nothing shows.
+
+## A notice from your script
+
+```lua
+-- who: a player's number, or a citizen ID, even of someone who is away. True, or false and why.
+local ok, why = call("xel_phone", "notify", player.source, {
+	title = "Garage",
+	text = "Your car is ready", -- may be left out
+	app = "garage", -- which app it is from: letters and digits
+	action = { plate = "ABC 123" }, -- yours, up to 500 characters
+})
+
+-- They opened it.
+on("xel_phone:action", function(source, app, action)
+	if app == "garage" then
+		print(source, action.plate)
+	end
+end)
+```
+
+It answers at once, waits for nothing, and the notice is kept until they read it. Reasons: `not_ready`, `offline`, `invalid`,
+`empty`, `too_long`.
 
 ## An app of your own
 
@@ -54,12 +198,46 @@ Then name your resource in `Config.apps` of `xel_phone`, with a picture of `icon
 
 ## Settings
 
-In `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
+The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a change.
 
 | Setting | Default | What it does |
 |---|---|---|
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the five above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
+| `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
+| `order` | `{ "photos", "network" }` | Where the added tiles stand on the home screen, after the game's own: `photos`, `network`, or the resource of an app. Those left out come next: `apps` in their order, then the tiles of other resources. On a platform that takes no place for a tile, they stand as they arrive |
+| `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
+| `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 
 The words of each app are in the configuration of its own resource.
+
+All the rest, in `resources/xel_phone/server_config.luau`, which players' games never get. A rate is `{how many, in how many seconds}` for one
+person.
+
+| Setting | What it does |
+|---|---|
+| `Config.phones` | The items that are a phone, and the look of each. An item can carry its own: `player:addItem("phone", 1, { look = "slim", tint = 6 })` |
+| `Config.looks` | The five phones the game has, by name: `{ model = "27ff07a669b198f4", tint = 0 }` |
+| `Config.sim` | `item`, `weight`, and `first`: whether everyone gets a card once. `replace`: `enabled`, `price` (50), `accounts`, `reach` in metres from the shop, `rate`. `transfer`: whether a line can be handed over, `transferReach` in metres |
+| `Config.theft` | `enabled`, `phones`, `sims`, `reach` (1.8 m), `ms` (3000), `pause` in seconds between two tries (15) |
+| `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
+| `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |
+| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `keepDays` (60, 0: for ever), `page` |
+| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `channel`: the first voice channel used, `how`: `"phone"`, or `"talk"` for a platform that doesn't know that word, where nobody would hear anything otherwise |
+| `Config.photos` | `width` in pixels (512, the most the phone shows), `bytes` of one (500,000), `perPlayer` (30, with those a message or a post still shows), `total` in MB for the server (700), `rate` |
+| `Config.social` | `enabled`, `needSim`, `length` (300), `comment` (150), `bio`, `name`, `posts` kept for an account (50), `comments` under a post (200), `postRate`, `commentRate`, `page`, `reserved` handles, `group` and `permission` of the staff, `hideAfter`: that many reports hide a post until the staff has looked (0: never) |
+| `Config.notices` | `max` kept for a person (40), `title` and `text` letters, `toast`: the line on the screen |
+| `Config.reads` | Questions of one game that have no rate of their own |
+| `Config.log` | Posts, comments and reports in the server's console. Private messages never are |
+| `Config.serverText` | What players read, `en` and `fr` |
+
+### Room for photos
+
+Photos are in this resource's database: the platform gives scripts no files. One of 480 pixels wide is about 0.4 MB there, so a full gallery of
+30 is about 12 MB, and the 700 MB of `total` hold about 1,800 photos. When they are used up, new ones are refused and everything
+else goes on. The platform stops a database at 1 GB: for more, raise `file_bytes` in server.toml first, then `total`. Its
+daily backups keep seven copies. A photo leaves the database once it is in no gallery, message, contact or post.
+
+A photo has to be a PNG of the size allowed, with nothing else in the file. Who may see one: its owner, and whoever has it in a message or
+a contact, or on the network.

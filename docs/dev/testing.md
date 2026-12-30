@@ -33,6 +33,8 @@ players join it over the network and send what their games would.
 | `tests/robbery.test.mjs` | `xel_robbery`: a clerk held up by aim or prompt, registers, cases, a vault and its door, the police told, cooldowns through restarts, a fence, the game's own robberies passed on by another resource, the alarm through the dispatch and without it, and the ways round them | A server and the test player |
 | `tests/bills.test.mjs` | `xel_bills`: written, paid, refused, cancelled, and a server killed while someone pays | The same, on SQLite |
 | `tests/dealer.test.mjs` | `xel_shops`: a car dealer sells to himself and, by a bill, to the nearest person; who gets what, refusals, and prices from a lying game | A server and the test player |
+| `tests/phone_lines.test.mjs` | `xel_phone`: whose line a number is, a lost card replaced and the old one blocked, a line handed over, phones and cards taken from others, with requests at once and stops half way | The same |
+| `tests/phone.test.mjs` | `xel_phone`: numbers that go with their SIM card, contacts, messages, calls, photos in parts, the players' network, notices, and games that lie, hurry or send rubbish | The same, and Node.js with `zlib.crc32`: 22.2 or later |
 | `tests/jail.test.mjs` | `xel_jail`: who may send whom, staying in, which time counts, and getting out | A server and the test player |
 | `tests/jobcenter.test.mjs` | `xel_jobcenter`: public jobs, applications, and a public job that gets an owner | The same |
 | `tests/taxi.test.mjs` | `xel_taxi`: calls, the meter, paying or not, fares of the game's own, and the ways round them | The same |

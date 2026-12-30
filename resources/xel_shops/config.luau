@@ -44,7 +44,24 @@ Config = {
 -- stock = "general". Item names are those of xel_core/config/items.luau.
 -- licence: needed to buy (kept in the character's metadata, given by xel_jobs'
 -- /licence). On the whole shop, or on one item. max: most at once.
+-- colours: the buyer picks one, all at the same price: {name, tint}. The name is in Config.text, under `colours`; the tint goes
+-- into the item's data (see xel_phone). With a single one nothing is asked: that is how to price a colour apart.
+-- service: instead of a name and a price, what another resource does at the counter, with its own words, price and checks.
 -- A shop's name is in Config.text, under `stock`.
+-- The colours of the phones. A number below 5 is another colour on another phone: see server_config.luau of xel_phone.
+local BRIGHT_PHONE = { -- the large one and the classic one
+	{ "black", 6 }, { "white", 10 }, { "grey", 9 }, { "blue", 0 }, { "navy", 15 }, { "turquoise", 13 },
+	{ "darkGreen", 17 }, { "yellow", 18 }, { "redOrange", 19 }, { "dustyPink", 20 }, { "lilac", 21 }, { "cream", 11 },
+}
+local EDGE_PHONE = {
+	{ "black", 0 }, { "white", 10 }, { "silver", 3 }, { "royalBlue", 1 }, { "green", 2 }, { "bronze", 12 }, { "lilac", 21 }, { "palePink", 22 },
+}
+local PRO_PHONE = {
+	{ "silver", 9 }, { "black", 6 }, { "white", 10 }, { "taupe", 4 }, { "bronze", 12 }, { "teal", 13 }, { "royalBlue", 14 }, { "plum", 23 },
+}
+local SLIM_PHONE = {
+	{ "black", 0 }, { "white", 10 }, { "silver", 9 }, { "darkGrey", 4 }, { "indigo", 1 }, { "navy", 15 }, { "khaki", 2 }, { "pink", 3 },
+}
 Config.stock = {
 	general = {
 		items = {
@@ -62,11 +79,13 @@ Config.stock = {
 			{ name = "burger", price = 12, group = "food" },
 			{ name = "lighter", price = 8 },
 			{ name = "phone", price = 350, max = 1, group = "phones" },
-			{ name = "phone_classic", price = 300, max = 1, group = "phones" },
-			{ name = "phone_blue", price = 400, max = 1, group = "phones" },
-			{ name = "phone_slim", price = 550, max = 1, group = "phones" },
-			{ name = "phone_edge", price = 700, max = 1, group = "phones" },
-			{ name = "phone_pro", price = 950, max = 1, group = "phones" },
+			{ name = "phone_classic", price = 300, max = 1, group = "phones", colours = BRIGHT_PHONE },
+			{ name = "phone_blue", price = 400, max = 1, group = "phones", colours = BRIGHT_PHONE },
+			{ name = "phone_slim", price = 550, max = 1, group = "phones", colours = SLIM_PHONE },
+			{ name = "phone_edge", price = 700, max = 1, group = "phones", colours = EDGE_PHONE },
+			{ name = "phone_pro", price = 950, max = 1, group = "phones", colours = PRO_PHONE },
+			{ name = "simcard", price = 20, max = 1, group = "phones" }, -- of xel_phone: not shown without it
+			{ service = "xel_phone", group = "phones" }, -- a lost card replaced: its price is in xel_phone
 			{ name = "radio", price = 180, max = 1 },
 			{ name = "duffelbag", price = 120, max = 1 },
 		},
@@ -91,12 +110,14 @@ Config.stock = {
 	},
 	electronics = {
 		items = {
-			{ name = "phone_classic", price = 280, max = 1 },
+			{ name = "phone_classic", price = 280, max = 1, colours = BRIGHT_PHONE },
 			{ name = "phone", price = 330, max = 1 },
-			{ name = "phone_blue", price = 380, max = 1 },
-			{ name = "phone_slim", price = 520, max = 1 },
-			{ name = "phone_edge", price = 660, max = 1 },
-			{ name = "phone_pro", price = 900, max = 1 },
+			{ name = "phone_blue", price = 380, max = 1, colours = BRIGHT_PHONE },
+			{ name = "phone_slim", price = 520, max = 1, colours = SLIM_PHONE },
+			{ name = "phone_edge", price = 660, max = 1, colours = EDGE_PHONE },
+			{ name = "phone_pro", price = 900, max = 1, colours = PRO_PHONE },
+			{ name = "simcard", price = 15, max = 1 }, -- of xel_phone: not shown without it
+			{ service = "xel_phone" },
 			{ name = "radio", price = 170, max = 1 },
 			{ name = "flashlight", price = 45, max = 1 },
 		},
@@ -284,6 +305,7 @@ Config.text = {
 			motorcycles = "Motorcycles",
 			vans = "Vans",
 		},
+		colours = { black = "black", white = "white", grey = "grey", blue = "blue", navy = "navy", turquoise = "turquoise", darkGreen = "dark green", yellow = "yellow", redOrange = "red-orange", dustyPink = "dusty pink", lilac = "lilac", cream = "cream", silver = "silver", royalBlue = "royal blue", green = "green", bronze = "bronze", palePink = "pale pink", taupe = "taupe", teal = "teal", plum = "plum", darkGrey = "dark grey", indigo = "indigo", khaki = "khaki", pink = "pink" },
 		licences = { weapon = "weapons" },
 		-- Why the core said no.
 		reasons = {
@@ -374,6 +396,7 @@ Config.text = {
 			motorcycles = "Motos",
 			vans = "Fourgons",
 		},
+		colours = { black = "noir", white = "blanc", grey = "gris", blue = "bleu", navy = "bleu marine", turquoise = "turquoise", darkGreen = "vert foncé", yellow = "jaune", redOrange = "rouge orangé", dustyPink = "vieux rose", lilac = "lilas", cream = "crème", silver = "argent", royalBlue = "bleu roi", green = "vert", bronze = "bronze", palePink = "rose pâle", taupe = "taupe", teal = "bleu canard", plum = "prune", darkGrey = "gris foncé", indigo = "indigo", khaki = "kaki", pink = "rose" },
 		licences = { weapon = "armes" },
 		reasons = {
 			not_enough_money = "Vous n'avez pas de quoi payer.",

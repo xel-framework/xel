@@ -18,7 +18,7 @@ prop = {
 RegisterCommand('t_props', function()
 	local list = {}
 	for id, spec in pairs(placed) do
-		list[#list + 1] = { id = id, model = spec.model, words = spec.interact or false, pile = spec.data and spec.data.pile or false }
+		list[#list + 1] = { id = id, model = spec.model, words = spec.interact or false, tint = spec.tint, pile = spec.data and spec.data.pile or false }
 	end
 	print('t_props: ' .. (#list > 0 and json.encode(list) or '[]'))
 end, false)
@@ -29,10 +29,11 @@ RegisterCommand('t_press', function(_, args)
 end, false)
 `;
 
+const TINTED = "\nregister_command('t_tint', function(_, w) XEL.thread(function() print('t_tint: ' .. tostring(XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1, json.decode(w[3])))) end) end)\n";
 const s = await new Server({
   ours: ['xel_core', 'xel_ground'],
   config: 'Config.debug = true',
-  files: { 'xel_ground/config.lua': t => PROPS + t },
+  files: { 'xel_ground/config.lua': t => PROPS + t, 'xel_core/server/drops.luau': t => t + TINTED },
 }).start();
 await s.line(/XEL .* ready/);
 
@@ -98,6 +99,23 @@ await test('pressed from too far, or for what is no longer there: nothing moves'
   await press(ann, { id: 9999 });
   await sleep(500);
   if (await water(ann) !== anns) throw new Error('taken twice');
+});
+
+await test('a phone lies there in its own colour, whichever it is given', async () => {
+  const lay = async (name, data) => {
+    if (data) await s.run(`t_tint ${bob.id} ${name} ${JSON.stringify(data)}`, /t_tint: true/); else await s.run(`giveitem ${bob.id} ${name} 1`, /\+1/);
+    await drop(bob, name, 1);
+    const [one] = await until('its object', async () => { const l = await props(); return l.length === 1 && l; });
+    await press(bob, one);
+    await until('nothing lies there', async () => (await props()).length === 0);
+    await open(bob); bob.emit('xel:inv:destroy', slot(bob.inventory.player, name), 1); await sleep(400);
+    return one;
+  };
+  const same = (one, tint) => { if (one.tint !== tint) throw new Error(JSON.stringify(one)); };
+  same(await lay('phone_blue', { tint: 19 }), 19);
+  same(await lay('phone_blue'), 0); // the one of Config.tints
+  for (const bad of [-1, 32, 1.5]) { const one = await lay('phone_blue', { tint: bad }); same(one, undefined); if (!one.words) throw new Error('its prompt went'); }
+  same(await lay('water'), undefined);
 });
 
 await test('with interaction = "menus": objects without words, and XEL\'s prompt is there', async () => {

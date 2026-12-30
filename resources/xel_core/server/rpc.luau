@@ -108,7 +108,8 @@ Methods["item.canCarry"] = with_character(function(_, c, name, count)
 	return Core.inventory.canCarry(c.inventory, name, count)
 end)
 
-Methods["item.transfer"] = function(_, giver, taker, name, count)
+-- `exact`: {slot, metadata?}, that very thing and no other of the same name.
+Methods["item.transfer"] = function(_, giver, taker, name, count, exact)
 	local a, why = Core.characters.acquire(giver)
 	if not a then
 		return nil, why
@@ -121,7 +122,7 @@ Methods["item.transfer"] = function(_, giver, taker, name, count)
 	if a == b then
 		return nil, "same_person"
 	end
-	return Core.inventory.transfer(a.inventory, b.inventory, name, count)
+	return Core.inventory.transfer(a.inventory, b.inventory, name, count, exact)
 end
 
 -- An inventory by id: "player:<citizen id>" or a stash's own name.

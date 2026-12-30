@@ -12,16 +12,14 @@ local HEAD, UNDER, FIRST, SECOND = "0C7108C0", "8C61189D", "BF03BCA5", "26806143
 local ROWS = 11 -- of the list, no more
 local WIDE = 34 -- letters a row shows; words to read go on in the next one
 local TRIES = 4 -- times a resource is asked whether it has an app
+local ICON = 10 -- times an icon is asked for
 local AGAIN = 3 -- seconds before a screen is asked for again
 local FOLLOW = 90 -- seconds a screen is kept up to date after a row did something: a form, a question or a driver takes its time
 
-local apps = {} -- {resource, picture, id, key, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
+local apps = {} -- {resource, picture, id, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 
-local function say(key: string): string
-	local ok, lang = pcall(XEL.language, Config.locale)
-	return (ok and Config.text[lang] or Config.text.en)[key] or Config.text.en[key]
-end
+local say = PHONE_SAY
 
 -- Cut between two words into lines the phone shows whole; a word longer than a line, between two letters.
 local function lines_of(text: string): { string }
@@ -143,20 +141,24 @@ function ask(app, go: string?)
 	end)
 end
 
+-- After a restart the last one's picture may not be gone yet: asked again a few times.
+local function dress(app)
+	local icon = PHONE_ICON(app.picture)
+	app.bare = not icon and app.bare > 1 and app.bare - 1 or nil
+	if icon then
+		pcall(phone.app_icon, app.resource, icon)
+	end
+end
+
 local function add(app, screen)
 	local name = clean(screen.name)
-	local fine, tile = pcall(phone.app_add, app.resource, name, SCREEN, SCREEN) -- its icon too, until ours is in
+	local fine, tile = pcall(phone.app_add, app.resource, name, SCREEN, SCREEN, PHONE_PLACE(app.resource)) -- its icon too, until ours is in
 	if not fine or type(tile) ~= "string" then
 		return
 	end
 	app.id, app.shown, app.listed, app.asked, app.waiting, app.follow = tile, nil, nil, now(), false, 0
-	if app.key == nil then -- the game keeps it until it ends: once is enough
-		local made, key = pcall(phone.picture, app.picture, PHONE_ICONS[app.picture] or "")
-		app.key = made and type(key) == "string" and key or false
-	end
-	if app.key then
-		pcall(phone.app_icon, app.resource, app.key)
-	end
+	app.bare = ICON
+	dress(app)
 	pcall(phone.capture, tile) -- a row chosen is ours, never the stock screen's
 	pcall(phone.screen_rows, app.resource, 0)
 	put(app, screen, false)
@@ -170,6 +172,9 @@ local function start()
 	end
 	local who = loaded
 	for _, app in apps do
+		if app.id and app.bare then
+			dress(app)
+		end
 		if not app.tried then
 			app.tried = true
 			app.tries += 1
@@ -242,7 +247,11 @@ end)
 on("tick", function()
 	local ok, events = pcall(phone.events)
 	for _, e in ok and type(events) == "table" and events or {} do
-		for _, app in apps do
+		local heard = PHONE_SCREENS.event(e)
+		for _, hears in PHONE_HEARS do
+			heard = heard or hears(e)
+		end
+		for _, app in heard and {} or apps do
 			if app.id and e.app == app.id then
 				event(app, e)
 			end

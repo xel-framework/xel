@@ -138,6 +138,8 @@ Put this at the end of `config.luau`, after `Config.text`.
 | `price` | number | For one |
 | `max` | number | Most in one purchase, instead of `maxCount` |
 | `licence` | string | A licence the buyer needs, such as `"weapon"`. Can also be put next to `items`, for the whole shop |
+| `service` | string | Instead of `name` and `price`: a resource that does something at the counter, such as `"xel_phone"` for a [lost SIM card](xel_phone.md#lines). Not shown without that resource. It answers `call(resource, "shopService")` with the row, `{label, description, right}`, and `call(resource, "shopService", source, place)` by starting; the prices and checks are its own |
+| `colours` | list | Colours to choose from, at the same price: `{ { "black", 6 }, { "navy", 15 } }`. The name is in `Config.text`, under `colours`; the number is the `tint` the item keeps in its data, for [a phone](xel_phone.md#the-colour-of-a-phone). With one colour nothing is asked, so a line for each gives each its price |
 
 ### Config.vehicles
 

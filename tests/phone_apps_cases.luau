@@ -23,6 +23,7 @@ if not OLD then
 		screen_rows = function() end,
 		screen_texts = function(name, t) for _, w in t do assert(#w <= 256, "too long") end texts[name] = t end,
 		screen_list = function(name, rows) assert(#rows <= 11, "too many rows") for _, w in rows do assert(#w <= 256 and utf8.len(w), "a row") end lists[name] = rows end,
+		screen_feed = function(name, posts) assert(not REFUSED, "refused") for _, p in posts do assert(#p.name <= 255 and #(p.caption or "") <= 255 and utf8.len(p.caption or ""), "a text") end lists[name] = posts end,
 		events = function() local q = queue queue = {} return q end,
 	}
 end
@@ -54,6 +55,7 @@ if OLD then
 		HOST.wait(5)
 		eq(#asked("xel_taxi"), 0)
 	end)
+	case("nor a feed", function() eq(PHONE_SCREENS.feed("net", "Net", {}, nil), false) end)
 	HOST.print(`\n{passed} passed, {failed} failed`)
 	return
 end
@@ -138,6 +140,34 @@ case("another character: the apps go, and a late answer for the last one is drop
 	HOST.wait(2.1)
 	answer("xel_taxi", TAXI)
 	eq(count(apps), 1)
+end)
+
+local FEED_POSTS = { { name = "@lea", caption = "Hello", thread = { { name = "@marco", text = "Hi" }, { name = "", text = "x" } } }, { name = "@marco", likes = -3 } }
+
+case("a feed: its posts, and what they do comes back with the post", function()
+	local seen = {}
+	eq(PHONE_SCREENS.feed("net", "Net", FEED_POSTS, function(action, post, index) table.insert(seen, if post then `{action} {post.name} {index}` else action) end), true)
+	eq(#lists.net, 2) eq(#lists.net[1].thread, 1, "a comment without a name") eq(lists.net[1].comments, 1) eq(lists.net[2].likes, 0)
+	table.insert(queue, { kind = "row", app = apps.net.id, index = 1, post = 2, action = "post" })
+	table.insert(queue, { kind = "select", app = apps.net.id, index = 1, post = 1, action = "like" })
+	table.insert(queue, { kind = "back", app = apps.net.id, index = 0 })
+	HOST.wait(0.1)
+	eq(table.concat(seen, ", "), "post @marco 2, like @lea 1, left")
+end)
+
+case("what players write is cut and harmless", function()
+	eq(PHONE_SCREENS.posts("net", { { name = "~r~@bad\nname", caption = string.rep("é", 200) }, { name = "\xff" } }), true)
+	eq(lists.net[1].name, "-r-@bad name") eq(#lists.net[1].caption, 254) eq(lists.net[2].name, "?", "still one for one")
+end)
+
+case("a feed the platform refuses leaves no tile", function()
+	REFUSED = true
+	eq(PHONE_SCREENS.feed("other", "Other", FEED_POSTS, nil), false)
+	eq(apps.other, nil)
+	REFUSED = false
+	PHONE_SCREENS.close("net")
+	eq(apps.net, nil)
+	eq(PHONE_SCREENS.posts("net", {}), false)
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

@@ -10,10 +10,19 @@ local fresh, off = false, false -- one was just started; they aren't there at al
 -- then none of the slots is needed, and a press goes to xel_core (dropTake). Else the slots, as before.
 local props = type(prop) == 'table' and type(prop.place) == 'function' and type(prop.remove) == 'function'
 local prompts = props -- false once the platform refused words on an object
-local placed, by_prop = {}, {} -- pile -> {prop, model, words}; prop -> pile
+local placed, by_prop = {}, {} -- pile -> {prop, model, tint, words}; prop -> pile
 
 local function number(v)
 	return type(v) == 'number' and v == v and v > -100000 and v < 100000
+end
+
+-- The colour of a pile's object: the item's own, or the one of its line in Config.tints. Nil on a box, or for a bad one.
+local function tint_for(pile, model)
+	local tint = pile.tint or Config.tints and Config.tints[pile.item]
+	if not pile.item or model ~= Config.models[pile.item] or not number(tint) or tint % 1 ~= 0 or tint < 0 or tint > 31 then
+		return nil
+	end
+	return tint
 end
 
 -- The object for a pile: the thing itself when there is only one kind of it, else a box. Two objects of one model closer
@@ -128,7 +137,7 @@ local function unplace(id)
 	end
 end
 
--- The objects as xel_core last gave them: a new model is a new object, new words are changed on it.
+-- The objects as xel_core last gave them: a new model or colour is a new object, new words are changed on it.
 local function place_all()
 	local had = prompts
 	local seen, chosen = {}, {}
@@ -143,9 +152,9 @@ local function place_all()
 	for _, pile in ipairs(piles) do
 		local model = model_for(pile, chosen)
 		chosen[#chosen + 1] = { x = pile.x, y = pile.y, z = pile.z, model = model }
-		local words = prompts and pile.prompt or nil
+		local words, tint = prompts and pile.prompt or nil, tint_for(pile, model)
 		local p = placed[pile.id]
-		if p and p.model == model then
+		if p and p.model == model and p.tint == tint then
 			if p.words ~= words and type(prop.set) == 'function' and pcall(prop.set, p.prop, { interact = words or false }) then
 				p.words = words
 			end
@@ -153,7 +162,7 @@ local function place_all()
 			unplace(pile.id)
 			local spec = {
 				model = '0x' .. model, x = pile.x, y = pile.y, z = height(pile, model), rx = tip(model), heading = (pile.id * 67) % 360,
-				solid = Config.solid, frozen = Config.frozen or tip(model) ~= 0, distance = Config.distance, zone = pile.zone,
+				solid = Config.solid, frozen = Config.frozen or tip(model) ~= 0, distance = Config.distance, zone = pile.zone, tint = tint,
 				interact = words, data = { pile = pile.id },
 			}
 			local ok, id = pcall(prop.place, spec)
@@ -163,7 +172,7 @@ local function place_all()
 				ok, id = pcall(prop.place, spec)
 			end
 			if ok and type(id) == 'number' then
-				placed[pile.id] = { prop = id, model = model, words = words }
+				placed[pile.id] = { prop = id, model = model, tint = tint, words = words }
 				by_prop[id] = pile.id
 			else
 				print('xel_ground: no object for pile ' .. pile.id .. ': ' .. tostring(id))
@@ -178,7 +187,7 @@ local function place_all()
 	end
 end
 
--- From xel_core, each time something changed: all there is, {{id, x, y, z, zone?, item?, prompt?}}. `prompt`: the words
+-- From xel_core, each time something changed: all there is, {{id, x, y, z, zone?, item?, tint?, prompt?}}. `prompt`: the words
 -- of the game's own prompt. The answer: "prompts" when the objects carry them, so that XEL's prompt is left out there.
 exports('show', function(list)
 	local clean, worded = {}, false
@@ -188,6 +197,7 @@ exports('show', function(list)
 				id = math.floor(pile.id), x = pile.x + 0.0, y = pile.y + 0.0, z = pile.z + 0.0,
 				zone = number(pile.zone) and pile.zone >= 0 and math.floor(pile.zone) or nil,
 				item = type(pile.item) == 'string' and pile.item or nil,
+				tint = number(pile.tint) and pile.tint or nil,
 				prompt = type(pile.prompt) == 'string' and pile.prompt ~= '' and pile.prompt:sub(1, 60) or nil,
 			}
 			worded = worded or clean[#clean].prompt ~= nil
