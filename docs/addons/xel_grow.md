@@ -17,15 +17,16 @@ Other players can harvest someone else's ripe plant. The police seize plants and
 ## Setting it up
 
 1. Start `xel_grow` after `xel_core`.
-2. Put a supplier where players buy what they need: `/place add grow_supplier garden`.
+2. Put the [sellers](#sellers) down: `/place`, **The city's shops**, **Garden, hardware, seeds, chemist**, then **Put down the missing**. Go and look
+   at each, move it where it suits your server, and keep the seed dealers you want.
 3. Put a buyer somewhere quieter: `/place add grow_buyer docks`. It has no icon on the map: players learn where it is.
-4. Put a chemist somewhere hidden: `/place add lab_supplier backroom`. No icon either.
+4. Herbs and spices are in the stores, with [`xel_shops`](xel_shops.md). Without it: `/place add grow_grocer market`.
 
 ## What players do
 
 | Step | How |
 |---|---|
-| Buy | At the supplier: seeds, pots, water jugs, fertiliser, a drying table |
+| Buy | Pots, water jugs and fertiliser at the garden shop, a drying table at the hardware shop, seeds from a dealer |
 | Plant | Use a seed from the pockets, with a pot in them. It goes in front of them. A short bar, then it is there |
 | Look after it | At the plant, the key. Its menu says how far it has grown, its water, its feed and its health. **Water it** uses a jug, **Feed it** fertiliser |
 | Harvest | Ripe, it says **Harvest the plant**. Buds come out, with a purity |
@@ -51,7 +52,7 @@ The purity shows in the inventory, with the item.
 
 ## Cooking
 
-A **chemistry bench** (coke, pills) or a **camping stove** (meth), bought from the chemist, is put down like the drying
+A **chemistry bench** (coke, pills) or a **camping stove** (meth), bought at the hardware shop, is put down like the drying
 table. At it, **Start a batch** and pick a recipe: its ingredients go in, and the batch cooks for some minutes, at 100 %
 purity.
 
@@ -80,7 +81,7 @@ coke sharp, meth jittery, pills giggly). Each effect adds to the price, or takes
 takes some. Two stacks with the same effects and purity are one stack. The effects show in the inventory, with the item.
 
 The additives: orange, coffee and cola (xel_core's own), and mint, chili, honey, ginger, charcoal, sugar cubes,
-vanilla and sea salt from the chemist. What each one does is in `Config.additives`: change it, and the players' recipes
+vanilla and sea salt from the stores. What each one does is in `Config.additives`: change it, and the players' recipes
 change with it.
 
 ### The prompt
@@ -180,9 +181,43 @@ that somebody did, not who. Only the owner waters, lays out, packs a table up, o
 
 | Type | What players do there |
 |---|---|
-| `grow_supplier` | Buy seeds, pots, water, fertiliser and drying tables |
+| `grow_garden` | The garden shop: pots, water and fertiliser |
+| `grow_seeds` | The seed dealer. No icon on the map |
+| `grow_hardware` | The hardware shop: drying tables, benches, stoves and mixers |
+| `grow_chemist` | The chemist: ingredients. No icon on the map |
+| `grow_grocer` | Herbs and spices, for a server without `xel_shops` |
 | `grow_buyer` | Sell weed, coke, meth and pills. No icon on the map |
-| `lab_supplier` | The chemist: ingredients, additives, benches, stoves and mixers. No icon on the map |
+| `grow_supplier` | Seeds, pots, water, fertiliser and drying tables, all in one place |
+| `lab_supplier` | Ingredients, additives, benches, stoves and mixers, all in one place. No icon on the map |
+
+### Sellers
+
+Each type above, except the buyer, is a line of `Config.sellers`, under its own name:
+
+```lua
+Config.sellers.grow_seeds = {
+	label = "seeds", -- a key of Config.text, or the name itself: "Green Corner"
+	prompt = "seedsPrompt", -- the same, for the key. Without it: "Buy supplies"
+	account = "cash", -- "cash" (without it), "bank" or "dirty"
+	blip = false, -- not on the map. icon = "blip_store_flower": its icon there
+	ped = "a_m_x_aa_hiphop_casual_mixed_mid_00", -- who stands there: config/peds.luau of xel_core, or "random"
+	items = {
+		{ name = "weed_seed", price = 40 },
+	},
+}
+```
+
+- **Another seller:** add a line under a name of your own, and it is a type of place. `items` takes any item of the server.
+- **Fewer:** move the items to one seller, and take the other out. After taking one out, restart the server (or `xel_core`): its
+  places are off the map, and come back if the seller does.
+- **In the stores:** `stores = "general"` also puts what a seller has on that shelf of [`xel_shops`](xel_shops.md#things-of-other-resources), at the same
+  price, while both run. An item the shelf has already keeps its price there. The grocer has it: take it out to keep herbs and spices off the shelves.
+- An item that no running resource has isn't shown. A price or an account that makes no sense is said in the console when `xel_grow` starts.
+
+**Coming from an older version:** `grow_supplier` and `lab_supplier` were the only two, and sold everything. Those you put down are still there
+and still do. For the split, put the new ones down and remove the old. If you had changed `config.luau`, the installer left yours in place: its
+`Config.supplier` and `Config.chemist` go on working, with your prices. Take `Config.sellers` and the new texts over from `config.luau.new` to
+have the others; while `Config.supplier` or `Config.chemist` is there, it counts before the table's line of that type.
 
 ## Commands
 
@@ -224,7 +259,7 @@ the new numbers from then on.
 | `Config.stations` | table | `rack` | The drying table. See below |
 | `Config.ms` | table | | The length of each bar: `plant`, `harvest`, `pull`, `place`, `load`, `collect` |
 | `Config.gestures` | table | | The game's gestures meanwhile, `{dictionary, clip}`: `plant`, `water`, `harvest`, `station`; `smoke` and `swallow` for doses |
-| `Config.supplier`: `account`, `items` | table | `"cash"` | What the supplier sells, `{name, price}`, and how it is paid |
+| `Config.sellers` | table | 7 sellers | Who sells what, and for how much. See [Sellers](#sellers) |
 | `Config.buyer`: `prices`, `floor` | table | `{weed = 30}`, `30` | What the buyer pays for one at 100 % purity. At 0 % it pays `floor` percent of it |
 | `Config.recipes` | table | | What benches and stoves cook. See below |
 | `Config.steps` | list | | The lines of a step, in the order of the menu: `stir`, `heat`, `cool`, `filter`, `press` |
@@ -233,7 +268,6 @@ the new numbers from then on.
 | `Config.products` | table | | The products, and the `effects` each starts with |
 | `Config.additives` | table | | What a mixer takes: what each `adds`, and what it `turns` into what |
 | `Config.mix` | table | | `most` effects on a product, `per` additives for each one mixed, the `floor` of the price, times the product's own |
-| `Config.chemist` | table | | What the chemist sells (`lab_supplier`), as the supplier |
 | `Config.use` | table | | Taking the products: the settings below |
 | `use.seconds` | number | `3` | The bar of a dose |
 | `use.pause` | number | `1` | Seconds between two doses |
@@ -322,6 +356,7 @@ doesn't have shows nothing: change it in the config.
 |---|---|
 | `call("xel_grow", "things")` | Every plant and station now: `{id, kind, type, owner, x, y, z, zone, growth, water, feed, health, dead, ripe, batch, ready, model, words, prop, prompt, pending, claim}` |
 | `call("xel_grow", "mixPreview", product, effects, additive)` | What `additive` makes of `product` with `effects` (keys joined by `+`, or nil for its own): the new effects, and what they multiply its price by. Nothing is taken |
+| `call("xel_grow", "shopLines", shelf)` | What sellers with `stores = shelf` put on that shelf of `xel_shops`: `{{name, price, group, groupLabel}}` |
 | `call("xel_grow", "dosePreview", product, effects, purity)` | What a dose of `product` does with `effects` (as above) at `purity` (nil: `use.purity`): `{name, heal, armour, regen, tox, seconds, crash, filter, strength, stamina, pace, gesture}`. Nothing is taken |
 
 | Metadata | What it is |

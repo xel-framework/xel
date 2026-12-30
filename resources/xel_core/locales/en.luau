@@ -126,6 +126,7 @@ Locales.en = {
 	["cityshop.electronics"] = "Electronics shops",
 	["cityshop.fuel"] = "Petrol stations",
 	["cityshop.repair"] = "Garages for repairs",
+	["cityshop.growing"] = "Garden, hardware, seeds, chemist",
 	["admin.place_next"] = "{label} is down. Next: {next}. {about}. Walk there, face its way, then choose.",
 	["admin.place_here_for"] = "It goes where you stand, for {job}.",
 	["admin.place_missing"] = "MISSING",

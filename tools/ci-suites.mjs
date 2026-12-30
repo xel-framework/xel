@@ -20,7 +20,7 @@ export const BASE = ['core', 'attacks', 'evening'];
 // The full run, in this order: the base, then each small resource.
 export const FULL = [...BASE, 'id', 'radio', 'report', 'keys', 'repair', 'fuel', 'fuel_game', 'fishing', 'delivery', 'seats', 'cuffs', 'bills',
   'jail', 'taxi', 'rope', 'guns', 'gunparts', 'garage', 'street', 'ground', 'bag', 'bag_layer', 'jobmenu', 'dev', 'ads', 'dice', 'bug', 'jobcenter',
-  'robbery', 'dispatch', 'phone', 'phone_lines', 'phone_keep', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'casino', 'mechanic',
+  'robbery', 'dispatch', 'phone', 'phone_lines', 'phone_keep', 'farm', 'farm_templates', 'farm_templates_more', 'grow', 'lab', 'grow_use', 'grow_sellers', 'casino', 'mechanic',
   'school', 'dealer', 'fleet', 'trunk', 'wallet', 'doors', 'down', 'carry', 'meals', 'housing'];
 // What is safe when nothing says better.
 export const SAFE = ['core', 'attacks'];
@@ -50,7 +50,7 @@ export const RESOURCES = {
   xel_fuel: ['fuel', 'fuel_game', 'bug'],
   xel_garage: ['garage', 'street', 'core', 'dealer', 'fleet'],
   xel_ground: ['core', 'ground'],
-  xel_grow: ['grow', 'lab', 'grow_use'],
+  xel_grow: ['grow', 'lab', 'grow_use', 'grow_sellers'],
   xel_gunparts: ['gunparts'],
   xel_housing: ['housing', 'doors'],
   xel_id: ['id'],
@@ -70,7 +70,7 @@ export const RESOURCES = {
   xel_rope: ['rope'],
   xel_carry: ['carry'],
   xel_school: ['school'],
-  xel_shops: ['core', 'dealer', 'robbery', 'guns', 'phone', 'phone_lines'],
+  xel_shops: ['core', 'dealer', 'robbery', 'guns', 'grow_sellers', 'phone', 'phone_lines'],
   xel_society: ['core', 'farm'],
   xel_tattoos: [], // pictures only: the client and page tests
   xel_streetwear: [], // pictures only: the client and page tests
@@ -82,7 +82,7 @@ export const RESOURCES = {
 
 // Files under tests/ that aren't suites, and the suites that use them.
 export const TEST_FILES = {
-  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'carry', 'fuel', 'fuel_game', 'garage', 'street', 'grow', 'jobmenu', 'keys', 'lab',
+  'tests/cars.mjs': ['ads', 'bills', 'casino', 'dealer', 'dice', 'fleet', 'carry', 'fuel', 'fuel_game', 'garage', 'street', 'grow', 'grow_sellers', 'jobmenu', 'keys', 'lab',
     'mechanic', 'phone', 'phone_lines', 'phone_keep', 'repair', 'rope', 'school', 'taxi', 'trunk'],
   'tests/casino_odds.luau': ['casino'],
   'tests/farm.mjs': ['farm', 'farm_templates', 'farm_templates_more'],

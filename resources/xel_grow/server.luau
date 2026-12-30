@@ -1167,28 +1167,61 @@ on("resource_stopping", function()
 end)
 
 ---------------------------------------------------------------------------
--- The supplier and the buyer
+-- The sellers and the buyer
 ---------------------------------------------------------------------------
 
-XEL.registerPlaceType("grow_supplier", {
-	label = function() return say("supplier") end,
-	prompt = function() return say("supplierPrompt") end,
-	icon = "blip_store_flower",
-	radius = 2,
-	group = "grow",
-	description = "Seeds, pots, water, fertiliser, drying tables",
-}, function(player, place)
-	Grow.shop(player, place, Config.supplier)
-end)
+-- A config from before Config.sellers has the first two under these names. They count before the table's own: whoever
+-- took the table over from a newer config keeps the prices they had set.
+local sellers = table.clone(type(Config.sellers) == "table" and Config.sellers or {})
+for name, old in { grow_supplier = { stock = Config.supplier, label = "supplier", icon = "blip_store_flower" },
+	lab_supplier = { stock = Config.chemist, label = "chemist", blip = false } } do
+	if type(old.stock) == "table" then
+		if sellers[name] then
+			print(`config: {if name == "grow_supplier" then "Config.supplier" else "Config.chemist"} counts for {name}, not its line in Config.sellers`)
+		end
+		sellers[name] = { label = old.label, icon = old.icon, blip = old.blip, account = old.stock.account, items = old.stock.items }
+	end
+end
 
--- A list of things to buy, {account, items = {{name, price}}}, at a place.
-function Grow.shop(player, place, stock)
-	local rows = {}
-	for i, line in stock.items do
+local ACCOUNTS = { cash = true, bank = true, dirty = true }
+local LISTED = 12 -- items named to staff in /place
+
+-- The lines of a seller that make sense: {name, price}. What is wrong with the others is said once, at the start.
+local function lines_of(type_: string, seller)
+	local list = {}
+	for i, line in type(seller.items) == "table" and seller.items or {} do
+		local price = type(line) == "table" and type(line.name) == "string" and XEL.int(line.price, 0)
+		if price then
+			table.insert(list, { name = line.name, price = price })
+		else
+			print(`config: {type_}: item {i} needs a name and a price, a whole number: left out`)
+		end
+	end
+	return list
+end
+
+-- What a seller has now: an item no running resource has isn't for sale.
+local function for_sale(lines)
+	local list = {}
+	for _, line in lines do
+		if XEL.shared.items[line.name] then
+			table.insert(list, line)
+		end
+	end
+	return list
+end
+
+-- A list of things to buy at a place: stock is {account, lines}.
+local function shop(player, place, stock)
+	local lines, rows = for_sale(stock.lines), {}
+	for i, line in lines do
 		table.insert(rows, { label = label_of(line.name), right = XEL.money(line.price), value = i })
 	end
+	if #rows == 0 then
+		return player:notify(say("notForSale"), "warning")
+	end
 	local choice = player:menu({ title = place.label, items = rows, game = true })
-	local line = choice and stock.items[choice]
+	local line = choice and lines[choice]
 	if not line then
 		return
 	end
@@ -1197,16 +1230,77 @@ function Grow.shop(player, place, stock)
 		fields = { { name = "count", label = say("howMany"), type = "number", min = 1, max = 20, default = 1, required = true } },
 	})
 	local count = form and XEL.int(form.count, 1, 20)
-	if not count or not player:isNear(place, 5) then
+	if not count then
 		return
+	elseif not player:isStillAt(place, 5) then
+		return player:notify(say("walkedAway"), "warning")
+	elseif not XEL.cooldown(player.source, "xel_grow_buy", 1) then
+		return player:notify(say("slowDown"), "warning")
 	end
 	local total, reason = player:buy({ { name = line.name, count = count, price = line.price } }, stock.account, place.label)
 	if total then
 		player:notify(say("bought", { price = XEL.money(total) }), "success")
 	else
-		player:notify(say("cantBuy", { reason = why_not(reason) }), "error")
+		local poor = reason == "not_enough_money" and Config.text.en.noMoney
+		player:notify(say("cantBuy", { reason = if poor then say("noMoney") else why_not(reason) }), "error")
 	end
 end
+
+local shelves = {} -- a shelf of xel_shops -> the lines sellers put on it
+
+local types = {}
+for type_, seller in sellers do
+	if type(type_) == "string" and type(seller) == "table" then
+		table.insert(types, type_)
+	else
+		print(`config: sellers: {tostring(type_)} isn't a seller: left out`)
+	end
+end
+table.sort(types)
+for _, type_ in types do
+	local seller = sellers[type_]
+	local account = seller.account or "cash"
+	if not ACCOUNTS[account] then
+		print(`config: {type_}: no account is called "{tostring(account)}": it takes cash`)
+		account = "cash"
+	end
+	local stock = { account = account, lines = lines_of(type_, seller) }
+	if type(seller.stores) == "string" then
+		local shelf = shelves[seller.stores] or {}
+		shelves[seller.stores] = shelf
+		table.move(stock.lines, 1, #stock.lines, #shelf + 1, shelf)
+	end
+	-- What it sells, for staff. Ours by their text: the core may not have them yet.
+	local function about(): string
+		local names = {}
+		for i = 1, math.min(#stock.lines, LISTED) do
+			local name = stock.lines[i].name
+			table.insert(names, if Config.items[name] then item_text(name)[1] else label_of(name))
+		end
+		return table.concat(names, ", ") .. (if #stock.lines > LISTED then "..." else "")
+	end
+	XEL.registerPlaceType(type_, {
+		label = function() return say(seller.label or type_) end,
+		prompt = function() return say(seller.prompt or "supplierPrompt") end,
+		blip = seller.blip ~= false,
+		icon = seller.icon,
+		ped = seller.ped,
+		radius = 2,
+		group = "grow",
+		description = about,
+	}, function(player, place)
+		shop(player, place, stock)
+	end)
+end
+
+-- What stands on a shelf of xel_shops too (its Config.brought): asked each time somebody opens that shop.
+provide("shopLines", function(shelf)
+	local list = {}
+	for _, line in type(shelf) == "string" and shelves[shelf] or {} do
+		table.insert(list, { name = line.name, price = line.price, group = "xel_grow", groupLabel = say("stores") })
+	end
+	return list
+end)
 
 local sold = {} -- item -> {count, at}
 

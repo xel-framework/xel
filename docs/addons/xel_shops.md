@@ -97,6 +97,7 @@ just got. Sold at the list price, the company gets its share and the seller his 
 | `accounts` | list | `{ "cash", "bank" }` | How one may pay, in the order shown |
 | `maxCount` | number | `20` | Most of one item in one purchase |
 | `pause` | number | `1` | Seconds between two purchases |
+| `brought` | list | `{ "xel_grow" }` | Resources that put [things of theirs](#things-of-other-resources) on the shelves. `{}`: none |
 | `dealership.share` | number | `10` | Percent of each vehicle sale paid to a company. `0`: none |
 | `dealership.society` | string | `"cardealer"` | That company |
 | `dealership.handOver` | boolean | `true` | The vehicle stands there once it is paid, at a `vehiclespawn` place with the name of the dealership, or of a garage close by. `false`, no such place, or no room: it waits in the garage |
@@ -115,6 +116,18 @@ just got. Sold at the list price, the company gets its share and the seller his 
 | `Config.stock` | table | 7 lists | What each kind of shop sells (below) |
 | `Config.vehicles` | list | 8 categories | What dealerships sell (below) |
 | `Config.text` | table | | Every text players read, by language. The names of shops, of vehicle categories and of licences are there too |
+
+### Things of other resources
+
+A resource named in `brought` can add to a shelf without a change to `Config.stock`: herbs and spices of [`xel_grow`](xel_grow.md#sellers) are in the
+stores that way. It is asked each time a player opens a shop, so its things are there while it runs. Of an item the shelf has already, the shelf's price counts.
+
+```lua
+-- In the other resource. group, groupLabel: the sort it comes under, when a shop has more than 12 things.
+provide("shopLines", function(shelf)
+	return shelf == "general" and { { name = "coffee_beans", price = 9, group = "coffee", groupLabel = "Coffee" } } or {}
+end)
+```
 
 ### Config.stock
 

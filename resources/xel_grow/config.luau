@@ -214,38 +214,111 @@ Config.gestures = {
 	swallow = { "ambient@scenarios@stand@cheer@drink@male_b@average@base", "base" },
 }
 
--- What the supplier sells (place type grow_supplier), and the account it takes.
-Config.supplier = {
-	account = "cash",
-	items = {
-		{ name = "weed_seed", price = 40 },
-		{ name = "grow_pot", price = 15 },
-		{ name = "grow_water", price = 4 },
-		{ name = "grow_fertiliser", price = 12 },
-		{ name = "grow_rack", price = 450 },
+-- Who sells what players need. Each line is a type of place, under its name in /place: change one, take one out, add your
+-- own, or move items from one to another. A seller taken out is off the map once the server (or xel_core) restarts; its
+-- places come back with it.
+--   label    its name: a key of Config.text, or the name itself. prompt: the same, for its key
+--   items    what it sells, {name, price}, in this order: items of this resource or any other's
+--   account  what it takes: "cash" (the default), "bank" or "dirty"
+--   blip     false: not on the map. icon: its icon there
+--   ped      who stands there: a name of xel_core/config/peds.luau, or "random". nil: nobody
+--   stores   also on this shelf of xel_shops ("general": the stores), while both resources run
+-- "The city's shops" in /place puts the first four down at once, where xel_core/config/cityshops.luau says.
+Config.sellers = {
+	grow_garden = {
+		label = "garden",
+		icon = "blip_store_flower",
+		ped = "a_f_x_kl_genshopkeeper_00",
+		items = {
+			{ name = "grow_pot", price = 15 },
+			{ name = "grow_water", price = 4 },
+			{ name = "grow_fertiliser", price = 12 },
+		},
 	},
-}
+	grow_seeds = {
+		label = "seeds",
+		prompt = "seedsPrompt",
+		blip = false,
+		ped = "a_m_x_aa_hiphop_casual_mixed_mid_00",
+		items = {
+			{ name = "weed_seed", price = 40 },
+		},
+	},
+	grow_hardware = {
+		label = "hardware",
+		icon = "blip_ambient_toolbox",
+		ped = "a_m_x_kl_genshopkeeper_00",
+		items = {
+			{ name = "grow_rack", price = 450 },
+			{ name = "lab_bench", price = 1200 },
+			{ name = "lab_stove", price = 800 },
+			{ name = "lab_mixer", price = 600 },
+		},
+	},
+	grow_chemist = {
+		label = "chemist",
+		blip = false,
+		ped = "a_m_x_aa_genpopshabby_casual_mixed_low_00",
+		items = {
+			{ name = "coca_paste", price = 60 },
+			{ name = "chem_solvent", price = 35 },
+			{ name = "chem_base", price = 50 },
+			{ name = "chem_catalyst", price = 70 },
+			{ name = "chem_binder", price = 25 },
+		},
+	},
+	-- What a mixer stirs in. The stores of xel_shops have it: a place of its own is for a server without them.
+	grow_grocer = {
+		label = "grocer",
+		icon = "blip_store_convenience",
+		ped = "s_f_x_aa_shopkeeperbodega_00",
+		stores = "general",
+		items = {
+			{ name = "mint_leaves", price = 6 },
+			{ name = "chili", price = 6 },
+			{ name = "honey", price = 8 },
+			{ name = "ginger", price = 7 },
+			{ name = "charcoal", price = 5 },
+			{ name = "sugar_cubes", price = 4 },
+			{ name = "vanilla", price = 12 },
+			{ name = "sea_salt", price = 3 },
+		},
+	},
 
--- What the chemist sells (place type lab_supplier).
-Config.chemist = {
-	account = "cash",
-	items = {
-		{ name = "coca_paste", price = 60 },
-		{ name = "chem_solvent", price = 35 },
-		{ name = "chem_base", price = 50 },
-		{ name = "chem_catalyst", price = 70 },
-		{ name = "chem_binder", price = 25 },
-		{ name = "mint_leaves", price = 6 },
-		{ name = "chili", price = 6 },
-		{ name = "honey", price = 8 },
-		{ name = "ginger", price = 7 },
-		{ name = "charcoal", price = 5 },
-		{ name = "sugar_cubes", price = 4 },
-		{ name = "vanilla", price = 12 },
-		{ name = "sea_salt", price = 3 },
-		{ name = "lab_bench", price = 1200 },
-		{ name = "lab_stove", price = 800 },
-		{ name = "lab_mixer", price = 600 },
+	-- The two that sold everything before there were others. Places of these types go on as they were; a small server may
+	-- want only them. Their prices are their own.
+	grow_supplier = {
+		label = "supplier",
+		icon = "blip_store_flower",
+		items = {
+			{ name = "weed_seed", price = 40 },
+			{ name = "grow_pot", price = 15 },
+			{ name = "grow_water", price = 4 },
+			{ name = "grow_fertiliser", price = 12 },
+			{ name = "grow_rack", price = 450 },
+		},
+	},
+	lab_supplier = {
+		label = "chemist",
+		blip = false,
+		items = {
+			{ name = "coca_paste", price = 60 },
+			{ name = "chem_solvent", price = 35 },
+			{ name = "chem_base", price = 50 },
+			{ name = "chem_catalyst", price = 70 },
+			{ name = "chem_binder", price = 25 },
+			{ name = "mint_leaves", price = 6 },
+			{ name = "chili", price = 6 },
+			{ name = "honey", price = 8 },
+			{ name = "ginger", price = 7 },
+			{ name = "charcoal", price = 5 },
+			{ name = "sugar_cubes", price = 4 },
+			{ name = "vanilla", price = 12 },
+			{ name = "sea_salt", price = 3 },
+			{ name = "lab_bench", price = 1200 },
+			{ name = "lab_stove", price = 800 },
+			{ name = "lab_mixer", price = 600 },
+		},
 	},
 }
 
@@ -429,6 +502,14 @@ Config.text = {
 		-- Shops
 		supplier = "Garden supplies",
 		supplierPrompt = "Buy supplies",
+		garden = "Garden shop",
+		seeds = "Seed dealer",
+		seedsPrompt = "See what they have",
+		hardware = "Hardware shop",
+		grocer = "Grocer",
+		stores = "Herbs and spices", -- the sort these come under in the stores
+		noMoney = "You don't have enough money.",
+		notForSale = "Nothing for sale here for now.",
 		buyer = "Buyer",
 		buyerPrompt = "Sell",
 		bought = "Bought for {price}.",
@@ -606,6 +687,14 @@ Config.text = {
 		nothingToLoad = "Vous n'avez pas de {item}.",
 		supplier = "Jardinerie",
 		supplierPrompt = "Acheter des fournitures",
+		garden = "Magasin de jardinage",
+		seeds = "Dealer de graines",
+		seedsPrompt = "Voir ce qu'il y a",
+		hardware = "Quincaillerie",
+		grocer = "Épicerie",
+		stores = "Herbes et épices",
+		noMoney = "Vous n'avez pas assez d'argent.",
+		notForSale = "Rien à vendre ici pour l'instant.",
 		buyer = "Acheteur",
 		buyerPrompt = "Vendre",
 		bought = "Acheté pour {price}.",

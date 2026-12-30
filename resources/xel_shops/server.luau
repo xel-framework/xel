@@ -51,7 +51,32 @@ local function missing_licence(player, stock, line): string?
 	return nil
 end
 
--- What a shelf of this server sells: item name -> {price, licence?}. Nil when there is no such shelf.
+-- A shelf's lines: those of the config, then what other resources bring (Config.brought), asked now, so that it goes with
+-- them. An item the config has already keeps its price there. And the names of the sorts they bring.
+local function lines_of(name: string, stock)
+	local lines, there, sorts = {}, {}, {}
+	for _, line in stock.items do
+		table.insert(lines, line)
+		there[line.name or ""] = true
+	end
+	for _, resource in Config.brought or { "xel_grow" } do -- nil: a config from before this setting
+		local brought = call(resource, "shopLines", name)
+		for _, line in type(brought) == "table" and brought or {} do
+			local price = type(line) == "table" and type(line.name) == "string" and not there[line.name] and XEL.int(line.price, 0)
+			if price then
+				there[line.name] = true
+				local group = type(line.group) == "string" and line.group or nil
+				if group and type(line.groupLabel) == "string" then
+					sorts[group] = line.groupLabel
+				end
+				table.insert(lines, { name = line.name, price = price, group = group })
+			end
+		end
+	end
+	return lines, sorts
+end
+
+-- What a shelf of the config sells: item name -> {price, licence?}. Nil when there is no such shelf.
 provide("shelf", function(name)
 	local stock = type(name) == "string" and Config.stock[name]
 	if not stock or type(stock.items) ~= "table" then
@@ -179,8 +204,12 @@ local function open(player, place)
 		return item and not item.soon and item or nil
 	end
 	-- Many things: first which sort, then which one.
+	local lines, sorts = lines_of(name, stock)
+	local function sort_name(g: string): string
+		return sorts[g] or Shop.name("groups", g)
+	end
 	local counts, groups, many = {}, {}, 0
-	for _, line in stock.items do
+	for _, line in lines do
 		if sold(line) then
 			many += 1
 			local g = line.group or ""
@@ -201,7 +230,7 @@ local function open(player, place)
 		if sorted and not group then
 			local items = {}
 			for _, g in groups do
-				table.insert(items, { label = if g == "" then say("otherThings") else Shop.name("groups", g), right = tostring(counts[g]), value = g })
+				table.insert(items, { label = if g == "" then say("otherThings") else sort_name(g), right = tostring(counts[g]), value = g })
 			end
 			local picked = player:menu({ title = title, subtitle = Shop.purse(player), items = items, game = true })
 			if not picked or not Shop.here(player, place) then
@@ -210,7 +239,7 @@ local function open(player, place)
 			group = picked
 		end
 		local items = {}
-		for i, line in stock.items do
+		for i, line in lines do
 			local item = sold(line)
 			if item and (not sorted or (line.group or "") == group) then
 				local licence = missing_licence(player, stock, line)
@@ -227,7 +256,7 @@ local function open(player, place)
 			return player:notify(say("closed"), "warning")
 		end
 		local choice, item = player:menu({
-			title = if sorted and group ~= "" then Shop.name("groups", group) else title,
+			title = if sorted and group ~= "" then sort_name(group) else title,
 			subtitle = Shop.purse(player),
 			items = items,
 			back = sorted or nil,
@@ -240,11 +269,11 @@ local function open(player, place)
 				return
 			end
 			group = nil -- one step back, to the sorts
-		elseif stock.items[choice].service then
-			pcall(call, stock.items[choice].service, "shopService", player.source, place)
+		elseif lines[choice].service then
+			pcall(call, lines[choice].service, "shopService", player.source, place)
 			return
 		else
-			buy(player, place, stock, title, stock.items[choice], item.label)
+			buy(player, place, stock, title, lines[choice], item.label)
 		end
 	end
 end
