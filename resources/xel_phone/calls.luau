@@ -117,6 +117,14 @@ function PHONE_CALL_END()
 	end
 end
 
+-- The server half has just started, perhaps while it rang: it knows of no call.
+XEL.onStart(function()
+	if call then
+		call = nil
+		changed()
+	end
+end)
+
 table.insert(PHONE_STATES, function(got)
 	if not got and call then
 		call = nil
