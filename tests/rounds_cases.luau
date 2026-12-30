@@ -112,4 +112,43 @@ case("things change places: what was thrown a moment ago is told first, once, an
 	-- A gun is only counted as before.
 	local gun = game(true) gun.hand = ES9 gun.server("xel:rounds:count", ES9, 30) gun.tick() gun.later(1) gun.have = 20 Rounds.tell() eq(#gun.sent, 1, "a gun")
 end)
+-- `weapons.groundRounds` off: each request has a number, said back with each count.
+local function strict()
+	local g = game(true)
+	g.hand, g.looks = ES9, {}
+	set_interval = function(ms, fn) g.looks[ms] = fn end
+	ROUNDS()
+	g.quick = function() g.later(0.25) g.looks[250]() end
+	g.slow = function() g.later(1.5) g.looks[1500]() end
+	return g
+end
+case("numbered: set exactly, said back with its number, and more all at once is told by the next look", function()
+	local g = strict() g.server("xel:rounds:count", ES9, 30, false, 4, false) eq(g.have, 30)
+	g.slow() eq(#g.sent, 1) eq(g.sent[1][3], 30) eq(g.sent[1][5], 4)
+	g.later(1) g.quick() g.have = 27 g.quick() eq(#g.sent, 1, "shots wait for the slow look") g.have = 33 g.quick()
+	eq(#g.sent, 2) eq(g.sent[2][3], 33) eq(g.sent[2][5], 4) eq(g.sent[2][6], 27)
+	g.server("xel:rounds:count", ES9, 27, false, 5, false) eq(g.have, 27) g.slow() eq(g.sent[3][3], 27) eq(g.sent[3][5], 5) eq(g.sent[3][6], nil)
+end)
+case("numbered: more all at once too soon after the last word is told a moment later", function()
+	local g = strict() g.server("xel:rounds:count", ES9, 30, false, 1, false) g.slow() g.quick() g.have = 36 g.later(-0.2) g.quick() eq(#g.sent, 1) g.quick() g.quick() eq(#g.sent, 2) eq(g.sent[2][3], 36)
+end)
+case("numbered: nothing is said while the game is busy with it", function()
+	local g = strict() g.onWait = function() g.onWait = nil g.slow() g.quick() eq(#g.sent, 0, "said too early") end
+	g.server("xel:rounds:count", ES9, 50, false, 1, false) g.slow() eq(g.sent[1][3], 50)
+end)
+case("numbered: at least so many leaves what was bought, a gun in the wheel is set too, and all of it is said again when asked", function()
+	local g = strict() g.server("xel:rounds:count", ES9, 10, false, 1, true) eq(g.have, 30) g.slow() eq(g.sent[1][3], 30)
+	g.slow() eq(#g.sent, 1) g.server("xel:rounds:again") g.slow() eq(#g.sent, 2)
+	ammo.count = function(hash) if hash == ES9 or g.hand == ES9 then return g.have, 100 end return nil end
+	g.hand = BAT g.server("xel:rounds:count", ES9, 12, false, 2, false) eq(g.have, 12)
+end)
+case("numbered: a game that won't take them out isn't asked over and over", function()
+	local g = strict() ammo.set = function() g.calls += 1 return false, g.have end
+	g.server("xel:rounds:count", ES9, 10, false, 1, false) g.slow() g.slow() g.quick() eq(#g.sent, 0) g.have = 29 g.slow() eq(#g.sent, 1)
+end)
+case("numbered: shot and put away at once: told all the same, once", function()
+	local g = strict() g.server("xel:rounds:count", ES9, 30, false, 1, false) g.slow() g.quick() g.have = 27 g.quick()
+	g.hand = BAT g.quick() g.quick() g.quick() g.slow() eq(#g.sent, 2) eq(g.sent[2][2], ES9) eq(g.sent[2][3], 27) eq(g.sent[2][5], 1)
+	g.hand = ES9 g.quick() g.quick() g.slow() eq(#g.sent, 2)
+end)
 print(`\n{passed} passed, {failed} failed`)

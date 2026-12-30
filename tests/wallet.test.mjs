@@ -255,6 +255,15 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   // Rounds from the shelf there: more of them in the gun, which nothing else but XEL can do (tests/guns.test.mjs).
   const rounds = async (n, are) => { ann.emit('xel:rounds:left', '362c337e', n); await sleep(700); if (ann.data.metadata.rounds?.pistol !== are) throw new Error(`${n} rounds: ${ann.data.metadata.rounds?.pistol}`); };
   await rounds(17, 17); await rounds(100, 100); await rounds(9000, 100);
+  // Their game numbers what it says: past the moment of the payment, more is taken out, unless another payment comes.
+  const seq = () => ann.events.findLast(e => e.name === 'xel:rounds:count').args[3], asked = from => ann.events.slice(from).filter(e => e.name === 'xel:rounds:count' && typeof e.args[1] === 'number').map(e => e.args[1]);
+  const says = async (n, are) => { ann.emit('xel:rounds:left', '362c337e', n, 250, seq()); await sleep(700); if (ann.data.metadata.rounds?.pistol !== are) throw new Error(`${n} said: ${ann.data.metadata.rounds?.pistol}, not ${are}`); };
+  await sleep(32000); let from2 = ann.events.length;
+  await says(120, 100); if (asked(from2).length) throw new Error('taken out before a payment had time to come');
+  await game(-30, 0); await until('asked again once paid', () => ann.events.slice(from2).some(e => e.name === 'xel:rounds:again')); await says(120, 120);
+  await s.run(`addmoney ${ann.id} cash 30`, /cash/); await sleep(32000); from2 = ann.events.length;
+  await says(150, 120); await sleep(21000); if (!ann.events.slice(from2).some(e => e.name === 'xel:rounds:again')) throw new Error('never asked again');
+  await says(150, 120); if (asked(from2).at(-1) !== 120) throw new Error('never paid, and still in the gun');
   ann.order({ do: 'hold', weapon: '5595784f' });
   if (await count('pistol') !== 1) throw new Error('two pistols');
   // Two at once, paid in one report.

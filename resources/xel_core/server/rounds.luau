@@ -6,6 +6,13 @@
 local Rounds = {}
 Core.rounds = Rounds
 
+-- `weapons.groundRounds` off: rounds of a gun come from XEL, or from a counter of the game's that was paid (counter.luau). What
+-- else the game adds (off a dead person, off the ground, with a gun it gives) is taken out again. Only where the count can go down.
+local PAYING = 20 -- seconds: at a gun shop the rounds may be there before the payment is known
+local function strict(): boolean
+	return Config.weapons.groundRounds ~= true and Core.moreGuns
+end
+
 local asked = {} -- source -> {id, resolve}: how many are in the gun, waiting for their game
 
 local function kind_of(weapon: any): string?
@@ -16,6 +23,22 @@ end
 local function known(c, kind: string): number?
 	local all = c.metadata.rounds
 	return type(all) == "table" and tonumber(all[kind]) or nil
+end
+
+-- `n` rounds in that gun from now on, or false: as it is. When strict each request has a number, which their game says back
+-- with each count: one read before the last request was done says nothing any more.
+local function tell(source: number, s, weapon: string, kind: string, n: number | false, least: boolean?)
+	local hash = Config.weaponHashes[weapon].hash
+	if not strict() then
+		return net.emit(source, "xel:rounds:count", hash, n)
+	end
+	s.roundsSeq = s.roundsSeq or 0
+	if n then
+		s.roundsSeq += 1
+		s.roundsAsked = s.roundsAsked or {}
+		s.roundsAsked[kind] = s.roundsSeq
+	end
+	net.emit(source, "xel:rounds:count", hash, n, false, s.roundsSeq, least == true)
 end
 
 -- Throwables: one item is one throw. The game holds as many as the pockets do, and each one thrown takes an item away.
@@ -73,7 +96,7 @@ end
 function Rounds.again(source: number)
 	local s = Core.sessions[source]
 	if s then
-		s.rounds, s.throws = nil, nil
+		s.rounds, s.throws, s.roundsClaims = nil, nil, nil
 		net.emit(source, "xel:rounds:forget")
 	end
 end
@@ -85,6 +108,9 @@ function Rounds.inHand(source: number, s, weapon: string)
 	end
 	local kind = kind_of(weapon)
 	local seen = s.rounds
+	if kind then
+		Core.counter.held(source, kind)
+	end
 	if not kind or (seen and seen[weapon]) then
 		return
 	end
@@ -95,16 +121,89 @@ function Rounds.inHand(source: number, s, weapon: string)
 	local mark = "kind " .. kind
 	local first = not seen[mark]
 	seen[weapon], seen[mark] = true, true
-	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, first and known(s.character, kind) or false)
+	local c = s.character
+	if first and strict() then
+		-- Bought a moment ago, for a gun that wasn't in the hand: those stay in, and are counted when their game says so.
+		return tell(source, s, weapon, kind, known(c, kind) or 0, Core.counter.near(source) or Core.counter.rounds(source, c, kind))
+	end
+	tell(source, s, weapon, kind, first and known(c, kind) or false)
+end
+
+-- counter.luau: they come to a gun shop of the game's, which sells rounds for every gun they have. Those that weren't in the
+-- hand yet have what the game gave them: ours first, so that what is bought adds up.
+function Rounds.visit(source: number, c)
+	local s = Core.sessions[source]
+	if not s or not strict() then
+		return
+	end
+	local done = {}
+	for weapon, w in Config.weaponHashes do
+		local kind = kind_of(weapon)
+		if kind and not w.thrown and not done[kind] and not (s.rounds and s.rounds["kind " .. kind]) and Core.weapons.theirs(c, weapon) then
+			done[kind] = true
+			tell(source, s, weapon, kind, known(c, kind) or 0)
+		end
+	end
+end
+
+-- More rounds seen at a gun shop, and no payment yet: what waits is heard again once it is there, or once it is late.
+function Rounds.paid(source: number)
+	local s = Core.sessions[source]
+	if s and s.roundsClaims and next(s.roundsClaims) then
+		net.emit(source, "xel:rounds:again")
+	end
+end
+
+-- When strict: what their game says is in a gun of theirs.
+local function hear(source: number, s, c, weapon: string, kind: string, n: number, seq: number?, low: number?)
+	if seq and seq < (s.roundsAsked and s.roundsAsked[kind] or 0) then
+		return -- read before our last word was done
+	end
+	local have = known(c, kind)
+	local old = have or 0
+	s.roundsClaims = s.roundsClaims or {}
+	local claims = s.roundsClaims
+	if n <= old or (n <= 500 and Core.counter.rounds(source, c, kind)) then
+		claims[kind] = nil
+		if n ~= have then
+			note(c, kind, n)
+		end
+		return
+	end
+	local claim = claims[kind]
+	if claim and now() - claim.at > PAYING + 10 then
+		claim = nil -- of another time: the gun wasn't in the hand to answer
+	end
+	if not claim and Core.counter.near(source) then
+		claim = { at = now() }
+		claims[kind] = claim
+		set_timeout((PAYING + 1) * 1000, function()
+			if Core.sessions[source] == s and s.roundsClaims and s.roundsClaims[kind] == claim then
+				net.emit(source, "xel:rounds:again")
+			end
+		end)
+	end
+	if claim and now() - claim.at < PAYING then
+		return
+	end
+	claims[kind] = nil
+	-- As many as we know of, less what was shot since: `low` is their game's word, and can only make it fewer.
+	local real = math.min(old, low or old)
+	if real ~= have then
+		note(c, kind, real)
+	end
+	if seq then
+		tell(source, s, weapon, kind, real)
+	end
 end
 
 -- Fewer than before, as they shoot. Only we make it more, or a payment at a gun shop of the game's (counter.luau): a game that
 -- says otherwise changes nothing.
-net.on("xel:rounds:left", function(source, hash, n, most)
+net.on("xel:rounds:left", function(source, hash, n, most, seq, low)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	n = XEL.int(n, 0, 9999)
-	if not c or not s.settled or not n or type(hash) ~= "string" or #hash > 8 or not XEL.cooldown(source, "rounds_left", 0.5) then
+	if not c or not s.settled or not n or type(hash) ~= "string" or #hash > 8 or not XEL.cooldown(source, "rounds_left", 0.3) then
 		return
 	end
 	local weapon = Core.weapons.named(hash)
@@ -137,6 +236,9 @@ net.on("xel:rounds:left", function(source, hash, n, most)
 	local kind = kind_of(weapon)
 	if not kind or not s.rounds or not s.rounds["kind " .. kind] then
 		return
+	end
+	if strict() then
+		return hear(source, s, c, weapon, kind, n, XEL.int(seq, 0), XEL.int(low, 0, 9999))
 	end
 	local old = known(c, kind)
 	if old == nil or n < old or n <= 500 and Core.counter.rounds(source, c) then
@@ -197,10 +299,14 @@ function Rounds.load(source: number, c, slot: number): (number?, string?)
 		return nil, why
 	end
 	-- Counted from what we know, not from what their game says it has.
-	note(c, kind, math.min(have, known(c, kind) or have) + n)
+	local total = math.min(have, known(c, kind) or (if strict() then 0 else have)) + n
+	-- Rounds of the game's own among them stay out, unless they may have been bought just now: `hear` finds out.
+	local claimed = s.roundsClaims and s.roundsClaims[kind]
+	local bought = not strict() or claimed or Core.counter.near(source) or Core.counter.rounds(source, c, kind)
+	note(c, kind, total)
 	s.rounds = s.rounds or {}
 	s.rounds[weapon], s.rounds["kind " .. kind] = true, true
-	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have + n)
+	tell(source, s, weapon, kind, if bought then have + n else total)
 	return n
 end
 

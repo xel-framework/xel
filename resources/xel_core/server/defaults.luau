@@ -109,6 +109,7 @@ local Defaults = {
 		keep = {},
 		loose = false,
 		gameActions = { "pickup", "hand_over_weapon" },
+		groundRounds = false,
 		thrownMinutes = 10,
 		worldPickup = "xel",
 		counter = 0.2,

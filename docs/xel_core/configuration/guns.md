@@ -50,3 +50,18 @@ Config.ammo = {
 | `item` | string | The item's name |
 | `label` | string | What players read |
 | `weight` | number | Grams for one round |
+
+### Rounds of the game's own
+
+The game fills the guns of whoever walks over somebody it killed, or over rounds on the ground, and may put some in a gun it gives. By default none of them
+stay (`weapons.groundRounds` in [`config.luau`](main.md#weapons)): the gun goes back to the number XEL knows, a moment after. A gun that never had
+rounds of XEL's is empty.
+
+What stays is what the server knows of: rounds loaded from the pockets, and rounds paid at a counter of the game's gun shops. At such a shop, more
+rounds wait up to 20 seconds for their payment. With `money.game` off, the server hears of no payment, and rounds from those counters go too.
+
+A whole gun lying there is another setting: [`weapons.worldPickup`](main.md#weapons), which by default takes it off again. The platform's
+`pickup` and `loot` switches (`weapons.gameActions`) don't stop the rounds: they come by walking over a gun of a kind one has, without a button.
+
+The number is the server's. A player's game can only say that there are fewer, or, after a payment at a gun shop, up to 500: the server knows that
+something was paid there, not what for.

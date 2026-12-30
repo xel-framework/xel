@@ -70,6 +70,9 @@
 - With a controller, the inventory offers all that can be done with an item: to take it from a bag or a boot, give, drop and destroy it were missing.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
   in with `arms = true`.
+- Rounds of the game's own no longer stay in a gun: walking over somebody the game killed, or over rounds on the ground, gave free ones. Only what
+  comes from the server counts, a payment at a counter of the game's gun shops included, and a gun that never had rounds of XEL's is empty.
+  `weapons.groundRounds = true` gives the game's rounds back ([Rounds of the game's own](docs/xel_core/configuration/guns.md#rounds-of-the-games-own)).
 - New pictures for the items, in one style, in XEL's own inventory too.
 - For an inventory of your own look: `view.bag`, `other.only`, `inventoryNotice`, `call("xel_core", "glass", ...)`, and `{ pad = true }`
   for one that knows a controller.

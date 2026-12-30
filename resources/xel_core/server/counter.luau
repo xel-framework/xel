@@ -174,7 +174,8 @@ function Counter.paid(source: number, c, cash: number, bank: number)
 	end
 	bought[source] = list
 	if visits[source] then
-		shopped[source] = { citizenid = c.citizenid, at = now() }
+		shopped[source] = { citizenid = c.citizenid, at = now(), held = {} }
+		Core.rounds.paid(source)
 	end
 end
 
@@ -193,10 +194,27 @@ function Counter.spent(source: number, c, seconds: number, least: number?): bool
 end
 
 -- rounds.luau: there are more rounds in a gun than before. Whether they can come from the shelf of a gun shop: the game sells
--- them for every gun they have at once, and those in a gun that isn't in the hand are only counted once it is.
-function Counter.rounds(source: number, c): boolean
+-- them for every gun they have at once, and those in a gun that isn't in the hand are only counted once it is. `kind`: rounds of
+-- this kind, with `weapons.groundRounds` off: no longer once a gun that takes them has been in the hand a while since the payment.
+function Counter.rounds(source: number, c, kind: string?): boolean
 	local s = shopped[source]
-	return s ~= nil and s.citizenid == c.citizenid and now() - s.at <= ROUNDS
+	if not s or s.citizenid ~= c.citizenid or now() - s.at > ROUNDS then
+		return false
+	end
+	return not kind or now() - s.at <= TOGETHER or now() - (s.held[kind] or now()) <= TOGETHER
+end
+
+-- A gun that takes this kind of rounds is in the hand.
+function Counter.held(source: number, kind: string)
+	local s = shopped[source]
+	if s and not s.held[kind] then
+		s.held[kind] = now()
+	end
+end
+
+-- Whether they are at one of the city's gun shops: what they pay there may be known a moment after they have it.
+function Counter.near(source: number): boolean
+	return visits[source] ~= nil
 end
 
 -- weapons.luau: a gun that no item backs has just come to the hand, and is taken off it.
@@ -369,6 +387,7 @@ function Counter.look(source: number, c)
 	if not visit then
 		visit = { stock = stock, fresh = {}, told = {} }
 		visits[source] = visit
+		Core.rounds.visit(source, c)
 	end
 	local off, reasons, prices, once = hidden(c, stock, visit.fresh)
 	local theirs = pockets(c)
