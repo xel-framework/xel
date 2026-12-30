@@ -63,6 +63,9 @@ autostart = false
 | `race` | Your choice | Races between players. It uses the key `E` at their start, as XEL does for places |
 | `playerblips` | Your choice | Shows nearby players on everyone's map |
 | `bug` | Off with `xel_bug` | Both have a `/bug` command |
+| `wallet` | Keep | The game's own shops and pumps take the character's money through it ([`money.game`](../xel_core/configuration/main.md#money)) |
+| `dialogs`, `rescue`, `traffic-cleanup` | Keep | They do nothing until a script or an admin uses them, or stay off |
+| `party`, `anime` | Your choice | Temporary groups with a shared destination; a window to browse the game's animations |
 | `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
 
 **On a hosting panel**, where neither `preparer.cmd` nor `tools/install.mjs` runs, XEL stops `save`, `car`, `peds`, and
