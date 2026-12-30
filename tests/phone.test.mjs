@@ -12,10 +12,10 @@ const s = await boot({
   config: 'Config.start.items = {}\nConfig.death.seconds = 1\nregister_command("t_lose", function(_, w) Config.death.loseItems = w[1] == "true" print("t_lose: ok") end)',
   files: {
     'xel_phone/server_config.luau': t => t + `
-Config.contacts.max, Config.contacts.pause = 3, 1
+Config.contacts.pause = 1
 Config.messages.rate, Config.messages.length, Config.messages.page = { 6, 3 }, 40, 5
-Config.messages.history, Config.messages.threads = 12, 3
-Config.calls.ring, Config.calls.rate, Config.calls.log = 2, { 50, 60 }, 5
+Config.messages.history = 12
+Config.calls.ring, Config.calls.rate = 2, { 50, 60 }
 Config.photos.perPlayer, Config.photos.rate = 4, { 12, 4 }
 Config.social.postRate, Config.social.commentRate, Config.social.posts, Config.social.page = { 5, 3 }, { 4, 3 }, 6, 3
 Config.social.comments, Config.social.hideAfter = 5, 2
@@ -168,14 +168,14 @@ await test('contacts: added, changed, removed, and refused', async () => {
   await no(ann, 'empty', 'contacts.save', { name: ' \u200b ', number: C });
   await no(ann, 'invalid', 'contacts.save', { name: { a: 1 }, number: C });
   await no(ann, 'not_found', 'contacts.save', { name: 'Cat', number: C, photo: 'aaaaaaaaaaaaaaaa' });
-  // Several at once into the last places.
+  // The same one twice at once.
   const many = await Promise.all([A, C, B].map(number => send(ann, 'contacts.save', { name: 'x', number })));
   same(many.map(r => r.no ?? 'ok'), ['yourself', 'ok', 'exists'], 'at once');
   await good(ann, 'contacts.remove', many[1].id);
   // Somebody else's contact, by its name.
   await no(bob, 'not_found', 'contacts.save', { id: contact.id, name: 'Mine now', number: C });
   await good(bob, 'contacts.remove', contact.id);
-  same(list((await good(ann, 'contacts.list')).contacts).length, 1, 'still there');
+  same(list((await good(ann, 'contacts.list')).people).length, 1, 'still there');
   same((await good(ann, 'contacts.save', { id: contact.id, name: 'Bob', number: B })).name, 'Bob', 'renamed');
 });
 
@@ -196,7 +196,7 @@ await test('a number given to somebody near: they accept, refuse, or are too far
   await good(ann, 'contacts.share', { to: bob.id });
   await bob.fill({});
   same((await pushed(ann, 'shared', from)).kept, true, 'kept');
-  same(list((await good(bob, 'contacts.list')).contacts).map(c => [c.name, c.number]), [['Ann Dale', A]], "bob's contacts");
+  same(list((await good(bob, 'contacts.list')).people).map(c => [c.name, c.number]), [['Ann Dale', A]], "bob's contacts");
 });
 
 await test('a message: there at once, unread, read; on both sides', async () => {
@@ -206,7 +206,7 @@ await test('a message: there at once, unread, read; on both sides', async () => 
   same([m.number, m.name, m.text, m.at], [A, 'Ann Dale', 'Hello <b>you</b>', sent.at], 'what came');
   await bob.told(/Message from Ann Dale: Hello/, from);
   await until('one unread', async () => (await state(bob)).unread.messages === 1);
-  same(list(await good(bob, 'messages.threads')).map(t => [t.number, t.name, t.unread, t.mine]), [[A, 'Ann Dale', 1, false]], "bob's list");
+  same(list((await good(bob, 'messages.threads')).threads).map(t => [t.number, t.name, t.unread, t.mine]), [[A, 'Ann Dale', 1, false]], "bob's list");
   same(list((await good(bob, 'messages.read', A)).messages).map(x => [x.mine, x.text]), [[false, 'Hello <b>you</b>']], 'read');
   same((await state(bob)).unread.messages, 0, 'none left');
   same(list((await good(ann, 'messages.read', B)).messages).map(x => x.mine), [true], "ann's side");
@@ -227,7 +227,7 @@ await test("nobody writes from, reads or deletes at another's number", async () 
   await gap();
   // The sender is never asked for: what a game adds changes nothing.
   await good(cat, 'messages.send', { to: B, text: 'I am Ann', from: A, number: A });
-  same(list(await good(bob, 'messages.threads')).map(t => t.number).sort(), [A, C].sort(), 'from cat');
+  same(list((await good(bob, 'messages.threads')).threads).map(t => t.number).sort(), [A, C].sort(), 'from cat');
   same(list((await good(cat, 'messages.read', B)).messages).length, 1, "cat sees her own talk with bob, not ann's");
   await good(cat, 'messages.delete', A);
   same(list((await good(bob, 'messages.read', A)).messages).length, 1, 'ann and bob still have theirs');
@@ -264,7 +264,7 @@ await test('off, or away: it waits on the number', async () => {
 });
 const bobby = globalThis.bob2 ?? bob;
 
-await test('a long talk keeps its last messages, a card its last conversations, page by page', async () => {
+await test('a long talk keeps its last messages, page by page', async () => {
   for (let i = 0; i < 15; i++) { if (i % 5 === 0) await gap(); await good(ann, 'messages.send', { to: B, text: 'm' + i }); }
   const seen = [];
   let before, page;
@@ -280,7 +280,7 @@ await test('the number goes with the card: contacts, messages and all', async ()
   const st = await until("cat has bob's", async () => { const r = await state(cat); return list(r.sims).length === 2 && r; });
   same(st.number, C, 'cat keeps using her own');
   await good(cat, 'sim.use', B);
-  same(list((await good(cat, 'contacts.list')).contacts).map(c => c.name), ['Ann Dale'], "bob's contacts are on it");
+  same(list((await good(cat, 'contacts.list')).people).map(c => c.name), ['Ann Dale'], "bob's contacts are on it");
   const from = cat.events.length;
   await gap();
   await good(ann, 'messages.send', { to: B, text: 'Bob?' });
@@ -303,7 +303,7 @@ await test("bob without a card: a new one, a new number, and the old one's messa
   await run(`t_item ${bobby.id} simcard`);
   const fresh = await until('a number', async () => (await state(bobby)).number);
   if ([A, B, C].includes(fresh)) throw new Error('an old number');
-  same(list(await good(bobby, 'messages.threads')), [], 'nothing on it');
+  same(list((await good(bobby, 'messages.threads')).threads), [], 'nothing on it');
   B = fresh;
 });
 
@@ -328,7 +328,7 @@ await test('a call: it rings, is answered, both are on one channel, and off it a
   const over = s.lines.length; await sleep(2500);
   if (s.lines.slice(over).some(l => /t_voice: join/.test(l))) throw new Error('put on a channel after the end');
   same(calls(ann, a0), [['calling', null], ['talking', null], ['ended', 'hung_up']], 'what ann saw');
-  const l = await until('the list', async () => { const r = list(await good(ann, 'calls.log')); return r.length && r; });
+  const l = await until('the list', async () => { const r = list((await good(ann, 'calls.log')).calls); return r.length && r; });
   same([l[0].number, l[0].mine, l[0].answered, l[0].seconds >= 1], [B, true, true, true], "ann's list");
 });
 
@@ -693,7 +693,7 @@ await test('150 notices at once: none is lost to the queue of the database, the 
 });
 
 await test('everything is there after a restart of the resource', async () => {
-  const before = [(await state(ann2)).number, list((await good(ann2, 'contacts.list')).contacts).length, (await state(ann2)).wallpaper];
+  const before = [(await state(ann2)).number, list((await good(ann2, 'contacts.list')).people).length, (await state(ann2)).wallpaper];
   const d = await s.disk('xel_phone');
   const old = 90 * 86400000, count = () => Number(d.get('SELECT count(*) AS n FROM xel_phone_messages').n);
   if (!count()) throw new Error('no message to grow old');
@@ -704,7 +704,7 @@ await test('everything is there after a restart of the resource', async () => {
   for (const p of [ann2, bobby]) await s.line(new RegExp(`t_voice: leave ${p.id} 740000`), 3000, lines); // not left on a channel nobody ends
   same(count(), 0, 'messages of 90 days ago'); d.close();
   const st = await until('the phone', async () => { const r = await send(ann2, 'state').catch(() => ({ no: 1 })); return !r.no && r; }, 20000);
-  same([st.number, list((await good(ann2, 'contacts.list')).contacts).length, st.wallpaper], before, 'the same');
+  same([st.number, list((await good(ann2, 'contacts.list')).people).length, st.wallpaper], before, 'the same');
   if (!(await download(ann2, photo.id)).startsWith?.('iVBOR')) throw new Error('the photo is gone');
 });
 

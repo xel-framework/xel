@@ -60,22 +60,18 @@ Config.theft = {
 Config.numberFormat = "5##-####"
 
 Config.contacts = {
-	max = 100, -- on one SIM
 	name = 30, -- letters
-	blocked = 100, -- numbers one SIM can block
 	reach = 4, -- metres, to share a number with somebody
 	pause = 60, -- seconds before asking someone who said no again
 }
 
--- rate = {how many, in how many seconds}, for one person
+-- rate = {how many, in how many seconds}, for one person. Nobody has a limit on how many people they know, write to or hear from: what is
+-- kept is limited by its age alone, and by the length of each conversation.
 Config.messages = {
 	length = 250, -- letters
 	rate = { 10, 20 },
 	history = 200, -- messages kept in a conversation, on each side
-	keepDays = 60, -- days a message is kept; 0: for ever. What is gone gives its photo's room back
-	threads = 60, -- conversations kept on one SIM with contacts and people one wrote to: the oldest goes as one writes to somebody new
-	strangers = 15, -- and with anybody else. The phone shows 24 in all: fewer than that
-	first = { 8, 600 }, -- first messages to people who don't know the sender, whichever card they write with
+	keepDays = 60, -- days a message is kept, and a call in the list; 0: for ever. What is gone gives its photo's room back
 	page = 30,
 }
 
@@ -84,8 +80,6 @@ Config.calls = {
 	ring = 25, -- seconds
 	how = "phone", -- the voices sound like a phone. "talk": plain, for a platform that doesn't know the word
 	rate = { 6, 60 },
-	log = 50, -- calls kept on one SIM
-	strangers = 15, -- and missed calls from people one doesn't know
 	channel = 740000, -- voice channels from this one on: change it if another script uses them
 }
 
@@ -223,7 +217,7 @@ Config.serverText = {
 			no_room = "There is no room in the pockets.",
 			too_heavy = "That is too heavy to carry.",
 			slow_down = "Not so fast.",
-			too_many_new = "You wrote to many new people. Wait a few minutes before the next one.",
+			not_yours = "This SIM card is in somebody else's name: you can read what is on it, and nothing else.",
 			invalid = "That can't be done.",
 			not_found = "It isn't there any more.",
 			too_long = "That is too long.",
@@ -343,7 +337,7 @@ Config.serverText = {
 			no_room = "Il n'y a plus de place dans les poches.",
 			too_heavy = "C'est trop lourd à porter.",
 			slow_down = "Pas si vite.",
-			too_many_new = "Vous avez écrit à beaucoup de nouvelles personnes. Attendez quelques minutes avant la suivante.",
+			not_yours = "Cette carte SIM est au nom de quelqu'un d'autre : vous pouvez lire ce qu'elle contient, rien de plus.",
 			invalid = "C'est impossible.",
 			not_found = "Ce n'est plus là.",
 			too_long = "C'est trop long.",

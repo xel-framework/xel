@@ -115,15 +115,82 @@ await test('a number belongs to who had it first; its card says which one it is'
   await good(ann, 'contacts.save', { name: 'Bobby', number: B });
   await good(ann, 'messages.send', { to: B, text: 'Before' });
   await good(ann, 'calls.start', C); await sleep(300); await good(ann, 'calls.hangup');
-  await until('the call in the list', async () => list(await good(ann, 'calls.log')).length === 1);
+  await until('the call in the list', async () => list((await good(ann, 'calls.log')).calls).length === 1);
 });
 
-await test("handed over by hand, the card works for who has it, and the line isn't theirs to replace", async () => {
+await test("another's card, given by hand or taken: all of it is read, nothing else, and its holder's messages stay unread", async () => {
+  const before = await good(ann, 'contacts.list'), from = bob.events.length;
+  await good(bob, 'messages.send', { to: A, text: 'For Ann' });
+  await run(`t_take ${bob.id} simcard`);
+  same(await run(`t_give ${ann.id} ${bob.id} simcard`), 'true', 'given');
+  const st = await until('bob has it', async () => { const r = await state(bob); return r.number === A && r; });
+  same([st.holder, st.unread.messages], [false, 1], 'his state');
+  await bob.told(/in somebody else's name: you can read/, from);
+  const id = list(before.people)[0].id;
+  // Read, by whoever has the card.
+  same(list((await good(bob, 'messages.threads')).threads).map(t => t.number), [B], 'its conversations');
+  same(list((await good(bob, 'messages.read', B)).messages).map(m => m.text), ['For Ann', 'Before'], 'its messages');
+  same(await good(bob, 'contacts.list'), before, 'its contacts');
+  same(list((await good(bob, 'contacts.find', 'bob')).people).length, 1, 'found'); await good(bob, 'contacts.blocked');
+  same(list((await good(bob, 'calls.log')).calls).length, 1, 'its calls');
+  // Somebody rings and writes: he reads it, his phone doesn't ring, and the caller isn't told why.
+  const b0 = bob.events.length, c0 = cat.events.length;
+  await good(cat, 'calls.start', A);
+  await cat.next('xel_phone:call', a => a[0].state === 'ended' && a[0].why === 'unavailable', 12000, c0);
+  if (bob.events.slice(b0).some(e => e.name === 'xel_phone:call')) throw new Error('it rang');
+  await good(cat, 'messages.send', { to: A, text: 'Ann?' });
+  same((await bob.next('xel_phone:message', () => true, 5000, b0)).args[0].text, 'Ann?', 'he reads it');
+  await until('the missed call', async () => (await state(bob)).unread.calls === 1);
+  await good(bob, 'calls.log');
+  // Nothing else, one by one.
+  const refused = {
+    'messages.send': [{ to: C, text: 'x' }], 'messages.delete': [B], 'contacts.save': [{ name: 'Cat', number: C }], 'contacts.remove': [id],
+    'contacts.block': [C, true], 'contacts.near': [], 'contacts.share': [{ to: ann.id }], 'calls.start': [C], 'calls.answer': ['x', true],
+  };
+  const writes = [];
+  for (const file of ['messages', 'contacts', 'calls', 'lines', 'photos', 'notices', 'social']) {
+    const code = readFileSync(new URL(`../resources/xel_phone/server/${file}.luau`, import.meta.url), 'utf8');
+    for (const m of code.matchAll(/Phone\.answer\("([\w.]+)", (\{.*?\}), function/g)) {
+      const kind = m[2].match(/sim = ("?\w+"?)/)?.[1];
+      if (/^(messages|contacts|calls|sim)\./.test(m[1]) && !['"read"', '"write"'].includes(kind)) throw new Error(`${m[1]}: neither read nor write`);
+      if (kind === '"write"') writes.push(m[1]);
+    }
+  }
+  same(writes.sort(), Object.keys(refused).sort(), 'every one of them is tried here');
+  for (const [name, args] of Object.entries(refused)) await no(bob, 'not_yours', name, ...args);
+  await no(bob, 'not_yours', 'contacts.save', { id, name: 'Renamed', number: B }); await no(bob, 'not_yours', 'contacts.block', C, false);
+  await no(bob, 'not_yours', 'calls.answer', 'x', false);
+  let mark = bob.events.length;
+  give(bob, ann); await bob.told(/in somebody else's name/, mark);
+  // Nor is anything written on it by a number somebody gives him.
+  await no(cat, 'too_far', 'contacts.share', { to: bob.id });
+  cat.move([2, 0, 10]); await sleep(900);
+  await no(cat, 'they_cannot', 'contacts.share', { to: bob.id });
+  cat.move([300, 0, 10]); await sleep(900);
+  // What is his own still is.
+  await good(bob, 'photos.list'); await good(bob, 'notices.list'); await good(bob, 'settings.set', { off: false });
+  await good(bob, 'social.create', { handle: 'bob_1', name: 'Bob' }); await good(bob, 'social.post', { text: 'Mine' });
+  same(list((await good(bob, 'messages.threads')).threads).map(t => t.unread), [1, 1], 'still unread');
+  // His own card back: it goes first, wherever hers is.
+  await run(`t_item ${bob.id} simcard ${JSON.stringify({ number: B, card: (await row(B)).card })}`);
+  await until('his own', async () => (await state(bob)).number === B);
+  await good(bob, 'messages.send', { to: C, text: 'Mine again' });
+  while ((await cards(bob)).length) await run(`t_take ${bob.id} simcard`);
+  for (const [p, n] of [[ann, A], [bob, B]]) await run(`t_item ${p.id} simcard ${JSON.stringify({ number: n, card: (await row(n)).card })}`);
+  const hers = await until('her number', async () => { const r = await state(ann); return r.number === A && r; });
+  same([hers.holder, hers.unread.messages, hers.unread.calls], [true, 2, 1], 'all as he found it');
+  same(await good(ann, 'contacts.list'), before, 'the same contacts');
+  await good(ann, 'calls.log'); for (const n of [B, C]) await good(ann, 'messages.read', n);
+  same([(await state(ann)).unread.messages, (await state(ann)).unread.calls], [0, 0], 'she has read them');
+  await until('his', async () => (await state(bob)).number === B);
+});
+
+await test("handed over by hand, the card is read by who has it, and the line isn't theirs to replace", async () => {
   same(await run(`t_give ${ann.id} ${bob.id} simcard`), 'true', 'given');
   await until('bob has it', async () => list((await state(bob)).sims).includes(A));
   await good(bob, 'sim.use', A);
   same((await state(bob)).holder, false, 'not in his name');
-  same(list((await good(bob, 'contacts.list')).contacts).map(c => c.name), ['Bobby'], 'he reads the contacts');
+  same(list((await good(bob, 'contacts.list')).people).map(c => c.name), ['Bobby'], 'he reads the contacts');
   await run(`t_take ${bob.id} simcard`); // whichever goes, he asks for hers
   const before = [cash(bob), JSON.stringify(await row(A))];
   same(await ask(bob, A), ['nil not_holder'], "bob for ann's");
@@ -164,9 +231,9 @@ await test('replaced at the shop: same number, contacts, messages and calls; the
   await until('paid', () => cash(ann) === had - 50);
   const st = await until('her number', async () => { const r = await state(ann); return r.number && r; });
   same([st.number, st.holder], [A, true], 'ann');
-  same(list((await good(ann, 'contacts.list')).contacts).map(c => c.name), ['Bobby'], 'contacts');
-  same(list((await good(ann, 'messages.read', B)).messages).map(m => m.text), ['Before'], 'messages');
-  same(list(await good(ann, 'calls.log')).length, 1, 'calls');
+  same(list((await good(ann, 'contacts.list')).people).map(c => c.name), ['Bobby'], 'contacts');
+  same(list((await good(ann, 'messages.read', B)).messages).map(m => m.text), ['For Ann', 'Before'], 'messages');
+  same(list((await good(ann, 'calls.log')).calls).length, 2, 'calls');
   await bob.told(/This SIM card is blocked/, from);
   const his = await state(bob);
   same([list(his.sims), his.number, his.blocked], [[B], B, 1], 'bob');
@@ -338,6 +405,12 @@ await test('a line handed over: only if both say yes, with its card, and it can 
   await until('his', async () => (await state(bob)).number === A);
   same([(await row(A)).holder, (await state(bob)).holder, (await cards(ann)).filter(c => c.number === A).length], [bob.data.citizenid, true, 0], 'the line and the card');
   same(await ask(ann, A), ['nil not_holder'], 'she has no say in it any more');
+  // Everything on it is his now.
+  await good(bob, 'messages.send', { to: C, text: 'New owner' });
+  const kept = list((await good(bob, 'contacts.list')).people)[0];
+  await good(bob, 'contacts.save', { id: kept.id, name: 'Renamed', number: kept.number }); await good(bob, 'contacts.block', C, true); await good(bob, 'contacts.block', C, false);
+  await good(bob, 'calls.start', C); await good(bob, 'calls.hangup');
+  await good(bob, 'messages.delete', C); await good(bob, 'contacts.remove', kept.id);
   await run(`t_take ${bob.id} simcard`);
   same(await ask(bob, A), ['true nil'], 'he has');
   same(await working(A), 1, 'one works');

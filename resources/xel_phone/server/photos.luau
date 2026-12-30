@@ -108,7 +108,7 @@ end
 -- Everything that can show a photo. One that is in nobody's gallery stays while one of these has it.
 local SHOWN = {
 	"SELECT 1 FROM xel_phone_messages s WHERE s.photo = xel_phone_photos.id",
-	"SELECT 1 FROM xel_phone_contacts s WHERE s.photo = xel_phone_photos.id",
+	"SELECT 1 FROM xel_phone_book s WHERE s.photo = xel_phone_photos.id",
 	"SELECT 1 FROM xel_phone_posts s WHERE s.photo = xel_phone_photos.id",
 	"SELECT 1 FROM xel_phone_accounts s WHERE s.avatar = xel_phone_photos.id",
 }
@@ -268,7 +268,7 @@ Phone.answer("photos.get", { rate = { 120, 10 } }, function(player, line, id, i)
 	local row, why = Store.one(
 		[[SELECT substr(data, ?, ?) AS part, size, width, height FROM xel_phone_photos WHERE id = ? AND ((citizenid = ? AND kept = 1)
 		OR EXISTS (SELECT 1 FROM xel_phone_messages s WHERE s.photo = xel_phone_photos.id AND s.number = ?)
-		OR EXISTS (SELECT 1 FROM xel_phone_contacts s WHERE s.photo = xel_phone_photos.id AND s.number = ?)
+		OR EXISTS (SELECT 1 FROM xel_phone_book s WHERE s.photo = xel_phone_photos.id AND s.number = ?)
 		OR (? = 1 AND (EXISTS (SELECT 1 FROM xel_phone_posts s WHERE s.photo = xel_phone_photos.id AND s.hidden = 0)
 		OR EXISTS (SELECT 1 FROM xel_phone_accounts s WHERE s.avatar = xel_phone_photos.id))))]],
 		{ (i - 1) * BACK + 1, BACK, id, player.citizenid, number, number, network and 1 or 0 }

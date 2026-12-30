@@ -7,6 +7,7 @@ local RULES = Config.calls
 
 table.insert(Phone.tables, [[CREATE TABLE IF NOT EXISTS xel_phone_calls(number TEXT NOT NULL, other TEXT NOT NULL, at BIGINT NOT NULL,
 	mine INTEGER NOT NULL, answered INTEGER NOT NULL, seconds INTEGER NOT NULL, missed INTEGER NOT NULL, PRIMARY KEY(number, at))]])
+table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_calls_missed ON xel_phone_calls(number) WHERE missed = 1")
 
 -- {id, from, to?, fromNumber, toNumber, fromName, toName, state = "ringing" or "talking", at, began?, channel?}
 -- from and to are players; no `to`: it rings nowhere, and the caller isn't told why.
@@ -26,15 +27,10 @@ local function tell(call, player, state: string, why: string?)
 end
 
 local function log(call, number: string, other: string, mine: boolean, answered: boolean, seconds: number)
-	Store.together({
-		{
-			"INSERT INTO xel_phone_calls(number, other, at, mine, answered, seconds, missed) VALUES(?, ?, ?, ?, ?, ?, ?)",
-			{ number, other, call.at, mine and 1 or 0, answered and 1 or 0, seconds, (not mine and not answered) and 1 or 0 },
-		},
-		-- A stranger who rings and rings pushes out other strangers' missed calls, and nothing else.
-		Store.last("xel_phone_calls", `number = ? AND mine = 0 AND answered = 0 AND NOT {Phone.KNOWN}`, { number, number, number }, RULES.strangers, true),
-		Store.last("xel_phone_calls", `number = ? AND (mine = 1 OR answered = 1 OR {Phone.KNOWN})`, { number, number, number }, RULES.log),
-	})
+	Store.run(
+		"INSERT INTO xel_phone_calls(number, other, at, mine, answered, seconds, missed) VALUES(?, ?, ?, ?, ?, ?, ?)",
+		{ number, other, call.at, mine and 1 or 0, answered and 1 or 0, seconds, (not mine and not answered) and 1 or 0 }
+	)
 end
 
 -- why: hung_up, refused, no_answer, unavailable, lost
@@ -88,7 +84,7 @@ local function reach(a, b): boolean
 	return type(cross) == "function" and cross(a.source) == true and cross(b.source) == true
 end
 
-Phone.answer("calls.start", { sim = true, rate = RULES.rate }, function(player, line, value)
+Phone.answer("calls.start", { sim = "write", rate = RULES.rate }, function(player, line, value)
 	if not RULES.enabled then
 		return nil, "disabled"
 	elseif line.off then
@@ -104,7 +100,11 @@ Phone.answer("calls.start", { sim = true, rate = RULES.rate }, function(player, 
 	local blocked = Phone.blocks(other, line.number)
 	local to = nil
 	if not blocked then
-		to = Phone.holder(other)
+		local their
+		to, their = Phone.holder(other)
+		if to and not their.mine then
+			to = nil -- somebody else's card doesn't ring: its holder finds a missed call
+		end
 	end
 	local theirName = to and Phone.nameFor(other, line.number)
 	-- Nothing waits from here on.
@@ -149,7 +149,7 @@ local function join(call)
 	end
 end
 
-Phone.answer("calls.answer", { sim = true }, function(player, line, id, yes)
+Phone.answer("calls.answer", { sim = "write" }, function(player, line, id, yes)
 	local call = type(id) == "string" and calls[id]
 	if not call or call.to ~= player or call.state ~= "ringing" then
 		return nil, "not_found"
@@ -188,7 +188,7 @@ function Phone.checkCall(player, line)
 	local call = busy[player.citizenid]
 	if call then
 		local number = if call.from == player then call.fromNumber else call.toNumber
-		if not line.item or line.number ~= number or line.off then
+		if not line.item or line.number ~= number or not line.mine or line.off then
 			finish(call, "lost")
 		end
 	end
@@ -233,19 +233,21 @@ on("resource_stopping", function()
 	end
 end)
 
-Phone.answer("calls.log", { sim = true }, function(player, line)
+Phone.answer("calls.log", { sim = "read" }, function(player, line, before)
+	if before ~= nil and not Phone.isStamp(before) then
+		return nil, "invalid"
+	end
 	local rows, why = Store.all(
-		[[SELECT l.*, c.name FROM xel_phone_calls l LEFT JOIN xel_phone_contacts c ON c.number = l.number AND c.other = l.other
-		WHERE l.number = ? ORDER BY l.at DESC LIMIT 200]],
-		{ line.number }
+		[[SELECT l.*, c.name FROM xel_phone_calls l LEFT JOIN xel_phone_book c ON c.number = l.number AND c.other = l.other
+		WHERE l.number = ? AND l.at < ? ORDER BY l.at DESC LIMIT ?]],
+		{ line.number, before or Store.LAST, Store.PAGE + 1 }
 	)
 	if not rows then
 		return nil, why
 	end
-	local missed = false
-	for i, row in rows do
-		missed = missed or tonumber(row.missed) == 1
-		rows[i] = {
+	local out = {}
+	out.calls, out.more = Store.page(rows, Store.PAGE, function(row)
+		return {
 			number = row.other,
 			name = row.name,
 			at = tonumber(row.at),
@@ -253,9 +255,11 @@ Phone.answer("calls.log", { sim = true }, function(player, line)
 			answered = tonumber(row.answered) == 1,
 			seconds = tonumber(row.seconds),
 		}
-	end
-	if missed and Store.run("UPDATE xel_phone_calls SET missed = 0 WHERE number = ? AND missed = 1", { line.number }) then
+	end)
+	-- Not one that came meanwhile; and for its holder a missed call stays one until they look themselves.
+	if before == nil and rows[1] and line.mine
+		and Store.run("UPDATE xel_phone_calls SET missed = 0 WHERE number = ? AND missed = 1 AND at <= ?", { line.number, rows[1].at }) then
 		Phone.sendState(player)
 	end
-	return rows
+	return out
 end)

@@ -79,7 +79,9 @@ They are the platform's.
 ## Limits of XEL itself, for now
 
 - The only phone is the game's own, with [`xel_phone`](addons/xel_phone.md) in it. There is no screen for a call: it
-  shows on the messages screen.
+  shows on the messages screen, and the list of calls isn't shown anywhere yet. A conversation shows its last 40 bubbles.
+- Contacts and conversations have no limit of number. The platform's own database stops at 1 GB for each resource, photos included: see
+  [Room for messages](addons/xel_phone.md#room-for-messages).
 - A building's flat without an inside of its own can't be [furnished](addons/xel_housing.md).
 - Handcuffs and ropes hold someone still as `/freeze` does: their own game keeps the controls from them, the server can't
   move them itself. What their game lets through anyway hurts nobody: the core cancels every hit of someone with the
