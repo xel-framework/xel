@@ -8,6 +8,7 @@ const probe = `
 go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = tonumber(w[3]), y = tonumber(w[4]), z = 10 }) ~= nil end)
 go("t_items", function(w) return XEL.getPlayer(tonumber(w[1])):itemCount(w[2]) end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):getMoney(w[2] or "cash") end)
+go("t_broke", function(w) local p = XEL.getPlayer(tonumber(w[1])) return p:removeMoney("cash", p:getMoney("cash") - tonumber(w[2])) end)
 go("t_shelf", function(w) return json.encode(call("xel_grow", "shopLines", w[1])) end)
 `;
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -73,8 +74,10 @@ const SELLERS = {
 
   await test('refused: no money, pockets full, walked away, a count that was not offered', async () => {
     const bob = await play(s, 'bob', [0, 0, 10]);
-    let from = await buy(bob, 'grow_hardware', 200, 'Chemistry bench', 5);
+    await s.run(`t_broke ${bob.id} 700`, /t_broke: true/);
+    let from = await buy(bob, 'grow_hardware', 200, 'Camping stove', 1);
     await bob.told(/Not bought: You don't have enough money/, from);
+    same([await count(s, bob, 'lab_stove'), await cash(s, bob)], [0, 700], 'after the refusal');
     from = await buy(bob, 'grow_garden', 0, 'Water jug', 20);
     await bob.told(/Bought for/, from);
     from = await buy(bob, 'grow_garden', 0, 'Water jug', 20);
@@ -83,7 +86,7 @@ const SELLERS = {
     await sleep(1100);
     await look(bob, 'grow_garden', 0);
     await bob.choose('Plant pot');
-    await until('the form', () => bob.ui.kind === 'input');
+    await until('the form', () => bob.ui.kind === 'dialog');
     bob.move([60, 0, 10]); await sleep(400);
     from = bob.events.length;
     await bob.fill({ count: 1 });
@@ -119,6 +122,12 @@ const SELLERS = {
     await s.run('start xel_grow'); await sleep(1500);
     if (!(await look(ann, 'shop', 1000)).includes('Herbs and spices')) throw new Error('not back');
     await close(ann);
+    // A config of xel_shops from before `brought` has them too; with none named, no.
+    for (const [brought, there] of [['nil', true], ['{}', false], ['{ "xel_grow" }', true]]) {
+      await s.change('xel_shops', t => t + `\nConfig.brought = ${brought}\n`);
+      same((await look(ann, 'shop', 1000)).includes('Herbs and spices'), there, `brought = ${brought}`);
+      await close(ann);
+    }
   });
 
   await test('/place city growing: the whole set, someone at each; once; the ones staff removed come back alone', async () => {
@@ -137,9 +146,20 @@ const SELLERS = {
     await until('those by hand to stay', () => ann.places.length === before);
   });
 
-  // The rest changes the config of the same server; the places stay.
+  // The rest changes the config of the same server; the places stay. The core forgets a type only when it starts again.
+  const change = async fn => {
+    await s.change('xel_grow', fn);
+    Object.assign(ann, { places: [], data: null, characters: null, ui: {} });
+    const from = s.lines.length;
+    await s.run('restart xel_core');
+    await s.line(/XEL .* ready/, 15000, from);
+    await ann.hello();
+    if (!ann.data) await ann.select(0);
+    await until('the places', () => ann.places.some(p => p.type === 'shop'), 15000);
+    await sleep(1500);
+  };
   await test('a config from before the table: the old places sell at its prices, the new ones are not there', async () => {
-    await s.change('xel_grow', t => t + `
+    await change(t => t + `
 Config.sellers = nil
 Config.supplier = { account = "bank", items = { { name = "weed_seed", price = 77 } } }
 Config.chemist = { account = "cash", items = { { name = "honey", price = 9 } } }
@@ -165,7 +185,7 @@ Config.sellers = { grow_supplier = { label = "supplier", items = { { name = "wee
   });
 
   await test('an empty table, and lines that make no sense: no error, only a line in the console', async () => {
-    await s.change('xel_grow', t => t + 'Config.sellers, Config.supplier, Config.chemist = {}, nil, nil\n');
+    await change(t => t + 'Config.sellers, Config.supplier, Config.chemist = {}, nil, nil\n');
     await until('no seller left', () => !ann.places.some(p => /supplier|grow_/.test(p.type)));
     const from = s.lines.length;
     await s.change('xel_grow', t => t + `

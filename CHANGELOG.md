@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- What `xel_grow` needs is no longer sold by two people who had everything. There is a garden shop (pots, water, fertiliser), a seed dealer, a
+  hardware shop (drying table, bench, stove, mixer) and a chemist; the seed dealer and the chemist are not on the map. Herbs and spices are in the
+  stores of `xel_shops`. Who sells what, for how much and with whom standing there is one table, `Config.sellers`: add, take out or merge sellers there.
+  `/place`, "The city's shops", puts a whole set down at once, three seed dealers in it to choose from.
+  **After an update nothing changes by itself:** `grow_supplier` and `lab_supplier` places stay where they are and sell all they did. Put the new
+  ones down, then remove the old when you like. With a `config.luau` of your own from before, your two lists and their prices stay as well, and the
+  new sellers come once you take `Config.sellers` and its texts over from the `.new` file.
+- `brought` in `xel_shops`: other resources can put things on the shelves of a shop while they run.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).

@@ -215,7 +215,8 @@ Config.gestures = {
 }
 
 -- Who sells what players need. Each line is a type of place, under its name in /place: change one, take one out, add your
--- own, or move items from one to another. A place whose seller isn't here is on nobody's map until it is back.
+-- own, or move items from one to another. A seller taken out is off the map once the server (or xel_core) restarts; its
+-- places come back with it.
 --   label    its name: a key of Config.text, or the name itself. prompt: the same, for its key
 --   items    what it sells, {name, price}, in this order: items of this resource or any other's
 --   account  what it takes: "cash" (the default), "bank" or "dirty"

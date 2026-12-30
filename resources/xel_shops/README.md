@@ -30,6 +30,7 @@ seller `sellerShare` percent of that. Refused or unpaid, nothing is made. More i
 | `locale` | `"en"` or `"fr"`, or a table you add to `Config.text` |
 | `stock` | What each kind of shop sells, and for how much |
 | `accounts` | `"cash"`, `"bank"` |
+| `brought` | Resources that put things of theirs on the shelves while they run, such as `xel_grow` |
 | `maxCount` | Most of one item per purchase; `max` on an item overrides it |
 | `dealership.share`, `dealership.society` | Percent of each vehicle paid to that job's shared account. 0 turns it off |
 | `dealership.sale` | Sales by a car dealer: `grade`, `margins`, `minMargin`, `maxMargin`, `sellerShare`, `reach`, `wait`, `pause` |

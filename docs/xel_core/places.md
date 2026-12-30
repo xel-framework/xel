@@ -79,6 +79,7 @@ All of it is kept in the place's settings: it stays after a restart, and goes wi
 
 **The city's shops**, in the same menu, puts down all the shops of a kind at once, where the city itself has them: stores, banks,
 clothes shops, barbers, tattoo parlours, gun shops, jewellers, pawn shops, electronics shops, petrol stations and garages for repairs.
+With [`xel_grow`](../addons/xel_grow.md#sellers), its sellers too, as one set: garden shops, hardware shops, seed dealers and chemists.
 
 - Pick a kind, then **Put down the missing**. A shop with a place of the same sort within 30 metres is left as it is, so
   what you put down by hand stays, and choosing it again only fills what is missing.
@@ -90,6 +91,8 @@ clothes shops, barbers, tattoo parlours, gun shops, jewellers, pawn shops, elect
 - Clothes shops are in the middle of the clothes, and reach all around the shop: the button is in front of the player, wherever they
   stand in it. The game's own buttons on the clothes there are hidden (`hidePrompts` in the config), so put these shops down: until
   then nobody can change clothes in them. The console says so when `xel_core` starts.
+- The sellers of `xel_grow` are a proposal: the city has no such shops, so they stand at doors of others, with somebody of XEL's at each.
+  Look at each one, turn or move it, and remove the seed dealers you don't want.
 - **Remove those put down from here** takes away that kind again, those you moved or changed too, and never the ones put down by hand.
 - A kind only shows while its resource runs (`xel_banking` for banks).
 
@@ -104,7 +107,8 @@ Its settings are read when `xel_core` starts.
 | `id` | string | What the command calls it |
 | `type` | string | The [type](#types) of place each becomes |
 | `data` | table | The settings each gets, as with `/place set` |
-| `at` | list | `{ x, y, z }` for each, where a player stands |
+| `at` | list | `{ x, y, z }` for each, where a player stands. A fourth number is the way its person faces. `type = "..."` in one: its own type, in a kind of several |
+| `person` | boolean | `true`: whoever the type has stands there. Without it nobody of XEL's does |
 
 ## Putting one down with commands
 
@@ -161,9 +165,14 @@ name.
 | [`jail_exit`](../addons/xel_jail.md#places) | `xel_jail` | Nothing: it says where they come out |
 | [`fishing`](../addons/xel_fishing.md#places) | `xel_fishing` | Fish, with a rod |
 | [`fish_market`](../addons/xel_fishing.md#places) | `xel_fishing` | Sell their fish |
-| [`grow_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy seeds, pots, water, fertiliser, drying tables |
+| [`grow_garden`](../addons/xel_grow.md#sellers) | `xel_grow` | Buy pots, water and fertiliser |
+| [`grow_seeds`](../addons/xel_grow.md#sellers) | `xel_grow` | Buy seeds |
+| [`grow_hardware`](../addons/xel_grow.md#sellers) | `xel_grow` | Buy drying tables, benches, stoves and mixers |
+| [`grow_chemist`](../addons/xel_grow.md#sellers) | `xel_grow` | Buy ingredients |
+| [`grow_grocer`](../addons/xel_grow.md#sellers) | `xel_grow` | Buy herbs and spices, without `xel_shops` |
+| [`grow_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy seeds, pots, water, fertiliser, drying tables, all in one |
 | [`grow_buyer`](../addons/xel_grow.md#places) | `xel_grow` | Sell weed, coke, meth and pills |
-| [`lab_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy chemicals, additives, benches, stoves and mixers |
+| [`lab_supplier`](../addons/xel_grow.md#places) | `xel_grow` | Buy chemicals, additives, benches, stoves and mixers, all in one |
 | [`casino_cage`](../addons/xel_casino.md#the-games) | `xel_casino` | Buy chips, cash them in |
 | [`casino_roulette`](../addons/xel_casino.md#roulette) | `xel_casino` | Play roulette with everyone at the table |
 | [`casino_blackjack`](../addons/xel_casino.md#blackjack) | `xel_casino` | Play blackjack, five seats |
