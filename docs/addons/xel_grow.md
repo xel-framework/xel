@@ -107,6 +107,9 @@ game's own buttons, on F. After a short bar the passer-by answers:
 - Or they want none. Some of those call the police: with `xel_jobs` started, those on duty get an alert for about that
   place, with its disc on the map.
 
+Somebody sitting in a vehicle, a car, a bike or a boat, is no customer: **Sell** isn't shown for them, and one who gets in
+during the bar stops the sale. Nothing is taken, and they can be asked again later. Somebody standing against a car is one.
+
 Each passer-by is asked once. The game gives its people no name, so this goes by their looks and where they were: one
 who went away and came back may be asked again. What really bounds the sales is counted by the server: `perHour` people
 asked for each character, refusals too, and `area.most` sales around one place, whoever sells. The police on duty can't

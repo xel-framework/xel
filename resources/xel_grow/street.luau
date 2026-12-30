@@ -10,6 +10,7 @@ local record = player -- the platform's player(id): elsewhere `player` is a char
 local KEY = "xel_grow_street" -- the character's hour: {since, asked}, in os.time()
 local HOUR = 3600
 local deals = {} -- {x, y, zone, at}: the last sales, wherever they were
+local rode = {} -- source -> true: their game saw the one being asked get into a vehicle
 
 local function terms()
 	if not rule.on then
@@ -65,7 +66,7 @@ local function real(object, at): boolean
 	end
 	for _, o in objects() do
 		if o.id == object then
-			return o.kind == "ped" and o.ambient == true and XEL.distance(o.pos, at) <= rule.reach + 6 -- places come a moment late
+			return o.kind == "ped" and o.ambient == true and not o.driving and XEL.distance(o.pos, at) <= rule.reach + 6 -- places come a moment late
 		end
 	end
 	return false
@@ -109,7 +110,16 @@ local function sell(player, who)
 	elseif around(r.pos, r.zone or 0) >= rule.area.most then
 		return player:notify(say("streetTired"), "warning")
 	end
-	if not Grow.work(player, nil, "streetOffer", rule.ms) then
+	local source = player.source
+	rode[source] = nil
+	local done = Grow.work(player, nil, "streetOffer", rule.ms, nil, function()
+		return rode[source] == true
+	end)
+	-- Nothing taken, nothing counted: they were never asked to the end.
+	if rode[source] then
+		rode[source] = nil
+		return player:notify(say("streetGone"), "warning")
+	elseif not done then
 		return
 	end
 	r = where(player)
@@ -154,6 +164,10 @@ local function sell(player, who)
 	end
 	player:notify(Grow.why_not(reason), "error")
 end
+
+net.on("xel_grow:rides", function(source)
+	rode[source] = true
+end)
 
 net.on("xel_grow:sell", function(source, who)
 	local character = XEL.getPlayer(source)
