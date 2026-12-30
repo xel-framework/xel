@@ -9,6 +9,7 @@
 --        show     how the page draws it, now and then as they type: show(field), and show(nil) at the end. field: {what, text, send,
 --                 stop}, `text` with its cursor, `send` and `stop` the keys in words. Without it, the button beside the phone has it all
 --        fits     letters the page has room for: the end of a longer one shows
+--        every    seconds between two drawings, for a page where the rest moves a little each time
 --        hint     what an empty field says
 --        text     what is in it already: a draft
 --        next     a question right after another one, not opened by a button
@@ -24,6 +25,8 @@ local FIRST, EVERY = 0.6, 0.2 -- seconds: the page changes its other rows first;
 local BYTES, BUTTON = 240, 60 -- of a field in a page, of the button's words
 local CURSOR = "|"
 local PAD_BUTTONS = { "a", "b", "x", "y", "up", "down", "left", "right", "lb", "rb" }
+local ACTIONS = { "INPUT_GAME_MENU_CANCEL", "INPUT_GAME_MENU_ACCEPT", "INPUT_GAME_MENU_UP", "INPUT_GAME_MENU_DOWN", "INPUT_GAME_MENU_LEFT", "INPUT_GAME_MENU_RIGHT",
+	"INPUT_FRONTEND_CANCEL", "INPUT_FRONTEND_ACCEPT", "INPUT_FRONTEND_RRIGHT", "INPUT_FRONTEND_RDOWN" } -- the phone's own
 local KEYS = { "w", "a", "s", "d", "e", "f", "space", "shift", "enter", "escape", "up", "down", "left", "right" }
 
 local now_writing -- what was asked, and {letters, done, from, till, draw}
@@ -77,7 +80,19 @@ end
 
 -- Not before the page is ready for it, and not at every letter.
 local function again(line)
-	line.draw = line.draw or math.max(line.from + FIRST, line.drawn + EVERY)
+	line.draw = line.draw or math.max(line.from + FIRST, line.drawn + (line.every or EVERY))
+end
+
+-- The phone does nothing by itself while they write: B would leave the page with it, too. Nor does it take the end of the press that
+-- ended it. What the buttons do is blocked, not the buttons: those were seen to come through hidden.
+local hidden = false
+local function hide(on_: boolean)
+	if hidden ~= on_ and type(input.block) == "function" then
+		hidden = on_
+		for _, one in ACTIONS do
+			pcall(input.block, one, on_, "phone")
+		end
+	end
 end
 
 local function finish(sent: boolean)
@@ -149,6 +164,7 @@ function PHONE_WRITE(ask): (string?, string)
 	now_writing = line
 	input.capture(true)
 	input.text(true)
+	hide(true)
 	draw(line)
 	return coroutine.yield()
 end
@@ -179,6 +195,9 @@ on("tick", function()
 	local text = line and input.typed() or ""
 	local other = device(text ~= "")
 	if not line then
+		if hidden and now() - ended >= AGAIN then
+			hide(false)
+		end
 		return
 	elseif other then
 		again(line)
@@ -199,12 +218,12 @@ on("tick", function()
 			table.insert(line.letters, utf8.char(code))
 		end
 	end
-	if text ~= "" then
+	if text ~= "" then -- a key can come with the text or without it, as the platform has it
 		line.till = now() + SECONDS
 		again(line)
-	elseif open and input.pad_pressed("a") then
+	elseif open and (input.pad_pressed("a") or input.pressed("enter")) then
 		return finish(true)
-	elseif input.pad_pressed("b") or now() > line.till or (type(phone.state) == "function" and phone.state() == -1) then
+	elseif input.pad_pressed("b") or input.pressed("escape") or now() > line.till or (type(phone.state) == "function" and phone.state() == -1) then
 		return finish(false) -- the phone went away with what they were writing it on
 	end
 	if line.draw and now() >= line.draw then

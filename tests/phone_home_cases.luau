@@ -219,7 +219,7 @@ case("the feed's first entry writes a post, with the photo just taken", function
 	eq(PHONE_WRITING(), true, "its page is for nothing else") eq(thread[1].name, "Words for the photo") eq(thread[1].text, "| Type on the keyboard") eq(thread[2].name, "A: post") eq(thread[2].text, "B: cancel")
 	type_in("Suns") HOST.wait(0.2) thread = feeds.network[1].thread eq(thread[1].text, "Suns|") eq(thread[2].name, "Enter: post")
 	type_in("\27")
-	eq(PHONE_WRITING(), false) eq(times("social.post"), 2, "given up") eq(feeds.network[1].thread[1].text, "Not sent: Suns") eq(#feeds.network[1].thread, 1)
+	eq(PHONE_WRITING(), false) eq(times("social.post"), 2, "given up") eq(feeds.network[1].thread[1].text, "Not sent: Suns") eq(#feeds.network[1].thread, 2, "as many rows as it opened with")
 	HOST.keys.space = true HOST.wait(0.02) HOST.keys.space = nil
 	eq(PHONE_WRITING(), false, "the press that ended it opens nothing")
 	HOST.wait(0.5)

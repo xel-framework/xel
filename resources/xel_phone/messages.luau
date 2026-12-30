@@ -13,6 +13,7 @@ end
 local ROWS = 40 -- of a conversation, shown at most. Its lists: 24, a page of the server's and the two that turn it
 local BYTES = 255 -- of one bubble; a longer message goes on in the next
 local LETTERS, NAME_LETTERS = 250, 40 -- until the server says
+local CALM = 0.35 -- seconds between two drawings of the field in a conversation: the bubbles above it hop each time
 local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
@@ -40,7 +41,7 @@ local view = first -- the list on the screen
 local turning = false -- another one is on its way
 local narrow = false -- only the first row of the list, for a moment: the finger goes to it
 local talk = nil -- the open conversation: {id, messages, menu?, photos?, photo?}
-local typing = nil -- what they write in a row of the list: {id, field}; a page of its own, with nothing else on it
+local typing = nil -- what they write in a row of the list: {id, field}
 local drafts = {} -- number -> a message they gave up or that wasn't sent
 local shown = {} -- the ids of the buttons under it, the lowest first, as the phone has them
 local stale, busy, last = false, false, -AGAIN
@@ -230,12 +231,7 @@ local function draw()
 	end
 	local list, above = {}, {}
 	call_rows(above)
-	if typing then
-		-- The row they chose is the field, and the next one says the keys. (With another row after it, the phone changes it without a jump.)
-		local field = typing.field
-		table.insert(above, { id = typing.id, name = PHONE_CLEAN(field.what), text = PHONE_CLEAN(field.text), opens = false })
-		table.insert(above, { id = "keys", name = PHONE_CLEAN(field.send), text = field.stop and PHONE_CLEAN(field.stop), opens = false })
-	elseif not number then
+	if not number then
 		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	else
 		if view.kind ~= "talks" then
@@ -276,6 +272,16 @@ local function draw()
 	end
 	if narrow then
 		list = { list[1] }
+	end
+	if typing then
+		-- A page of its own: the field, then the keys (with another row after it, the phone changes a row without a jump). The
+		-- finger is on one of the two, and moves nothing until the end.
+		local field = typing.field
+		above = {
+			{ id = typing.id, name = PHONE_CLEAN(field.what), text = PHONE_CLEAN(field.text), opens = false },
+			{ id = "keys", name = PHONE_CLEAN(field.send), text = field.stop and PHONE_CLEAN(field.stop), opens = false },
+		}
+		list = {}
 	end
 	local ok, why = pcall(phone.screen_messages, NAME, { threads = list, suggested = above, conversation = talk and talk_of(talk) or nil })
 	if not ok then
@@ -442,7 +448,7 @@ local function send(to: string, mine, id: string?)
 	local show = if mine then in_talk(mine) else in_list(id :: string)
 	local text, left = PHONE_WRITE({
 		what = say("writingTo") .. " " .. name_of(to), verb = "send", most = limits.message or LETTERS, text = drafts[to],
-		show = show, fits = if mine then nil else WIDE, next = mine == nil, keep = mine == nil,
+		show = show, fits = if mine then nil else WIDE, every = if mine then CALM else nil, next = mine == nil, keep = mine == nil,
 	})
 	if who ~= loaded then
 		return
@@ -657,7 +663,7 @@ local BUTTONS = {
 		done_("photoSent", XEL.callback("messages.send", { to = mine.id, photo = one.id }))
 	end,
 	addContact = function(mine)
-		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, show = in_talk(mine) })
+		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, show = in_talk(mine), every = CALM })
 		if name and name ~= "" then
 			done_("contactKept", XEL.callback("contacts.save", { name = name, number = mine.id }))
 		end

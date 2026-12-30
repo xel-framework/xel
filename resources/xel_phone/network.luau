@@ -8,7 +8,7 @@ local NAME = "network"
 local POSTS = 10 -- one page of the server's
 local AGAIN = 5 -- seconds before the posts are read again
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for; anything else waits for the tile
-local OPENS = "422779b5" -- the words of the button that opens a post's comments: the page to write on, too
+local COMMENTS = { "422779b5", "ad155836" } -- the button that opens a post's page, and the title of it: one writes there, too
 local STOCK = "590c3b27" -- the feed ours takes the place of
 local LETTERS, COMMENT, HANDLE = 300, 150, 20 -- of a post, a comment and a name, unless the server says less
 
@@ -37,21 +37,26 @@ local function thread_of(post)
 	end
 end
 
--- What its page of comments shows: the place to write first, then what was said.
+-- What its page of comments shows: the place to write, then what was said, the newest first. The page keeps the number of rows it
+-- opened with, and only their words change: so there are two at least, and the second says the keys while they write.
 local function lay(post)
 	local mine = field_at == post and field or nil
 	local left = drafts[post.at or ENTRY]
-	local key = say(if PHONE_PAD() then "padSend" else "keySend")
-	post.thread = {
-		if mine then { name = mine.what, text = mine.text }
-			else { name = say(if post.at then "comment" else "newPost"), text = if left then `{say("draft")} {left}` else (say("pressToWrite"):gsub("{key}", key)) },
-	}
+	local rows = table.clone(post.said or {})
 	if mine then
-		table.insert(post.thread, { name = mine.send, text = mine.stop or "..." })
+		rows[1] = { name = mine.send, text = mine.stop or "..." }
+		table.insert(rows, 1, { name = mine.what, text = mine.text })
+	else
+		if #rows == 0 then
+			rows[1] = if post.at then { name = say("noComments"), text = say("firstComment") } else { name = say("photo"), text = say("newPostPhoto") }
+		end
+		local key = say(if PHONE_PAD() then "padSend" else "keySend")
+		table.insert(rows, 1, {
+			name = say(if post.at then "comment" else "newPost"),
+			text = if left then `{say("draft")} {left}` else (say("pressToWrite"):gsub("{key}", key)),
+		})
 	end
-	for _, said in post.said or {} do
-		table.insert(post.thread, said)
-	end
+	post.thread = rows
 end
 
 local function put(post)
@@ -194,7 +199,9 @@ local function read()
 	end
 	list = posts
 	if type(text) == "table" and type(text.set) == "function" then
-		pcall(text.set, OPENS, say("comments"))
+		for _, label in COMMENTS do
+			pcall(text.set, label, say("comments"))
+		end
 	end
 	if open then
 		PHONE_SCREENS.posts(NAME, list)
