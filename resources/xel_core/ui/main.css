@@ -847,8 +847,9 @@ body:has(> #loading.clear:not([hidden])) :is(#characters, #person-coming) { opac
 #characters .rows.locked .row:not([aria-pressed="true"]) { cursor: progress; }
 #characters .rows:not(.locked) .row:not([aria-pressed="true"]):is(:focus, :hover) {
   background: color-mix(in srgb, var(--accent) 34%, transparent); }
-/* With a controller, an action that has no button on it isn't offered at all. */
-html[data-input="pad"] :is(.button, .hint, #menu footer button):has(> .cap.no-pad) { display: none; }
+/* With a controller, an action that has no button on it isn't offered at all. Not so for what can be done
+   with an item: its list is walked with the arrows. */
+html[data-input="pad"] :is(.button:not(.action), .hint, #menu footer button):has(> .cap.no-pad) { display: none; }
 #characters .primary { flex: 1; }
 #characters .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem .75rem; padding: .25rem 1.875rem 1.625rem; }
 #characters .fields .wide { grid-column: 1 / -1; }

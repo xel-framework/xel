@@ -317,7 +317,10 @@ try {
     await press('accept');
     if (await page('window.boards')) throw new Error('A opens the board');
     if (await page(`document.activeElement === ${field}`)) throw new Error('A stays on the amount');
-    console.log('ok   an amount with a controller: left and right change it, A goes on and opens no board');
+    await press('back');
+    const shown = await page(`[...document.querySelectorAll('#inventory .acts [data-action]')].filter((b) => b.offsetParent).map((b) => b.dataset.action).join(' ')`);
+    if (!/give.*drop.*destroy/.test(shown)) throw new Error(`with a controller only: ${shown}`);
+    console.log('ok   an amount with a controller: left and right change it, A goes on and opens no board; what has no button of its own is there too');
   } catch (e) {
     failed++;
     console.log(`FAIL an amount with a controller: ${e.message}`);

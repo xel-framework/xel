@@ -52,6 +52,7 @@
 - Throwables: more of them picked up while they are put away are no longer lost now and then, and the last one leaves the pockets once
   thrown. It stayed there, to be thrown again and again.
 - With a controller, A on an amount of the inventory goes on to the button, and X opens the platform's board to write it. A opened that board each time.
+- With a controller, the inventory offers all that can be done with an item: to take it from a bag or a boot, give, drop and destroy it were missing.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go
   in with `arms = true`.
 - New pictures for the items, in one style, in XEL's own inventory too.

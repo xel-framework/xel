@@ -5,7 +5,7 @@
 -- as one a hosting panel cut at 1 MB, is named in the server's console.
 UiFiles = {
 	["ui/index.html"] = 2075,
-	["ui/main.css"] = 81603,
+	["ui/main.css"] = 81697,
 	["ui/icons.js"] = 37672,
 	["ui/items.js"] = 4762,
 	["ui/items.webp"] = 783036,
