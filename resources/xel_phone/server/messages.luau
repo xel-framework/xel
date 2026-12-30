@@ -7,28 +7,14 @@ local RULES = Config.messages
 
 table.insert(Phone.tables, [[CREATE TABLE IF NOT EXISTS xel_phone_messages(number TEXT NOT NULL, other TEXT NOT NULL, at BIGINT NOT NULL,
 	mine INTEGER NOT NULL, body TEXT NOT NULL, photo TEXT, PRIMARY KEY(number, other, at))]])
-table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_messages_photo ON xel_phone_messages(photo)")
+table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_messages_photo ON xel_phone_messages(photo) WHERE photo IS NOT NULL")
+table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_messages_at ON xel_phone_messages(at)") -- for those that go by their age
 -- The last line of each conversation, for the list.
 table.insert(Phone.tables, [[CREATE TABLE IF NOT EXISTS xel_phone_threads(number TEXT NOT NULL, other TEXT NOT NULL, at BIGINT NOT NULL,
 	mine INTEGER NOT NULL, body TEXT NOT NULL, photo INTEGER NOT NULL, unread INTEGER NOT NULL, PRIMARY KEY(number, other))]])
--- The conversations whoever has the card wrote in, even when those lines are gone. With the contacts, these are the people
--- they know. What strangers write only ever pushes out what other strangers wrote: a card costs little.
-table.insert(Phone.tables, "CREATE TABLE IF NOT EXISTS xel_phone_known(number TEXT NOT NULL, other TEXT NOT NULL, PRIMARY KEY(number, other))")
--- Once, for the conversations from before this table: nobody can say any more which ones were answered, so all of them.
-table.insert(Phone.tables, [[INSERT INTO xel_phone_known(number, other) SELECT number, other FROM xel_phone_threads
-	WHERE NOT EXISTS (SELECT 1 FROM xel_phone_known) ON CONFLICT(number, other) DO NOTHING]])
-
-local KNOWN = "(other IN (SELECT other FROM xel_phone_known WHERE number = ?) OR other IN (SELECT other FROM xel_phone_contacts WHERE number = ?))"
-Phone.KNOWN = KNOWN -- of a row with `number` and `other`; its two values are that number
-
--- The statement for a contact that goes or changes number: the conversation doesn't become a stranger's.
-function Phone.stillKnown(id: string, number: string)
-	return {
-		[[INSERT INTO xel_phone_known(number, other) SELECT t.number, t.other FROM xel_phone_threads t
-		JOIN xel_phone_contacts c ON c.number = t.number AND c.other = t.other WHERE c.id = ? AND c.number = ? ON CONFLICT(number, other) DO NOTHING]],
-		{ id, number },
-	}
-end
+-- For the list, the newest first, and how many wait to be read.
+table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_threads_at ON xel_phone_threads(number, at)")
+table.insert(Phone.tables, "CREATE INDEX IF NOT EXISTS xel_phone_threads_unread ON xel_phone_threads(number, unread) WHERE unread > 0")
 
 -- The statements that put one message on one side.
 local function side(list, number: string, other: string, at: number, mine: boolean, body: string, photo: string?)
@@ -48,36 +34,6 @@ local function side(list, number: string, other: string, at: number, mine: boole
 		WHERE number = ? AND other = ? ORDER BY at DESC LIMIT 1 OFFSET ?)]],
 		{ number, other, number, other, RULES.history },
 	})
-	-- And beyond the number of conversations: with people they know only as they write themselves.
-	if mine then
-		table.insert(list, { "INSERT INTO xel_phone_known(number, other) VALUES(?, ?) ON CONFLICT(number, other) DO NOTHING", { number, other } })
-		table.insert(list, Store.last("xel_phone_threads", "number = ? AND " .. KNOWN, { number, number, number }, RULES.threads))
-	else
-		table.insert(list, Store.last("xel_phone_threads", "number = ? AND NOT " .. KNOWN, { number, number, number }, RULES.strangers, true))
-	end
-	table.insert(list, {
-		"DELETE FROM xel_phone_messages WHERE number = ? AND other NOT IN (SELECT other FROM xel_phone_threads WHERE number = ?)",
-		{ number, number },
-	})
-	table.insert(list, {
-		"DELETE FROM xel_phone_known WHERE number = ? AND other NOT IN (SELECT other FROM xel_phone_threads WHERE number = ?)",
-		{ number, number },
-	})
-end
-
--- Waits. Whether a message starts a conversation with somebody who doesn't know the sender; nil when it can't be known. When
--- they are blocked, it is by the sender's own list: nothing may tell them.
-local function is_first(from: string, to: string, blocked: boolean): boolean?
-	local rows
-	if blocked then
-		rows = Store.all("SELECT other FROM xel_phone_threads WHERE number = ? AND other = ?", { from, to })
-	else
-		rows = Store.all(
-			"SELECT other FROM xel_phone_threads WHERE number = ? AND other = ? UNION ALL SELECT other FROM xel_phone_contacts WHERE number = ? AND other = ?",
-			{ to, from, to, from }
-		)
-	end
-	return if rows then #rows == 0 else nil
 end
 
 local function shown(row)
@@ -93,8 +49,7 @@ function Phone.oldMessages()
 	Store.together({
 		{ "DELETE FROM xel_phone_messages WHERE at < ?", { before } },
 		{ "DELETE FROM xel_phone_threads WHERE at < ?", { before } },
-		{ [[DELETE FROM xel_phone_known WHERE NOT EXISTS (SELECT 1 FROM xel_phone_threads t
-			WHERE t.number = xel_phone_known.number AND t.other = xel_phone_known.other)]] },
+		{ "DELETE FROM xel_phone_calls WHERE at < ?", { before } },
 	})
 	Phone.sweep()
 end
@@ -102,32 +57,38 @@ set_interval(86400000, function()
 	XEL.thread(Phone.oldMessages)
 end)
 
-Phone.answer("messages.threads", { sim = true }, function(_, line)
+Phone.answer("messages.threads", { sim = "read" }, function(_, line, before)
+	if before ~= nil and not Phone.isStamp(before) then
+		return nil, "invalid"
+	end
 	local rows, why = Store.all(
-		[[SELECT t.*, c.name, k.other AS known FROM xel_phone_threads t LEFT JOIN xel_phone_contacts c ON c.number = t.number AND c.other = t.other
-		LEFT JOIN xel_phone_known k ON k.number = t.number AND k.other = t.other WHERE t.number = ? ORDER BY t.at DESC LIMIT 200]],
-		{ line.number }
+		[[SELECT t.other, t.at, t.mine, substr(t.body, 1, 80) AS body, t.photo, t.unread, c.name, c.photo AS face, b.other AS blocked FROM xel_phone_threads t
+		LEFT JOIN xel_phone_book c ON c.number = t.number AND c.other = t.other
+		LEFT JOIN xel_phone_blocks b ON b.number = t.number AND b.other = t.other
+		WHERE t.number = ? AND t.at < ? ORDER BY t.at DESC LIMIT ?]],
+		{ line.number, before or Store.LAST, Store.PAGE + 1 }
 	)
 	if not rows then
 		return nil, why
 	end
 	local out = {}
-	for i, row in rows do
-		out[i] = {
+	out.threads, out.more = Store.page(rows, Store.PAGE, function(row)
+		return {
 			number = row.other,
 			name = row.name,
+			face = row.face,
+			blocked = row.blocked ~= nil,
 			text = row.body,
 			photo = tonumber(row.photo) == 1,
 			mine = tonumber(row.mine) == 1,
 			at = tonumber(row.at),
 			unread = tonumber(row.unread),
-			known = row.known ~= nil or row.name ~= nil,
 		}
-	end
+	end)
 	return out
 end)
 
-Phone.answer("messages.read", { sim = true }, function(player, line, value, before)
+Phone.answer("messages.read", { sim = "read" }, function(player, line, value, before)
 	local other, why = Phone.number(value)
 	if not other then
 		return nil, why
@@ -137,16 +98,20 @@ Phone.answer("messages.read", { sim = true }, function(player, line, value, befo
 	local rows
 	rows, why = Store.all(
 		"SELECT * FROM xel_phone_messages WHERE number = ? AND other = ? AND at < ? ORDER BY at DESC LIMIT ?",
-		{ line.number, other, before or 9007199254740991, RULES.page + 1 }
+		{ line.number, other, before or Store.LAST, RULES.page + 1 }
 	)
 	if not rows then
 		return nil, why
 	end
-	local out = { messages = {}, more = #rows > RULES.page }
-	for i = 1, math.min(#rows, RULES.page) do
-		out.messages[i] = shown(rows[i])
+	local out = {}
+	out.messages, out.more = Store.page(rows, RULES.page, shown)
+	if before == nil then
+		out.person, why = Phone.person(line.number, other)
+		if why then
+			return nil, why
+		end
 	end
-	if before == nil and rows[1] then
+	if before == nil and rows[1] and line.mine then -- for its holder it stays unread until they read it themselves
 		-- Not one that came while these were read.
 		Store.run("UPDATE xel_phone_threads SET unread = 0 WHERE number = ? AND other = ? AND unread > 0 AND at <= ?", { line.number, other, rows[1].at })
 		Phone.sendState(player)
@@ -154,7 +119,7 @@ Phone.answer("messages.read", { sim = true }, function(player, line, value, befo
 	return out
 end)
 
-Phone.answer("messages.send", { sim = true, rate = RULES.rate }, function(player, line, form)
+Phone.answer("messages.send", { sim = "write", rate = RULES.rate }, function(player, line, form)
 	if type(form) ~= "table" then
 		return nil, "invalid"
 	elseif line.off then
@@ -177,12 +142,6 @@ Phone.answer("messages.send", { sim = true, rate = RULES.rate }, function(player
 	end
 	-- Someone who is blocked isn't told: on their side it is sent.
 	local blocked = Phone.blocks(other, line.number)
-	local first = is_first(line.number, other, blocked)
-	if first == nil then
-		return nil, "database"
-	elseif first and not Phone.allow(player.citizenid, "messages.first", RULES.first) then
-		return nil, "too_many_new"
-	end
 	local at, list = Phone.stamp(), {}
 	side(list, line.number, other, at, true, body, form.photo)
 	if not blocked then
@@ -212,7 +171,7 @@ Phone.answer("messages.send", { sim = true, rate = RULES.rate }, function(player
 	return { at = at, mine = true, text = body, photo = form.photo }
 end)
 
-Phone.answer("messages.delete", { sim = true }, function(player, line, value)
+Phone.answer("messages.delete", { sim = "write" }, function(player, line, value)
 	local other, why = Phone.number(value)
 	if not other then
 		return nil, why
@@ -220,7 +179,6 @@ Phone.answer("messages.delete", { sim = true }, function(player, line, value)
 	local done = Store.together({
 		{ "DELETE FROM xel_phone_messages WHERE number = ? AND other = ?", { line.number, other } },
 		{ "DELETE FROM xel_phone_threads WHERE number = ? AND other = ?", { line.number, other } },
-		{ "DELETE FROM xel_phone_known WHERE number = ? AND other = ?", { line.number, other } },
 	})
 	if not done then
 		return nil, "database"

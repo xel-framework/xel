@@ -139,6 +139,19 @@ function Store.maybe(value)
 	return if value == nil then db.NULL else value
 end
 
+-- The phone's lists are read a page at a time: its screen takes 24 rows, and two are for going on and back.
+Store.PAGE = 22
+Store.LAST = 9007199254740991 -- later than anything
+
+-- Rows asked for with one more than a page holds: those of the page, and whether there are others.
+function Store.page(rows, most: number, shown)
+	local out = {}
+	for i = 1, math.min(#rows, most) do
+		out[i] = shown(rows[i])
+	end
+	return out, #rows > most
+end
+
 ---------------------------------------------------------------------------
 -- Small things
 ---------------------------------------------------------------------------
@@ -206,6 +219,26 @@ function Phone.text(value: any, most: number): (string?, string?)
 	return text
 end
 
+-- A name as it is sorted and looked for: small letters without their accents, the same in every database.
+local PLAIN = {}
+for base, letters in {
+	a = "àáâãäåāăąÀÁÂÃÄÅĀĂĄ", c = "çćčÇĆČ", d = "ďđðĎĐÐ", e = "èéêëēėęěÈÉÊËĒĖĘĚ", g = "ğĞ", i = "ìíîïīįıÌÍÎÏĪĮİ", l = "łľŁĽ", n = "ñńňÑŃŇ",
+	o = "òóôõöøōőÒÓÔÕÖØŌŐ", r = "řŕŘŔ", s = "śšşșŚŠŞȘ", t = "ťţțŤŢȚ", u = "ùúûüūůűųÙÚÛÜŪŮŰŲ", y = "ýÿÝŸ", z = "źžżŹŽŻ", ae = "æÆ", oe = "œŒ", ss = "ß",
+} do
+	for _, code in utf8.codes(letters) do
+		PLAIN[code] = base
+	end
+end
+function Phone.plain(text: string): string
+	local out = {}
+	for _, code in utf8.codes(text) do
+		if code < 0x0300 or code > 0x036F then -- an accent written apart
+			table.insert(out, PLAIN[code] or utf8.char(code))
+		end
+	end
+	return table.concat(out):lower()
+end
+
 -- Whether they may once more. By character, not by player number: leaving and coming back changes nothing.
 local used = {} -- "key:citizen id" -> when, oldest first
 function Phone.allow(who: string, key: string, rate): boolean
@@ -264,7 +297,8 @@ end
 ---------------------------------------------------------------------------
 
 -- fn(player, line, ...): `line` is what they carry now (Phone.look). Everything after it comes from a player's game.
--- rule: sim = true (needs a number), rate = {count, seconds}.
+-- rule: rate = {count, seconds}; sim: it needs a number. "write": and the line has to be in their name, for anything that changes or
+-- uses it. "read": whoever carries the card may, so it changes nothing at all. true: nothing of the card's is touched.
 function Phone.answer(name: string, rule, fn)
 	XEL.registerCallback(name, function(player, ...)
 		if not Phone.ready then
@@ -281,6 +315,8 @@ function Phone.answer(name: string, rule, fn)
 			return nil, "no_phone"
 		elseif rule.sim and not line.number then
 			return nil, Phone.whyNoNumber(line)
+		elseif rule.sim == "write" and not line.mine then
+			return nil, "not_yours"
 		end
 		return fn(player, line, ...)
 	end)

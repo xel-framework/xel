@@ -165,7 +165,8 @@ function Phone.whyNoNumber(line): string
 	return if line.inBag then "sim_in_bag" elseif line.blocked > 0 then "sim_blocked" else "no_sim"
 end
 
--- Waits. {item?, look?, model?, tint?, number?, sims, inBag, blocked, off} of what is in their pockets now, or nil and why. A card from a shop
+-- Waits. {item?, look?, model?, tint?, number?, mine, sims, inBag, blocked, off} of what is in their pockets now, or nil and why. mine: the line of that
+-- number is in their name; if not, they may only read what is on it. A card from a shop
 -- or a command has no number yet: it gets one here.
 function Phone.look(player)
 	local p = person(player.citizenid)
@@ -203,7 +204,12 @@ function Phone.look(player)
 			end
 		end
 		if not blank then
-			line.number = if table.find(line.sims, p.number) then p.number else line.sims[1]
+			line.number = if table.find(line.sims, p.number) then p.number else nil
+			for _, number in line.sims do -- one of their own before somebody else's
+				line.number = line.number or (Phone.holds(player.citizenid, number) and number or nil)
+			end
+			line.number = line.number or line.sims[1]
+			line.mine = line.number ~= nil and Phone.holds(player.citizenid, line.number)
 			line.inBag = line.item ~= nil and not line.number and in_bag(player)
 			if player.source then
 				lines[player.source] = line
@@ -259,11 +265,11 @@ local function state_of(player, line)
 		sims = line.sims,
 		blocked = line.blocked,
 		inBag = line.inBag == true,
-		holder = line.number ~= nil and Phone.holds(player.citizenid, line.number),
+		holder = line.mine,
 		off = p.off == true,
 		wallpaper = p.wallpaper,
 		unread = {
-			messages = line.number and count("SELECT SUM(unread) AS n FROM xel_phone_threads WHERE number = ?", line.number) or 0,
+			messages = line.number and count("SELECT SUM(unread) AS n FROM xel_phone_threads WHERE number = ? AND unread > 0", line.number) or 0,
 			calls = line.number and count("SELECT COUNT(*) AS n FROM xel_phone_calls WHERE number = ? AND missed = 1", line.number) or 0,
 			notices = count("SELECT COUNT(*) AS n FROM xel_phone_notices WHERE citizenid = ?", player.citizenid),
 		},
@@ -271,7 +277,6 @@ local function state_of(player, line)
 		words = Phone.reasons(),
 		limits = {
 			message = Config.messages.length,
-			contacts = Config.contacts.max,
 			name = Config.contacts.name,
 			photoWidth = Config.photos.width,
 			photoBytes = Config.photos.bytes,
@@ -354,7 +359,7 @@ local function first_card(player)
 end
 
 local function same(a, b): boolean
-	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.blocked == b.blocked and a.inBag == b.inBag
+	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.mine == b.mine and a.blocked == b.blocked and a.inBag == b.inBag
 		and table.concat(a.sims, " ") == table.concat(b.sims, " ")
 end
 
@@ -380,6 +385,9 @@ local function refresh(player)
 			end
 			if line.inBag and not (before and before.inBag) then
 				player:notify(Phone.why("sim_in_bag"), "warning")
+			end
+			if line.item and line.number and not line.mine and not (before and before.item and before.number == line.number) then
+				player:notify(Phone.why("not_yours"), "warning")
 			end
 			if not same(before, line) then
 				Phone.sendState(player)
@@ -488,7 +496,7 @@ for name in Config.phones do
 	end)
 end
 
-Phone.answer("sim.use", { sim = true }, function(player, line, number)
+Phone.answer("sim.use", { sim = "read" }, function(player, line, number)
 	if type(number) ~= "string" or not table.find(line.sims, number) then
 		return nil, "not_found"
 	elseif not choose(player, "number", number) then

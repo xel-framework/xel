@@ -9,9 +9,8 @@ const s = await boot({
   config: 'Config.start.items = {}',
   files: {
     'xel_phone/server_config.luau': t => t + `
-Config.messages.threads, Config.messages.strangers, Config.messages.history = 3, 2, 3
-Config.messages.rate, Config.messages.first = { 500, 10 }, { 4, 3 }
-Config.calls.ring, Config.calls.rate, Config.calls.log, Config.calls.strangers = 1, { 500, 10 }, 3, 2
+Config.messages.history, Config.messages.rate = 3, { 500, 10 }
+Config.calls.ring, Config.calls.rate = 1, { 500, 10 }
 Config.notices.max, Config.notices.network = 5, 2
 Config.social.postRate, Config.social.commentRate = { 500, 10 }, { 500, 10 }
 Config.social.comments, Config.social.commentsEach = 6, 3
@@ -39,10 +38,9 @@ const run = line => s.run(line, new RegExp(`${line.split(' ')[0]}: (.*)`)).then(
 const state = p => good(p, 'state');
 const edit = async sql => { const d = await s.disk('xel_phone'); d.run(sql); d.close(); };
 const count = async (table, where) => { const d = await s.disk('xel_phone'); try { return Number(d.get(`SELECT count(*) AS n FROM ${table} WHERE ${where}`).n); } finally { d.close(); } };
-const threads = async p => list(await good(p, 'messages.threads')).map(t => t.number);
+const threads = async p => list((await good(p, 'messages.threads')).threads).map(t => t.number);
 const texts = async (p, n) => list((await good(p, 'messages.read', n)).messages).map(m => m.text);
 const titles = async p => list(await good(p, 'notices.list')).map(n => n.title);
-const gap = () => sleep(3100); // past Config.messages.first
 const wrote = (p, to, text) => good(p, 'messages.send', { to, text });
 // Another cheap card, in use: its number.
 const card = async p => {
@@ -63,90 +61,101 @@ const n = {};
 for (const p of [ann, bob, cat, dan]) { await run(`t_item ${p.id} phone`); n[p.name] = await until('a number', async () => (await state(p)).number); }
 
 let cards = [];
-await test('a stranger with many SIM cards pushes out neither a contact nor somebody one has answered', async () => {
+await test('strangers with many SIM cards push out nothing, and one may write to as many new people as one likes', async () => {
   await good(ann, 'contacts.save', { name: 'Bob', number: n.bob });
   await wrote(bob, n.ann, 'From a friend');
-  await wrote(dan, n.ann, 'Is it for sale?');
-  await wrote(ann, n.dan, 'Yes');
-  for (let i = 0; i < 4; i++) await wrote(dan, n.ann, 'd' + i); // her answer isn't among the last three any more
-  for (let i = 0; i < 6; i++) { if (i % 3 === 0) await gap(); cards.push(await card(cat)); await wrote(cat, n.ann, 'spam ' + i); }
-  same(await threads(ann), [cards[5], cards[4], n.dan, n.bob], 'her conversations');
-  same([await texts(ann, n.bob), await texts(ann, n.dan)], [['From a friend'], ['d3', 'd2', 'd1']], 'what is in them');
-  same(list(await good(ann, 'messages.threads')).map(t => t.known), [false, false, true, true], 'known or not');
-  same([await count('xel_phone_threads', `number = '${n.ann}'`), await count('xel_phone_messages', `number = '${n.ann}'`)], [4, 6], 'nothing else is left of the others');
+  for (let i = 0; i < 5; i++) await wrote(dan, n.ann, 'd' + i);
+  for (let i = 0; i < 12; i++) { cards.push(await card(cat)); await wrote(cat, n.ann, 'spam ' + i); }
+  same(await threads(ann), [...cards].reverse().concat(n.dan, n.bob), 'her conversations');
+  same([await texts(ann, n.bob), await texts(ann, n.dan)], [['From a friend'], ['d4', 'd3', 'd2']], 'what is in them');
+  for (const one of cards) await wrote(ann, one, 'Not interested');
+  same((await threads(ann)).length, 14, 'after she answered');
 });
 
-await test('first messages to new people are counted by character: other cards change nothing, and people one knows still get theirs', async () => {
-  await gap();
-  const fresh = [];
-  for (let i = 0; i < 5; i++) fresh.push(await card(dan));
-  await sleep(3100);
-  for (let i = 0; i < 4; i++) { await good(dan, 'sim.use', fresh[i]); await wrote(dan, n.bob, 'x' + i); }
-  await good(dan, 'sim.use', fresh[4]);
-  await no(dan, 'too_many_new', 'messages.send', { to: n.bob, text: 'one more' });
-  same((await state(dan)).words.too_many_new.length > 10, true, 'its words');
-  await good(dan, 'sim.use', fresh[3]);
-  await wrote(dan, n.bob, 'again'); // there is a conversation already
-  await good(dan, 'sim.use', n.dan);
-  await wrote(dan, n.ann, 'to somebody who answered');
-  await good(dan, 'sim.use', fresh[4]);
-  await gap();
-  await wrote(dan, n.bob, 'later');
-  await good(dan, 'sim.use', n.dan);
-});
-
-await test('a blocked sender sees no difference, whatever the other did with the conversation', async () => {
-  await gap();
+await test('a blocked sender sees no difference, and nothing comes', async () => {
   await good(cat, 'sim.use', cards[0]);
   await wrote(cat, n.bob, 'hello');
   await good(bob, 'contacts.block', cards[0], true);
   await good(bob, 'messages.delete', cards[0]);
-  for (let i = 0; i < 8; i++) await wrote(cat, n.bob, 'b' + i);
+  for (let i = 0; i < 4; i++) await wrote(cat, n.bob, 'b' + i);
   same((await threads(bob)).includes(cards[0]), false, 'nothing came');
+  same(list((await good(bob, 'contacts.blocked')).people).map(p => [p.number, p.blocked]), [[cards[0], true]], 'and can be found again');
+  same((await good(bob, 'messages.read', cards[0])).person.blocked, true, 'blocked');
 });
 
-await test('a contact taken off, or given another number: the conversation is still kept; deleted, it is a stranger again', async () => {
-  const c = list((await good(ann, 'contacts.list')).contacts)[0];
-  await good(ann, 'contacts.remove', c.id);
-  await gap();
-  for (const one of [cards[1], cards[2], cards[3]]) { await good(cat, 'sim.use', one); await wrote(cat, n.ann, 'more'); }
-  same((await threads(ann)).includes(n.bob), true, "bob's");
-  const again = await good(ann, 'contacts.save', { name: 'Bob', number: n.bob });
-  await good(ann, 'contacts.save', { id: again.id, name: 'Bob', number: cards[5] });
-  same(await count('xel_phone_known', `number = '${n.ann}' AND other = '${n.bob}'`), 1, 'known');
-  await good(ann, 'contacts.remove', again.id);
-  await good(ann, 'messages.delete', n.bob);
-  same(await count('xel_phone_known', `number = '${n.ann}' AND other = '${n.bob}'`), 0, 'not any more');
-  await wrote(bob, n.ann, 'Hello?');
-  same(list(await good(ann, 'messages.threads')).find(t => t.number === n.bob).known, false, 'a stranger');
-});
-
-await test('one\'s own conversations have a limit too: the oldest goes as one writes to somebody new', async () => {
-  await gap();
-  for (const one of [cards[0], cards[1], cards[2]]) await wrote(ann, one, 'mine');
-  const known = list(await good(ann, 'messages.threads')).filter(t => t.known).map(t => t.number);
-  same(known, [cards[2], cards[1], cards[0]], 'the last three');
-});
-
-await test('conversations from before this: all of them stay, however many strangers write', async () => {
-  await edit(`DELETE FROM xel_phone_threads WHERE number = '${n.ann}'; DELETE FROM xel_phone_messages WHERE number = '${n.ann}';
-    DROP TABLE xel_phone_known; ` + [1, 2, 3].map(i => `INSERT INTO xel_phone_threads(number, other, at, mine, body, photo, unread) VALUES('${n.ann}', '500-000${i}', ${1.7e12 + Date.now() % 1e9 + 1e11 + i}, 0, 'old ${i}', 0, 1);
-    INSERT INTO xel_phone_messages(number, other, at, mine, body) VALUES('${n.ann}', '500-000${i}', ${1.7e12 + Date.now() % 1e9 + 1e11 + i}, 0, 'old ${i}');`).join(' '));
-  await s.run('restart xel_phone'); await sleep(1500);
-  await until('the phone', async () => { const r = await send(cat, 'state').catch(() => ({ no: 1 })); return !r.no; }, 20000);
-  for (const one of [cards[3], cards[4], cards[5]]) { await good(cat, 'sim.use', one); await wrote(cat, n.ann, 'new'); }
-  same((await threads(ann)).filter(t => t.startsWith('500-000')).sort(), ['500-0001', '500-0002', '500-0003'], 'the old ones');
-  same((await threads(ann)).length, 5, 'and two strangers');
-});
-
-await test('calls: a stranger who rings again and again leaves the calls one made, and those of people one knows', async () => {
-  await good(ann, 'contacts.save', { name: 'Bob', number: n.bob });
+await test('calls: strangers who ring again and again leave every other call in the list', async () => {
   await ring(bob, n.ann); await ring(ann, n.dan);
-  for (const one of [cards[0], cards[1], cards[2], cards[3]]) { await good(cat, 'sim.use', one); await ring(cat, n.ann); }
-  await sleep(300);
-  same(list(await good(ann, 'calls.log')).map(c => c.number), [cards[3], cards[2], n.dan, n.bob], 'her list');
-  await ring(ann, n.dan); await ring(ann, n.dan); await sleep(300);
-  same(list(await good(ann, 'calls.log')).map(c => c.number), [n.dan, n.dan, cards[3], cards[2], n.dan], 'the oldest of her own goes');
+  for (const one of cards.slice(0, 4)) { await good(cat, 'sim.use', one); await ring(cat, n.ann); }
+  await ring(ann, n.dan); await sleep(300);
+  same(list((await good(ann, 'calls.log')).calls).map(c => c.number), [n.dan, cards[3], cards[2], cards[1], cards[0], n.dan, n.bob], 'her list');
+});
+
+// Every page of a list, one after the other: what is in them, the slowest answer and the largest.
+const pages = async (p, name, key, next, ...first) => {
+  const all = [], most = { ms: 0, bytes: 0, pages: 0 };
+  for (let cursor, page; !page || page.more;) {
+    const from = performance.now();
+    page = await good(p, name, ...first, ...(cursor === undefined ? [] : [cursor]));
+    most.ms = Math.max(most.ms, Math.round(performance.now() - from)); most.bytes = Math.max(most.bytes, JSON.stringify(page).length); most.pages++;
+    const rows = list(page[key]);
+    if (rows.length > 22 || !rows.length && page.more) throw new Error(`${name}: a page of ${rows.length}`);
+    all.push(...rows); cursor = rows.at(-1)?.[next];
+  }
+  console.log(`      ${name}: ${all.length} in ${most.pages} pages, ${most.ms} ms and ${most.bytes} bytes at most`);
+  return all;
+};
+const again = async () => {
+  await s.run('restart xel_phone'); await sleep(1500);
+  await until('the phone', async () => { const r = await send(dan, 'state').catch(() => ({ no: 1 })); return !r.no; }, 20000);
+};
+
+await test('500 contacts and 500 conversations with strangers: every one is reached, page by page, and found by a part of its name or number', async () => {
+  const many = 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)';
+  await edit(`INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '530' || (1000 + i), '530-' || (1000 + i), 1 FROM n;
+    INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '540' || (1000 + i), '540-' || (1000 + i), 1 FROM n;
+    INSERT INTO xel_phone_book(id, number, other, name, sort) ${many} SELECT 'seed00000000' || (1000 + i), '${n.dan}', '530-' || (1000 + i), 'Client ' || (1500 - i), 'client ' || (1500 - i) FROM n;
+    INSERT INTO xel_phone_threads(number, other, at, mine, body, photo, unread) ${many} SELECT '${n.dan}', '540-' || (1000 + i), ${Date.now()} - i * 1000, 0, 'A taxi please, as soon as you can, to the harbour, for four people and their bags, and thank you', 0, 1 FROM n;
+    INSERT INTO xel_phone_messages(number, other, at, mine, body) SELECT number, other, at, mine, body FROM xel_phone_threads WHERE number = '${n.dan}' AND other LIKE '540-%';`);
+  await again();
+  for (const [name, number] of [['Élodie', n.ann], ['zoé', n.bob], ['100%_sure!', cards[0]], ['Zoe', cards[1]]]) await good(dan, 'contacts.save', { name, number });
+  const people = await pages(dan, 'contacts.list', 'people', 'number');
+  same([people.length, new Set(people.map(p => p.number)).size], [504, 504], 'contacts, each once');
+  same([people[0].name, people[1].name, people[500].name, people[501].name, ...people.slice(502).map(p => p.name).sort()], ['100%_sure!', 'Client 1000', 'Client 1499', 'Élodie', 'Zoe', 'zoé'], 'by the alphabet');
+  const talks = await pages(dan, 'messages.threads', 'threads', 'at');
+  same([talks.length, new Set(talks.map(t => t.number)).size, talks.every((t, i) => !i || t.at < talks[i - 1].at)], [501, 501, true], 'conversations, the newest first');
+  same((await state(dan)).unread.messages, 500, 'unread');
+  const found = async (text, ...after) => { const r = await good(dan, 'contacts.find', text, ...after); return [list(r.people).map(p => p.name ?? p.number), r.exact ?? null]; };
+  same(await found('elod'), [['Élodie'], n.ann], 'without its accent');
+  same(await found('ÉLODIE'), [['Élodie'], n.ann], 'in capitals');
+  same((await found('zoe'))[1], null, 'two of that name');
+  same(await found('100%'), [['100%_sure!'], cards[0]], 'a sign that means something to a database');
+  same((await found('%'))[0], ['100%_sure!'], 'the sign alone'); same((await found('_'))[0], ['100%_sure!'], 'and another'); same(await found("' OR 1=1"), [[], null], 'an order');
+  same(await found('Client 1234'), [['Client 1234'], '530-1266'], 'a whole name');
+  same((await found('client'))[0].length, 22, 'a page');
+  same((await pages(dan, 'contacts.find', 'people', 'number', 'client')).length, 500, 'all of those');
+  same(await found('540-1499'), [['540-1499'], '540-1499'], 'nobody\'s number');
+  same(await found('5401 49'), [Array.from({ length: 10 }, (_, i) => '540-149' + i), null], 'the start of a number');
+  same(await found(n.cat), [[], n.cat], 'a number they never wrote to');
+  for (const bad of [[], ['   '], [{ a: 1 }], ['x'.repeat(500)]]) if (!(await send(dan, 'contacts.find', ...bad)).no) throw new Error('taken: ' + JSON.stringify(bad));
+  for (const [name, bad] of [['messages.threads', 'x'], ['messages.threads', {}], ['contacts.list', 5], ['contacts.list', 'x'.repeat(99)], ['contacts.blocked', {}], ['calls.log', 'x']]) await no(dan, 'invalid', name, bad);
+  await no(dan, 'invalid', 'contacts.find', 'a', 5);
+  // The last one of a page is deleted while they look at it: the next one still comes.
+  const page = list((await good(dan, 'contacts.list')).people), last_ = page.at(-1);
+  await good(dan, 'contacts.remove', last_.id);
+  if ((await good(dan, 'contacts.list', last_.number)).no) throw new Error('refused');
+  for (let i = 0; i < 25; i++) await good(dan, 'contacts.block', '530-' + (1001 + i), true);
+  same((await pages(dan, 'contacts.blocked', 'people', 'number')).length, 25, 'blocked');
+  same(list((await good(dan, 'contacts.find', '530-1002')).people).map(p => p.blocked), [true], 'and it is said');
+  await wrote(dan, '540-1500', 'On my way');
+  same([(await threads(dan))[0], await texts(dan, '540-1500')].flat()[0], '540-1500', 'the oldest one, answered, comes first');
+});
+
+await test('messages and calls go by their age alone', async () => {
+  const old = 61 * 86400000;
+  await edit(`UPDATE xel_phone_threads SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '540-14%'; UPDATE xel_phone_messages SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '540-14%';
+    UPDATE xel_phone_calls SET at = at - ${old} WHERE number = '${n.ann}' AND other = '${n.bob}'`);
+  await again(); await sleep(500);
+  same([await count('xel_phone_threads', `number = '${n.dan}'`), await count('xel_phone_messages', `number = '${n.dan}' AND other LIKE '540-14%'`), list((await good(ann, 'calls.log')).calls).length], [401, 0, 6], 'what is left');
 });
 
 const posts = [];

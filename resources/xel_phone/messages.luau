@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Messages between players, on the phone's own conversations: the list with each last line, one open with its bubbles and photos,
--- and the contacts, since the stock app for them crashes the game. What else can be done with somebody is in the buttons under
+-- and the contacts, since the stock app for them crashes the game. Each list is read a page at a time. What else can be done with somebody is in the buttons under
 -- their conversation: calling them, a photo of the gallery, their contact, blocking. A call shows here too: at the top of the
 -- list, and in the buttons. The server keeps it all, and decides what is sent.
 
@@ -10,7 +10,7 @@ if not Config.messages or type(phone) ~= "table" or type(phone.screen_messages) 
 	return
 end
 
-local THREADS, ROWS = 24, 40 -- shown at most: conversations, and rows of one
+local ROWS = 40 -- of a conversation, shown at most. Its lists: 24, a page of the server's and the two that turn it
 local BYTES = 255 -- of one bubble; a longer message goes on in the next
 local LETTERS, NAME_LETTERS = 250, 40 -- until the server says
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
@@ -23,11 +23,22 @@ local tile = nil -- our app's id
 local limits, number = {}, nil
 local bagged = false -- their only card is in the bag
 local without = nil -- why there is no number, in the server's words
-local threads, contacts, names = {}, {}, {} -- names: number -> contact
-local blocked = {} -- number -> true
+local own = false -- the line is in their name; if not they only read, and see no button the server would refuse
+local names = {} -- number -> what the card says of it: {id?, name?, photo?, key?, blocked}
+local LISTS = { -- what the server is asked for each, where its rows are, and what its next page begins after
+	talks = { ask = "messages.threads", rows = "threads", after = "at" },
+	book = { ask = "contacts.list", rows = "people", after = "number" },
+	blocked = { ask = "contacts.blocked", rows = "people", after = "number" },
+	found = { ask = "contacts.find", rows = "people", after = "number" },
+}
+local function list_of(kind: string, words: string?)
+	return { kind = kind, words = words, rows = {}, page = 1, from = {}, more = false } -- from: page -> what it begins after
+end
+local first = list_of("talks") -- the newest conversations, where one comes back to
+local view = first -- the list on the screen
+local turning = false -- another one is on its way
 local talk = nil -- the open conversation: {id, messages, menu?, photos?, photo?}
 local shown = {} -- the ids of the buttons under it, the lowest first, as the phone has them
-local book = false -- the list is of the contacts, not of the conversations
 local stale, busy, last = false, false, -AGAIN
 
 local function tell(why)
@@ -70,8 +81,21 @@ local function split(text): { string }
 end
 
 local function name_of(id: string): string
-	local contact = names[id]
-	return contact and PHONE_CLEAN(contact.name) or id
+	local one = names[id]
+	return one and PHONE_CLEAN(one.name or "") or id
+end
+
+local function is_blocked(id: string): boolean
+	return names[id] ~= nil and names[id].blocked == true
+end
+
+-- What the server has just said of a number. id: of the contact, which a list of conversations doesn't say.
+local function learn(number, name, photo, blocked, id)
+	local old = names[number]
+	names[number] = {
+		name = name, photo = photo, blocked = blocked == true, id = id or (name and old and old.id) or nil,
+		key = if photo and old and old.photo == photo then old.key else nil,
+	}
 end
 
 local function face(id: string): string?
@@ -115,7 +139,8 @@ local function call_rows(above)
 	if not call then
 		return
 	end
-	local who = names[call.number] and name_of(call.number) or call.name or call.number
+	local known = names[call.number]
+	local who = if known and known.name then name_of(call.number) else call.name or call.number
 	if call.state == "incoming" then
 		table.insert(above, { id = "call", name = say("answer"), text = PHONE_CLEAN(PHONE_CALL_WORDS(who)), avatar = face(call.number), opens = false })
 		table.insert(above, { id = "refuse", name = say("refuse"), opens = false })
@@ -127,8 +152,10 @@ end
 -- The buttons under a conversation, the lowest first: {id, words}. The finger stays on the same place when they change: what
 -- comes under it, the press before, is never what can't be undone.
 local function buttons_of(mine)
-	local call, contact = PHONE_CALL(), names[mine.id]
-	if mine.menu == "photo" then
+	local call, contact = PHONE_CALL(), names[mine.id] and names[mine.id].name
+	if not own then
+		return {}
+	elseif mine.menu == "photo" then
 		return { { "less", say("back") }, { "sendPhoto", say("sendThis") }, { "nextPhoto", say("nextPhoto") } }
 	elseif mine.menu == "noContact" or mine.menu == "noTalk" then
 		return { { mine.menu .. "Yes", say(mine.menu) }, { "less", say("back") } }
@@ -137,7 +164,7 @@ local function buttons_of(mine)
 			{ "less", say("back") },
 			if contact then { "noContact", say("noContact") } else { "addContact", say("addContact") },
 			{ "photo", say("sendPhoto") },
-			if blocked[mine.id] then { "unblock", say("unblock") } else { "block", say("block") },
+			if is_blocked(mine.id) then { "unblock", say("unblock") } else { "block", say("block") },
 			{ "noTalk", say("noTalk") },
 		}
 	elseif call and call.state == "incoming" then
@@ -157,7 +184,7 @@ local function talk_of(mine)
 	local name = name_of(mine.id)
 	if call and call.number == mine.id then
 		name = PHONE_CLEAN(PHONE_CALL_WORDS(name))
-	elseif blocked[mine.id] then
+	elseif is_blocked(mine.id) then
 		name = PHONE_CLEAN(`{name} ({say("blocked")})`)
 	end
 	local rows
@@ -183,40 +210,41 @@ local function draw()
 	if not number then
 		-- Too long for a row, the server's words about the bag: said once on the screen, short here.
 		table.insert(above, if bagged then { id = "none", name = say("simInBag"), text = say("simInBagHint"), opens = false } else { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
-	elseif book then
-		table.insert(above, { id = "back", name = say("allMessages"), opens = false })
-		table.insert(above, { id = "add", name = say("newContact"), opens = false })
-		for _, one in contacts do
-			if #list < THREADS then
-				local text = if blocked[one.number] then `{one.number} ({say("blocked")})` else one.number
-				table.insert(list, { id = one.number, name = name_of(one.number), text = PHONE_CLEAN(text), avatar = one.key })
-			end
-		end
-		for other in blocked do -- nobody's name, but to be found again
-			if not names[other] and #list < THREADS then
-				table.insert(list, { id = other, name = other, text = say("blocked") })
-			end
-		end
 	else
-		table.insert(above, { id = "new", name = say("newMessage"), text = say("newMessageHint"), opens = false })
-		table.insert(above, { id = "book", name = say("contacts"), text = say("myNumber") .. " " .. number, opens = false })
-		local known = 0
-		for _, one in threads do
-			known += if one.known then 1 else 0
+		if view.kind ~= "talks" then
+			table.insert(above, { id = "back", name = say("allMessages"), opens = false })
+		elseif own then
+			table.insert(above, { id = "new", name = say("newMessage"), text = say("newMessageHint"), opens = false })
+		else
+			table.insert(above, { id = "none", name = say("readOnly"), text = say("readOnlyHint"), opens = false })
 		end
-		-- However many strangers wrote last, half of the list is for the people they know.
-		local strangers = THREADS - math.min(known, THREADS // 2)
-		for _, one in threads do
-			if not one.known then
-				strangers -= 1
-			end
-			if #list < THREADS and (one.known or strangers >= 0) then
+		if view.kind == "book" and own then
+			table.insert(above, { id = "add", name = say("newContact"), opens = false })
+		end
+		if view.kind ~= "blocked" then
+			table.insert(above, { id = "find", name = say("find"), text = PHONE_CLEAN(view.words or say("findHint")), opens = false })
+		end
+		if view.kind == "talks" then
+			table.insert(above, { id = "book", name = say("contacts"), text = say(if own then "myNumber" else "itsNumber") .. " " .. number, opens = false })
+		elseif view.kind == "book" then
+			table.insert(above, { id = "blocked", name = say("blockedNumbers"), opens = false })
+		end
+		if view.page > 1 then
+			table.insert(list, { id = "newer", name = say("previous"), text = `{say("page")} {view.page - 1}`, opens = false })
+		end
+		for _, one in view.rows do
+			local row = { id = one.number, name = name_of(one.number), avatar = face(one.number) }
+			if view.kind == "talks" then
 				local text = PHONE_CLEAN(one.text) or say(one.photo and "photo" or "nothing")
-				table.insert(list, {
-					id = one.number, name = name_of(one.number), avatar = face(one.number), unread = (tonumber(one.unread) or 0) > 0,
-					text = PHONE_CLEAN(if one.mine then say("you") .. " " .. text else text),
-				})
+				row.unread, row.text = (tonumber(one.unread) or 0) > 0, PHONE_CLEAN(if one.mine then say("you") .. " " .. text else text)
+			else
+				local under = if names[one.number].name then one.number else nil
+				row.text = if is_blocked(one.number) then (if under then `{under} ({say("blocked")})` else say("blocked")) else under
 			end
+			table.insert(list, row)
+		end
+		if view.more then
+			table.insert(list, { id = "older", name = say("more"), text = `{say("page")} {view.page + 1}`, opens = false })
 		end
 	end
 	local ok, why = pcall(phone.screen_messages, NAME, { threads = list, suggested = above, conversation = talk and talk_of(talk) or nil })
@@ -242,6 +270,9 @@ local function read_talk(who: number)
 		stale = stale or LATER[why] == true
 		return
 	end
+	if type(got.person) == "table" then
+		learn(mine.id, got.person.name, got.person.photo, got.person.blocked, got.person.id)
+	end
 	local keys = {}
 	for _, message in mine.messages do
 		if message.photo then
@@ -252,7 +283,7 @@ local function read_talk(who: number)
 		message.key = message.photo and keys[message.photo]
 	end
 	mine.messages = got.messages
-	for _, one in threads do
+	for _, one in if own then first.rows else {} do
 		if one.number == mine.id then
 			one.unread = 0
 		end
@@ -270,37 +301,65 @@ local function read_talk(who: number)
 	end
 end
 
+-- Waits. One page of a list, as the server has it now: whether it came, or why not.
+local function fetch(list): (boolean, string?)
+	local def, who = LISTS[list.kind], loaded
+	local got, why
+	if list.words then
+		got, why = XEL.callback(def.ask, list.words, list.from[list.page])
+	else
+		got, why = XEL.callback(def.ask, list.from[list.page])
+	end
+	if who ~= loaded then
+		return false, nil
+	elseif type(got) ~= "table" or type(got[def.rows]) ~= "table" then
+		return false, why or "failed"
+	end
+	local rows = got[def.rows]
+	for _, one in rows do
+		if list.kind == "talks" then
+			learn(one.number, one.name, one.face, one.blocked)
+		else
+			learn(one.number, one.name, one.photo, one.blocked, one.id)
+		end
+	end
+	list.rows, list.more, list.exact = rows, got.more == true, got.exact
+	list.from[list.page + 1] = rows[#rows] and rows[#rows][def.after]
+	return true
+end
+
+-- Waits. The faces of who is on the page, one after the other.
+local function faces(list, who: number)
+	for _, row in list.rows do
+		local one = names[row.number]
+		if one and one.photo then -- each time: the game holds a few pictures only, and one from another page may be gone
+			local key = PHONE_PICTURE(one.photo)
+			if who ~= loaded or view ~= list then
+				return
+			elseif key and names[row.number] and names[row.number].photo == one.photo and names[row.number].key ~= key then
+				names[row.number].key = key
+				draw()
+			end
+		end
+	end
+end
+
 -- Waits.
 local function read(who: number)
-	local list, why = XEL.callback("messages.threads")
+	local list = view
+	local there, why = fetch(list)
 	if who ~= loaded then
 		return
 	end
 	stale = stale or LATER[why] == true
-	threads = type(list) == "table" and list or threads
-	local got = XEL.callback("contacts.list")
-	if who ~= loaded then
-		return
-	elseif type(got) == "table" and type(got.contacts) == "table" then
-		contacts, names, blocked = got.contacts, {}, {}
-		for _, one in contacts do
-			names[one.number] = one
-		end
-		for _, other in type(got.blocked) == "table" and got.blocked or {} do
-			blocked[other] = true
-		end
+	if there and #list.rows == 0 and list.page > 1 then
+		list.page, list.from, stale = 1, {}, true -- what was on it has gone
 	end
 	draw()
 	read_talk(who)
-	for _, one in contacts do
-		if one.photo and not one.key then
-			one.key = PHONE_PICTURE(one.photo)
-			if who ~= loaded then
-				return
-			end
-		end
+	if who == loaded then
+		faces(list, who)
 	end
-	draw()
 end
 
 local function refresh()
@@ -317,7 +376,9 @@ local function refresh()
 		if not ok then
 			print("xel_phone: " .. tostring(why))
 		end
-		busy = false
+		if who == loaded then
+			busy = false
+		end
 	end)
 end
 
@@ -339,18 +400,41 @@ local function send(to: string, next: boolean?): boolean
 	return true
 end
 
--- Someone they typed: a contact by name, the whole of it or its start if it is the only one, else a number as it is.
-local function someone(text: string): string
-	local wanted, found = text:lower(), nil
-	for _, one in contacts do
-		local name = tostring(one.name):lower()
-		if name == wanted then
-			return one.number
-		elseif name:sub(1, #wanted) == wanted then
-			found = if found == nil then one.number else false
-		end
+-- Waits. Another list on the screen, or another page of it: what is there stays until it has come. Whether it did.
+local function turn(list): boolean
+	if turning then
+		return false
 	end
-	return found or text
+	local who = loaded
+	turning = true
+	local ok, there, why = pcall(fetch, list)
+	turning = false
+	if who ~= loaded then
+		return false
+	elseif not ok or not there then
+		tell(why)
+		return false
+	end
+	view = list
+	draw()
+	XEL.thread(faces, list, who)
+	return true
+end
+
+local function back()
+	view, first.page, first.from = first, 1, {}
+	draw()
+	refresh()
+end
+
+-- The same list at another page.
+local function page(by: number)
+	local list = table.clone(view)
+	list.page += by
+	if list.page == 1 and list.kind == "talks" then
+		return back()
+	end
+	turn(list)
 end
 
 local CALLS = {
@@ -369,13 +453,34 @@ local function choose(id: string)
 		end
 	elseif id == "refuse" then
 		CALLS.refuse()
-	elseif id == "book" or id == "back" then
-		book = id == "book"
-		draw()
+	elseif id == "back" then
+		back()
+	elseif id == "book" or id == "blocked" then
+		turn(list_of(id))
+	elseif id == "older" or id == "newer" then
+		page(if id == "older" then 1 else -1)
+	elseif id == "find" then
+		local words = PHONE_WRITE(say("find"), limits.name or NAME_LETTERS)
+		if words and words ~= "" and turn(list_of("found", words)) and #view.rows == 0 then
+			XEL.notify(say("nobodyFound"))
+		end
 	elseif id == "new" then
-		local who = PHONE_WRITE(say("to"), limits.name or NAME_LETTERS)
-		if who and who ~= "" then
-			send(someone(who), true)
+		-- Someone by their name or number. When it can be several people, they are shown, to choose.
+		local words = PHONE_WRITE(say("to"), limits.name or NAME_LETTERS)
+		if not words or words == "" then
+			return
+		end
+		local list = list_of("found", words)
+		local there, why = fetch(list)
+		if not there then
+			tell(why)
+		elseif list.exact then
+			send(list.exact, true)
+		elseif #list.rows == 0 then
+			XEL.notify(say("nobodyFound"))
+		else
+			view = list
+			draw()
 		end
 	elseif id == "add" then
 		local name = PHONE_WRITE(say("contactName"), limits.name or NAME_LETTERS)
@@ -451,7 +556,7 @@ local BUTTONS = {
 	end,
 	noContactYes = function(mine)
 		local contact = names[mine.id]
-		if contact then
+		if contact and contact.id then
 			done_("contactGone", XEL.callback("contacts.remove", contact.id))
 		end
 	end,
@@ -504,14 +609,14 @@ table.insert(PHONE_HEARS, function(e): boolean
 	if not tile or (e.app ~= tile and e.kind ~= "exit") then
 		return false
 	elseif e.kind == "exit" then
-		talk, book = nil, false
+		talk, view = nil, first
 		reading()
 		draw()
 		return false -- the others' too
 	elseif e.kind == "focus" and e.action == nil then
-		talk, book = nil, false
+		talk = nil
 		reading()
-		refresh() -- on the tile: there when it opens
+		back() -- on the tile: there when it opens
 	elseif e.action == "open" then
 		open_talk(e.thread)
 	elseif e.action == "close" then
@@ -532,7 +637,7 @@ end)
 
 local function close()
 	if tile then
-		tile, talk, book = nil, nil, false
+		tile, talk, view = nil, nil, first
 		reading()
 		pcall(phone.app_remove, NAME)
 		pcall(phone.hide, SCREEN, false)
@@ -557,16 +662,19 @@ end
 table.insert(PHONE_STATES, function(got)
 	if not got then
 		loaded += 1
-		threads, contacts, names, blocked, number, stale, busy = {}, {}, {}, {}, nil, false, false
+		first, names, number, stale, busy, turning = list_of("talks"), {}, nil, false, false, false
+		view = first
 		return close()
 	end
 	limits = type(got.limits) == "table" and got.limits or limits
 	local words = PHONE_WORDS or {}
 	local why = if got.inBag then words.sim_in_bag or words.no_sim elseif (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
-	local changed = got.number ~= number or not number and why ~= without
-	number, without, bagged = got.number, why, got.inBag == true
+	local changed = got.number ~= number or (got.holder == true) ~= own or not number and why ~= without
+	number, own, without, bagged = got.number, got.holder == true, why, got.inBag == true
 	if changed then
-		threads, contacts, names, blocked, talk, book = {}, {}, {}, {}, nil, false -- another card: none of the last one's
+		loaded += 1 -- nor an answer about it that is still on its way
+		first, names, talk, busy, turning = list_of("talks"), {}, nil, false, false -- another card: none of the last one's
+		view = first
 		reading()
 	end
 	if not got.phone then

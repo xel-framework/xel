@@ -3,7 +3,7 @@
 -- the one that works: a second card never has the number too, whatever happens to the first.
 --
 -- The holder is the character the number was first given to. Holding a line is not carrying its card: whoever carries the card
--- reads and writes on it; only the holder can have it replaced, or hand the line over.
+-- reads what is on it; only the holder writes, calls, changes anything, has it replaced or hands the line over.
 
 local Store, say = Phone.store, Phone.say
 local RULES = Config.sim
