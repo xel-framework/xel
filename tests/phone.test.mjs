@@ -1,6 +1,7 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // xel_phone's server side: numbers on SIM cards, contacts, messages, calls, notices, photos and the players' network, with
 // games that lie, hurry or send rubbish. `node tests/phone.test.mjs [part of a name]`
+import { existsSync, readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
 import { test, finish, until, sleep } from './harness.mjs';
@@ -99,6 +100,12 @@ const download = async (p, id) => {
 
 const ann = await play(s, 'ann', [0, 0, 10]), bob = await play(s, 'bob', [2, 0, 10]), cat = await play(s, 'cat', [500, 0, 10]);
 let A, B, C;
+
+await test('its sounds are sent: a stream folder alone sends nothing', () => {
+  const dir = new URL('../resources/xel_phone/', import.meta.url);
+  for (const one of ['ring', 'tone']) if (!existsSync(new URL(`stream/${one}.opus`, dir))) throw new Error(`no ${one}.opus`);
+  if (!/^stream = true\r?$/m.test(readFileSync(new URL('resource.toml', dir), 'utf8'))) throw new Error('stream = true is missing');
+});
 
 await test('no phone: nothing answers but the state, and nobody has a card yet', async () => {
   const st = await until('the phone to be ready', async () => { const r = await send(ann, 'state'); return !r.no && r; });

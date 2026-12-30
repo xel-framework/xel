@@ -38,6 +38,8 @@ In the game's phone, on its own screens:
 - **A call**: the phone rings, and a line on the screen says who calls. The first press of the phone's key takes it out, with the call on the card of
   the home screen; the second opens **Messages**, where the first row answers and the second refuses. During the call that first
   row shows its length and hangs up; so do the card and the button in a conversation. Whoever calls hears a tone until there is an answer.
+  The two sounds are files the server sends: **each player is asked, as they join, whether to download them** (18 KB). Whoever says no
+  plays as before, without the ringing. To ask nobody, take `stream = true` out of `resource.toml`: nobody hears it then.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. With none, there is no card.
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the

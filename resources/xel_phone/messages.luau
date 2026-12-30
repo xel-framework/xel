@@ -21,6 +21,7 @@ local say = PHONE_SAY
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local tile = nil -- our app's id
 local limits, number = {}, nil
+local bagged = false -- their only card is in the bag
 local without = nil -- why there is no number, in the server's words
 local threads, contacts, names = {}, {}, {} -- names: number -> contact
 local blocked = {} -- number -> true
@@ -180,7 +181,8 @@ local function draw()
 	local list, above = {}, {}
 	call_rows(above)
 	if not number then
-		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
+		-- Too long for a row, the server's words about the bag: said once on the screen, short here.
+		table.insert(above, if bagged then { id = "none", name = say("simInBag"), text = say("simInBagHint"), opens = false } else { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	elseif book then
 		table.insert(above, { id = "back", name = say("allMessages"), opens = false })
 		table.insert(above, { id = "add", name = say("newContact"), opens = false })
@@ -553,7 +555,7 @@ table.insert(PHONE_STATES, function(got)
 	local words = PHONE_WORDS or {}
 	local why = if got.inBag then words.sim_in_bag or words.no_sim elseif (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
 	local changed = got.number ~= number or not number and why ~= without
-	number, without = got.number, why
+	number, without, bagged = got.number, why, got.inBag == true
 	if changed then
 		threads, contacts, names, blocked, talk, book = {}, {}, {}, {}, nil, false -- another card: none of the last one's
 		reading()

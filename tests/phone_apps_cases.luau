@@ -17,7 +17,7 @@ if not OLD then
 		available = function() return true end,
 		app_add = function(name, words) tiles += 1 apps[name] = { words = words, id = string.format("%08x", tiles) } return apps[name].id end,
 		app_remove = function(name) apps[name] = nil return true end,
-		picture = function(name, b64) assert(#b64 % 4 == 0 and b64:sub(1, 8) == "iVBORw0K", "not a PNG: " .. name) return "00112233445566aa" end,
+		picture = function(name, b64) if HELD then return nil end assert(#b64 % 4 == 0 and b64:sub(1, 8) == "iVBORw0K", "not a PNG: " .. name) return "00112233445566aa" end,
 		app_icon = function(name, key) apps[name].own = key end,
 		capture = function() return true end,
 		screen_rows = function() end,
@@ -168,6 +168,18 @@ case("a feed the platform refuses leaves no tile", function()
 	PHONE_SCREENS.close("net")
 	eq(apps.net, nil)
 	eq(PHONE_SCREENS.posts("net", {}), false)
+end)
+
+case("its picture is held by a page left open since before the restart: asked for until it is let go", function()
+	HELD = true
+	load("H1")
+	HOST.wait(2.1)
+	answer("xel_garage", { name = "Garage", lines = {} })
+	HOST.wait(60)
+	eq(apps.xel_garage ~= nil, true, "there") eq(apps.xel_garage.own, nil, "without its icon")
+	HELD = false
+	HOST.wait(21)
+	eq(apps.xel_garage.own, "00112233445566aa")
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

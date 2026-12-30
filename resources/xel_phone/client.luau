@@ -12,7 +12,7 @@ local HEAD, UNDER, FIRST, SECOND = "0C7108C0", "8C61189D", "BF03BCA5", "26806143
 local ROWS = 11 -- of the list, no more
 local WIDE = 34 -- letters a row shows; words to read go on in the next one
 local TRIES = 4 -- times a resource is asked whether it has an app
-local ICON = 10 -- times an icon is asked for
+local ICON = 10 -- times an icon is asked for at once; then one time in ICON, for as long as it takes
 local AGAIN = 3 -- seconds before a screen is asked for again
 local FOLLOW = 90 -- seconds a screen is kept up to date after a row did something: a form, a question or a driver takes its time
 
@@ -141,11 +141,15 @@ function ask(app, go: string?)
 	end)
 end
 
--- After a restart the last one's picture may not be gone yet: asked again a few times.
+-- After a restart the last one's picture may not be gone yet, and with a page left open it stays until that is closed.
 local function dress(app)
+	app.bare += 1
+	if app.bare > ICON and app.bare % ICON ~= 0 then
+		return
+	end
 	local icon = PHONE_ICON(app.picture)
-	app.bare = not icon and app.bare > 1 and app.bare - 1 or nil
 	if icon then
+		app.bare = nil
 		pcall(phone.app_icon, app.resource, icon)
 	end
 end
@@ -157,7 +161,7 @@ local function add(app, screen)
 		return
 	end
 	app.id, app.shown, app.listed, app.asked, app.waiting, app.follow = tile, nil, nil, now(), false, 0
-	app.bare = ICON
+	app.bare = 0 -- tries of its icon, until it has it
 	dress(app)
 	pcall(phone.capture, tile) -- a row chosen is ours, never the stock screen's
 	pcall(phone.screen_rows, app.resource, 0)
