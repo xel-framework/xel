@@ -66,7 +66,7 @@ All need [Node.js](https://nodejs.org): 24, or 22.13 and later.
 ## Setting up
 
 The server is a program of the platform, which is not part of this repository. Use the one you already run, of the build this
-version of XEL is tested on (198, release p11.203).
+version of XEL is tested on (215).
 
 Then the test player, in this repository. It is built with the platform's network library: put your copy of the platform's
 source, of the same build, in `tests/client/platform/` (git leaves it out). You need [Rust](https://rustup.rs):

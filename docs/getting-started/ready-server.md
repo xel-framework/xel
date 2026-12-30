@@ -30,7 +30,7 @@ files. XEL needs no database server.
 
 - A Windows PC or a Windows or Linux server (a small VPS will do). The server needs neither the game nor a graphics card,
   and can be the PC you play on.
-- A server of the platform XEL runs on, with its players on the same build: XEL is tested on build 198 (release p11.203).
+- A server of the platform XEL runs on, with its players on the same build: XEL is tested on build 215.
 - About ten minutes.
 
 ## 1. Have a server that runs
