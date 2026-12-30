@@ -320,6 +320,8 @@ try {
     await press('back');
     const shown = await page(`[...document.querySelectorAll('#inventory .acts [data-action]')].filter((b) => b.offsetParent).map((b) => b.dataset.action).join(' ')`);
     if (!/give.*drop.*destroy/.test(shown)) throw new Error(`with a controller only: ${shown}`);
+    await page(`document.querySelector('#inventory [data-action="give"]').focus(), 0`);
+    if (await page(`getComputedStyle(document.activeElement).outlineStyle`) === 'none') throw new Error('nothing shows which action is chosen');
     console.log('ok   an amount with a controller: left and right change it, A goes on and opens no board; what has no button of its own is there too');
   } catch (e) {
     failed++;

@@ -1079,7 +1079,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   html:not(#_) & :focus, input:focus { outline-color: #fff; outline-offset: .125rem; }
   .acts button:focus { outline: none; }
   .acts button:focus kbd { box-shadow: 0 0 0 .125rem var(--ink), 0 0 0 .3125rem #fff, 0 0 0 .4375rem var(--ink); }
-  .acts button:focus:not(:has(kbd)) { outline: .1875rem solid #fff; outline-offset: .375rem; }
+  .acts button:focus:not(:has(kbd)), &[data-input="pad"] .acts button:focus:has(> .no-pad) { outline: .1875rem solid #fff; outline-offset: .375rem; }
 
   /* Title bars. */
   .tray header::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; background: var(--bar); }
