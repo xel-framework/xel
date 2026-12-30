@@ -4,5 +4,5 @@
 -- small resources under slots/, and restarts it: every game then puts the objects there. See README.md.
 fx_version 'cerulean'
 description 'XEL ground: real objects for what has been dropped'
-version '1.1.2'
+version '1.2.0'
 server_scripts { 'config.lua', 'server.lua' }

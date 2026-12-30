@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
   (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
@@ -26,6 +26,13 @@
 - At most 10 grenades and the like on oneself (`weapons.most.thrown`), as weapons weigh nothing there. What a script gives back after a failure
   (`XEL.call("item.giveBack", ...)`) goes in even where there is no room any more.
 - Something of the game's own that was paid for is never lost when the pockets fill up meanwhile.
+
+## 1.2.0 - 2026-12-30
+
+- A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
+  With more of them in the pockets than the game lets them carry, the rest stays there: it left the pockets as if thrown.
+  Should the game ever show more than the pockets hold, it is brought back to their number.
+- The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
@@ -78,7 +85,8 @@
   no longer stop at 100 each. `blips.max` is 400 now. For scripts: `call("xel_core", "moreBlips", ...)`.
 - A vehicle stays in the street when its driver leaves the server, with its doors locked, through restarts too: `vehicles.onLeave = "street"`, the new
   default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
-  `"garage"` keeps it as it was.
+  `"garage"` keeps it as it was. After a restart they are put back a few at a time, and one the platform has no room for (1024 on build 215)
+  is in its garage.
 - One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
@@ -243,8 +251,9 @@
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought at
-  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else its price comes back, to the cash and
-  the bank it came from ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
+  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence and room for it; else it is taken off,
+  and **the money doesn't come back by itself**, as only the player's game says the gun is gone. The staff's log has each such payment of $100 or more,
+  the player is told to ask, and `/addmoney` gives it back ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
   platform that has `shop.hide`, those counters only show what `xel_shops` sells and the player has the licence for
   ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
   The server keeps the balance; what the game gives by itself is never added

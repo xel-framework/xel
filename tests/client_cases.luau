@@ -1899,7 +1899,7 @@ case("walking with the inventory open: the page has the pointer, the game its ke
 	HOST.press("f2") eq(HOST.count("xel:inv:open"), opened + 1)
 	HOST.server("xel:client:inventory", pockets()) HOST.wait(0.1)
 	eq(HOST.shown("inventory").free, true, "the page isn't told") eq(HOST.focus, true, "no pointer") eq(HOST.keyboard, false, "the page has the keyboard")
-	eq(HOST.captured, false, "the keys are held from the game") eq(HOST.blocked.attack, true, "a click is a blow") eq(HOST.blocked.INPUT_MOVE_UD, nil, "can't walk") eq(HOST.blocked.jump, nil, "can't jump")
+	eq(HOST.captured, false, "the keys are held from the game") eq(HOST.blocked.attack, true, "a click is a blow") eq(HOST.blocked.INPUT_MOVE_UD, nil, "can't walk") eq(HOST.blocked.jump, nil, "can't jump") eq(HOST.blocked.INPUT_LOOK_LR, true, "the mouse turns the view") eq(HOST.blocked.INPUT_LOOK_UD, true)
 	local x = HOST.pos.x eq(cam.at.x, x - 4)
 	for i = 1, 20 do HOST.pos.x = x + i * 0.3 HOST.frame() end
 	eq(math.round(cam.at.x * 10), math.round((x + 6 - 4) * 10), "the view stays behind") eq(math.round(cam.look.x - cam.at.x), 20, "and turns")
@@ -1910,7 +1910,7 @@ case("walking with the inventory open: the page has the pointer, the game its ke
 	-- The edit mode over it wants the keyboard.
 	HOST.route("editOpen", { scene = "inventory" }) eq(HOST.keyboard, true) HOST.route("editClose", {}) eq(HOST.keyboard, false)
 	HOST.press("f2") eq(HOST.focus, false, "its key doesn't close it") eq(HOST.count("xel:inv:close"), closed + 1) eq(HOST.count("xel:inv:open"), opened + 1, "opened again at once")
-	eq(HOST.blocked.attack, nil, "still can't hit") HOST.wait(0.1) eq(cam.held, false)
+	eq(HOST.blocked.attack, nil, "still can't hit") eq(HOST.blocked.INPUT_LOOK_LR, nil, "still can't look round") HOST.wait(0.1) eq(cam.held, false)
 	HOST.server("xel:client:inventory", pockets()) HOST.press("escape") eq(HOST.focus, false, "Escape doesn't close it")
 	-- Stands still: in a car, with a controller, or switched off.
 	local function held(what) HOST.server("xel:client:inventory", pockets()) HOST.wait(0.1) eq(HOST.keyboard, true, what) eq(HOST.captured, true, what) eq(HOST.shown("inventory").free, false, what) HOST.route("inventoryClose", {}) end
