@@ -168,7 +168,7 @@ local function open(): boolean
 	if not ok or not there or type(phone.screen_gallery) ~= "function" then
 		return false
 	end
-	local fine, id = pcall(phone.app_add, NAME, PHONE_SAY("photos"), SCREEN, SCREEN)
+	local fine, id = pcall(phone.app_add, NAME, PHONE_SAY("photos"), SCREEN, SCREEN, PHONE_PLACE(NAME))
 	if not fine or type(id) ~= "string" then
 		return false
 	end

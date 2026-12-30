@@ -65,6 +65,20 @@ function PHONE_ICON(app): string?
 	return icons[name]
 end
 
+-- Where a tile stands among the added ones, whoever's answer comes first: Config.order, then Config.apps.
+function PHONE_PLACE(name: string): number?
+	local place = table.find(Config.order or {}, name)
+	if place then
+		return place
+	end
+	for i, one in Config.apps do
+		if one.resource == name then
+			return 100 + i
+		end
+	end
+	return nil
+end
+
 local function count(value): number
 	return math.clamp(math.floor(tonumber(value) or 0), 0, 999999999)
 end
@@ -113,7 +127,7 @@ function PHONE_SCREENS.feed(name: string, words: string, posts, on): boolean
 	if not able() then
 		return false
 	end
-	local ok, id = pcall(phone.app_add, name, clean(words) or name, FEED, FEED)
+	local ok, id = pcall(phone.app_add, name, clean(words) or name, FEED, FEED, PHONE_PLACE(name))
 	if not ok or type(id) ~= "string" then
 		return false
 	end

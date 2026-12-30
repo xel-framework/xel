@@ -533,7 +533,7 @@ local function open()
 	if not ok or not there then
 		return
 	end
-	local fine, id = pcall(phone.app_add, NAME, say("messages"), SCREEN, SCREEN)
+	local fine, id = pcall(phone.app_add, NAME, say("messages"), SCREEN, SCREEN, PHONE_PLACE(NAME))
 	if not fine or type(id) ~= "string" then
 		return
 	end

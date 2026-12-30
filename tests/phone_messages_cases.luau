@@ -35,7 +35,7 @@ local function people(list, most)
 end
 phone = {
 	available = function() return true end, state = function() return 9, "home" end,
-	app_add = function(name) apps[name] = true return name == "messages" and "0badf0de" or "00000001" end,
+	app_add = function(name, _, _, _, place) apps[name] = place or true return name == "messages" and "0badf0de" or "00000001" end,
 	app_remove = function(name) apps[name] = nil return true end,
 	app_icon = function() end, capture = function() return true end, screen_rows = function() end, screen_texts = function() end, screen_list = function() end,
 	picture = function(name) return string.format("%016x", #name * 100 + name:byte(-1)) end,
@@ -89,7 +89,7 @@ case("our app takes the stock one's place, with nobody of the game's", function(
 	eq(apps.messages, nil, "not before there is a phone")
 	load("A1")
 	answer("state", state())
-	eq(apps.messages, true) eq(hidden["de4c1007"], true) eq(#shown.threads, 0) eq(shown.conversation, nil)
+	eq(apps.messages, 1, "its place") eq(hidden["de4c1007"], true) eq(#shown.threads, 0) eq(shown.conversation, nil)
 	eq(shown.suggested[1].id, "new") eq(shown.suggested[1].opens, false) eq(shown.suggested[2].text, "My number: 512-0001")
 end)
 

@@ -152,7 +152,7 @@ end
 
 local function add(app, screen)
 	local name = clean(screen.name)
-	local fine, tile = pcall(phone.app_add, app.resource, name, SCREEN, SCREEN) -- its icon too, until ours is in
+	local fine, tile = pcall(phone.app_add, app.resource, name, SCREEN, SCREEN, PHONE_PLACE(app.resource)) -- its icon too, until ours is in
 	if not fine or type(tile) ~= "string" then
 		return
 	end

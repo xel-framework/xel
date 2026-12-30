@@ -14,6 +14,10 @@ Config = {
 		{ resource = "xel_ads", picture = "ads" },
 	},
 
+	-- Where the added tiles stand on the home screen, after the game's own: ours by these names, others by their resource. Those
+	-- left out come next: the apps above in their order, then any other.
+	order = { "messages", "photos", "network" },
+
 	network = true, -- the players' network, on the phone's own feed. To post: its first entry, or a photo of the gallery
 	messages = true, -- conversations, contacts and calls, on the phone's own messages screen
 	-- How loud, from 0 (none) to 1: the phone ringing, heard by its owner alone, and the tone for whoever calls. Yours: put another
