@@ -110,9 +110,9 @@ set_interval(1500, function()
 	if not last then
 		return
 	end
-	local n = count()
+	local n, most = count()
 	if n and n ~= last then
 		counting[gun] = n
-		net.emit("xel:rounds:left", string.format("%08x", gun), n)
+		net.emit("xel:rounds:left", string.format("%08x", gun), n, most)
 	end
 end)

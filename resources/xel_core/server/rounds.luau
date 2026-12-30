@@ -100,7 +100,7 @@ end
 
 -- Fewer than before, as they shoot. Only we make it more, or a payment at a gun shop of the game's (counter.luau): a game that
 -- says otherwise changes nothing.
-net.on("xel:rounds:left", function(source, hash, n)
+net.on("xel:rounds:left", function(source, hash, n, most)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	n = XEL.int(n, 0, 9999)
@@ -111,6 +111,9 @@ net.on("xel:rounds:left", function(source, hash, n)
 	if thrown(weapon) then
 		-- Fewer than their game was told: so many were thrown, and as many items leave the pockets.
 		local told = s.throws and s.throws[weapon]
+		-- The game holds so many at most (5 grenades), however many the pockets do: the rest is still there, not thrown.
+		most = XEL.int(most, 1, 9999)
+		told = told and most and math.min(told, most) or told
 		if told and n > told then
 			-- More than the pockets hold: the game's own, not a throw. Asked for the right count again.
 			net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, told)
