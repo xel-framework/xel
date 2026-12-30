@@ -98,12 +98,12 @@ Config.cityShops = {
 		{ -3089.2, -6606.4, 3.7 }, { -2248, 296.7, 4.7 }, { -2062.4, -2107.2, 5.7 }, { -1610.8, 385.4, 3.8 }, { -1157.9, -134.5, 2.2 },
 		{ -252.9, 1947.7, 3.7 },
 	} },
-	-- The sellers of xel_grow (Config.sellers there). The city has no such shops: these are doors of others, a proposal to
-	-- move as you like. Keep the seed dealers you want, and remove the rest.
+	-- The sellers of xel_grow (Config.sellers there): real nurseries and tool shops; the others out of the way. The fourth number is
+	-- the way they face. Keep the seed dealers you want, and remove the rest.
 	{ id = "growing", person = true, at = {
-		{ -3224, 4260, 28.3, type = "grow_garden" }, { -3094.8, -6520, 4.4, type = "grow_garden" }, { -757.5, 1785.2, 4.2, type = "grow_garden" },
-		{ -6362.9, 3860.8, 17.5, type = "grow_hardware" }, { -1984.3, -2157.7, 4.8, type = "grow_hardware" }, { -821.4, -972, 2.7, type = "grow_hardware" },
-		{ -2453.5, 4218.2, 23.7, type = "grow_seeds" }, { -480.6, 1789.6, 2.9, type = "grow_seeds" }, { -1215.8, -124.3, 3.2, type = "grow_seeds" },
-		{ -3347.5, 5344, 45.1, type = "grow_chemist" }, { -2667.2, -4724.9, 2.7, type = "grow_chemist" },
+		{ -2866.8, 821.7, 3.6, 180, type = "grow_garden" }, { -2229.4, -2415.9, 4.1, 135, type = "grow_garden" }, { -4901.3, 2746.9, 30.1, 0, type = "grow_garden" },
+		{ -706.8, 1797.9, 4.2, 270, type = "grow_hardware" }, { -1323.7, 420.6, 2.2, 270, type = "grow_hardware" }, { -2246.9, -5639.5, 4.5, 24, type = "grow_hardware" },
+		{ -412.7, 1732.6, 3, 270, type = "grow_seeds" }, { 1892.6, 231.3, 4.1, 180, type = "grow_seeds" }, { -845.2, -115.3, 2.9, 200, type = "grow_seeds" },
+		{ -3853.3, 3024.2, 29.7, 270, type = "grow_chemist" }, { -1520.6, 4501.5, 21.4, 0, type = "grow_chemist" },
 	} },
 }

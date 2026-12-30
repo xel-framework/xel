@@ -34,11 +34,13 @@
 - A teleport asked for while another is under way waits for it, instead of being refused and leaving the player where they were.
 - What `xel_grow` needs is no longer sold by two people who had everything. There is a garden shop (pots, water, fertiliser), a seed dealer, a
   hardware shop (drying table, bench, stove, mixer) and a chemist; the seed dealer and the chemist are not on the map. Herbs and spices are in the
-  stores of `xel_shops`. Who sells what, for how much and with whom standing there is one table, `Config.sellers`: add, take out or merge sellers there.
+  stores of `xel_shops`, and the tables, benches, stoves and mixers also in its hardware shops. Who sells what, for how much and with whom standing there is one table, `Config.sellers`: add, take out or merge sellers there.
   `/place`, "The city's shops", puts a whole set down at once, three seed dealers in it to choose from.
   **After an update nothing changes by itself:** `grow_supplier` and `lab_supplier` places stay where they are and sell all they did. Put the new
   ones down, then remove the old when you like. With a `config.luau` of your own from before, your two lists and their prices stay as well, and the
-  new sellers come once you take `Config.sellers` and its texts over from the `.new` file.
+  new sellers come once you take `Config.sellers` and its texts over from the `.new` file. A server without any of the two old ones isn't offered
+  them by the menu of `/place` any more.
+- A type of place can be `retired`: `/place` offers it only while the server has some.
 - `brought` in `xel_shops`: other resources can put things on the shelves of a shop while they run.
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
   (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and

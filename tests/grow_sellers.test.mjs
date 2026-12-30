@@ -17,6 +17,7 @@ go("t_where", function(w)
 end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):getMoney(w[2] or "cash") end)
 go("t_broke", function(w) local p = XEL.getPlayer(tonumber(w[1])) return p:removeMoney("cash", p:getMoney("cash") - tonumber(w[2])) end)
+go("t_hardware", function() return XEL.addPlace({ type = "shop", name = "tools", x = 1200, y = 0, z = 10, data = { stock = "hardware" } }) ~= nil end)
 go("t_shelf", function(w) return json.encode(call("xel_grow", "shopLines", w[1])) end)
 `;
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -28,7 +29,7 @@ const labels = ui => ui.def.items.map(i => i.label);
 // Opens the seller at x, and says what it has.
 const look = async (p, type, x) => {
   p.move([x, 0, 10]); await sleep(300);
-  await usePlace(p, type);
+  await usePlace(p, type, [x, 0]);
   return labels(await menu(p));
 };
 const buy = async (p, type, x, item, n) => {
@@ -51,9 +52,11 @@ const SELLERS = {
   const s = await boot({ ours: ['xel_core', 'xel_shops', 'xel_grow'], probe, config: 'Config.start.money = { cash = 5000, bank = 5000, dirty = 0 }\n' });
   const ann = await play(s, 'ann', [0, 0, 10]);
   const all = ['grow_garden', 'grow_seeds', 'grow_hardware', 'grow_chemist', 'grow_grocer', 'grow_supplier', 'lab_supplier'];
+  const list = (await s.run('place', /Types: (.*)/))[1].split(', ');
   for (const [i, type] of all.entries()) await place(s, type, i * 100);
   await place(s, 'shop', 1000);
   await s.run(`t_add ${ann.id} duffelbag 1`, /t_add: yes/); // what she buys here doesn't fit six places
+  await s.run('t_hardware', /t_hardware: true/);
 
   await test('each seller has its own list, someone standing there, and is on the map or not', async () => {
     const lists = {};
@@ -72,6 +75,14 @@ const SELLERS = {
       await ann.told(/Bought for/, from);
       same([await count(s, ann, name), money - await cash(s, ann)], [n, price], type);
     }
+  });
+
+  await test('the two old types: named to staff only while the server has some', async () => {
+    const types = async () => (await s.run('place', /Types: (.*)/))[1].split(', ');
+    const old = ['grow_supplier', 'lab_supplier'];
+    same(old.filter(t => list.includes(t)), [], 'before there was one');
+    const now = await types();
+    same([...old, 'grow_garden'].filter(t => now.includes(t)), [...old, 'grow_garden'], 'with one of each');
   });
 
   await test('places from before the update sell all they did', async () => {
@@ -163,12 +174,22 @@ const SELLERS = {
     }
   });
 
+  await test('the hardware shops have the tables and benches, at the price of the seller', async () => {
+    const got = await look(ann, 'shop', 1200);
+    for (const label of ['Crowbar', ...SELLERS.grow_hardware]) if (!got.includes(label)) throw new Error(`no ${label} in: ${got}`);
+    const money = await cash(s, ann);
+    await ann.choose('Camping stove'); await ann.choose('Pay in cash');
+    await until('the stove', async () => await count(s, ann, 'lab_stove') === 1);
+    same(money - await cash(s, ann), 800, 'price');
+    ann.ui = {};
+  });
+
   await test('/place city growing: the whole set, someone at each; once; the ones staff removed come back alone', async () => {
     await until('its places again', () => ann.places.some(p => p.type === 'grow_garden'));
     const before = ann.places.length;
     await s.run('place city growing', /11 places put down \(growing\)/);
     await until('all of them', () => ann.places.length === before + 11);
-    const put = ann.places.filter(p => Math.abs(p.x) > 700 && /^grow_/.test(p.type) || p.type === 'grow_seeds' && p.x < 0);
+    const put = ann.places.filter(p => /^grow_/.test(p.type) && p.y !== 0);
     const by = {};
     for (const p of put) { by[p.type] = (by[p.type] ?? 0) + 1; if (!p.ped) throw new Error('nobody at ' + p.type); }
     same([by.grow_garden, by.grow_hardware, by.grow_seeds, by.grow_chemist], [3, 3, 3, 2], 'of each');

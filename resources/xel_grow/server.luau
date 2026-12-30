@@ -1267,7 +1267,9 @@ for _, type_ in types do
 	if type(seller.stores) == "string" then
 		local shelf = shelves[seller.stores] or {}
 		shelves[seller.stores] = shelf
-		table.move(stock.lines, 1, #stock.lines, #shelf + 1, shelf)
+		for _, line in stock.lines do
+			table.insert(shelf, { name = line.name, price = line.price, group = type_, sort = seller.sort or seller.label or type_ })
+		end
 	end
 	-- What it sells, for staff. Ours by their text: the core may not have them yet.
 	local function about(): string
@@ -1286,6 +1288,7 @@ for _, type_ in types do
 		ped = seller.ped,
 		radius = 2,
 		group = "grow",
+		retired = seller.retired == true,
 		description = about,
 	}, function(player, place)
 		shop(player, place, stock)
@@ -1296,7 +1299,7 @@ end
 provide("shopLines", function(shelf)
 	local list = {}
 	for _, line in type(shelf) == "string" and shelves[shelf] or {} do
-		table.insert(list, { name = line.name, price = line.price, group = "xel_grow", groupLabel = say("stores") })
+		table.insert(list, { name = line.name, price = line.price, group = line.group, groupLabel = say(line.sort) })
 	end
 	return list
 end)

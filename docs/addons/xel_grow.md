@@ -17,8 +17,8 @@ Other players can harvest someone else's ripe plant. The police seize plants and
 ## Setting it up
 
 1. Start `xel_grow` after `xel_core`.
-2. Put the [sellers](#sellers) down: `/place`, **The city's shops**, **Garden, hardware, seeds, chemist**, then **Put down the missing**. Go and look
-   at each, move it where it suits your server, and keep the seed dealers you want.
+2. Put the [sellers](#sellers) down: `/place`, **The city's shops**, **Garden, hardware, seeds, chemist**, then **Put down the missing**. They
+   stand at real nurseries and tool shops, the dealers and chemists out of the way. Keep the seed dealers you want, move any of them as you like.
 3. Put a buyer somewhere quieter: `/place add grow_buyer docks`. It has no icon on the map: players learn where it is.
 4. Herbs and spices are in the stores, with [`xel_shops`](xel_shops.md). Without it: `/place add grow_grocer market`.
 
@@ -201,6 +201,7 @@ Config.sellers.grow_seeds = {
 	account = "cash", -- "cash" (without it), "bank" or "dirty"
 	blip = false, -- not on the map. icon = "blip_store_flower": its icon there
 	ped = "a_m_x_aa_hiphop_casual_mixed_mid_00", -- who stands there: config/peds.luau of xel_core, or "random"
+	retired = false, -- true: the menu of /place offers no new one
 	items = {
 		{ name = "weed_seed", price = 40 },
 	},
@@ -212,7 +213,12 @@ Config.sellers.grow_seeds = {
   places are off the map, and come back if the seller does.
 - **In the stores:** `stores = "general"` also puts what a seller has on that shelf of [`xel_shops`](xel_shops.md#things-of-other-resources), at the same
   price, while both run. An item the shelf has already keeps its price there. The grocer has it: take it out to keep herbs and spices off the shelves.
+  The hardware shop has `stores = "hardware"`: tables, benches, stoves and mixers are also in the shops with that `stock`. `sort` is what these things
+  come under on a shelf with more than 12.
 - An item that no running resource has isn't shown. A price or an account that makes no sense is said in the console when `xel_grow` starts.
+
+**Only one or two sellers:** `grow_supplier` and `lab_supplier` have everything between them. The menu of `/place` doesn't offer them on a new server
+(`retired`). Take that line out of both in `Config.sellers`, or type `/place add grow_supplier <name>`.
 
 **Coming from an older version:** `grow_supplier` and `lab_supplier` were the only two, and sold everything. Those you put down are still there
 and still do. For the split, put the new ones down and remove the old. If you had changed `config.luau`, the installer left yours in place: its

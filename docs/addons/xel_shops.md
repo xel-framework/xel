@@ -120,7 +120,7 @@ just got. Sold at the list price, the company gets its share and the seller his 
 ### Things of other resources
 
 A resource named in `brought` can add to a shelf without a change to `Config.stock`: herbs and spices of [`xel_grow`](xel_grow.md#sellers) are in the
-stores that way. It is asked each time a player opens a shop, so its things are there while it runs. Of an item the shelf has already, the shelf's price counts.
+stores that way, and its tables, benches, stoves and mixers in the shops with `stock hardware`. It is asked each time a player opens a shop, so its things are there while it runs. Of an item the shelf has already, the shelf's price counts.
 
 ```lua
 -- In the other resource. group, groupLabel: the sort it comes under, when a shop has more than 12 things.

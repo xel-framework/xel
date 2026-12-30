@@ -386,6 +386,13 @@ await test('its card is in the bag: she has it, so nothing is sold; with full po
   same([(await cards(ann)).length, (await inBag(ann)).map(i => i.number), await working(A)], [0, [A], 1], 'the card is in the bag');
   for (const name of filled) await run(`t_take ${ann.id} ${name}`);
   await good(ann, 'messages.send', { to: C, text: 'From the bag' }); // and it is hers to write with
+  // Her number is given from there too, to somebody who has a card of their own to write it on.
+  while ((await cards(bob)).length) await run(`t_take ${bob.id} simcard`);
+  await run(`t_item ${bob.id} simcard ${JSON.stringify({ number: B, card: (await row(B)).card })}`);
+  await until('his number', async () => (await state(bob)).number === B);
+  from = ann.events.length; bob.ui = {}; const his = bob.events.length;
+  give(ann, bob); await bob.fill({});
+  await bob.told(/is in your contacts/, his); await ann.told(/kept the number/, from);
 });
 
 await test('giving one\'s number with a blocked card, or none: the right words', async () => {

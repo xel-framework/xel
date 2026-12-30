@@ -91,8 +91,8 @@ With [`xel_grow`](../addons/xel_grow.md#sellers), its sellers too, as one set: g
 - Clothes shops are in the middle of the clothes, and reach all around the shop: the button is in front of the player, wherever they
   stand in it. The game's own buttons on the clothes there are hidden (`hidePrompts` in the config), so put these shops down: until
   then nobody can change clothes in them. The console says so when `xel_core` starts.
-- The sellers of `xel_grow` are a proposal: the city has no such shops, so they stand at doors of others, with somebody of XEL's at each.
-  Look at each one, turn or move it, and remove the seed dealers you don't want.
+- The sellers of `xel_grow` are where the city has that trade: a nursery, a tool shop, a supplies yard, with somebody of XEL's at each.
+  The seed dealers and the chemists stand out of the way and are not on the map. Remove those you don't want.
 - **Remove those put down from here** takes away that kind again, those you moved or changed too, and never the ones put down by hand.
 - A kind only shows while its resource runs (`xel_banking` for banks).
 
@@ -281,6 +281,7 @@ name nobody else uses.
 | `series` | boolean | For a type that comes after another (its `next`): several go with one place, called `north`, `north-2`, `north-3`. The menu asks for one more until they are done. `xel_garage`'s `"vehiclespawn"` has it |
 | `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |
 | `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
+| `retired` | boolean | `true`: the menu and the lists of types don't offer one, unless the server has some already, which go on as before. `/place add` still takes the name. For a type that others have replaced |
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |
 | `except` | table | Job names that never need one, with `jobs = true` |
 | `public` | boolean | With `jobs`: the job's own, yet open to everyone, so the menu doesn't set its `job`. `xel_shops`'s dealerships have it |

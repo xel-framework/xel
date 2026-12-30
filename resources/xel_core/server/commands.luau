@@ -643,8 +643,10 @@ end)
 
 local function list_types(): string
 	local list = {}
-	for type_ in Core.places.types do
-		table.insert(list, type_)
+	for type_, t in Core.places.types do
+		if not t.retired or #Core.places.list(type_) > 0 then
+			table.insert(list, type_)
+		end
 	end
 	table.sort(list)
 	return table.concat(list, ", ")
