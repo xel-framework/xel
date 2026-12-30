@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.1
 
 - New: `xel_housing`. Houses, buildings with flats, hangars, shops and private areas that players buy and sell, with keys for others, a storage,
   a wardrobe, a weapon locker, a garage and an inside of their own, among six furnished ones if need be. A real "for sale" sign stands in front of what nobody owns: it is bought there. The owner of a shop has a part of each sale. Staff make them in the game with `/property`.
@@ -29,11 +29,18 @@
 - Phones have colours: an item's `tint`, 0 to 23 ([The colour of a phone](docs/addons/xel_phone.md#the-colour-of-a-phone)). Shops sell the large
   and the classic one in twelve, the three others in eight, and `colours` on a line of `Config.stock` offers others. `phone_blue` is now called **Large Phone**, as its shape has no colour of
   its own; the ones players already have keep working, and are blue.
+- On a controller, B closes a menu without making the character crouch, and up no longer takes the game's phone out behind it.
+- A teleport asked for while another is under way waits for it, instead of being refused and leaving the player where they were.
+
+## 1.2.0 - 2026-12-30
+
+- A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
+  With more of them in the pockets than the game lets them carry, the rest stays there: it left the pockets as if thrown.
+  Should the game ever show more than the pockets hold, it is brought back to their number.
+- The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
-- On a controller, B closes a menu without making the character crouch, and up no longer takes the game's phone out behind it.
-- A teleport asked for while another is under way waits for it, instead of being refused and leaving the player where they were.
 - 12 more gestures in `xel_emotes`: `slap_a` and `slap_b`, `shove`, `shove_bouncer`, `bartender_glass_2`, `bartender_bored`, `money_count_floor`,
   `phone_pacing`, `smoke_pacing_stressed`, `golf_ready`, `surrender` and `revive`.
 - 17 gestures of `xel_emotes` never started, as the game doesn't load theirs: the police stances, most of the drunk ones and `hurt_badly`. They have
@@ -83,7 +90,8 @@
   no longer stop at 100 each. `blips.max` is 400 now. For scripts: `call("xel_core", "moreBlips", ...)`.
 - A vehicle stays in the street when its driver leaves the server, with its doors locked, through restarts too: `vehicles.onLeave = "street"`, the new
   default, where the platform can keep a car. One for each person, and after 48 hours without anybody in it, the impound (`vehicles.street`).
-  `"garage"` keeps it as it was.
+  `"garage"` keeps it as it was. After a restart they are put back a few at a time, and one the platform has no room for (1024 on build 215)
+  is in its garage.
 - One's own vehicles that are out are marked on one's map (`onMap` in `xel_garage`).
 - Clothes can be folded into one thing, with a name: **Fold my clothes** in the actions menu, or `/fold <name>`. Using it puts it on, and what was worn
   takes its place. `outfits = false` in `xel_character` leaves it out.
@@ -248,8 +256,9 @@
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought at
-  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else its price comes back, to the cash and
-  the bank it came from ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
+  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence and room for it; else it is taken off,
+  and **the money doesn't come back by itself**, as only the player's game says the gun is gone. The staff's log has each such payment of $100 or more,
+  the player is told to ask, and `/addmoney` gives it back ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
   platform that has `shop.hide`, those counters only show what `xel_shops` sells and the player has the licence for
   ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
   The server keeps the balance; what the game gives by itself is never added
