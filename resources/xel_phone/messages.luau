@@ -475,8 +475,10 @@ local function choose(id: string)
 		back()
 	elseif id == "book" or id == "blocked" then
 		turn(list_of(id))
-	elseif id:match("^older%d") or id:match("^newer%d") then
-		page(if id:sub(1, 5) == "older" then 1 else -1)
+	elseif id == "older" .. view.page then -- of the page that is there: a second press doesn't skip one
+		page(1)
+	elseif id == "newer" .. view.page then
+		page(-1)
 	elseif id == "find" then
 		local words = PHONE_WRITE(say("find"), limits.name or NAME_LETTERS)
 		if words and words ~= "" and turn(list_of("found", words)) and #view.rows == 0 then
