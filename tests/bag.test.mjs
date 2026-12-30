@@ -588,7 +588,7 @@ await test('a throwable: its rounds first, then the hand; one the game had not y
 // Seen in the game once, the first time of a session: 4 grenades in the hand for 2 in the pockets, and two throws for nothing.
 await test('more throwables in the game than in the pockets: their game is told the right count again, and each throw takes one', async () => {
   const GRENADE = 'c24e18bf';
-  const p = await arrive('ivy', 'Ivy', [920, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const p = await arrive('zoe', 'Zoe', [920, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
   const mine = async () => list((await open(p)).player).filter(i => i.name === 'grenade').reduce((n, i) => n + i.count, 0);
   p.emit('xel:inv:use', list((await open(p)).player).find(i => i.name === 'grenade').slot);
   p.order({ do: 'hold', weapon: GRENADE }); p.holds = GRENADE;
@@ -612,7 +612,7 @@ await test('more throwables in the game than in the pockets: their game is told 
 
 await test('a throwable that left the pockets while their game puts its rounds in: not in the hand', async () => {
   const GRENADE = 'c24e18bf';
-  const p = await arrive('hal', 'Hal', [880, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 1`, /./); await sleep(1500);
+  const p = await arrive('vic', 'Vic', [880, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 1`, /./); await sleep(1500);
   const slot = list((await open(p)).player).find(i => i.name === 'grenade').slot, from = p.events.length;
   // Their game never says that the rounds are in: after a second it is given all the same, if it is still theirs.
   p.given.length = 0; p.emit('xel:inv:use', slot); await p.next('xel:rounds:stock', () => true, 4000, from);
