@@ -600,6 +600,8 @@ await test('after giving up on the ground the card is still there; with death.lo
     const from = cat.events.length;
     await until('up', async () => { cat.emit('xel:respawn'); await sleep(700); return cat.events.slice(from).some(e => e.name === 'xel:body:revive'); }, 20000);
     await until('on her feet', () => cat.data.metadata.isDead === false);
+    // What her phone asked for on the ground was refused: it is told again, and asks.
+    await until('the phone told again', () => cat.events.slice(from).some(e => e.name === 'xel_phone:state'));
   };
   const number = (await state(cat)).number;
   await die();

@@ -399,14 +399,32 @@ function Phone.recheck(number: string)
 	end
 end
 
-XEL.on("playerLoaded", refresh)
+-- On the ground or in cuffs, what their phone asks for is refused, and it doesn't ask twice: who arrives like that would have no
+-- photos, network nor notices once up. So the phone is told again.
+local unable = {} -- player number -> true
+local function hands(player)
+	local source, able = player.source, Phone.able(player)
+	if source then
+		if able and unable[source] then
+			Phone.sendState(player)
+		end
+		unable[source] = not able or nil
+	end
+end
+
+XEL.on("playerLoaded", function(player)
+	refresh(player)
+	hands(player)
+end)
 XEL.on("playerUpdated", function(player, key)
 	if key == "items" then
 		refresh(player)
+	elseif key == "metadata" then
+		hands(player)
 	end
 end)
 XEL.on("playerUnloaded", function(player, _, source)
-	lines[source], told[source], waiting[source], sending[source] = nil, nil, nil, nil
+	lines[source], told[source], waiting[source], sending[source], unable[source] = nil, nil, nil, nil, nil
 	people[player.citizenid] = nil
 end)
 
