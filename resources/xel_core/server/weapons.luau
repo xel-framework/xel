@@ -119,7 +119,7 @@ local function stocked(source: number, weapon: string)
 	s.stocking = mark
 	Core.rounds.stock(source, s, weapon)
 	set_timeout(1000, function()
-		if Core.sessions[source] == s and s.stocking == mark and mark.said == 0 then
+		if Core.sessions[source] == s and s.stocking == mark and mark.said == 0 and s.character and Core.rounds.has(s.character, weapon) then
 			mark.said = 1
 			apply(source, weapon)
 		end

@@ -585,6 +585,17 @@ await test('a throwable: its rounds first, then the hand; one the game had not y
   await p.leave();
 });
 
+await test('a throwable that left the pockets while their game puts its rounds in: not in the hand', async () => {
+  const GRENADE = 'c24e18bf';
+  const p = await arrive('hal', 'Hal', [880, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 1`, /./); await sleep(1500);
+  const slot = list((await open(p)).player).find(i => i.name === 'grenade').slot, from = p.events.length;
+  // Their game never says that the rounds are in: after a second it is given all the same, if it is still theirs.
+  p.given.length = 0; p.emit('xel:inv:use', slot); await p.next('xel:rounds:stock', () => true, 4000, from);
+  await s.run(`removeitem ${p.id} grenade 1`, /-1 grenade/); await sleep(2000);
+  if (p.given.includes(GRENADE)) throw new Error('a grenade out of nowhere');
+  await p.leave();
+});
+
 await test('two of the same weapon: only the one taken out is marked as out', async () => {
   const p = await arrive('max', 'Max', [900, 0, 10]); await sleep(1500);
   await s.run(`giveitem ${p.id} pistol 2`, /./); await sleep(800);
