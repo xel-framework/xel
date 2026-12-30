@@ -99,10 +99,10 @@ gets the same.
 
 ## Selling to passers-by
 
-With a product in the pockets and empty hands, a player who aims at one of the game's own people has **Sell** beside the
+With a product in the pockets or the bag, and empty hands, a player who aims at one of the game's own people has **Sell** beside the
 game's own buttons, on F. After a short bar the passer-by answers:
 
-- They take one to three of a product the player carries, for `price` times what the buyer pays, in dirty money. Each
+- They take one to three of a product the player carries, from the pockets first and from the bag when those have none, for `price` times what the buyer pays, in dirty money. Each
   one sold also brings the buyer's price down, as a sale there does.
 - Or they want none. Some of those call the police: with `xel_jobs` started, those on duty get an alert for about that
   place, with its disc on the map.
@@ -115,7 +115,8 @@ sell. Nobody is asked indoors, so shop clerks are left alone. On a beggar who as
 where the platform tells.
 
 It needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows and the rest is the same. For the
-game's own buttons beside it, `block_lockon = false` under `[empty_world_parts]` in `server.toml`.
+game's own buttons beside it, `block_lockon = false` under `[empty_world_parts]` in `server.toml`. With a `config.luau` from
+before it, there is no `Config.street` and nothing is sold in the street: take it over from `config.luau.new`, with its texts.
 
 ## Taking the products
 

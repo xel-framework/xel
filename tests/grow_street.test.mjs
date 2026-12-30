@@ -15,6 +15,8 @@ Config.street.area = { radius = 40, most = 3, minutes = 10 }
   probe: `
 go("t_give", function(w) return XEL.getPlayer(tonumber(w[1])):addItem(w[2], tonumber(w[3]), { purity = tonumber(w[4]) }) end)
 go("t_count", function(w) local n = 0 for _, i in XEL.getPlayer(tonumber(w[1])):getInventory().items do if i.name == w[2] then n += i.count end end return n end)
+go("t_stow", function(w) return XEL.getPlayer(tonumber(w[1])):stow(w[2], tonumber(w[3])) end)
+go("t_bag", function(w) local n = 0 for _, i in (XEL.getPlayer(tonumber(w[1])):getItems()) do if i.inBag and i.name == w[2] then n += i.count end end return n end)
 go("t_dirty", function(w) return XEL.getPlayer(tonumber(w[1])):getMoney("dirty") end)
 go("t_asked", function(w) local m = XEL.getPlayer(tonumber(w[1])).metadata.xel_grow_street return m and m.asked or 0 end)
 go("t_old", function(w) local p = XEL.getPlayer(tonumber(w[1])) local m = p.metadata.xel_grow_street return p:setMeta("xel_grow_street", { since = m.since - 3600, asked = m.asked }) end)
@@ -86,6 +88,27 @@ await test('the third sale here is the last: the next one has to move on, whoeve
   await go(bob, [500, 0, 10]);
   await bob.told(/sold for/, await ask(bob));
 });
+await test('two sell the last one of a place at once: one of them has to move on', async () => {
+  const cat = await person('cat', [0, 900, 10]), dan = await person('dan', [4, 900, 10]);
+  await give(cat); await give(dan);
+  await cat.told(/sold for/, await ask(cat)); await cat.told(/sold for/, await ask(cat));
+  const [a, b] = await Promise.all([ask(cat), ask(dan)]);
+  const said = async (p, from) => (await p.told(/sold for|Move on/, from), p.events.slice(from).some(e => /Move on/.test(JSON.stringify(e.args))));
+  const moved = [await said(cat, a), await said(dan, b)];
+  same(moved.filter(Boolean).length, 1, 'told to move on');
+});
+await test('in the bag only: sold from there; with some in the pockets too, the pockets first', async () => {
+  const eve = await person('eve', [0, 1500, 10]);
+  await s.run(`t_give ${eve.id} duffelbag 1 0`, /t_give: true/);
+  await s.run(`t_stow ${eve.id} weed 20`, /t_stow: 20/);
+  same(await num('t_count', eve, 'weed'), 0, 'in the pockets');
+  await eve.told(/sold for/, await ask(eve));
+  const bag = await num('t_bag', eve, 'weed');
+  between(20 - bag, 1, 3, 'sold from the bag'); between(await num('t_dirty', eve), 1, 1000, 'paid');
+  await give(eve, 10, 'coke');
+  await eve.told(/sold for/, await ask(eve));
+  same(await num('t_bag', eve, 'weed'), bag, 'the bag'); between(10 - await num('t_count', eve, 'coke'), 1, 3, 'sold from the pockets');
+});
 await test('enough in this hour, wherever; the next hour is a new one', async () => {
   await go(ann, [0, 500, 10]);
   await ann.told(/sold for/, await ask(ann));
@@ -110,6 +133,15 @@ await test('they want none: nothing sold, counted, and the police get a call tha
   const list = (await cop.next('xel_jobs:alerts', a => Object.keys(a[0] ?? {}).length > 0, 4000, at)).args[0];
   const a = Object.values(list).at(-1);
   between(Math.hypot(a.x - 500, a.y), 0, 31, 'metres from the deal');
+});
+await test('a config from before this: off, no error, and their game is told once', async () => {
+  await s.change('xel_grow', t => t + '\nConfig.street = nil\n');
+  await sleep(500);
+  const from = ann.events.length, n = s.errors().length;
+  ann.emit('xel_grow:street');
+  same((await ann.next('xel_grow:street', () => true, 3000, from)).args[0], false, 'what is sold');
+  await refused(ann, { x: ann.at[0] + 1, y: ann.at[1], z: 10 });
+  same(s.errors().length, n, 'errors');
 });
 if (s.errors().length) console.log(s.errors().join('\n'));
 await s.remove();

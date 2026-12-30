@@ -3,7 +3,8 @@
 -- changed game can make one up. Nothing hangs on its word, then: the product, how many, the price and the answer are decided
 -- here, and what bounds the sales is counted on the character (each one asked, refusals too) and on the place.
 
-local say, rule = Grow.say, Config.street
+local say = Grow.say
+local rule = type(Config.street) == "table" and Config.street or { on = false } -- a config from before this has none: off
 local record = player -- the platform's player(id): elsewhere `player` is a character
 
 local KEY = "xel_grow_street" -- the character's hour: {since, asked}, in os.time()
@@ -83,6 +84,18 @@ local function alert(at)
 	})
 end
 
+-- What this one takes from: any stack in the pockets, and the bag's only when the pockets have none.
+local function pick(list)
+	local pockets = {}
+	for _, line in list do
+		if not line.inBag then
+			table.insert(pockets, line)
+		end
+	end
+	local from = if #pockets > 0 then pockets else list
+	return from[math.random(#from)]
+end
+
 local function sell(player, who)
 	local r = where(player)
 	if not r or not Grow.able(player) or XEL.distance(r.pos, who) > rule.reach + 1.5 or not real(who.object, r.pos) then
@@ -108,6 +121,8 @@ local function sell(player, who)
 	local count = hour(player)
 	if #list == 0 or not count then
 		return player:notify(say(if count then "nothing" else "streetHour"), "warning")
+	elseif around(r.pos, r.zone or 0) >= rule.area.most then -- somebody else sold the last one here meanwhile
+		return player:notify(say("streetTired"), "warning")
 	end
 	if math.random(100) <= rule.refuse then
 		-- Counted first: nobody asks again for free.
@@ -119,14 +134,14 @@ local function sell(player, who)
 		end
 		return
 	end
-	local line = list[math.random(#list)]
+	local line = pick(list)
 	local n = math.random(math.min(line.count, math.max(1, rule.most)))
 	local money = math.max(1, math.floor(Grow.worth(line.name, line.purity, n, line.metadata) * rule.price))
 	local deal = { x = r.pos.x, y = r.pos.y, zone = r.zone or 0, at = os.time() }
 	table.insert(deals, deal)
 	Grow.add_sold(line.name, n)
 	local ok, reason = player:exchange({
-		take = { { name = line.name, count = n, slot = line.slot, metadata = line.metadata or {} } },
+		take = { { name = line.name, count = n, slot = line.slot, inBag = line.inBag, metadata = line.metadata or {} } },
 		money = money, account = Config.account, meta = { [KEY] = count },
 	}, say("saleReason"))
 	if ok then

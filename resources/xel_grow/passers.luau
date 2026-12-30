@@ -25,7 +25,7 @@ local function show(word: string | false)
 	end
 end
 
--- Something in the pockets that these people buy.
+-- Something that these people buy, in the pockets or the bag they carry: the core counts both.
 local function stocked(): boolean
 	for name in terms.items do
 		if (XEL.player.items[name] or 0) > 0 then

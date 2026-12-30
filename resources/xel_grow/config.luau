@@ -336,8 +336,8 @@ Config.buyer = {
 	prices = { weed = 30, coke = 90, meth = 70, ecstasy = 50 },
 }
 
--- Selling to the game's own people in the street: aim at one with empty hands and a product in the pockets, and "Sell" is beside
--- the game's own buttons. Needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows. The price is the
+-- Selling to the game's own people in the street: aim at one with empty hands and a product in the pockets or the bag, and
+-- "Sell" is beside the game's own buttons. Needs a platform with `peds.focus` and `ui.aim_prompt`; elsewhere nothing shows. The price is the
 -- buyer's (above), times `price`. The server can't see these people, who are each game's own: what bounds the sales is
 -- counted on the character and on the place.
 Config.street = {
