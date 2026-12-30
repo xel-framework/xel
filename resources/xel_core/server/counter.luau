@@ -16,7 +16,7 @@ local TOGETHER = 20 -- seconds: what was paid that long ago can still be for a g
 -- A gun that comes to the hand, where their game can't read the locker or away from those shops. Only the last purchase,
 -- within BACK seconds, for a gun that has just come to the hand (one that stays there would make every purchase free).
 local BACK = 180
-local LEAST, AGAIN = 100, 600 -- dollars: less isn't the price of a gun; the same gun is in the log once in so many seconds
+local LEAST = 100 -- dollars: less isn't the price of a gun
 
 -- A gun is two things in the game's shop: the gun, whose price is taken, and its plain look, whose price is shown. Both are
 -- set, or a player pays another price than the one they read. Seen in the game on build 1.0.2.1; the stun gun has none.
@@ -39,7 +39,6 @@ local LOOK = {
 
 local bought = {} -- player number -> what they paid the game's shops lately: a list of {citizenid, cash, bank, at}
 local visits = {} -- player number -> who is at a gun shop: {stock, sent?, reads?, fresh, told?}
-local logged = {} -- citizenid -> {gun = when}
 local shopped = {} -- player number -> {citizenid, at}: their last payment at a gun shop
 local ROUNDS = 900 -- seconds after it in which more rounds in a gun can be the ones they bought there
 
@@ -129,11 +128,10 @@ local function settle(source: number, c, gun: number, name: string?, paid, stock
 		end
 		lacks = why
 	end
-	local mine = logged[c.citizenid] or {}
-	if sum < LEAST or mine[gun] and now() - mine[gun] < AGAIN then
+	-- Each payment counts once (`purse`), so it is in the log once: none may be missing there, it is all the staff has to go by.
+	if sum < LEAST then
 		return false
 	end
-	logged[c.citizenid], mine[gun] = mine, now()
 	local why = if lacks == "licence" then "no licence" elseif lacks then "no room in the pockets" elseif stock then "not sold for that" else "away from the gun shops"
 	Core.staffSaid("gun shop", `#{source} {c.fullname} ({c.citizenid}) paid {XEL.money(paid.cash)} in cash and {XEL.money(paid.bank)} by bank in the game, `
 		.. `whose game then showed a {name or string.format("%08x", gun)}, taken off: {why}. Nothing was given back`)

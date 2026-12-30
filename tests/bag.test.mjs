@@ -599,7 +599,7 @@ await test('more throwables in the game than in the pockets: their game is told 
   if (await mine() !== 2) throw new Error('the pockets changed');
   await sleep(700); p.emit('xel:rounds:left', GRENADE, 1); await sleep(700);
   if (await mine() !== 1) throw new Error('a throw that takes none');
-  // The game holds 5 at most: with 8 in the pockets, the other three are still there, not thrown.
+  // A game that holds 5 at most: with 8 in the pockets, the other three are still there, not thrown.
   let at = p.events.length;
   await s.run(`giveitem ${p.id} grenade 7`, /./); await p.next('xel:rounds:count', a => a[1] === 8, 4000, at);
   await sleep(700); p.emit('xel:rounds:left', GRENADE, 5, 5); await sleep(700);

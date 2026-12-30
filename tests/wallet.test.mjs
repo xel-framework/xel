@@ -116,10 +116,10 @@ await test('a gun of a counter: taken off, no money back, one line for the staff
   await ann.told(/\$120 paid doesn't come back by itself: ask the staff/); await has(180, 0, 'nothing back');
   await s.line(/\[staff\] gun shop: #\d+ Ann Dale \(\w+\) paid \$120 in cash and \$0 by bank .* taken off: away from the gun shops/, 3000, at);
   await sleep(2500); await has(180, 0, 'nor later'); // still in the hand: taken off again
-  // The same gun again and again: the log isn't flooded.
+  // The same gun paid again: that payment is in the log too, and once.
   await s.run(`addmoney ${ann.id} cash 120`, /\+\$120 cash/);
   gun('5595784f'); await sleep(3200); await game(-100, 0); gun(); await sleep(1700);
-  if (logs(at).length !== 1) throw new Error(logs(at).join('\n'));
+  if (logs(at).length !== 2 || !/paid \$100 in cash/.test(logs(at)[1])) throw new Error(logs(at).join('\n'));
   await s.run(`addmoney ${ann.id} cash 70`, /\+\$70 cash/); await has(270, 0, 'as the staff gives');
   gun('5595784f'); await sleep(3200); // bare hands
   gun('13a8dc79'); await sleep(400);

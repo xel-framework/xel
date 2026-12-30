@@ -111,7 +111,7 @@ net.on("xel:rounds:left", function(source, hash, n, most)
 	if thrown(weapon) then
 		-- Fewer than their game was told: so many were thrown, and as many items leave the pockets.
 		local told = s.throws and s.throws[weapon]
-		-- The game holds so many at most (5 grenades), however many the pockets do: the rest is still there, not thrown.
+		-- The game holds so many at most, however many the pockets do: the rest is still there, not thrown.
 		most = XEL.int(most, 1, 9999)
 		told = told and most and math.min(told, most) or told
 		if told and n > told then

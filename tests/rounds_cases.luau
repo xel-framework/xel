@@ -51,6 +51,8 @@ case("the game adds some of its own just after: back to as many as said, never u
 	local old = game(false) old.hand, old.have = ES9, 0
 	old.onWait = function() old.onWait = nil old.have += 2 end
 	old.server("xel:rounds:count", ES9, 2) eq(old.have, 4) eq(old.calls, 1, "it can't take any out")
+	-- Told, asked for the right count again by the server, and not told again: no back and forth.
+	old.tick() eq(#old.sent, 1) old.server("xel:rounds:count", ES9, 2) old.tick() old.tick() eq(#old.sent, 1, "told again and again")
 end)
 case("only counted: nothing is put in, and what isn't asked about isn't told", function()
 	local g = game(true) g.hand = ES9 g.tick() eq(#g.sent, 0)

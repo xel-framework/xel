@@ -3,7 +3,7 @@
 ## 1.2.0 - DATE TO FILL IN
 
 - A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
-  With more of them in the pockets than the game holds (5 grenades), the rest stays there: it left the pockets as if thrown.
+  With more of them in the pockets than the game lets them carry, the rest stays there: it left the pockets as if thrown.
 - The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
