@@ -13,7 +13,7 @@ go("t_where", function(w)
 	for _, item in XEL.getPlayer(tonumber(w[1])):getItems() do
 		if item.name == w[2] then out[item.inBag and "bag" or "pockets"] += item.count end
 	end
-	return `{out.pockets}+{out.bag}`
+	return out.pockets .. "+" .. out.bag
 end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):getMoney(w[2] or "cash") end)
 go("t_broke", function(w) local p = XEL.getPlayer(tonumber(w[1])) return p:removeMoney("cash", p:getMoney("cash") - tonumber(w[2])) end)
@@ -53,6 +53,7 @@ const SELLERS = {
   const all = ['grow_garden', 'grow_seeds', 'grow_hardware', 'grow_chemist', 'grow_grocer', 'grow_supplier', 'lab_supplier'];
   for (const [i, type] of all.entries()) await place(s, type, i * 100);
   await place(s, 'shop', 1000);
+  await s.run(`t_add ${ann.id} duffelbag 1`, /t_add: yes/); // what she buys here doesn't fit six places
 
   await test('each seller has its own list, someone standing there, and is on the map or not', async () => {
     const lists = {};

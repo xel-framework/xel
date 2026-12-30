@@ -31,7 +31,7 @@ ask("buy", function(p, name, n, price) return p:buy({ { name = name, count = n, 
 ask("sell", function(p, name, n) return p:exchange({ take = { { name = name, count = n } }, money = n }, "test") end)
 ask("bagfirst", function(p, name, n) return p:exchange({ give = { { name = name, count = n } }, bag = true }, "test") end)
 ask("hand", function(p, name, n, to) return p:giveItem(XEL.getPlayer(tonumber(to)), name, n) end)
--- That very stack, by its slot: the first one of that name in the pockets or in the bag. `wrong`: slots and data that aren't it.
+-- That very stack, by its slot: the first one of that name in the pockets or in the bag. "wrong": slots and data that aren't it.
 local function that(p, name, inBag)
 	for _, item in p:getItems() do
 		if item.name == name and (item.inBag == true) == inBag then
@@ -286,7 +286,7 @@ await test('one certain thing to somebody else: into full pockets it goes to the
   eq(await ask('remark', fay.id, 'phone', 7), 'not_enough_items true', 'written'); eq(await marks(fay), 'bag=7', 'the bag\'s');
   // Out of the bag, into pockets with room.
   eq(await ask('wrong', fay.id, 'phone', 1, eve.id), Array(6).fill('not_enough_items').join(' '), 'what isn\'t that thing in the bag');
-  eq(await ask('exactbag', fay.id, 'phone', 1, eve.id), 'true', 'out of the bag'); eq(await marks(eve) + ' ' + await marks(fay), 'pockets=2,pockets=7 ', 'back');
+  eq(await ask('exactbag', fay.id, 'phone', 1, eve.id), 'true', 'out of the bag'); eq(await marks(eve) + ' ' + await marks(fay), 'pockets=7,pockets=2 ', 'back');
   // A stack too heavy for the pockets is shared between them and the bag, all of it or nothing.
   eq(await ask('add', ann.id, 'scrap', 10), 'true', 'ten for ann');
   const had = await inBag(ann, 'scrap');

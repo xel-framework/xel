@@ -385,8 +385,7 @@ await test('its card is in the bag: she has it, so nothing is sold; with full po
   await until('her number', async () => (await state(ann)).number === A);
   same([(await cards(ann)).length, (await inBag(ann)).map(i => i.number), await working(A)], [0, [A], 1], 'the card is in the bag');
   for (const name of filled) await run(`t_take ${ann.id} ${name}`);
-  // Giving her number works from there.
-  from = bob.events.length; give(ann, bob); await until('asked', () => bob.ui.kind === 'dialog' || ann.ui.kind); ann.ui = {}; if (bob.ui.id) { const q = bob.ui.id; bob.ui = {}; bob.emit('xel:ui:result', q, false); }
+  await good(ann, 'messages.send', { to: C, text: 'From the bag' }); // and it is hers to write with
 });
 
 await test('giving one\'s number with a blocked card, or none: the right words', async () => {

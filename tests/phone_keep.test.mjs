@@ -60,6 +60,7 @@ const ann = await play(s, 'ann', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 
 const n = {};
 for (const p of [ann, bob, cat, dan]) { await run(`t_item ${p.id} phone`); n[p.name] = await until('a number', async () => (await state(p)).number); }
 
+await run(`t_item ${cat.id} duffelbag`); // thirteen cards and a phone: six places don't take them
 let cards = [];
 await test('strangers with many SIM cards push out nothing, and one may write to as many new people as one likes', async () => {
   await good(ann, 'contacts.save', { name: 'Bob', number: n.bob });
