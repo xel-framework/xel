@@ -992,6 +992,8 @@ case("a menu leaves the player free: no focus, no mouse, only its own keys", fun
 	eq(HOST.last("xel:ui:result")[1], "w1") eq(HOST.focus, true) eq(HOST.captured, true)
 	HOST.wait(0.5)
 	eq(next(HOST.hidden), nil)
+	assert(HOST.blocked.INPUT_DUCK and HOST.blocked.INPUT_PHONE, "B says no, and they crouch")
+	HOST.server("xel:ui:close", "w2") eq(HOST.blocked.INPUT_DUCK, true, "B is still down") HOST.wait(0.5) eq(HOST.blocked.INPUT_DUCK, nil)
 	HOST.server("xel:ui:menu", "w3", FREE)
 	eq(HOST.focus, false) eq(HOST.captured, false) eq(HOST.hidden.a, true)
 	-- The key that closes it is the game's again only once it is up.

@@ -89,6 +89,7 @@ local function focus()
 	-- A menu that leaves the player free: no focus, only its own keys. The same for an inventory they walk with,
 	-- whose clicks must not be blows either.
 	MenuKeys.take("page", (state.menu ~= nil and not want) or free)
+	MenuKeys.screen(keys)
 	Body.hands("inventory", free)
 end
 
