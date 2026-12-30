@@ -614,7 +614,7 @@ await test('more throwables in the game than in the pockets: their game is told 
 // XEL still has the 2 of last time in mind. "Back to 2" cost the player the three picked up meanwhile.
 await test('more throwables picked up while it is put away: their game says so first, and none is lost', async () => {
   const GRENADE = 'c24e18bf';
-  const p = await arrive('ned', 'Ned', [940, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const p = await arrive('ivo', 'Ivo', [940, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
   const mine = async () => list((await open(p)).player).filter(i => i.name === 'grenade').reduce((n, i) => n + i.count, 0);
   const hold = what => { p.order({ do: 'hold', weapon: what }); p.holds = what; };
   p.emit('xel:inv:use', list((await open(p)).player).find(i => i.name === 'grenade').slot); hold(GRENADE);
