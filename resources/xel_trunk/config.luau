@@ -30,12 +30,14 @@ Config = {
 	default = "car", -- the size of a vehicle that no list of Config.classes names
 }
 
--- The size of each kind of vehicle. false: no trunk and no glovebox. `glovebox = false`: a trunk only.
+-- The size of each kind of vehicle. false: no trunk and no glovebox. `glovebox = false`: a trunk only;
+-- `trunk = false`: a glovebox only, and what an older version let them put in its trunk can still be taken out.
 Config.sizes = {
 	none = false,
 	bicycle = false,
 	bike = { slots = 4, maxWeight = 8000, glovebox = false },
 	sports = { slots = 10, maxWeight = 25000 },
+	noboot = { trunk = false }, -- cars the game gives no lid that opens
 	car = { slots = 20, maxWeight = 50000 },
 	suv = { slots = 30, maxWeight = 100000 },
 	van = { slots = 50, maxWeight = 250000 },
@@ -58,10 +60,11 @@ Config.classes = {
 		"blazer4", "verus",
 	},
 	sports = {
-		"coquettewrapped", "emerus", "furia", "tempesta", "tempestablack", "tempestawrapped", "thrax", "vitello", "zorrusso",
+		"coquettewrapped", "furia", "tempesta", "tempestablack", "tempestawrapped", "thrax", "vitello", "zorrusso",
 		"banshee", "carbonizzare", "comet7", "cometretro", "coquette", "coquette4", "elegy", "growler", "italirsx", "jugular",
-		"neon", "cheetah2", "coquette2", "infernus2", "mambagt", "policecoquette", "valianttempestapolice",
+		"neon", "cheetah2", "infernus2", "mambagt", "policecoquette", "valianttempestapolice",
 	},
+	noboot = { "emerus", "coquette2" },
 	suv = {
 		"aleutian", "allander", "astron", "baller2", "baller8", "bison", "bison1800", "bison3800", "bison900", "bobcatxl",
 		"caracara4x4", "cavalcade3", "contender", "crawler", "declasse500", "dorado", "dubsta", "ganado", "granger",

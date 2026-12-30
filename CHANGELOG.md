@@ -56,6 +56,7 @@
   Look at the lid and the button is the game's, to shut it; look into the boot and it opens the trunk.
 - The trunk of a vehicle that has its boot in front opens from there, not from the back: `Config.front` of `xel_trunk`
   ([Boots in front](docs/addons/xel_trunk.md#boots-in-front)).
+- Emerus and Coquette 2, whose boot never opens, have a glovebox and no trunk. What is in the trunk of one already can be taken out.
 - Behind the wheel, the game is blurred by its own effect where the platform has it: it moves as smoothly as without the wheel. Before, and on
   other builds still, it is a few pictures a second.
 - Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.
