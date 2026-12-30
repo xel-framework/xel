@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 - DATE TO FILL IN
+## 1.2.0 - 2026-12-30
 
 - A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
   With more of them in the pockets than the game lets them carry, the rest stays there: it left the pockets as if thrown.
