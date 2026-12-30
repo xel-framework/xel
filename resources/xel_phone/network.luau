@@ -1,12 +1,14 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The players' network on the phone's own feed: the last posts, their pictures and comments. Read before it opens, since the
 -- screen keeps what it opened with: as they arrive, and again on its tile. The first
--- one is an entry to write a post, and so is the first comment under each. The server decides who sees, likes and writes what.
+-- one is an entry to write a post, and so is the first comment under each: they become the field, on the page of comments, which
+-- is the one page of the feed whose words change while it is open. The server decides who sees, likes and writes what.
 
 local NAME = "network"
 local POSTS = 10 -- one page of the server's
 local AGAIN = 5 -- seconds before the posts are read again
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for; anything else waits for the tile
+local COMMENTS = { "422779b5", "ad155836" } -- the button that opens a post's page, and the title of it: one writes there, too
 local STOCK = "590c3b27" -- the feed ours takes the place of
 local LETTERS, COMMENT, HANDLE = 300, 150, 20 -- of a post, a comment and a name, unless the server says less
 
@@ -15,6 +17,9 @@ local list = {} -- the posts on the screen
 local open, busy, stale, last = false, false, false, 0
 local limits = {}
 local under, since = nil, 0 -- the post whose comments they are on
+local ENTRY = "new" -- the entry's key among the drafts; a post's is its hour
+local drafts = {} -- what they gave up or what wasn't sent
+local field, field_at = nil, nil -- what they write now, and on which post's page
 
 local say = PHONE_SAY
 
@@ -22,14 +27,41 @@ local refresh -- below
 
 -- Its comments, before it is shown: a page of comments keeps what it opened with too.
 local function thread_of(post)
-	post.thread = { { name = say("comment"), text = say("commentHint") } }
-	if post.comments == 0 then
+	post.said = {}
+	if (post.comments or 0) == 0 then
 		return
 	end
 	local got = XEL.callback("social.comments", post.at)
 	for _, said in type(got) == "table" and type(got.comments) == "table" and got.comments or {} do
-		table.insert(post.thread, { name = "@" .. tostring(said.handle), text = said.text })
+		table.insert(post.said, { name = "@" .. tostring(said.handle), text = said.text })
 	end
+end
+
+-- What its page of comments shows: the place to write, then what was said, the newest first. The page keeps the number of rows it
+-- opened with, and only their words change: so there are two at least, and the second says the keys while they write.
+local function lay(post)
+	local mine = field_at == post and field or nil
+	local left = drafts[post.at or ENTRY]
+	local rows = table.clone(post.said or {})
+	if mine then
+		rows[1] = { name = mine.send, text = mine.stop or "..." }
+		table.insert(rows, 1, { name = mine.what, text = mine.text })
+	else
+		if #rows == 0 then
+			rows[1] = if post.at then { name = say("noComments"), text = say("firstComment") } else { name = say("photo"), text = say("newPostPhoto") }
+		end
+		local key = say(if PHONE_PAD() then "padSend" else "keySend")
+		table.insert(rows, 1, {
+			name = say(if post.at then "comment" else "newPost"),
+			text = if left then `{say("draft")} {left}` else (say("pressToWrite"):gsub("{key}", key)),
+		})
+	end
+	post.thread = rows
+end
+
+local function put(post)
+	lay(post)
+	PHONE_SCREENS.posts(NAME, list)
 end
 
 local function refused(why)
@@ -37,10 +69,10 @@ local function refused(why)
 end
 
 -- Waits. What the server says to it; somebody without an account on the network is asked for a name there first.
-local function write(name: string, form)
+local function write(name: string, form, show)
 	local done, why = XEL.callback(name, form)
 	if why == "no_account" then
-		local handle = PHONE_WRITE(say("handle"), HANDLE, true)
+		local handle = PHONE_WRITE({ what = say("handle"), verb = "save", most = HANDLE, show = show, next = true, keep = true })
 		if not handle or handle == "" then
 			return nil
 		end
@@ -55,37 +87,73 @@ local function write(name: string, form)
 	return done
 end
 
--- Waits. `photo`: one of their own, by its id.
-function PHONE_POST(photo: string?)
-	local text = PHONE_WRITE(say(if photo then "photoText" else "postText"), limits.post or LETTERS)
-	if text and (text ~= "" or photo) and write("social.post", { text = text, photo = photo }) then
+-- Waits. Their words, in the field of a post's page, or in the button beside the phone without one; then what the server says to
+-- them. What isn't sent is there the next time.
+local function compose(post, key, ask, name: string, form)
+	local who = loaded
+	local show = post and function(now_shown)
+		field, field_at = now_shown, now_shown and post
+		put(post)
+	end
+	ask.show, ask.text, ask.keep = show, drafts[key], true
+	local text, left = PHONE_WRITE(ask)
+	local done
+	if who == loaded then
+		drafts[key] = left ~= "" and left or nil
+		if text and (text ~= "" or form.photo) then
+			form.text = text
+			done = write(name, form, show)
+			if done and who == loaded then
+				drafts[key] = nil
+			end
+		end
+	end
+	if show and who == loaded then
+		show(nil)
+	end
+	return done
+end
+
+-- Waits. `photo`: one of their own, by its id. `entry`: the feed's first post, when they write on its page.
+function PHONE_POST(photo: string?, entry)
+	local ask = { what = say(if photo then "photoText" else "postText"), verb = "post", most = limits.post or LETTERS }
+	if compose(entry, if entry then ENTRY else photo or ENTRY, ask, "social.post", { photo = photo }) then
 		PHONE_TAKEN(photo)
 		XEL.notify(say("posted"))
 	end
 end
 
 local function comment(post)
-	local text = PHONE_WRITE(say("commentText"), limits.comment or COMMENT)
-	local said = text and text ~= "" and write("social.comment", { post = post.at, text = text })
+	local said = compose(post, post.at, { what = say("commentText"), verb = "post", most = limits.comment or COMMENT }, "social.comment", { post = post.at })
 	if type(said) == "table" then
 		post.comments += 1
-		table.insert(post.thread, 2, { name = "@" .. tostring(said.handle), text = said.text })
-		PHONE_SCREENS.posts(NAME, list)
+		table.insert(post.said, 1, { name = "@" .. tostring(said.handle), text = said.text })
+		put(post)
+	end
+end
+
+local function start(post)
+	if post.at then
+		comment(post)
+	else
+		PHONE_POST(PHONE_TAKEN(), post)
 	end
 end
 
 local function chosen(action: string, post)
-	if action == "comment" and post.at then
+	if action == "comment" then
 		if under ~= post then
 			under, since = post, now()
+			put(post)
+			if not post.at then
+				start(post) -- there is nothing else on this page
+			end
 		end
 		return
 	end
 	under = nil
 	if action == "tile" then
 		refresh()
-	elseif action == "button" then
-		PHONE_POST(PHONE_TAKEN())
 	elseif action == "like" and post.at and not post.wait then
 		post.wait = true
 		local got, why = XEL.callback("social.like", post.at, not post.liked)
@@ -108,7 +176,8 @@ local function read()
 		stale = LATER[why] == true
 		return
 	end
-	local posts = { { button = true, name = say("newPost"), caption = say("newPostHint"), picture = PHONE_PICTURE(PHONE_TAKEN()) } }
+	local posts = { { name = say("newPost"), caption = say("newPostHint"), comments = 0, picture = PHONE_PICTURE(PHONE_TAKEN()) } }
+	lay(posts[1])
 	for i, post in got.posts do
 		if i > POSTS then
 			break
@@ -118,12 +187,22 @@ local function read()
 			comments = tonumber(post.comments) or 0, avatar = PHONE_PICTURE(post.avatar), picture = PHONE_PICTURE(post.photo),
 		}
 		thread_of(one)
+		lay(one)
 		table.insert(posts, one)
 		if who ~= loaded then
 			return
 		end
 	end
+	if under then
+		stale = true -- not while they read or write on the page of one of these
+		return
+	end
 	list = posts
+	if type(text) == "table" and type(text.set) == "function" then
+		for _, label in COMMENTS do
+			pcall(text.set, label, say("comments"))
+		end
+	end
 	if open then
 		PHONE_SCREENS.posts(NAME, list)
 	else
@@ -137,7 +216,7 @@ local function read()
 end
 
 function refresh()
-	if busy or not XEL.isLoaded() or now() - last < AGAIN then
+	if busy or under or not XEL.isLoaded() or now() - last < AGAIN then
 		stale = true
 		return
 	end
@@ -170,10 +249,14 @@ local function state(got)
 end
 
 -- Choosing a comment says nothing: a button of ours writes one. Not with the press that opened the page.
+local was_pad = false
 on("tick", function()
 	local post = under
-	if PHONE_BUTTON(NAME, post and say("comment")) and now() - since > 0.5 then
-		XEL.thread(comment, post)
+	if PHONE_BUTTON(NAME, post and say("write"), true) and now() - since > 0.5 then
+		XEL.thread(start, post)
+	elseif post and was_pad ~= PHONE_PAD() and not PHONE_WRITING() then
+		was_pad = PHONE_PAD()
+		put(post) -- the key it names
 	end
 end)
 
@@ -195,7 +278,7 @@ end)
 
 XEL.on("playerUnloaded", function()
 	loaded += 1
-	under = nil
+	under, field, field_at, drafts = nil, nil, nil, {}
 	if open then
 		pcall(phone.hide, STOCK, false)
 	end

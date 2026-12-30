@@ -10,12 +10,12 @@ local function eq(a, b, what)
 end
 function call() return nil end
 local words_of = {}
-local apps, feeds, albums, queue, hidden, paper, notices, prompts, box, png, state_now = {}, {}, nil, {}, {}, "unset", nil, {}, nil, nil, 9
+local apps, feeds, albums, queue, hidden, paper, notices, prompts, png, state_now = {}, {}, nil, {}, {}, "unset", nil, {}, nil, 9
 me = function() return { id = 7 } end
 players = function() return {} end
 ui.prompt = function(words) table.insert(prompts, words or "-") end
 ui.prompt_pressed = function() return false end
-ui.game_notice = function(_, title) box = title end
+ui.game_notice = function() error("a box in the corner") end
 text = { set = function(label, words) words_of[label] = words return true end }
 local ids = { network = "0badfeed", photos = "0badf070" }
 phone = {
@@ -151,10 +151,12 @@ case("a photo of theirs, posted with its words", function()
 	to_photo(0)
 	eq(prompts[#prompts], "Post it")
 	press("a")
-	eq(PHONE_WRITING(), true) eq(HOST.typing, true) eq(prompts[#prompts], "Send (Enter)")
+	eq(PHONE_WRITING(), true) eq(HOST.typing, true) eq(prompts[#prompts], "post: |", "no other place for words in the viewer")
 	press("a") HOST.typed = "\r" HOST.wait(0.1)
 	eq(PHONE_WRITING(), true, "the press that opened it sends nothing")
-	type_in("Hélloo\b ~r~\r")
+	type_in("Hélloo\b ~r~") HOST.wait(0.2)
+	eq(prompts[#prompts], "post (Enter): Héllo ~r~|")
+	type_in("\r")
 	eq(PHONE_WRITING(), false) eq(HOST.typing, false)
 	eq(asked("social.post")[3].text, "Héllo ~r~", "the server cleans it") eq(asked("social.post")[3].photo, "aa")
 	local busy = input.overlay_busy
@@ -210,25 +212,31 @@ end)
 
 case("the feed's first entry writes a post, with the photo just taken", function()
 	answer("social.feed", { posts = { { at = 20, handle = "marco", text = "Hi", likes = 0, comments = 0 } } })
-	eq(feeds.network[1].button, true) eq(hidden["590c3b27"], true)
-	event({ kind = "select", app = ids.network, post = 1, action = "button" })
+	eq(feeds.network[1].button, false) eq(feeds.network[1].name, "New post") eq(words_of["422779b5"], "Write / comments") eq(hidden["590c3b27"], true)
+	event({ kind = "select", app = ids.network, post = 1, action = "comments" })
+	event({ kind = "row", app = ids.network, post = 1, action = "comment" })
+	local thread = feeds.network[1].thread
+	eq(PHONE_WRITING(), true, "its page is for nothing else") eq(thread[1].name, "Words for the photo") eq(thread[1].text, "| Type on the keyboard") eq(thread[2].name, "A: post") eq(thread[2].text, "B: cancel")
+	type_in("Suns") HOST.wait(0.2) thread = feeds.network[1].thread eq(thread[1].text, "Suns|") eq(thread[2].name, "Enter: post")
 	type_in("\27")
-	eq(PHONE_WRITING(), false) eq(times("social.post"), 2, "given up")
-	event({ kind = "select", app = ids.network, post = 1, action = "button" })
+	eq(PHONE_WRITING(), false) eq(times("social.post"), 2, "given up") eq(feeds.network[1].thread[1].text, "Not sent: Suns") eq(#feeds.network[1].thread, 2, "as many rows as it opened with")
+	HOST.keys.space = true HOST.wait(0.02) HOST.keys.space = nil
 	eq(PHONE_WRITING(), false, "the press that ended it opens nothing")
 	HOST.wait(0.5)
-	event({ kind = "select", app = ids.network, post = 1, action = "button" })
-	type_in("Sunset\r")
+	HOST.keys.mouse1 = true HOST.wait(0.02) HOST.keys.mouse1 = nil HOST.wait(0.1)
+	eq(PHONE_WRITING(), true, "a click")
+	type_in("et\r")
 	eq(asked("social.post")[3].text, "Sunset") eq(asked("social.post")[3].photo, "cc")
 	answer("social.post", { at = 60 })
-	eq(PHONE_TAKEN(), nil, "once")
+	eq(PHONE_TAKEN(), nil, "once") eq(feeds.network[1].thread[1].text, "Press Enter to write here.")
+	event({ kind = "back", app = ids.network, index = 1, id = "x" })
 	HOST.wait(0.5)
 end)
 
 case("a comment, no longer than the server takes", function()
 	event({ kind = "select", app = ids.network, post = 2, action = "comments" })
 	event({ kind = "row", app = ids.network, post = 2, action = "comment" })
-	eq(prompts[#prompts], "Comment")
+	eq(prompts[#prompts], "Write") eq(feeds.network[2].thread[1].name, "Write a comment")
 	press("a")
 	eq(PHONE_WRITING(), false, "the press that opened the page")
 	event({ kind = "back", app = ids.network, index = 1, id = "x" })
@@ -287,7 +295,7 @@ end)
 
 case("the phone put away, or the character gone, ends the writing", function()
 	HOST.wait(0.5)
-	event({ kind = "select", app = ids.network, post = 1, action = "button" })
+	event({ kind = "row", app = ids.network, post = 1, action = "comment" })
 	eq(PHONE_WRITING(), true)
 	state_now = -1 HOST.wait(0.1)
 	eq(PHONE_WRITING(), false) eq(HOST.typing, false)

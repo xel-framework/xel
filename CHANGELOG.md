@@ -25,6 +25,9 @@
   for its holder ([Lines](docs/addons/xel_phone.md#lines)).
 - The phone rings through XEL's own page: players are asked nothing as they join. Any script can use it: `call("xel_core", "sound", ...)`
   ([A sound that goes on](docs/xel_core/client/functions.md#a-sound-that-goes-on)).
+- What one writes in the phone shows in the page itself as it is typed, where it will be, with a cursor and the keys that send it or give it up, for the
+  keyboard or a controller. Messages, contacts, searches, posts and comments all work the same way, and what isn't sent is kept
+  ([Writing](docs/addons/xel_phone.md)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).
 - The phone's added apps keep their places on the home screen: `Config.order` of `xel_phone`.
 - A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.
