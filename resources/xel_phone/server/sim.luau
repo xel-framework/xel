@@ -115,6 +115,28 @@ function Phone.cardWorks(player, item): (boolean?, string?)
 	return false
 end
 
+-- Waits the first time. Whether a card is, or is about to be, the one of its number: nothing is written, nobody is told.
+function Phone.isCard(data): boolean
+	local card = if type(data.card) == "string" then data.card else ""
+	local row = row_of(data.number)
+	return row == nil or row.card == card or (card ~= "" and row.pending == card)
+end
+
+-- Waits. Whether the card of a number is in the bag they wear, where the phone doesn't see it; nil and why when it can't be known.
+local function bagged(player, number: string): (boolean?, string?)
+	local bag, why = player:getBag()
+	if type(bag) ~= "table" then
+		return if why == "not_found" then false else nil, why
+	end
+	for _, item in bag.items or {} do
+		local data = item.metadata
+		if item.name == RULES.item and type(data) == "table" and data.number == number and not data.blocked and Phone.isCard(data) then
+			return true
+		end
+	end
+	return false
+end
+
 ---------------------------------------------------------------------------
 -- A new card for the same line
 ---------------------------------------------------------------------------
@@ -140,6 +162,23 @@ local function replace(player, number: string, account: string, still): (boolean
 		if not line or table.find(line.sims, number) then
 			why = no or "have_card"
 			return
+		end
+		-- They may not know where it went: with full pockets, a card they buy goes to the bag.
+		local there
+		there, no = bagged(player, number)
+		if there == nil then
+			why = no or "failed"
+			return
+		elseif there then
+			if not player:confirm(say("bagTitle"), say("bagAsk", { number = number, price = XEL.money(RULES.replace.price) })) then
+				why = "stopped"
+				return
+			end
+			line, no = Phone.look(player)
+			if not line or table.find(line.sims, number) or not Phone.holds(player.citizenid, number) then
+				why = no or "have_card"
+				return
+			end
 		end
 		local row, card = row_of(number), Phone.id()
 		if not row or not Store.run("UPDATE xel_phone_lines SET pending = ? WHERE number = ?", { card, number }) then
@@ -210,7 +249,10 @@ local function transfer(player, to, number: string, still): (boolean?, string?)
 			return "database"
 		end
 		giver_has = table.find(mine.sims, number) ~= nil
-		return if giver_has or table.find(theirs.sims, number) then nil else "no_card"
+		if giver_has or table.find(theirs.sims, number) then
+			return nil
+		end
+		return if bagged(player, number) then "sim_in_bag" else "no_card"
 	end
 	local done = nil
 	local alone = XEL.once("line:" .. number, function()
@@ -300,7 +342,8 @@ local function pick_line(player): string?
 	local line = Phone.look(player)
 	local items = {}
 	for i, row in list do
-		items[i] = { label = row.number, right = if line and table.find(line.sims, row.number) then say("carried") else nil, value = row.number }
+		local here = if line and table.find(line.sims, row.number) then "carried" elseif bagged(player, row.number) then "inBag" else nil
+		items[i] = { label = row.number, right = here and say(here), value = row.number }
 	end
 	return player:menu({ title = say("deskTitle"), items = items, game = true })
 end

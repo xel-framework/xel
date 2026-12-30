@@ -18,6 +18,9 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
   several, using one makes it theirs for now. A number is never given twice.
 - **Giving a number**: **Give my number**, in the list of what one can do with a player. The other says yes or no.
 - **Messages** to someone away, or whose phone is off, wait on the number. Someone who is blocked isn't told.
+- **Strangers push out nothing one keeps**, however many cards they buy. Conversations with a contact, or in which one has written, have their own room,
+  and the oldest of those goes only as one writes to somebody new. Those of anybody else are counted apart (`strangers`). It is the same with
+  missed calls. Writing to many people who don't know you is slowed down, by character and not by card.
 - **Calls** go by voice, on a channel of the platform's `voice` resource, one for each call. They hold their usual key to talk. A call ends when one
   of them hangs up, goes down, is handcuffed, leaves, turns the phone off, or loses the phone or the card.
 - **A SIM card in the bag** is no use to the phone: with full pockets, a new card goes there. The player is told once, and the phone says it
@@ -40,7 +43,8 @@ In the game's phone, on its own screens:
   row shows its length and hangs up; so do the card and the button in a conversation. Whoever calls hears a tone until there is an answer.
   XEL's own page plays both sounds, with nothing on the screen: players are asked nothing as they join.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
-  is the last row. With none, there is no card.
+  is the last row. It shows 11: when there are more, that row says how many, clears those shown alone, and the next ones come. With none,
+  there is no card.
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
   comments of a post, the button **Comment** writes one. A like is counted at once, but the number on the screen follows only when the post has
   left the screen and come back. The first time, the player picks their name on the network.
@@ -51,7 +55,7 @@ In the game's phone, on its own screens:
 
 What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
 
-The phone shows the last 24 conversations, 24 contacts, and up to 40 bubbles of a conversation. The game has no call screen a script can open:
+The phone shows the last 24 conversations (half of the list is for people one knows, whoever wrote last), 24 contacts, and up to 40 bubbles of a conversation. The game has no call screen a script can open:
 that is why calls are on the messages screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
 
 ## Lines
@@ -69,7 +73,8 @@ holding its line are two things:
 
 - **New card**: the same number, contacts, messages and calls, for `Config.sim.replace.price`. The old card is blocked for good, wherever it is: it
   loses its number, is called **Blocked SIM card**, and whoever has it is told as soon as it is in their pockets. Nobody pays while the working
-  card is on them. A payment that is refused changes nothing.
+  card is in their pockets. When it is in the bag they wear, the list says so, and they are asked before they pay: moving it to the pockets is free. A
+  payment that is refused changes nothing.
 - **Hand the line over** to someone here: both say yes, and one of them has the card. The line is then in the other's name, and the card
   goes to them. There is no way back but them handing it over again. Who said no isn't asked again for a minute.
 
@@ -178,6 +183,8 @@ on("xel_phone:action", function(source, app, action)
 end)
 ```
 
+The app `social` is the players' network's own: its notices have a small room apart (`Config.notices.network`), so that likes push out none of yours.
+
 It answers at once, waits for nothing, and the notice is kept until they read it. Reasons: `not_ready`, `offline`, `invalid`,
 `empty`, `too_long`.
 
@@ -240,11 +247,11 @@ person.
 | `Config.theft` | `enabled`, `phones`, `sims`, `reach` (1.8 m), `ms` (3000), `pause` in seconds between two tries (15) |
 | `Config.numberFormat` | `"5##-####"`: each `#` is a digit. At least 4 |
 | `Config.contacts` | `max` on a card (100), `name` letters (30), `blocked` numbers (100), `reach` in metres to give a number (4), `pause` in seconds after a no (60) |
-| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card (60), `keepDays` (60, 0: for ever), `page` |
-| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `channel`: the first voice channel used, `how`: `"phone"`, or `"talk"` for a platform that doesn't know that word, where nobody would hear anything otherwise |
+| `Config.messages` | `length` (250 letters), `rate` (10 in 20 s), `history` kept in a conversation (200), `threads` kept on a card with people one knows (60), `strangers`: those with anybody else (15; keep it well under the 24 the phone shows), `first`: first messages to people who don't know the sender, for one character (8 in 10 minutes), `keepDays` (60, 0: for ever), `page` |
+| `Config.calls` | `enabled`, `ring` in seconds (25), `rate`, `log` (50 calls), `strangers`: missed calls kept from people one doesn't know (15), `channel`: the first voice channel used, `how`: `"phone"`, or `"talk"` for a platform that doesn't know that word, where nobody would hear anything otherwise |
 | `Config.photos` | `width` in pixels (512, the most the phone shows), `bytes` of one (500,000), `perPlayer` (30, with those a message or a post still shows), `total` in MB for the server (700), `rate` |
-| `Config.social` | `enabled`, `needSim`, `length` (300), `comment` (150), `bio`, `name`, `posts` kept for an account (50), `comments` under a post (200), `postRate`, `commentRate`, `page`, `reserved` handles, `group` and `permission` of the staff, `hideAfter`: that many reports hide a post until the staff has looked (0: never) |
-| `Config.notices` | `max` kept for a person (40), `title` and `text` letters, `toast`: the line on the screen |
+| `Config.social` | `enabled`, `needSim`, `length` (300), `comment` (150), `bio`, `name`, `posts` kept for an account (50), `comments` under a post (200), `commentsEach`: of those, by one person who isn't its author (20), `postRate`, `commentRate`, `page`, `reserved` handles, `group` and `permission` of the staff, `hideAfter`: that many reports hide a post until the staff has looked (0: never) |
+| `Config.notices` | `max` kept for a person (40), `network`: likes, comments and follows kept beside those (8), `title` and `text` letters, `toast`: the line on the screen |
 | `Config.reads` | Questions of one game that have no rate of their own |
 | `Config.log` | Posts, comments and reports in the server's console. Private messages never are |
 | `Config.serverText` | What players read, `en` and `fr` |

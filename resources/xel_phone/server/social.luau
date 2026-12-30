@@ -350,7 +350,7 @@ end
 
 local function removed(player, kind: string, citizenid: string, at: number)
 	if citizenid ~= player.citizenid then
-		Phone.notify(citizenid, { app = "social", title = say("removedTitle"), text = say(if kind == "post" then "removedPost" else "removedComment") })
+		Phone.notify(citizenid, { app = "staff", title = say("removedTitle"), text = say(if kind == "post" then "removedPost" else "removedComment") })
 		print(`[{kind} {at}] of {citizenid} removed by {player.fullname} ({player.name})`)
 	end
 end
@@ -437,10 +437,11 @@ answer("comment", { write = true, rate = RULES.commentRate }, function(player, m
 	local at = Phone.stamp()
 	-- One at a time under a post: several at once would all find the same room.
 	Phone.inTurn("comment:" .. post.at, function()
-		local count = Store.one("SELECT COUNT(*) AS n FROM xel_phone_comments WHERE post = ?", { post.at })
+		local count = Store.one("SELECT COUNT(*) AS n, SUM(CASE WHEN citizenid = ? THEN 1 ELSE 0 END) AS own FROM xel_phone_comments WHERE post = ?",
+			{ player.citizenid, post.at })
 		if not count then
 			why = "database"
-		elseif tonumber(count.n) >= RULES.comments then
+		elseif tonumber(count.n) >= RULES.comments or (post.citizenid ~= player.citizenid and (tonumber(count.own) or 0) >= RULES.commentsEach) then
 			why = "full"
 		else
 			-- Only under a post that is still there.

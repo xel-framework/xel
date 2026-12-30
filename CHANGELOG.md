@@ -16,6 +16,8 @@
   first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
 - Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
   `Config.theft` of `xel_phone`.
+- What others do in the phone pushes out nothing one keeps: messages and calls from strangers, and likes, comments and follows, have a room of their own. First
+  messages to many new people are slowed down, and one person can't fill the comments of a post ([Settings](docs/addons/xel_phone.md#settings)).
 - The phone rings through XEL's own page: players are asked nothing as they join. Any script can use it: `call("xel_core", "sound", ...)`
   ([A sound that goes on](docs/xel_core/client/functions.md#a-sound-that-goes-on)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).
@@ -23,7 +25,7 @@
 - A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.
 - Phones have colours: an item's `tint`, 0 to 23 ([The colour of a phone](docs/addons/xel_phone.md#the-colour-of-a-phone)). Shops sell the large
   and the classic one in twelve, the three others in eight, and `colours` on a line of `Config.stock` offers others. `phone_blue` is now called **Large Phone**, as its shape has no colour of
-  its own; those people have still work, and are blue.
+  its own; the ones players already have keep working, and are blue.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
