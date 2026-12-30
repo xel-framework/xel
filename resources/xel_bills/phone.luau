@@ -15,7 +15,8 @@ local LONGEST = 24 -- letters of a name or a reason in a row
 local AGAIN = 3 -- seconds before the bills are asked for again
 
 local id = nil -- the tile's, once it is there
-local picture = nil -- our icon's key; false: this game didn't take it
+local ICON = 10 -- times our icon is asked for at once; then one time in ICON
+local picture, bare = nil, nil -- our icon's key; how often it was asked for, until the tile has it
 local asked = -math.huge
 local shown = nil -- the words the screen has: only what changed goes to the phone
 local bills = { owe = {}, wrote = {} } -- what the server said last
@@ -182,7 +183,26 @@ local function ask()
 	end)
 end
 
+-- After a restart or a cut the last one's picture may not be gone yet: asked again until the game takes ours.
+local function dress()
+	bare += 1
+	if bare > ICON and bare % ICON ~= 0 then
+		return
+	end
+	if not picture then
+		local made, key = pcall(phone.picture, "bills", PHONE_ICON)
+		picture = made and type(key) == "string" and key or nil
+	end
+	if picture then
+		bare = nil
+		pcall(phone.app_icon, APP, picture)
+	end
+end
+
 local function add()
+	if id and bare then
+		dress()
+	end
 	local ok, there = pcall(phone.available)
 	if id or not ok or not there or not XEL.isLoaded() then
 		return
@@ -192,13 +212,8 @@ local function add()
 		return
 	end
 	id, shown = tile, nil
-	if picture == nil then -- the game keeps it until it ends: once is enough
-		local made, key = pcall(phone.picture, "bills", PHONE_ICON)
-		picture = made and type(key) == "string" and key or false
-	end
-	if picture then
-		pcall(phone.app_icon, APP, picture)
-	end
+	bare = 0
+	dress()
 	pcall(phone.capture, id) -- a row chosen is ours, never the stock screen's
 	pcall(phone.screen_rows, APP, 0)
 	take({ owe = {}, wrote = {} })
@@ -209,6 +224,7 @@ end
 local function remove()
 	if id then
 		id, waiting, deep, asked = nil, false, false, -math.huge
+		bare = nil
 		pcall(phone.app_remove, APP)
 	end
 end
