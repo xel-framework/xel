@@ -1250,6 +1250,23 @@ function Inventory.handAll(from, to, name: any, count: any)
 	return hand(parts, to)
 end
 
+-- That very thing to somebody else, and no other of the same name: `exact` as for `transfer`, and with `inBag` the slot is one
+-- of the bag they carry. It goes where `hand` puts things. Without room there either it stays where it is.
+function Inventory.handExact(from, to, name: any, count: any, exact: any)
+	local inv = type(exact) == "table" and from or nil
+	if inv and exact.inBag then
+		inv = loose(definition(name)) and Inventory.inside(from) or nil
+	end
+	if not inv then
+		return nil, "not_enough_items"
+	end
+	local ok, why = Inventory.transfer(inv, to, name, count, exact)
+	if ok or why ~= "too_heavy" and why ~= "no_room" or not Inventory.inside(to) then
+		return ok, why
+	end
+	return hand({ { inv = inv, slot = exact.slot, count = count } }, to)
+end
+
 -- By name, from whichever slots have it, each with its own metadata. `exact`: {slot, metadata?}, from that slot alone, and
 -- only if what is there still has that.
 function Inventory.transfer(from, to, name: any, count: any, exact: any)

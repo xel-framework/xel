@@ -31,6 +31,58 @@ ask("buy", function(p, name, n, price) return p:buy({ { name = name, count = n, 
 ask("sell", function(p, name, n) return p:exchange({ take = { { name = name, count = n } }, money = n }, "test") end)
 ask("bagfirst", function(p, name, n) return p:exchange({ give = { { name = name, count = n } }, bag = true }, "test") end)
 ask("hand", function(p, name, n, to) return p:giveItem(XEL.getPlayer(tonumber(to)), name, n) end)
+-- That very stack, by its slot: the first one of that name in the pockets or in the bag. `wrong`: slots and data that aren't it.
+local function that(p, name, inBag)
+	for _, item in p:getItems() do
+		if item.name == name and (item.inBag == true) == inBag then
+			return { slot = item.slot, metadata = item.metadata or {}, inBag = item.inBag }
+		end
+	end
+	return nil
+end
+local function exactly(p, name, n, to, exact)
+	return XEL.call("item.transfer", p.citizenid, XEL.getPlayer(tonumber(to)).citizenid, name, n, exact)
+end
+ask("exact", function(p, name, n, to) return exactly(p, name, n, to, that(p, name, false)) end)
+ask("exactbag", function(p, name, n, to) return exactly(p, name, n, to, that(p, name, true)) end)
+ask("wrong", function(p, name, n, to)
+	local it, out = that(p, name, false) or that(p, name, true), {}
+	for _, exact in { false, "x", {}, { slot = 9999 }, { slot = it.slot, inBag = not it.inBag, metadata = it.metadata }, { slot = it.slot, inBag = it.inBag, metadata = { other = 1 } } } do
+		table.insert(out, tostring(select(2, exactly(p, name, n, to, exact))))
+	end
+	return table.concat(out, " ")
+end)
+ask("marked", function(p, name, n) return p:addItem(name, 1, { mark = n }) end)
+ask("marks", function(p, name)
+	local out = {}
+	for _, item in p:getItems() do
+		if item.name == name then
+			table.insert(out, (item.inBag and "bag" or "pockets") .. "=" .. tostring(item.metadata and item.metadata.mark))
+		end
+	end
+	return table.concat(out, ",")
+end)
+ask("remark", function(p, name, n)
+	local it = that(p, name, true)
+	local id = "player:" .. p.citizenid
+	local wrong = select(2, XEL.call("inventory.setMetadata", id, it.slot, { mark = n }, { mark = 0 }, true))
+	return tostring(wrong), XEL.call("inventory.setMetadata", id, it.slot, { mark = n }, it.metadata, true)
+end)
+-- The same thing asked for six times at once.
+ask("race", function(p, name, _, to)
+	local exact, yes, back = that(p, name, true) or that(p, name, false), 0, 0
+	for _ = 1, 6 do
+		XEL.thread(function()
+			local ok = exactly(p, name, 1, to, exact)
+			yes += ok and 1 or 0
+			back += 1
+		end)
+	end
+	while back < 6 do
+		XEL.wait(20)
+	end
+	return yes
+end)
 ask("back", function(p, name, n) return XEL.call("item.giveBack", p.citizenid, name, n) end)
 ask("swap", function(p, name, n) return p:exchange({ take = { { name = name, count = n } }, give = { { name = name, count = 1 } } }) end)
 ask("worse", function(p, name, n) return p:exchange({ take = { { name = name, count = 1 } }, give = { { name = name, count = n } } }) end)
@@ -212,6 +264,41 @@ await test('to somebody else: out of pockets and bag, into theirs; without a bag
   await until('two more for ann, in her bag', async () => await ask('list', ann.id, 'scrap') === 'pockets=3,bag=2');
   eq(await ask('count', bob.id, 'scrap'), '6', 'bob has two fewer');
   await ask('take', ann.id, 'scrap', 5); await ask('take', bob.id, 'scrap', 6);
+});
+
+await test('one certain thing to somebody else: into full pockets it goes to their bag, without one it stays; out of a bag too', async () => {
+  const [eve, fay] = await Promise.all(['eve', 'fay'].map(async (n, i) => { const p = await s.join(n, [10 + i, 0, 10]); await p.hello(); return p.create(n[0].toUpperCase() + n.slice(1), 'Reed'); }));
+  const marks = p => ask('marks', p.id, 'phone');
+  for (const p of [eve, fay]) await ask('take', p.id, 'phone', 1); // the one everybody starts with
+  eq(await ask('marked', eve.id, 'phone', 1), 'true', 'the first'); eq(await ask('marked', eve.id, 'phone', 2), 'true', 'the second');
+  // Six places taken: nothing goes in, nothing is lost.
+  for (const n of ['water', 'bread', 'idcard', 'rope', 'lockpick', 'radio', 'bandage']) if (await ask('count', fay.id, n) === '0') await ask('add', fay.id, n, 1);
+  eq(await ask('add', fay.id, 'phone', 1), 'nil no_room', 'her pockets are full');
+  eq(await ask('exact', eve.id, 'phone', 1, fay.id), 'nil no_room', 'no bag');
+  eq(await marks(eve), 'pockets=1,pockets=2', 'both still there'); eq(await marks(fay), '', 'none with her');
+  eq(await ask('wrong', eve.id, 'phone', 1, fay.id), Array(6).fill('not_enough_items').join(' '), 'what isn\'t that thing');
+  eq(await ask('exact', eve.id, 'phone', 2, fay.id), 'nil not_enough_items', 'more than there is in it');
+  // With a bag: there, with what is written in it.
+  eq(await ask('add', fay.id, 'duffelbag', 1), 'true', 'a bag');
+  eq(await ask('exact', eve.id, 'phone', 1, fay.id), 'true', 'into the bag');
+  eq(await marks(eve), 'pockets=2', 'the other one stays'); eq(await marks(fay), 'bag=1', 'where it is');
+  // Something in the bag is written on there, and only while it is still that.
+  eq(await ask('remark', fay.id, 'phone', 7), 'not_enough_items true', 'written'); eq(await marks(fay), 'bag=7', 'the bag\'s');
+  // Out of the bag, into pockets with room.
+  eq(await ask('wrong', fay.id, 'phone', 1, eve.id), Array(6).fill('not_enough_items').join(' '), 'what isn\'t that thing in the bag');
+  eq(await ask('exactbag', fay.id, 'phone', 1, eve.id), 'true', 'out of the bag'); eq(await marks(eve) + ' ' + await marks(fay), 'pockets=2,pockets=7 ', 'back');
+  // A stack too heavy for the pockets is shared between them and the bag, all of it or nothing.
+  eq(await ask('add', ann.id, 'scrap', 10), 'true', 'ten for ann');
+  const had = await inBag(ann, 'scrap');
+  eq(await ask('exactbag', ann.id, 'scrap', had, eve.id), 'nil too_heavy', 'eve has no bag'); eq(await ask('count', ann.id, 'scrap'), '10', 'all still ann\'s');
+  eq(await ask('exactbag', ann.id, 'scrap', had, fay.id), 'true', 'fay has one');
+  eq([await ask('count', ann.id, 'scrap'), await ask('count', fay.id, 'scrap')].join(), [10 - had, had].join(), 'as many as before');
+  // A weapon has places of its own, full pockets or not.
+  await ask('add', eve.id, 'machete', 1); eq(await ask('exact', eve.id, 'machete', 1, fay.id), 'true', 'a weapon'); eq(await ask('count', fay.id, 'machete'), '1', 'on her');
+  // Six at once: once.
+  eq(await ask('exact', eve.id, 'phone', 1, fay.id), 'true', 'one for the bag'); eq(await ask('race', fay.id, 'phone', 1, eve.id), '1', 'how many said yes');
+  eq((await marks(eve)).split(',').length + (await marks(fay) ? 1 : 0), 2, 'two phones as before');
+  await ask('take', ann.id, 'scrap', 10 - had); await eve.leave(); await fay.leave();
 });
 
 await test('at once: never more than fits, never taken twice', async () => {

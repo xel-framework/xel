@@ -159,7 +159,8 @@ Methods["item.list"] = with_character(function(_, c)
 	return Core.inventory.stacks(c.inventory)
 end)
 
--- `exact`: {slot, metadata?}, that very thing and no other of the same name.
+-- `exact`: {slot, metadata?, inBag?}, that very thing and no other of the same name. Either way: into their pockets, else into
+-- the bag they carry, and without room there nothing moves.
 Methods["item.transfer"] = function(_, giver, taker, name, count, exact)
 	local a, why = Core.characters.acquire(giver)
 	if not a then
@@ -174,6 +175,9 @@ Methods["item.transfer"] = function(_, giver, taker, name, count, exact)
 		return nil, "same_person"
 	end
 	return with_bags({ a, b }, function()
+		if exact ~= nil then
+			return Core.inventory.handExact(a.inventory, b.inventory, name, count, exact)
+		end
 		return Core.inventory.handAll(a.inventory, b.inventory, name, count)
 	end)
 end
@@ -218,8 +222,12 @@ Methods["inventory.remove"] = function(_, id, name, count, slot)
 	end
 	return Core.inventory.remove(inv, name, count, slot)
 end
-Methods["inventory.setMetadata"] = function(_, id, slot, metadata, was)
+-- `in_bag`: `id` is somebody's pockets, and the slot is one of the bag they carry.
+Methods["inventory.setMetadata"] = function(_, id, slot, metadata, was, in_bag)
 	local inv, why = any_inventory(id)
+	if inv and in_bag then
+		inv, why = if inv.owner then bag_of(inv.owner) else nil, "not_enough_items"
+	end
 	if not inv then
 		return nil, why
 	end

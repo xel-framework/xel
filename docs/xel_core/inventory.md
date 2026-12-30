@@ -133,15 +133,17 @@ end)
 ### Stashes by script
 
 There is no function of its own for these yet. Use [`XEL.call`](server/functions.md#call). They wait, and work
-on pockets too (`"player:<citizen id>"`): adding, and removing without a slot, then go on in the bag. The others are about the pockets alone.
+on pockets too (`"player:<citizen id>"`): adding, and removing without a slot, then go on in the bag. The others are about the pockets alone,
+unless they say otherwise.
 
 | Call | Returns |
 |---|---|
 | `XEL.call("inventory.get", id)` | As `player:getInventory()` |
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
-| `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
+| `XEL.call("inventory.setMetadata", id, slot, metadata, was, inBag)` | With `inBag = true`, the slot is one of the bag that person carries, as `player:getItems` says it. `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
 | `XEL.call("item.giveBack", citizenid, name, count?, metadata?)` | `true`. For what your script took from them a moment ago: it goes in even without the room |
+| `XEL.call("item.transfer", from, to, name, count, exact)` | As `player:giveItem`, between two citizen ids. `exact`, `{slot, metadata?, inBag?}` as `player:getItems` says them, is that very thing and no other: `not_enough_items` when it isn't there any more. It goes into the pockets, else into the bag they carry; without room in either, `no_room` or `too_heavy`, and it stays where it was |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 | `XEL.call("inventory.closeStash", id, source?)` | `true`. Nobody has it open any more, or that player doesn't |
 

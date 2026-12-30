@@ -34,6 +34,20 @@ case("says hello until it is answered, then stops", function()
 	eq(HOST.persistent, true, "page kept")
 end)
 
+case("whether the game gives a weapon without drawing it: by what every resource sees, not only the platform's own", function()
+	local was = weapon
+	local function said(is, ways)
+		weapon, weapon_ways = is, ways
+		HOST.server("xel:client:again")
+		return HOST.last("xel:hello:player")[2]
+	end
+	-- `weapon_ways` is for the platform's `weapons` resource: here there never is one, and it must not matter.
+	local new, old, odd = said({ carried = function() end }, nil), said({}, nil), said({}, { "give", "select" })
+	weapon, weapon_ways = was, nil
+	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {} })
+	eq(new, true, "a game that can") eq(old, false, "an older one") eq(odd, false, "by the list alone")
+end)
+
 case("what comes before the page is ready is shown once it is", function()
 	HOST.server("xel:client:characters", { open = true, max = 3, list = {}, models = {} })
 	eq(#HOST.page, 0, "messages too early")

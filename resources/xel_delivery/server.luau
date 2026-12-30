@@ -173,7 +173,7 @@ local function hand_over(player, round, i: number)
 	if not ok and reason ~= "timeout" then
 		stop.done = nil
 		l.refused[i] = true
-		player:addItem(ITEM, 1, { round = round.id })
+		XEL.call("item.giveBack", player.citizenid, ITEM, 1, { round = round.id }) -- even if their pockets filled up meanwhile
 		return player:notify(why(reason), "error")
 	end
 	round.from = { x = stop.x, y = stop.y, z = stop.z }

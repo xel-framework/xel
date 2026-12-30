@@ -51,7 +51,7 @@ const s = await new Server({
   ours: ['xel_core', 'xel_emotes', 'xel_bag'],
   config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15\nConfig.weapons.thrownMinutes = 0.5',
   files: {
-    // A platform build after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
+    // A platform build after p11.201: its server has select_weapon. Only a game that says so in its hello is
     // given weapons the new way.
     'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => PROPS + t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
 }).start();
