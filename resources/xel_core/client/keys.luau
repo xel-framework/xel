@@ -32,6 +32,7 @@ local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE", "INPUT
 
 local wishes = {}
 local taken, paused, let_go_at = false, false, -10
+local screen = false -- a page has the keyboard: the game still hears the controller behind it
 
 -- Without these the game would hear a menu's keys too: menus then hold the player.
 function MenuKeys.able(): boolean
@@ -61,7 +62,7 @@ local function settle()
 			input.hide_pad(b.pad, hide)
 		end
 	end
-	local block = taken or (paused and (still_down("escape") or still_down("backspace")))
+	local block = taken or screen or (paused and (still_down("escape") or still_down("backspace")))
 	if block ~= paused then
 		paused = block
 		Body.block("menu", PAUSE, block)
@@ -74,6 +75,16 @@ function MenuKeys.take(why: string, on_: boolean)
 	if want ~= taken and MenuKeys.able() then
 		taken = want
 		if not want then
+			let_go_at = now()
+		end
+		settle()
+	end
+end
+
+function MenuKeys.screen(on_: boolean)
+	if on_ ~= screen and MenuKeys.able() then
+		screen = on_
+		if not on_ then
 			let_go_at = now()
 		end
 		settle()
