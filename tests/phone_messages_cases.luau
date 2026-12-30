@@ -269,6 +269,13 @@ case("one refused, one whose end is never heard, one during a character that goe
 	reread()
 end)
 
+case("the server half restarts while it rings: nobody is left to say it ended", function()
+	ring("incoming", { name = "Lea" })
+	eq(heard(), "ring")
+	HOST.server("xel:client:again:xel_phone")
+	eq(heard(), "", "it rang for another minute") eq(skin, nil) eq(PHONE_CALL(), nil)
+end)
+
 case("contacts: their list, one opens, one is added", function()
 	HOST.wait(1.1)
 	say({ kind = "back", thread = LEA, action = "close" })
