@@ -257,7 +257,7 @@ local function use(one, delete: boolean)
 		end
 		XEL.notify(PHONE_SAY("photoDeleted"))
 	elseif PHONE_POST then
-		PHONE_POST(one.id)
+		PHONE_POST(one.id) -- its words show in the button beside the phone: the viewer has no place for any
 	end
 end
 

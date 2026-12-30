@@ -13,6 +13,7 @@ end
 local ROWS = 40 -- of a conversation, shown at most. Its lists: 24, a page of the server's and the two that turn it
 local BYTES = 255 -- of one bubble; a longer message goes on in the next
 local LETTERS, NAME_LETTERS = 250, 40 -- until the server says
+local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
 local AGAIN = 1 -- seconds before the same is read again
@@ -39,6 +40,8 @@ local view = first -- the list on the screen
 local turning = false -- another one is on its way
 local narrow = false -- only the first row of the list, for a moment: the finger goes to it
 local talk = nil -- the open conversation: {id, messages, menu?, photos?, photo?}
+local typing = nil -- what they write in a row of the list: {id, field}; a page of its own, with nothing else on it
+local drafts = {} -- number -> a message they gave up or that wasn't sent
 local shown = {} -- the ids of the buttons under it, the lowest first, as the phone has them
 local stale, busy, last = false, false, -AGAIN
 
@@ -150,6 +153,12 @@ local function call_rows(above)
 	end
 end
 
+-- What the way to write says: what was left there, or what it does.
+local function write_words(id: string): string
+	local left = drafts[id]
+	return if left then `{say("draft")} {left}` else say("writeMessage")
+end
+
 -- The buttons under a conversation, the lowest first: {id, words}. The finger stays on the same place when they change: what
 -- comes under it, the press before, is never what can't be undone.
 local function buttons_of(mine)
@@ -171,20 +180,23 @@ local function buttons_of(mine)
 	elseif call and call.state == "incoming" then
 		return { { "answer", say("answer") .. (if call.number == mine.id then "" else ": " .. (call.name or call.number)) }, { "refuse", say("refuse") } }
 	elseif call then
-		return { { "write", say("write") }, { "hangup", say("hangUp") }, { "more", say("options") } }
+		return { { "write", write_words(mine.id) }, { "hangup", say("hangUp") }, { "more", say("options") } }
 	end
-	return { { "write", say("write") }, { "call", say("call") }, { "more", say("options") } }
+	return { { "write", write_words(mine.id) }, { "call", say("call") }, { "more", say("options") } }
 end
 
 local function talk_of(mine)
 	local call, words = PHONE_CALL(), {}
+	local field = mine.field
 	shown = {}
-	for i, button in buttons_of(mine) do
+	for i, button in if field then { { "field", field.text } } else buttons_of(mine) do
 		shown[i], words[i] = button[1], PHONE_CLEAN(button[2])
 	end
 	local name = name_of(mine.id)
-	if call and call.number == mine.id then
+	if call and call.number == mine.id and (not field or call.state == "incoming") then
 		name = PHONE_CLEAN(PHONE_CALL_WORDS(name))
+	elseif field then
+		name = PHONE_CLEAN(field.what)
 	elseif is_blocked(mine.id) then
 		name = PHONE_CLEAN(`{name} ({say("blocked")})`)
 	end
@@ -198,6 +210,16 @@ local function talk_of(mine)
 		end
 	else
 		rows = rows_of(mine.messages)
+		if mine.sending then
+			table.insert(rows, { text = PHONE_CLEAN(mine.sending) or "?", mine = true })
+			table.insert(rows, { line = say("sending") })
+		end
+		if field then
+			table.insert(rows, { line = PHONE_CLEAN(if field.stop then `{field.send} \u{b7} {field.stop}` else field.send) })
+		end
+		while #rows > ROWS do
+			table.remove(rows, 1)
+		end
 	end
 	return { id = mine.id, name = name, avatar = face(mine.id), write = words[1], buttons = words, messages = rows }
 end
@@ -208,7 +230,12 @@ local function draw()
 	end
 	local list, above = {}, {}
 	call_rows(above)
-	if not number then
+	if typing then
+		-- The row they chose is the field, and the next one says the keys. (With another row after it, the phone changes it without a jump.)
+		local field = typing.field
+		table.insert(above, { id = typing.id, name = PHONE_CLEAN(field.what), text = PHONE_CLEAN(field.text), opens = false })
+		table.insert(above, { id = "keys", name = PHONE_CLEAN(field.send), text = field.stop and PHONE_CLEAN(field.stop), opens = false })
+	elseif not number then
 		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	else
 		if view.kind ~= "talks" then
@@ -392,18 +419,63 @@ end
 -- What they choose. These wait.
 ---------------------------------------------------------------------------
 
-local function send(to: string, next: boolean?): boolean
-	local text = PHONE_WRITE(name_of(to), limits.message or LETTERS, next)
-	if not text or text == "" then
-		return false
+-- Where a field shows: in the conversation, in the place of its buttons, or in a row of the list.
+local function in_talk(mine)
+	return function(field)
+		mine.field = field
+		if talk == mine then
+			draw()
+		end
 	end
-	local sent, why = XEL.callback("messages.send", { to = to, text = text })
-	if not sent then
-		tell(why)
-		return false
+end
+
+local function in_list(id: string)
+	return function(field)
+		typing = field and { id = id, field = field }
+		draw()
 	end
-	refresh()
-	return true
+end
+
+-- Waits. A message to somebody. `mine`: their conversation, when it is open; else it is written in the list's row `id`, after another question.
+local function send(to: string, mine, id: string?)
+	local who = loaded
+	local show = if mine then in_talk(mine) else in_list(id :: string)
+	local text, left = PHONE_WRITE({
+		what = say("writingTo") .. " " .. name_of(to), verb = "send", most = limits.message or LETTERS, text = drafts[to],
+		show = show, fits = if mine then nil else WIDE, next = mine == nil, keep = mine == nil,
+	})
+	if who ~= loaded then
+		return
+	end
+	drafts[to] = left ~= "" and left or nil
+	if text and text ~= "" then
+		if mine then
+			drafts[to], mine.sending = nil, text
+			draw()
+		end
+		local sent, why = XEL.callback("messages.send", { to = to, text = text })
+		if who ~= loaded then
+			return
+		end
+		if mine then
+			mine.sending = nil
+		end
+		if sent then
+			drafts[to] = nil
+			if mine then -- there until the server's own list has it
+				table.insert(mine.messages, 1, { text = text, mine = true, at = if mine.messages[1] then mine.messages[1].at else tonumber(sent.at) or 0 })
+			end
+		else
+			drafts[to] = text -- they don't write it twice
+			tell(why)
+		end
+		refresh()
+	end
+	if mine then
+		draw()
+	else
+		show(nil)
+	end
 end
 
 -- Waits. Another list on the screen, or another page of it: what is there stays until it has come. Whether it did.
@@ -484,32 +556,43 @@ local function choose(id: string)
 	elseif id == "newer" .. view.page then
 		page(-1)
 	elseif id == "find" then
-		local words = PHONE_WRITE(say("find"), limits.name or NAME_LETTERS)
+		local words = PHONE_WRITE({ what = say("find"), verb = "search", most = limits.name or NAME_LETTERS, show = in_list(id), fits = WIDE, hint = say("findHint") })
 		if words and words ~= "" and turn(list_of("found", words)) and #view.rows == 0 then
 			XEL.notify(say("nobodyFound"))
 		end
 	elseif id == "new" then
 		-- Someone by their name or number. When it can be several people, they are shown, to choose.
-		local words = PHONE_WRITE(say("to"), limits.name or NAME_LETTERS)
-		if not words or words == "" then
+		local who, show = loaded, in_list(id)
+		local words = PHONE_WRITE({ what = say("to"), verb = "next", most = limits.name or NAME_LETTERS, show = show, fits = WIDE, hint = say("findHint"), keep = true })
+		if not words then
 			return
+		elseif words == "" then
+			return show(nil)
 		end
 		local list = list_of("found", words)
 		local there, why = fetch(list)
-		if not there then
+		if who ~= loaded then
+			return
+		elseif there and list.exact then
+			return send(list.exact, nil, id)
+		elseif not there then
 			tell(why)
-		elseif list.exact then
-			send(list.exact, true)
 		elseif #list.rows == 0 then
 			XEL.notify(say("nobodyFound"))
 		else
 			view = list
-			draw()
 		end
+		show(nil)
 	elseif id == "add" then
-		local name = PHONE_WRITE(say("contactName"), limits.name or NAME_LETTERS)
-		local other = name and name ~= "" and PHONE_WRITE(say("contactNumber"), 16, true)
-		if other and other ~= "" then
+		local who, show = loaded, in_list(id)
+		local name = PHONE_WRITE({ what = say("contactName"), verb = "next", most = limits.name or NAME_LETTERS, show = show, fits = WIDE, keep = true })
+		if not name then
+			return
+		elseif name == "" then
+			return show(nil)
+		end
+		local other = PHONE_WRITE({ what = `{say("contactNumber")} {name}`, verb = "save", most = 16, show = show, fits = WIDE, next = true })
+		if who == loaded and other and other ~= "" then
 			local kept, why = XEL.callback("contacts.save", { name = name, number = other })
 			if kept then
 				XEL.notify(say("contactKept"))
@@ -557,7 +640,7 @@ end
 
 local BUTTONS = {
 	readOnly = function() tell("not_yours") end,
-	write = function(mine) send(mine.id) end,
+	write = function(mine) send(mine.id, mine) end,
 	call = function(mine) PHONE_CALL_TO(mine.id) end,
 	photo = function(mine)
 		mine.photos = nil
@@ -574,7 +657,7 @@ local BUTTONS = {
 		done_("photoSent", XEL.callback("messages.send", { to = mine.id, photo = one.id }))
 	end,
 	addContact = function(mine)
-		local name = PHONE_WRITE(say("contactName"), limits.name or NAME_LETTERS)
+		local name = PHONE_WRITE({ what = say("contactName"), verb = "save", most = limits.name or NAME_LETTERS, show = in_talk(mine) })
 		if name and name ~= "" then
 			done_("contactKept", XEL.callback("contacts.save", { name = name, number = mine.id }))
 		end
@@ -687,7 +770,7 @@ end
 table.insert(PHONE_STATES, function(got)
 	if not got then
 		loaded += 1
-		first, names, number, stale, busy, turning = list_of("talks"), {}, nil, false, false, false
+		first, names, number, stale, busy, turning, typing, drafts = list_of("talks"), {}, nil, false, false, false, nil, {}
 		view = first
 		return close()
 	end
@@ -698,7 +781,7 @@ table.insert(PHONE_STATES, function(got)
 	number, own, without = got.number, got.holder == true, why
 	if changed then
 		loaded += 1 -- nor an answer about it that is still on its way
-		first, names, talk, busy, turning = list_of("talks"), {}, nil, false, false -- another card: none of the last one's
+		first, names, talk, busy, turning, typing, drafts = list_of("talks"), {}, nil, false, false, nil, {} -- another card: none of the last one's
 		view = first
 		reading()
 	end

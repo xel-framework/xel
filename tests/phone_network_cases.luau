@@ -78,9 +78,9 @@ case("the posts, with their photos put back together, are there before it opens"
 	eq(asked("social.comments")[3], 20) eq(apps.network, nil, "not before its comments") answer("social.comments", { comments = { { handle = "marco", text = "Hi" } } })
 	eq(asked("photos.get")[3], "bbbb") answer("photos.get", nil)
 	eq(given[#given], "AAABBB") eq(apps.network, "Network")
-	eq(#lists.network, 3) eq(lists.network[1].button, true, "the entry to write one") eq(lists.network[1].name, "New post")
+	eq(#lists.network, 3) eq(lists.network[1].button, false, "a page to write on") eq(lists.network[1].name, "New post")
 	eq(lists.network[2].button, false) eq(lists.network[2].name, "@lea") eq(lists.network[2].picture, string.format("%016x", #given)) eq(lists.network[3].avatar, nil, "a photo that can't be had")
-	eq(lists.network[2].thread[1].name, "Comment") eq(lists.network[2].thread[2].name, "@marco") eq(lists.network[2].comments, 2)
+	eq(lists.network[2].thread[1].name, "Write a comment") eq(lists.network[2].thread[2].name, "@marco") eq(lists.network[2].comments, 2)
 end)
 
 case("a like is the server's to give, a refusal says why", function()
