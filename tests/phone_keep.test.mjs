@@ -112,11 +112,11 @@ const again = async () => {
 
 await test('500 contacts and 500 conversations with strangers: every one is reached, page by page, and found by a part of its name or number', async () => {
   const many = 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)';
-  await edit(`INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '530' || (1000 + i), '530-' || (1000 + i), 1 FROM n;
-    INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '540' || (1000 + i), '540-' || (1000 + i), 1 FROM n;
-    INSERT INTO xel_phone_book(id, number, other, name, sort) ${many} SELECT 'seed00000000' || (1000 + i), '${n.dan}', '530-' || (1000 + i), 'Client ' || (1500 - i), 'client ' || (1500 - i) FROM n;
-    INSERT INTO xel_phone_threads(number, other, at, mine, body, photo, unread) ${many} SELECT '${n.dan}', '540-' || (1000 + i), ${Date.now()} - i * 1000, 0, 'A taxi please, as soon as you can, to the harbour, for four people and their bags, and thank you', 0, 1 FROM n;
-    INSERT INTO xel_phone_messages(number, other, at, mine, body) SELECT number, other, at, mine, body FROM xel_phone_threads WHERE number = '${n.dan}' AND other LIKE '540-%';`);
+  await edit(`INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '630' || (1000 + i), '630-' || (1000 + i), 1 FROM n;
+    INSERT INTO xel_phone_numbers(digits, number, at) ${many} SELECT '640' || (1000 + i), '640-' || (1000 + i), 1 FROM n;
+    INSERT INTO xel_phone_book(id, number, other, name, sort) ${many} SELECT 'seed00000000' || (1000 + i), '${n.dan}', '630-' || (1000 + i), 'Client ' || (1500 - i), 'client ' || (1500 - i) FROM n;
+    INSERT INTO xel_phone_threads(number, other, at, mine, body, photo, unread) ${many} SELECT '${n.dan}', '640-' || (1000 + i), ${Date.now()} - i * 1000, 0, 'A taxi please, as soon as you can, to the harbour, for four people and their bags, and thank you', 0, 1 FROM n;
+    INSERT INTO xel_phone_messages(number, other, at, mine, body) SELECT number, other, at, mine, body FROM xel_phone_threads WHERE number = '${n.dan}' AND other LIKE '640-%';`);
   await again();
   for (const [name, number] of [['Élodie', n.ann], ['zoé', n.bob], ['100%_sure!', cards[0]], ['Zoe', cards[1]]]) await good(dan, 'contacts.save', { name, number });
   const people = await pages(dan, 'contacts.list', 'people', 'number');
@@ -131,11 +131,11 @@ await test('500 contacts and 500 conversations with strangers: every one is reac
   same((await found('zoe'))[1], null, 'two of that name');
   same(await found('100%'), [['100%_sure!'], cards[0]], 'a sign that means something to a database');
   same((await found('%'))[0], ['100%_sure!'], 'the sign alone'); same((await found('_'))[0], ['100%_sure!'], 'and another'); same(await found("' OR 1=1"), [[], null], 'an order');
-  same(await found('Client 1234'), [['Client 1234'], '530-1266'], 'a whole name');
+  same(await found('Client 1234'), [['Client 1234'], '630-1266'], 'a whole name');
   same((await found('client'))[0].length, 22, 'a page');
   same((await pages(dan, 'contacts.find', 'people', 'number', 'client')).length, 500, 'all of those');
-  same(await found('540-1499'), [['540-1499'], '540-1499'], 'nobody\'s number');
-  same(await found('5401 49'), [Array.from({ length: 10 }, (_, i) => '540-149' + i), null], 'the start of a number');
+  same(await found('640-1499'), [['640-1499'], '640-1499'], 'nobody\'s number');
+  same(await found('6401 49'), [Array.from({ length: 10 }, (_, i) => '640-149' + i), null], 'the start of a number');
   same(await found(n.cat), [[], n.cat], 'a number they never wrote to');
   for (const bad of [[], ['   '], [{ a: 1 }], ['x'.repeat(500)]]) if (!(await send(dan, 'contacts.find', ...bad)).no) throw new Error('taken: ' + JSON.stringify(bad));
   for (const [name, bad] of [['messages.threads', 'x'], ['messages.threads', {}], ['contacts.list', 5], ['contacts.list', 'x'.repeat(99)], ['contacts.blocked', {}], ['calls.log', 'x']]) await no(dan, 'invalid', name, bad);
@@ -144,19 +144,19 @@ await test('500 contacts and 500 conversations with strangers: every one is reac
   const page = list((await good(dan, 'contacts.list')).people), last_ = page.at(-1);
   await good(dan, 'contacts.remove', last_.id);
   if ((await good(dan, 'contacts.list', last_.number)).no) throw new Error('refused');
-  for (let i = 0; i < 25; i++) await good(dan, 'contacts.block', '530-' + (1001 + i), true);
+  for (let i = 0; i < 25; i++) await good(dan, 'contacts.block', '630-' + (1001 + i), true);
   same((await pages(dan, 'contacts.blocked', 'people', 'number')).length, 25, 'blocked');
-  same(list((await good(dan, 'contacts.find', '530-1002')).people).map(p => p.blocked), [true], 'and it is said');
-  await wrote(dan, '540-1500', 'On my way');
-  same([(await threads(dan))[0], await texts(dan, '540-1500')].flat()[0], '540-1500', 'the oldest one, answered, comes first');
+  same(list((await good(dan, 'contacts.find', '630-1002')).people).map(p => p.blocked), [true], 'and it is said');
+  await wrote(dan, '640-1500', 'On my way');
+  same([(await threads(dan))[0], await texts(dan, '640-1500')].flat()[0], '640-1500', 'the oldest one, answered, comes first');
 });
 
 await test('messages and calls go by their age alone', async () => {
   const old = 61 * 86400000;
-  await edit(`UPDATE xel_phone_threads SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '540-14%'; UPDATE xel_phone_messages SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '540-14%';
+  await edit(`UPDATE xel_phone_threads SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '640-14%'; UPDATE xel_phone_messages SET at = at - ${old} WHERE number = '${n.dan}' AND other LIKE '640-14%';
     UPDATE xel_phone_calls SET at = at - ${old} WHERE number = '${n.ann}' AND other = '${n.bob}'`);
   await again(); await sleep(500);
-  same([await count('xel_phone_threads', `number = '${n.dan}'`), await count('xel_phone_messages', `number = '${n.dan}' AND other LIKE '540-14%'`), list((await good(ann, 'calls.log')).calls).length], [401, 0, 6], 'what is left');
+  same([await count('xel_phone_threads', `number = '${n.dan}'`), await count('xel_phone_messages', `number = '${n.dan}' AND other LIKE '640-14%'`), list((await good(ann, 'calls.log')).calls).length], [401, 0, 6], 'what is left');
 });
 
 const posts = [];
