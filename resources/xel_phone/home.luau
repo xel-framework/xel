@@ -15,6 +15,7 @@ local who = 0 -- counts the characters
 local paper, choice = nil, nil -- the server's wallpaper, and one not sent yet
 local notices = {}
 local hidden = false
+local called = false -- the first row is of a call
 local said = {} -- label -> the words it has now
 
 local function key_of(value): string?
@@ -39,15 +40,26 @@ local function draw()
 		end
 	end
 	local rows = {}
+	local call = PHONE_CALL and PHONE_CALL()
+	if call then -- first, above what can wait
+		local who = call.name or call.number
+		local key, hint = "callOn", "callOnHint"
+		if call.state ~= "talking" then
+			key, hint = call.state == "incoming" and "callIncoming" or "calling", call.state == "incoming" and "callAnswerHint" or "callOnHint"
+		end
+		table.insert(rows, { title = PHONE_CLEAN((PHONE_SAY(key):gsub("{name}", function() return who end))) or "?", text = PHONE_SAY(hint) })
+	end
+	local above = #rows
 	for i, notice in notices do
-		if i <= SHOWN then
+		if i <= SHOWN - above then
 			table.insert(rows, { title = PHONE_CLEAN(notice.title) or "?", text = PHONE_CLEAN(notice.text), picture = PHONE_ICON(notice.app) })
 		end
 	end
-	if #rows > 1 then
+	if #rows > above + 1 then
 		table.insert(rows, { title = PHONE_SAY("clearNotices") })
 	end
 	pcall(phone.notices, rows)
+	called = call ~= nil
 end
 
 local function read()
@@ -61,7 +73,18 @@ local function read()
 end
 
 local function chosen(row: number)
-	local shown = math.min(#notices, SHOWN)
+	local call = PHONE_CALL and PHONE_CALL()
+	if (call ~= nil) ~= called then
+		return -- the rows moved under their finger
+	elseif call then
+		row -= 1
+		if row == 0 then
+			return XEL.thread(function()
+				if call.state == "incoming" then PHONE_CALL_ANSWER(true) else PHONE_CALL_END() end
+			end)
+		end
+	end
+	local shown = math.min(#notices, if call then SHOWN - 1 else SHOWN)
 	local notice = row <= shown and notices[row]
 	if not notice and row ~= shown + 1 then
 		return
@@ -140,4 +163,7 @@ net.on("xel_phone:changed", function(what)
 	end
 end)
 
+if PHONE_CALL_HEARS then
+	table.insert(PHONE_CALL_HEARS, draw)
+end
 draw() -- no card until there is something on it

@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const profile = mkdtempSync(join(tmpdir(), 'xelpage-'));
 const browser = spawn(chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
+  '--no-first-run', '--autoplay-policy=no-user-gesture-required', '--mute-audio', '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
 let socket;
 try {
   let port;
@@ -91,6 +91,36 @@ try {
       console.log(`FAIL ${name}: ${e.message}`);
     }
   }
+  // A sound that goes on: played over and over with nothing shown, until it is told to stop, or nobody says it any more.
+  try {
+    await open('characters');
+    await page(`(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.heard = this; return play.call(this); }; })()`);
+    const say = async (message, ms = 400) => { await page(`window.postMessage(${JSON.stringify({ action: 'sound', ...message })}, '*'), 0`); await sleep(ms); };
+    const now = () => page(`window.heard ? { on: !window.heard.paused, at: window.heard.currentTime, long: window.heard.duration, loop: window.heard.loop, volume: window.heard.volume, file: window.heard.src.split('/').pop() } : null`);
+    const want = (got, value, what) => { if (got !== value) throw new Error(`${what}: ${got} instead of ${value}`); };
+    const before = await page('document.body.innerHTML');
+    await say({ name: '../main', volume: 1 });
+    want(await now(), null, 'only our files');
+    await say({ name: 'ring', volume: 0.6 }, 900);
+    let a = await now();
+    want(a.on, true, 'it plays'); want(a.loop, true, 'over and over'); want(a.volume, 0.6, 'how loud'); want(a.file, 'ring.ogg', 'which');
+    if (!(a.at > 0.2 && a.long > 0.5)) throw new Error(`it does not move on: ${JSON.stringify(a)}`);
+    want(await page('document.body.innerHTML'), before, 'something shows');
+    await say({ name: 'tone', volume: 0.2 });
+    want((await now()).file, 'tone.ogg', 'the other');
+    await say({});
+    want((await now()).on, false, 'told to stop');
+    await say({ name: 'ring', volume: 0.1 }, 4000);
+    want((await now()).on, true, 'before five seconds');
+    await sleep(1600);
+    want((await now()).on, false, 'nobody says it any more');
+    // Stopped before the file was there.
+    await page(`window.postMessage({ action: 'sound', name: 'tone', volume: 1 }, '*'), window.postMessage({ action: 'sound' }, '*'), 0`);
+    await sleep(500);
+    want((await now()).on, false, 'stopped at once');
+    console.log('ok   a sound that goes on: played with nothing shown, and it stops by itself');
+  } catch (e) { failed++; console.log(`FAIL a sound that goes on: ${e.message}`); }
+  cases.push([]);
   // Change look: a button, and Space, only where xel_character runs; it plays the one chosen and asks for a new look.
   // A new character makes their own face or takes a ready-made look: only what was chosen is offered, and an own face is
   // sent without the outfit of a ready-made one.

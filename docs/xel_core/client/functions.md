@@ -51,6 +51,23 @@ resource, and say it again at least every three seconds: if your script stops, e
 
 Menus, forms and messages still show. The game's own mini-map does too: the platform has no way to hide it.
 
+## A sound that goes on
+
+A phone that rings, or the tone of a call: XEL's page plays it over and over, with nothing on the screen. Only that player hears it. From a
+client script:
+
+```lua
+set_interval(1000, function()
+	if it_rings then
+		call("xel_core", "sound", "my_phone", "ring", 0.6)
+	end
+end)
+```
+
+Give the name of your resource, `"ring"` or `"tone"`, and how loud, from 0 to 1. Say it again at least every three seconds: if your script
+stops, so does the sound. `false` in place of the name stops it at once. It answers `true` when the page has it, `false` when another
+resource's sound is playing or the page isn't there. The files are in `ui/sounds/` of `xel_core`: put yours in their place.
+
 ## An inventory of your own look
 
 Your resource can draw the inventory in place of XEL's page. What is in it, the weights, who may reach what: all of that

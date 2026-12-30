@@ -261,7 +261,7 @@ function Phone.answer(name: string, rule, fn)
 		elseif not line.item then
 			return nil, "no_phone"
 		elseif rule.sim and not line.number then
-			return nil, if line.blocked > 0 then "sim_blocked" else "no_sim"
+			return nil, Phone.whyNoNumber(line)
 		end
 		return fn(player, line, ...)
 	end)

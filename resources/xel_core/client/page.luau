@@ -344,6 +344,42 @@ if type(provide) == "function" then
 	set_interval(1000, draw_task)
 end
 
+-- A sound that goes on, such as a phone that rings: "ring" or "tone" (ui/sounds/), from 0 to 1. Nothing shows. It belongs to one
+-- resource at a time, which says it again at least every three seconds: it stops by itself otherwise. The page counts too
+-- (ui/main.js), for when it is this script that stops. False for `what` stops it at once.
+-- true: the page has it. false: another resource's plays, or there is no page.
+local SOUNDS = { ring = true, tone = true }
+local heard = nil -- {name, till}
+local function quiet()
+	heard, state.sound = nil, nil
+	send({ action = "sound" })
+end
+if type(provide) == "function" then
+	provide("sound", function(name, what, volume)
+		if type(name) ~= "string" or name == "" or #name > 64 or (heard and heard.name ~= name and now() < heard.till) then
+			return false
+		end
+		if not SOUNDS[what] then
+			if heard then
+				quiet()
+			end
+			return Page.works
+		end
+		if type(volume) ~= "number" or volume ~= volume then
+			volume = 1
+		end
+		heard = { name = name, till = now() + LEASE }
+		state.sound = { action = "sound", name = what, volume = math.clamp(volume, 0, 1) }
+		send(state.sound)
+		return Page.works
+	end)
+	set_interval(500, function()
+		if heard and now() >= heard.till then
+			quiet()
+		end
+	end)
+end
+
 -- The same for the vehicle's (client/drive.luau, which keeps `all`). It can come ten times a second.
 function Page.drive(patch, all)
 	local message = table.clone(all)

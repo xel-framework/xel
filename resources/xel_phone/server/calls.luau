@@ -144,6 +144,12 @@ Phone.answer("calls.start", { sim = true, rate = RULES.rate }, function(player, 
 	return { id = call.id, number = other, name = name }
 end)
 
+local function join(call)
+	for _, source in call.sources do
+		emit("voice:join", source, call.channel, RULES.how)
+	end
+end
+
 Phone.answer("calls.answer", { sim = true }, function(player, line, id, yes)
 	local call = type(id) == "string" and calls[id]
 	if not call or call.to ~= player or call.state ~= "ringing" then
@@ -162,9 +168,7 @@ Phone.answer("calls.answer", { sim = true }, function(player, line, id, yes)
 	channels[channel] = true
 	call.channel, call.state, call.began = channel, "talking", now()
 	call.sources = { call.from.source, player.source }
-	for _, source in call.sources do
-		emit("voice:join", source, channel, RULES.how)
-	end
+	join(call)
 	tell(call, call.from, "talking")
 	tell(call, player, "talking")
 	return true
@@ -204,11 +208,14 @@ XEL.on("playerUpdated", function(player, key)
 		lost(player)
 	end
 end)
--- Two who come to be in different worlds.
+-- Two who come to be in different worlds. The others are put on their channel again: once there, it changes nothing, and the
+-- voice resource forgets everybody when it is restarted.
 set_interval(2000, function()
 	for _, call in table.clone(calls) do
 		if call.state == "talking" and not (call.from.source and call.to.source and reach(call.from, call.to)) then
 			finish(call, "lost")
+		elseif call.state == "talking" then
+			join(call)
 		end
 	end
 end)

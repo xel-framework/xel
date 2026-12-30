@@ -10,12 +10,14 @@
 - `xel_phone` keeps a real phone on the server: a number on a SIM card (a new item, one for each character, sold where phones are), contacts,
   messages that wait for who is away, voice calls, a gallery of players' own photos, a network with posts, likes, comments and reports, and
   notices any script can send with `call("xel_phone", "notify", ...)`. The look of the phone in the hand, shape and colour, goes with the item. The
-  phone's own screens show the notices, the network (to read, post and comment), one's photos and the wallpaper; those for messages and calls come
-  apart. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
+  phone's own screens show the messages, contacts and calls, the notices, the network (to read, post and comment), one's photos and the
+  wallpaper. **Give my number** is in the list of what one can do with a player. `/phonereports` is for the staff.
 - A lost SIM card can be replaced in a shop, with the same number, contacts, messages and calls: **My phone lines**, for the character the number was
   first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
 - Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
   `Config.theft` of `xel_phone`.
+- The phone rings through XEL's own page: players are asked nothing as they join. Any script can use it: `call("xel_core", "sound", ...)`
+  ([A sound that goes on](docs/xel_core/client/functions.md#a-sound-that-goes-on)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).
 - The phone's added apps keep their places on the home screen: `Config.order` of `xel_phone`.
 - A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.

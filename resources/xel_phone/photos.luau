@@ -181,6 +181,9 @@ local function open(): boolean
 	return true
 end
 
+local tries = 0 -- for photos that couldn't be had: just after a restart the game still holds the pictures of before
+local refresh
+
 -- Waits.
 local function read()
 	local who = loaded
@@ -188,7 +191,7 @@ local function read()
 	if who ~= loaded or type(got) ~= "table" or type(got.photos) ~= "table" then
 		return
 	end
-	local fresh = {}
+	local fresh, missed = {}, false
 	for _, one in got.photos do
 		if #fresh < SHOWN then
 			local key = PHONE_PICTURE(one.id)
@@ -196,8 +199,18 @@ local function read()
 				return
 			elseif key then
 				table.insert(fresh, { id = one.id, key = key })
+			else
+				missed = true
 			end
 		end
+	end
+	tries = if missed then tries + 1 else 0
+	if missed and tries <= 20 then
+		set_timeout(math.min(3000 * tries, 30000), function()
+			if who == loaded then
+				refresh()
+			end
+		end)
 	end
 	if level then
 		stale = true -- not under their fingers: what they choose is a photo's number
@@ -211,7 +224,7 @@ local function read()
 	end
 end
 
-local function refresh()
+function refresh()
 	if reading or level then
 		stale = true
 		return

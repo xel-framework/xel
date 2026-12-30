@@ -97,6 +97,8 @@ files = [
     "ui/edit.js",
     "ui/blips.js",
     "ui/blips.webp",
+    "ui/sounds/ring.ogg",
+    "ui/sounds/tone.ogg",
     "ui/fonts/bungee.woff2",
     "ui/fonts/bungee-ext.woff2",
     "ui/fonts/barlow-condensed-600.woff2",

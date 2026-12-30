@@ -28,6 +28,7 @@ end)
   },
   probe: `
 go("t_item", function(w) return XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1, w[3] and json.decode(table.concat(w, " ", 3)) or nil) end)
+go("t_stow", function(w) return XEL.getPlayer(tonumber(w[1])):stow(w[2], 1) end)
 go("t_give", function(w) return XEL.getPlayer(tonumber(w[1])):giveItem(XEL.getPlayer(tonumber(w[2])), w[3], 1) end)
 go("t_take", function(w) return XEL.getPlayer(tonumber(w[1])):removeItem(w[2], 1) end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):setMoney("cash", tonumber(w[2])) end)
@@ -192,6 +193,23 @@ await test('a blocked card alone: nothing but its own reason, also once given to
   await run(`t_item ${bob.id} simcard {"number":"${A}"}`);
   await until('blocked', async () => (await state(bob)).blocked === 1);
   await run(`t_take ${bob.id} simcard`);
+});
+
+await test('a card only in the bag they wear: said once, its own reason, and a number again once in the pockets', async () => {
+  while ((await cards(bob)).length) await run(`t_take ${bob.id} simcard`);
+  await run(`t_item ${bob.id} duffelbag`);
+  await until('none', async () => !(await state(bob)).number);
+  const from = bob.events.length;
+  await run(`t_stow ${bob.id} simcard`);
+  await until('in the bag', async () => (await state(bob)).inBag === true);
+  await bob.told(/Your SIM card is in your bag/, from);
+  await no(bob, 'sim_in_bag', 'messages.threads'); await no(bob, 'sim_in_bag', 'calls.start', C);
+  await sleep(1500);
+  same(bob.events.slice(from).filter(e => /SIM card is in your bag/.test(JSON.stringify(e.args)) && e.name !== 'xel_phone:state' && !/^xel:cbr/.test(e.name)).length, 1, 'said once');
+  await run(`t_item ${bob.id} simcard`);
+  const st = await until('a number', async () => { const r = await state(bob); return r.number && r; });
+  same(st.inBag, false, 'nothing more to say');
+  await run(`t_take ${bob.id} simcard`); await run(`t_take ${bob.id} duffelbag`);
 });
 
 await test('with the working card on them nobody pays; eight requests at once: one card, paid once', async () => {

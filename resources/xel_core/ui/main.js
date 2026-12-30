@@ -997,6 +997,30 @@ const UI = (() => {
     for (const note of onScreen.filter((n) => n.tag === tag)) { note.ms = 0; expire(note); }
   };
 
+  // A sound that goes on until it is told to stop, such as a phone that rings: ours are in sounds/. Nothing shows. It is
+  // said again every moment (client/page.luau); when that ends without a word, it stops by itself.
+  const SOUNDS = ['ring', 'tone'];
+  const speaker = new Audio();
+  speaker.loop = true;
+  let sounding = '';
+  let soundEnd = 0;
+  handlers.sound = (message) => {
+    clearTimeout(soundEnd);
+    const name = SOUNDS.includes(message.name) ? message.name : '';
+    if (!name) {
+      sounding = '';
+      speaker.pause();
+      return;
+    }
+    speaker.volume = Math.max(0, Math.min(1, number(message.volume)));
+    if (name !== sounding) {
+      sounding = name;
+      speaker.src = `sounds/${name}.ogg`;
+    }
+    if (speaker.paused) speaker.play().catch(() => {}); // tried again the next time it is said
+    soundEnd = setTimeout(handlers.sound, 5000, {});
+  };
+
   // What came into the pockets and what left them: a tile each, for a moment. The same thing again
   // within that moment counts on the tile that is there.
   const news = document.getElementById('news');
