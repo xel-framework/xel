@@ -5,6 +5,7 @@ local can = type(ammo) == "table" and type(ammo.count) == "function" and type(am
 local exact = can and type(ammo.set) == "function" -- The platform after p11.201: fewer, too
 local counting = {} -- the guns the server asked about: number -> how many were last told
 local thrown = {} -- those of them one throws: number -> hash, as the server wrote it
+local told_at = -10 -- when the server last heard a count: it takes one each half second, and the next would be lost
 local latest = {} -- gun -> the number of its last request: an older one still waiting has nothing to say any more
 
 local function held(): number?
@@ -129,13 +130,44 @@ net.on("xel:rounds:ask", function(id)
 	net.emit("xel:rounds:have", id, have or false, most or false)
 end)
 
+local function tell(hash: string, n: number, most: number?)
+	told_at = now()
+	net.emit("xel:rounds:left", hash, n, most)
+end
+
+-- Before things change places: what was thrown a moment ago is told first, or it would still be there to be put away.
+Rounds = {}
+function Rounds.tell()
+	if now() - told_at < 0.6 then
+		return
+	end
+	for gun, hash in thrown do
+		local last = counting[gun]
+		if last and last > 0 then
+			local n, most = nil, nil
+			if held() == gun then
+				n, most = count()
+			elseif gone(gun) then
+				n = 0
+			end
+			if n and n < last then
+				missing[gun], counting[gun] = nil, if n > 0 then n else nil
+				return tell(hash, n, most)
+			end
+		end
+	end
+end
+
 set_interval(1500, function()
+	if now() - told_at < 0.6 then
+		return -- at the next look
+	end
 	for gun, last in counting do
 		if thrown[gun] and last > 0 then
 			missing[gun] = if gone(gun) then (missing[gun] or 0) + 1 else nil
 			if missing[gun] == 2 then
 				missing[gun], counting[gun] = nil, nil
-				net.emit("xel:rounds:left", thrown[gun], 0)
+				return tell(thrown[gun], 0)
 			end
 		end
 	end
@@ -147,6 +179,6 @@ set_interval(1500, function()
 	local n, most = count()
 	if n and n ~= last then
 		counting[gun] = n
-		net.emit("xel:rounds:left", string.format("%08x", gun), n, most)
+		tell(string.format("%08x", gun), n, most)
 	end
 end)

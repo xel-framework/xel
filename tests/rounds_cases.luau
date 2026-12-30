@@ -15,6 +15,9 @@ local GRENADE = "c24e18bf"
 local function game(newer: boolean)
 	local g = { hand = "5595784f", have = 30, most = 100, sent = {}, calls = 0 }
 	local handlers, tick = {}, nil
+	local clock = 0
+	now = function() return clock end
+	g.later = function(s) clock += s end
 	net = { on = function(name, fn) handlers[name] = fn end, emit = function(name, ...) table.insert(g.sent, { name, ... }) end }
 	weapon = { current = function() return g.hand end }
 	ammo = {
@@ -26,7 +29,7 @@ local function game(newer: boolean)
 	set_interval = function(_, fn) tick = fn end
 	ROUNDS()
 	g.server = function(name, ...) handlers[name](...) end
-	g.tick = function() tick() end
+	g.tick = function() clock += 1.5 tick() end
 	return g
 end
 
@@ -92,5 +95,21 @@ case("the last throwable: told as it leaves, not when it is only put away, nor b
 	local old = game(true) old.hand, old.have = GRENADE, 1 there = true
 	ammo.count = function() if old.hand == GRENADE then return old.have, 5 end return nil end
 	old.server("xel:rounds:count", GRENADE, 1, true) old.tick() old.hand = "5595784f" old.tick() old.tick() old.tick() eq(#old.sent, 1, "without weapon.carried")
+end)
+case("things change places: what was thrown a moment ago is told first, once, and never what is only put away", function()
+	local g = game(true) g.hand, g.have = GRENADE, 3
+	local there, carried = true, { GRENADE }
+	ammo.count = function(hash) if (hash == nil and g.hand == GRENADE) or (hash == GRENADE and there) then return g.have, 5 end return nil end
+	weapon.carried = function() return carried end
+	g.server("xel:rounds:count", GRENADE, 3, true) g.tick() eq(#g.sent, 1) eq(g.sent[1][3], 3)
+	g.later(1) Rounds.tell() eq(#g.sent, 1, "nothing thrown")
+	g.have = 2 Rounds.tell() eq(#g.sent, 2) eq(g.sent[2][2], GRENADE) eq(g.sent[2][3], 2)
+	-- The server takes one count each half second: the next waits, and isn't lost.
+	g.have = 1 g.later(0.2) Rounds.tell() eq(#g.sent, 2, "too soon") g.tick() eq(#g.sent, 3) eq(g.sent[3][3], 1)
+	g.later(1) g.hand = "5595784f" Rounds.tell() eq(#g.sent, 3, "put away")
+	there, carried = false, {} Rounds.tell() eq(#g.sent, 4, "the last one, thrown") eq(g.sent[4][3], 0)
+	g.later(1) Rounds.tell() g.tick() g.tick() eq(#g.sent, 4, "told again")
+	-- A gun is only counted as before.
+	local gun = game(true) gun.hand = ES9 gun.server("xel:rounds:count", ES9, 30) gun.tick() gun.later(1) gun.have = 20 Rounds.tell() eq(#gun.sent, 1, "a gun")
 end)
 print(`\n{passed} passed, {failed} failed`)
