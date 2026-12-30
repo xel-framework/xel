@@ -47,7 +47,7 @@ local function throwable(source: number, s, weapon: string)
 		return
 	end
 	s.throws[weapon] = have
-	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have)
+	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have, true)
 end
 
 -- Before it goes in the hand: see `stocked` in weapons.luau.
@@ -114,14 +114,16 @@ net.on("xel:rounds:left", function(source, hash, n, most)
 		-- The game holds so many at most, however many the pockets do: the rest is still there, not thrown.
 		most = XEL.int(most, 1, 9999)
 		told = told and most and math.min(told, most) or told
-		if told and n > told then
-			-- More than the pockets hold: the game's own, not a throw. Asked for the right count again.
-			net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, told)
+		local item = item_of(weapon)
+		if told and n > told and item then
+			-- More than it was told: the game's own, not a throw, or put in before it came to the hand (`Rounds.stock`) as
+			-- more had come to the pockets. As many as the pockets hold, either way.
+			s.throws[weapon] = Core.inventory.count(c.inventory, item)
+			net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, s.throws[weapon], true)
 		end
 		if not told or n >= told then
 			return
 		end
-		local item = item_of(weapon)
 		local gone = if item then math.min(told - n, Core.inventory.count(c.inventory, item)) else 0
 		-- What was thrown still counts as theirs a while: it may hit after it left the pockets.
 		s.thrown = s.thrown or {}

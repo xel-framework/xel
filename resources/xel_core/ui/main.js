@@ -568,6 +568,13 @@ const UI = (() => {
     return focus(best);
   }
 
+  // The platform's board to write with a controller. False without one.
+  function board(el) {
+    if (!isTyping(el) || !window.SixMPad?.openKeyboard) return false;
+    window.SixMPad.openKeyboard(el);
+    return true;
+  }
+
   // One action from any device. True when something took it.
   function act(action) {
     if (!front) return false;
@@ -577,12 +584,9 @@ const UI = (() => {
     }
     const active = document.activeElement;
     const el = active !== front.el && front.el.contains(active) ? active : null;
-    if (action === 'accept' && isTyping(el) && document.documentElement.dataset.input === 'pad'
-      && window.SixMPad?.openKeyboard) {
-      window.SixMPad.openKeyboard(el);
-      return true;
-    }
+    // The field first: one for an amount goes on with A, else the board would come back each time it is closed.
     if (el?.onAct?.(action)) return true;
+    if (action === 'accept' && document.documentElement.dataset.input === 'pad' && board(el)) return true;
     if (front.key?.(action, el)) return true;
     if (action === 'accept') {
       if (!el) focus(stops(front.el)[0]);
@@ -1294,7 +1298,7 @@ const UI = (() => {
 
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, itemPicture, hint, post, errorText, handlers, onInit,
-    layer, focus, stops, step, choice, notify, setInput, svg, disc,
+    layer, focus, stops, step, board, choice, notify, setInput, svg, disc,
     redrawHud: drawHud, samples,
     get hudOff() { return hudMode === 'off'; },
     get hudMode() { return hudMode; },
