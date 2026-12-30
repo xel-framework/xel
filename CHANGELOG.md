@@ -11,8 +11,11 @@
   first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
 - Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
   `Config.theft` of `xel_phone`.
-- What others do in the phone pushes out nothing one keeps: messages and calls from strangers, and likes, comments and follows, have a room of their own. First
-  messages to many new people are slowed down, and one person can't fill the comments of a post ([Settings](docs/addons/xel_phone.md#settings)).
+- What others do in the phone pushes out nothing one keeps. There is no limit on contacts, conversations or blocked numbers: messages and calls go by their
+  age alone (`keepDays`), long lists are read page by page, and people are found by a part of their name or number. Likes, comments and follows
+  have a room of their own, and one person can't fill the comments of a post ([Settings](docs/addons/xel_phone.md#settings)).
+- Somebody else's SIM card, stolen or found, can only be read: no writing, calling, answering or changing anything, and nothing is marked as read
+  for its holder ([Lines](docs/addons/xel_phone.md#lines)).
 - The phone rings through XEL's own page: players are asked nothing as they join. Any script can use it: `call("xel_core", "sound", ...)`
   ([A sound that goes on](docs/xel_core/client/functions.md#a-sound-that-goes-on)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).

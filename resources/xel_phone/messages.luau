@@ -354,6 +354,9 @@ local function read(who: number)
 	stale = stale or LATER[why] == true
 	if there and #list.rows == 0 and list.page > 1 then
 		list.page, list.from, stale = 1, {}, true -- what was on it has gone
+		if view == list and list.kind == "talks" then
+			view = first
+		end
 	end
 	draw()
 	read_talk(who)
