@@ -31,10 +31,9 @@ local function log(call, number: string, other: string, mine: boolean, answered:
 			"INSERT INTO xel_phone_calls(number, other, at, mine, answered, seconds, missed) VALUES(?, ?, ?, ?, ?, ?, ?)",
 			{ number, other, call.at, mine and 1 or 0, answered and 1 or 0, seconds, (not mine and not answered) and 1 or 0 },
 		},
-		{
-			"DELETE FROM xel_phone_calls WHERE number = ? AND at <= (SELECT at FROM xel_phone_calls WHERE number = ? ORDER BY at DESC LIMIT 1 OFFSET ?)",
-			{ number, number, RULES.log },
-		},
+		-- A stranger who rings and rings pushes out other strangers' missed calls, and nothing else.
+		Store.last("xel_phone_calls", `number = ? AND mine = 0 AND answered = 0 AND NOT {Phone.KNOWN}`, { number, number, number }, RULES.strangers, true),
+		Store.last("xel_phone_calls", `number = ? AND (mine = 1 OR answered = 1 OR {Phone.KNOWN})`, { number, number, number }, RULES.log),
 	})
 end
 

@@ -29,6 +29,7 @@ end)
   probe: `
 go("t_item", function(w) return XEL.getPlayer(tonumber(w[1])):addItem(w[2], 1, w[3] and json.decode(table.concat(w, " ", 3)) or nil) end)
 go("t_stow", function(w) return XEL.getPlayer(tonumber(w[1])):stow(w[2], 1) end)
+go("t_bagged", function(w) return XEL.getPlayer(tonumber(w[1])):exchange({ give = { { name = "simcard", count = 1, metadata = json.decode(table.concat(w, " ", 2)) } }, bag = true }) end)
 go("t_give", function(w) return XEL.getPlayer(tonumber(w[1])):giveItem(XEL.getPlayer(tonumber(w[2])), w[3], 1) end)
 go("t_take", function(w) return XEL.getPlayer(tonumber(w[1])):removeItem(w[2], 1) end)
 go("t_cash", function(w) return XEL.getPlayer(tonumber(w[1])):setMoney("cash", tonumber(w[2])) end)
@@ -90,6 +91,7 @@ const row = async number => { const d = await s.disk('xel_phone'); const r = d.g
 const edit = async sql => { const d = await s.disk('xel_phone'); d.run(sql); d.close(); };
 const again = async () => { await s.run('restart xel_phone'); await sleep(1500); await until('the phone', async () => { const r = await send(ann, 'state').catch(() => ({ no: 1 })); return !r.no; }, 20000); };
 const desk = async p => { await usePlace(p, 'shop'); await p.choose('^My phone lines$'); };
+const give = (from, to) => from.emit('xel:target', 'xel_phone/givenumber', { kind: 'player', player: to.id, x: to.at[0], y: to.at[1], z: 10 });
 const working = async number => { let n = 0; for (const p of [ann, bob, cat]) if (list((await state(p)).sims).includes(number)) n++; return n; };
 
 const ann = await play(s, 'ann', [0, 0, 10]), bob = await play(s, 'bob', [1, 0, 10]), cat = await play(s, 'cat', [300, 0, 10]);
@@ -252,6 +254,62 @@ await test('a card from before this: it works, and is its first carrier\'s', asy
   same(await ask(bob, '599-0001'), ['true nil'], 'replaced');
   await run(`t_item ${cat.id} simcard {"number":"599-0001"}`);
   await sleep(400); same(await working('599-0001'), 1, 'one works');
+  await run(`t_take ${bob.id} simcard`);
+});
+
+await test('its card is in the bag: said before any money, and paid only by somebody who still wants a new one', async () => {
+  await run(`t_take ${ann.id} simcard`); await run(`t_item ${ann.id} duffelbag`);
+  const card = JSON.stringify({ number: A, card: (await row(A)).card });
+  await run(`t_bagged ${ann.id} ${card}`);
+  await until('in the bag', async () => (await state(ann)).inBag === true);
+  const before = [cash(ann), JSON.stringify(await row(A))];
+  const pay = async () => {
+    ann.ui = {};
+    await desk(ann);
+    const ui = await until('her lines', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === A) && ann.ui);
+    same(ui.def.items.find(i => i.label === A).right, 'In your bag', 'where it is');
+    await ann.choose(`^${A}$`); await ann.choose('^New card, pay in cash$');
+    return until('the question', () => ann.ui.kind === 'dialog' && ann.ui);
+  };
+  let ui = await pay();
+  if (!/in your bag, and it works/.test(ui.def.text) || !ui.def.text.includes('$50')) throw new Error('not said: ' + ui.def.text);
+  ann.ui = {}; ann.emit('xel:ui:result', ui.id, false); await sleep(500);
+  same([cash(ann), JSON.stringify(await row(A)), (await cards(ann)).length], [...before, 0], 'she says no');
+  // Moved to the pockets while she is asked: nothing to buy any more.
+  ui = await pay(); await run(`t_item ${ann.id} simcard ${card}`); await sleep(300);
+  let from = ann.events.length;
+  await ann.fill({}); await ann.told(/You have this line's card on you/, from);
+  same([cash(ann), JSON.stringify(await row(A))], before, 'nothing paid');
+  await run(`t_take ${ann.id} simcard`); await sleep(300);
+  // She walks away with the question open.
+  ui = await pay(); ann.move([60, 0, 10]); await sleep(900); from = ann.events.length;
+  await ann.fill({}); await ann.told(/You walked away/, from); ann.move([0, 0, 10]); await sleep(900);
+  same([cash(ann), JSON.stringify(await row(A))], before, 'still nothing paid');
+  // Giving her number, and handing the line over, say the same.
+  from = ann.events.length;
+  give(ann, bob); await ann.told(/Your SIM card is in your bag/, from);
+  await desk(ann); await ann.choose(`^${A}$`); from = ann.events.length; await ann.choose('^Hand the line over$'); await ann.choose('^Bob Dale$');
+  await ann.told(/Your SIM card is in your bag/, from);
+  // She wants a new one all the same.
+  ui = await pay(); await ann.fill({});
+  await until('paid', () => cash(ann) === before[0] - 50);
+  await until('her number', async () => (await state(ann)).number === A);
+  same(await working(A), 1, 'one works');
+  // The one in the bag is dead now: it is no reason to ask, nor to look there.
+  await run(`t_take ${ann.id} simcard`);
+  same((await until('none', async () => { const st = await state(ann); return !st.number && st; })).inBag, false, 'a dead card in the bag');
+  same(await ask(ann, A), ['true nil'], 'without a question');
+  await run(`t_take ${ann.id} duffelbag`);
+});
+
+await test('giving one\'s number with a blocked card, or none: the right words', async () => {
+  while ((await cards(bob)).length) await run(`t_take ${bob.id} simcard`);
+  let from = bob.events.length;
+  give(bob, ann); await bob.told(/You don't have a SIM card/, from);
+  await run(`t_item ${bob.id} simcard {"number":"${A}","card":"aaaaaaaaaaaaaaaa"}`);
+  await until('blocked', async () => (await state(bob)).blocked === 1);
+  await sleep(1000); from = bob.events.length;
+  give(bob, ann); await bob.told(/Your SIM card is blocked/, from);
   await run(`t_take ${bob.id} simcard`);
 });
 

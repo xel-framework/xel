@@ -101,8 +101,10 @@ Phone.answer("contacts.save", { sim = true, rate = { 20, 30 } }, function(player
 		if photo == nil then
 			photo = old.photo
 		end
-		if Store.run("UPDATE xel_phone_contacts SET other = ?, name = ?, photo = ? WHERE id = ? AND number = ?",
-			{ other, name, Store.maybe(photo or nil), old.id, line.number }) then
+		if Store.together({
+			Phone.stillKnown(old.id, line.number),
+			{ "UPDATE xel_phone_contacts SET other = ?, name = ?, photo = ? WHERE id = ? AND number = ?", { other, name, Store.maybe(photo or nil), old.id, line.number } },
+		}) then
 			done = { id = old.id, name = name, number = other, photo = photo or nil }
 			if old.photo and old.photo ~= photo then
 				Phone.sweep()
@@ -118,7 +120,10 @@ end)
 Phone.answer("contacts.remove", { sim = true }, function(player, line, id)
 	if not Phone.isId(id) then
 		return nil, "invalid"
-	elseif not Store.run("DELETE FROM xel_phone_contacts WHERE id = ? AND number = ?", { id, line.number }) then
+	elseif not Store.together({
+		Phone.stillKnown(id, line.number),
+		{ "DELETE FROM xel_phone_contacts WHERE id = ? AND number = ?", { id, line.number } },
+	}) then
 		return nil, "database"
 	end
 	Phone.sweep()
@@ -281,7 +286,7 @@ XEL.registerAction("givenumber", {
 		if line and not line.item then
 			why = "no_phone"
 		elseif line and not line.number then
-			why = "no_sim"
+			why = Phone.whyNoNumber(line)
 		end
 	end
 	local done

@@ -129,6 +129,16 @@ case("one that comes in while it is open shows at once, with its photo after", f
 	eq(type(m[#m - 1].picture), "string")
 end)
 
+case("many strangers don't hide the people they know: half of the list is theirs", function()
+	HOST.wait(1.1)
+	HOST.server("xel_phone:changed", "messages")
+	local many = {}
+	for i = 1, 30 do many[i] = { number = "530-00" .. (10 + i), text = "x", at = 1000 - i, unread = 1 } end
+	for i = 1, 14 do many[30 + i] = { number = "540-00" .. (10 + i), text = "y", at = 900 - i, unread = 0, known = true } end
+	answer("messages.threads", many) answer("contacts.list", CONTACTS) answer("messages.read", { messages = {} })
+	eq(#shown.threads, 24) eq(shown.threads[12].id, "530-0022", "the last strangers") eq(shown.threads[13].id, "540-0011") eq(shown.threads[24].id, "540-0022")
+end)
+
 case("a long message goes on in the next bubble, whole letters, and only the newest rows stay", function()
 	HOST.wait(1.1)
 	HOST.server("xel_phone:changed", "messages")

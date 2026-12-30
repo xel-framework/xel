@@ -152,7 +152,8 @@ local lines = {} -- player number -> what they carried when last looked at: only
 local function in_bag(player): boolean
 	local bag = player:getBag()
 	for _, item in type(bag) == "table" and bag.items or {} do
-		if item.name == Config.sim.item and not (type(item.metadata) == "table" and item.metadata.blocked) then
+		local data = type(item.metadata) == "table" and item.metadata or {}
+		if item.name == Config.sim.item and not data.blocked and (type(data.number) ~= "string" or Phone.isCard(data)) then
 			return true
 		end
 	end

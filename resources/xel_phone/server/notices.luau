@@ -60,11 +60,10 @@ local function store(citizenid: string, app: string, title: string, text: string
 			"INSERT INTO xel_phone_notices(id, citizenid, app, title, body, action, at) VALUES(?, ?, ?, ?, ?, ?, ?)",
 			{ row.id, citizenid, app, title, Store.maybe(text), Store.maybe(action), row.at },
 		},
-		{
-			[[DELETE FROM xel_phone_notices WHERE citizenid = ? AND at <= (SELECT at FROM xel_phone_notices
-			WHERE citizenid = ? ORDER BY at DESC LIMIT 1 OFFSET ?)]],
-			{ citizenid, citizenid, RULES.max },
-		},
+		-- What players do on the network has its own room: nobody's likes push out a script's notice, or one of the staff.
+		if app == "social"
+			then Store.last("xel_phone_notices", "citizenid = ? AND app = 'social'", { citizenid }, RULES.network, true)
+			else Store.last("xel_phone_notices", "citizenid = ? AND app <> 'social'", { citizenid }, RULES.max),
 	})
 	live = kept and XEL.getPlayerByCitizenId(citizenid)
 	local line = live and Phone.look(live)
@@ -137,9 +136,27 @@ Phone.answer("notices.list", {}, function(player)
 	return rows
 end)
 
+-- Waits. Notices of the staff were first kept among the network's, which push each other out.
+function Phone.oldNotices()
+	Store.run("UPDATE xel_phone_notices SET app = 'staff' WHERE app = 'social' AND title = ?", { Phone.say("removedTitle") })
+end
+
+-- One, some, or all of them. A screen that doesn't show them all names those it shows.
 Phone.answer("notices.read", {}, function(player, _, id)
 	local done
-	if id == "all" then
+	if type(id) == "table" then
+		local marks, values = {}, { player.citizenid }
+		if #id == 0 or #id > 200 then
+			return nil, "invalid"
+		end
+		for i = 1, #id do
+			if not Phone.isId(id[i]) then
+				return nil, "invalid"
+			end
+			marks[i], values[i + 1] = "?", id[i]
+		end
+		done = Store.run(`DELETE FROM xel_phone_notices WHERE citizenid = ? AND id IN ({table.concat(marks, ", ")})`, values)
+	elseif id == "all" then
 		done = Store.run("DELETE FROM xel_phone_notices WHERE citizenid = ?", { player.citizenid })
 	elseif Phone.isId(id) then
 		done = Store.run("DELETE FROM xel_phone_notices WHERE citizenid = ? AND id = ?", { player.citizenid, id })
