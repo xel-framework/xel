@@ -171,6 +171,14 @@ local function put_away()
 	end
 end
 
+-- Things change places: the server decides, and hears first how many were thrown.
+local function handle(what: string, ...)
+	if Rounds and what ~= "use" then
+		Rounds.tell()
+	end
+	net.emit("xel:inv:" .. what, ...)
+end
+
 local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
 if type(provide) == "function" then
 	-- `more.pad`: its page can be used with a controller too.
@@ -200,7 +208,7 @@ if type(provide) == "function" then
 			told_closed()
 			return true
 		elseif painted and ACTS[what] then
-			net.emit("xel:inv:" .. what, ...)
+			handle(what, ...)
 			return true
 		end
 		return false
@@ -697,7 +705,7 @@ if has_page then
 		net.emit("xel:char:delete", d.citizenid)
 	end)
 	route("inventoryMove", function(d)
-		net.emit("xel:inv:move", d.from, d.fromSlot, d.to, d.toSlot, d.count)
+		handle("move", d.from, d.fromSlot, d.to, d.toSlot, d.count)
 	end)
 	route("inventoryUse", function(d)
 		net.emit("xel:inv:use", d.slot)
@@ -709,13 +717,13 @@ if has_page then
 		net.emit("xel:inv:partoff")
 	end)
 	route("inventoryGive", function(d)
-		net.emit("xel:inv:give", d.slot, d.count, d.target)
+		handle("give", d.slot, d.count, d.target)
 	end)
 	route("inventoryDestroy", function(d)
-		net.emit("xel:inv:destroy", d.slot, d.count)
+		handle("destroy", d.slot, d.count)
 	end)
 	route("inventoryDrop", function(d)
-		net.emit("xel:inv:drop", d.slot, d.count)
+		handle("drop", d.slot, d.count)
 	end)
 	-- The player arranges their screen (ui/edit.js): what they chose is theirs, and kept by the server for them.
 	route("editOpen", function(d)

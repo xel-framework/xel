@@ -29,8 +29,8 @@ body.open.glass { background: none; }
 .tile b { position: absolute; right: 6px; bottom: 2px; font-size: 17px; text-shadow: 0 1px 2px #000; }
 .tile .foot { position: absolute; left: 0; right: 0; bottom: 0; background: #25243ad9; text-align: center; font-size: 18px; line-height: 22px; }
 .tile .foot ~ svg, .tile.foot-on svg { margin-top: -20px; }
-.tile .foot i { font-style: normal; color: #a9a7b8; }
-.tile .foot i.out { color: #f0475c; }
+.tile .foot i, .tile b i { font-style: normal; color: #a9a7b8; }
+.tile .foot i.out, .tile b i.out { color: #f0475c; }
 .tile.held { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), #ffffff30; }
 .tile.held.on { background: radial-gradient(60% 22% at 50% 0, #ff7ab0e0, #ff7ab000), linear-gradient(#ffffff75, #ffffff24); }
 .tick { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #111; color: #111; display: grid; place-items: center; font-size: 14px; }
@@ -53,13 +53,14 @@ body.open.glass { background: none; }
 .load div { height: 100%; background: #f3b56b; }
 .kg { text-align: right; font-size: 18px; text-shadow: 0 1px 2px #000; }
 .acts { right: 30px; bottom: 17px; display: flex; gap: 14px; font-size: 22px; text-shadow: 0 1px 2px #000; }
+.acts.higher { bottom: 60px; }
 .acts span { cursor: pointer; }
 .lift { pointer-events: none; z-index: 9; width: 60px; height: 60px; }
 .lift svg { width: 60px; height: 60px; }
 .title { left: 0; right: 0; top: 62px; text-align: center; font-size: 27px; font-weight: 700; letter-spacing: .4px; text-shadow: 0 1px 3px #000; }
 .zone { background: #25243a3d; }
 .scroll { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: #ffffff80 transparent; }
-.scroll > .tile, #stage > .tile { position: absolute; }
+.scroll > *, #stage > .tile { position: absolute; }
 .box { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acts .step { min-width: 20px; text-align: center; background: #25243ad0; padding: 0 8px; }
 .shot { background: url(items.webp) 0 0 / 1300% 1200%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 1px 1px #0007); }

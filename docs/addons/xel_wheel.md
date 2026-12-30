@@ -1,6 +1,6 @@
 # xel_wheel
 
-The weapons on a wheel and everything else in a grid, on the key of the game's own wheel, which this takes the place of. It is drawn to
+The weapons on a wheel, and everything the player carries in a grid, on the key of the game's own wheel, which this takes the place of. It is drawn to
 look like the game's. What is in it comes from the [inventory](../xel_core/inventory.md) of `xel_core`: this resource only shows it, and
 the server decides.
 
@@ -22,8 +22,13 @@ handling and range, as the game's own does.
 
 ## The items
 
-A grid: the pockets on one side, the [bag](../xel_core/inventory.md#bags) on the other, and categories above. A drag moves a thing, a right
-click sends it across, and a click opens its card, to use, give, drop or destroy it. The player walks on meanwhile.
+A grid: the pockets on one side, the [bag](../xel_core/inventory.md#bags) on the other, and categories above. A drag moves a thing, and a click
+opens its card, to use, give, drop or destroy it, or to put it in the bag or take it out. With a boot or a storage open, a right click sends it
+across. The player walks on meanwhile.
+
+Under the pockets are the weapons they carry, grenades included, then what they wear and the bag. The one in the hand is marked as on the wheel, a gun
+shows its rounds, and a grenade how many there are. All of it can be done with them too. Rounds in a gun stay with the player, not with the gun: put
+in the bag, dropped or given, it goes with its parts and its number, and without them. With many weapons and clothes, that part scrolls.
 
 ## With a controller
 

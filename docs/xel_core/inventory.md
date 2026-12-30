@@ -29,7 +29,7 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
-[`xel_wheel`](../addons/xel_wheel.md) shows all of this another way: the weapons on a wheel, as in the game, and the rest in a grid.
+[`xel_wheel`](../addons/xel_wheel.md) shows all of this another way: the weapons on a wheel, as in the game, and everything they carry in a grid.
 
 ## What they wear
 
