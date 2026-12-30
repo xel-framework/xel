@@ -416,8 +416,9 @@ Without it, ask for the game's own ATMs to be off (`block_atms = true`): they op
 ([`gameAtms`](../../addons/xel_banking.md)). A thing taken from a shelf of the game's stores is paid
 with the character's cash, at the price the game shows. **A gun bought at a counter of the city's gun shops** becomes the item in the pockets
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
-it. Else it is taken off and what was paid comes back, to the cash and the bank it came from (the last purchase, within
-three minutes, up to $25,000; away from the gun shops once in ten minutes for the same gun).
+it. Else it is taken off, and **the money doesn't come back by itself**: only the player's game says what was bought and that the gun is
+gone, and a changed game could keep both. The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
+paid how much, for which gun and why it was refused, once in ten minutes for the same gun. `/addmoney` gives it back.
 
 #### The game's gun shops
 
@@ -430,7 +431,7 @@ The game keeps the guns bought there in a locker of its own. With a platform tha
 - **Rounds** bought there stay in the gun: XEL counts more of them after a payment at a gun shop, within a quarter of an hour. Armour is the
   game's own.
 
-The game's prices are its own, and are what the player pays. Without `shop.hide` everything shows, and what XEL doesn't sell is paid back.
+The game's prices are its own, and are what the player pays. Without `shop.hide` everything shows, and what XEL doesn't sell is taken off, with a line in the staff's log.
 
 **On a server with `empty_world = true`, the platform doesn't add its own resources, `wallet` included**: copy the folder
 `wallet` of your release of the platform into
@@ -494,4 +495,4 @@ Each person can take one vehicle out at a time, beside those they left in the st
 | `weapons.thrownMinutes` | number | `10` | The game lets a player throw a melee weapon held in the hand (aim to show its arc, attack to throw), and drops one as another weapon comes to the hand; it then lies on the ground as the game's own. One that leaves the hand without XEL putting it away leaves the pockets, with or without `weapons.wheel`, and its item waits: the thrower who picks the game's one up gets it back, wherever it went (also at once, while XEL is still making sure it left); someone else gets it within 50 m of where it left the hand (the item moves, it is never two). While it waits, the game's own key to pick a weapon up works for the thrower and for whoever is that near, also where `weapons.gameActions` keeps it from everyone. Only the thrower's game has the one on the ground: where the platform can find it, it becomes an XEL pile as soon as it lies still, which everyone sees and can pick up, and the thrower's is put out of sight. Elsewhere the others see nothing until the time below is over. One pick-up each; any other copy picked up leaves the hand again (`strip`). Put away before anyone picks it up, it doesn't come back. This setting is how long the item waits. After that it lies where it went as an XEL pile (`inventory.drop`), for its usual minutes; with drops off, or no room for another pile, the item is gone. Kept in memory: a restart of the core loses the ones waiting |
 | `weapons.worldPickup` | text | `"xel"` | What a weapon of the game picked up in the world becomes: one lying in the map, dropped by someone the game moves. `"xel"`: only weapons that are items count; such a one is taken off at once (`strip`), but for a melee weapon a player threw, which comes back with its item (`thrownMinutes`). `"melee"`: as `"xel"`, and a melee one (bat, crowbar, golf club, machete, sledgehammer...) becomes an item in the pockets of whoever picked it up, with a serial of its own, marked as in the hand. `"all"`: guns too (config/guns.luau); its rounds are the game's, unless the character already has a count for that kind of rounds, which wins. Throwables never. Seen by the server once their game says the weapon is in the hand with no item behind it. Pockets full, or over `worldPickupMax`: taken off, and the player is told why. Each one is in the staff log (/admin, Server, Staff log) and the server's console |
 | `weapons.worldPickupMax` | number | `5` | With `worldPickup` `"melee"` or `"all"`: at most so many weapons of the world made items for one character in 10 minutes; more are taken off. Kept in memory |
-| `weapons.counter` | number or `false` | `0.2` | With [`money.game`](#money): a gun paid at a counter of the game's gun shops ([`config/cityshops.luau`](../places.md)) becomes the item. The number is the least part of `xel_shops`' price the game must have taken: `0.2` is a fifth. `false`: the money always comes back |
+| `weapons.counter` | number or `false` | `0.2` | With [`money.game`](#money): a gun paid at a counter of the game's gun shops ([`config/cityshops.luau`](../places.md)) becomes the item. The number is the least part of `xel_shops`' price the game must have taken: `0.2` is a fifth. `false`: none does, and the staff's log says what was paid |

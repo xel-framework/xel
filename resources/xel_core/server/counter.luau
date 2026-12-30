@@ -3,7 +3,8 @@
 -- The game puts it in a locker of its own, which only the player's game can read: that one says what is new there
 -- (client/counter.luau). It is only their game's word, so it is worth nothing without a payment, and that is known here, by
 -- what left the accounts (wallet.luau). At one of the city's gun shops (config/cityshops.luau), and for a price that is one
--- (`weapons.counter`), the gun comes as the item. Else the money goes back where it came from.
+-- (`weapons.counter`), the gun comes as the item. Else nothing is given back by itself: what was paid for, and whether the gun
+-- is gone from their game, only that game says, and a changed one could keep both. The staff's log has it, and they decide.
 -- What this server doesn't sell them isn't shown there at all, and the rest has this server's price, where the platform can
 -- do it (`shop.hide`, `shop.price`).
 
@@ -15,7 +16,7 @@ local TOGETHER = 20 -- seconds: what was paid that long ago can still be for a g
 -- A gun that comes to the hand, where their game can't read the locker or away from those shops. Only the last purchase,
 -- within BACK seconds, for a gun that has just come to the hand (one that stays there would make every purchase free).
 local BACK = 180
-local MOST_BACK, AGAIN = 25000, 600 -- money back up to so much, and away from those shops once in so many seconds a gun
+local LEAST, AGAIN = 100, 600 -- dollars: less isn't the price of a gun; the same gun is in the log once in so many seconds
 
 -- A gun is two things in the game's shop: the gun, whose price is taken, and its plain look, whose price is shown. Both are
 -- set, or a player pays another price than the one they read. Seen in the game on build 1.0.2.1; the stun gun has none.
@@ -38,7 +39,7 @@ local LOOK = {
 
 local bought = {} -- player number -> what they paid the game's shops lately: a list of {citizenid, cash, bank, at}
 local visits = {} -- player number -> who is at a gun shop: {stock, sent?, reads?, fresh, told?}
-local given_back = {} -- citizenid -> {gun = when}
+local logged = {} -- citizenid -> {gun = when}
 local shopped = {} -- player number -> {citizenid, at}: their last payment at a gun shop
 local ROUNDS = 900 -- seconds after it in which more rounds in a gun can be the ones they bought there
 
@@ -101,7 +102,7 @@ local function sells(c, name: string?, paid: number, stock: any): (boolean, stri
 	end
 	local list = shelf(stock)
 	if not list then
-		return paid >= 100 -- no price to compare with: at least not that of a drink
+		return paid >= LEAST -- no price to compare with: at least not that of a drink
 	end
 	local line = list[name]
 	if not line or paid < line.price * least then
@@ -112,7 +113,7 @@ local function sells(c, name: string?, paid: number, stock: any): (boolean, stri
 	return true
 end
 
--- The item, or the money. Whether it is the item.
+-- The item, or a line in the staff's log. Whether it is the item.
 local function settle(source: number, c, gun: number, name: string?, paid, stock: any): boolean
 	local sum = paid.cash + paid.bank
 	local yes, lacks = sells(c, name, sum, stock)
@@ -128,16 +129,14 @@ local function settle(source: number, c, gun: number, name: string?, paid, stock
 		end
 		lacks = why
 	end
-	local mine = given_back[c.citizenid] or {}
-	if sum > MOST_BACK or not stock and mine[gun] and now() - mine[gun] < AGAIN then
+	local mine = logged[c.citizenid] or {}
+	if sum < LEAST or mine[gun] and now() - mine[gun] < AGAIN then
 		return false
 	end
-	given_back[c.citizenid], mine[gun] = mine, now()
-	for _, account in { "cash", "bank" } do
-		if paid[account] > 0 then
-			Core.money.add(c, account, paid[account], "the game: gun given back", "game")
-		end
-	end
+	logged[c.citizenid], mine[gun] = mine, now()
+	local why = if lacks == "licence" then "no licence" elseif lacks then "no room in the pockets" elseif stock then "not sold for that" else "away from the gun shops"
+	Core.staffSaid("gun shop", `#{source} {c.fullname} ({c.citizenid}) paid {XEL.money(paid.cash)} in cash and {XEL.money(paid.bank)} by bank in the game, `
+		.. `whose game then showed a {name or string.format("%08x", gun)}, taken off: {why}. Nothing was given back`)
 	Core.tell(source, if lacks == "licence" then "weapon.unlicensed" elseif lacks then "weapon.noRoom" else "weapon.refunded",
 		{ amount = XEL.money(sum) }, "warning")
 	return false

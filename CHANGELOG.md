@@ -222,8 +222,8 @@
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought at
-  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else its price comes back, to the cash and
-  the bank it came from ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
+  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else it is taken off, and the staff's
+  log says what was paid: nothing comes back by itself, as only the player's game says the gun is gone ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
   platform that has `shop.hide`, those counters only show what `xel_shops` sells and the player has the licence for
   ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
   The server keeps the balance; what the game gives by itself is never added
