@@ -91,8 +91,8 @@ With [`xel_grow`](../addons/xel_grow.md#sellers), its sellers too, as one set: g
 - Clothes shops are in the middle of the clothes, and reach all around the shop: the button is in front of the player, wherever they
   stand in it. The game's own buttons on the clothes there are hidden (`hidePrompts` in the config), so put these shops down: until
   then nobody can change clothes in them. The console says so when `xel_core` starts.
-- The sellers of `xel_grow` are a proposal: the city has no such shops, so they stand at doors of others, with somebody of XEL's at each.
-  Look at each one, turn or move it, and remove the seed dealers you don't want.
+- The sellers of `xel_grow` are where the city has that trade: a nursery, a tool shop, a supplies yard, with somebody of XEL's at each.
+  The seed dealers and the chemists stand out of the way and are not on the map. Remove those you don't want.
 - **Remove those put down from here** takes away that kind again, those you moved or changed too, and never the ones put down by hand.
 - A kind only shows while its resource runs (`xel_banking` for banks).
 

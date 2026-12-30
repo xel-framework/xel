@@ -17,8 +17,8 @@ Other players can harvest someone else's ripe plant. The police seize plants and
 ## Setting it up
 
 1. Start `xel_grow` after `xel_core`.
-2. Put the [sellers](#sellers) down: `/place`, **The city's shops**, **Garden, hardware, seeds, chemist**, then **Put down the missing**. Go and look
-   at each, move it where it suits your server, and keep the seed dealers you want.
+2. Put the [sellers](#sellers) down: `/place`, **The city's shops**, **Garden, hardware, seeds, chemist**, then **Put down the missing**. They
+   stand at real nurseries and tool shops, the dealers and chemists out of the way. Keep the seed dealers you want, move any of them as you like.
 3. Put a buyer somewhere quieter: `/place add grow_buyer docks`. It has no icon on the map: players learn where it is.
 4. Herbs and spices are in the stores, with [`xel_shops`](xel_shops.md). Without it: `/place add grow_grocer market`.
 
