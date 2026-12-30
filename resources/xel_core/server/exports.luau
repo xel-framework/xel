@@ -4,7 +4,7 @@
 --
 --     local p = call("xel_core", "getPlayer", source)   -- or, with an fxmanifest.lua: exports.xel_core:getPlayer(source)
 --
--- They read, but for holdLooks, vehicleHud and gesture. What changes something can wait for the database, and such a
+-- They read, but for holdLooks, vehicleHud, gesture and placeOffers. What changes something can wait for the database, and such a
 -- call can't wait: that is the SDK's work. The tables are copies.
 
 if type(provide) ~= "function" then
@@ -92,6 +92,11 @@ end)
 
 provide("getPlaces", function(type_)
 	return Core.places.list(type_)
+end)
+
+-- What a resource brings for places: map icons and decors, lists of {name, label}. See Places.offer.
+provide("placeOffers", function(owner, icons, decors)
+	return Core.places.offer(owner, icons, decors)
 end)
 
 -- For a script that tries colours and parts on an owned vehicle: see Vehicles.holdLooks.

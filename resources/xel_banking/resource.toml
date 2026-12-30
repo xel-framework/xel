@@ -1,4 +1,4 @@
 description = "XEL banking: banks and cash machines"
-version = "1.1.2"
+version = "1.2.0"
 server_scripts = ["xel.luau", "config.luau", "server.luau"]
-client_scripts = ["xel.luau", "config.luau", "client.luau"]
+client_scripts = ["xel.luau", "config.luau", "client.luau", "machine.luau", "phone_icon.luau", "phone.luau"]

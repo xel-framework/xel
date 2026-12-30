@@ -57,7 +57,8 @@ node tools/sdk.mjs C:\my-server\resources
 5. Start the server. The database is brought up to date by itself. An older XEL doesn't open the database of a
    newer one: to go back, restore the backup as well.
 
-What changed is in `CHANGELOG.md`, in the repository.
+What changed is in `CHANGELOG.md`, in the repository. The console can say when a new version is out:
+[`updates`](../xel_core/configuration/main.md#updates).
 
 **Don't unzip a newer pack over a running server.** The pack is for a first install: it would put its own settings over
 yours, and the packs up to 1.1.0 also their empty database over your characters.
@@ -82,7 +83,7 @@ Read the server's console first: it names the resource, the file and the line.
 | What you see | What to do |
 |---|---|
 | `xel_core not started: config/config.luau: ...:7: Expected ','` | You changed a setting, and a comma or a quote is missing at line 7 or the one above |
-| `nobody can play until this is fixed` | The database can't be opened. The line above says why: often a full disk, or a file copied from a newer version |
+| `nobody can play` | The database can't be opened or read. The line above says why: often a full disk, or a file copied from a newer version. Who joins is told that the server can't read its save |
 | `CAN'T SAVE` | The disk refuses. Nothing is lost while the server runs: make room, and wait for `saving works again` |
 | Players see "This server is for free roam" | They are in story mode. They have to switch to free roam |
 | The interface doesn't open | After 20 seconds the player is told to type `/char`. Their PC lacks WebView2, or it was blocked |

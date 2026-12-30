@@ -540,6 +540,10 @@ body:has(#death:not([hidden])) #drive { visibility: hidden; }
 body:has(.screen:not([hidden])) #prompt { visibility: hidden; }
 
 /* Names over points of the world: the prompt's text, where the point is. */
+#walls { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#walls path { fill: none; stroke: rgb(255 70 60 / .9); stroke-width: 1.5px; }
+#walls .face { fill: rgb(220 30 20 / .28); }
+body:has(.screen:not([hidden])) #walls { visibility: hidden; }
 #labels { position: fixed; inset: 0; overflow: hidden; color: var(--hud-text); pointer-events: none; }
 #labels .caps { position: absolute; left: 0; top: 0; padding: calc(var(--u) * 3); }
 body:has(.screen:not([hidden])) #labels { visibility: hidden; }
@@ -560,8 +564,8 @@ body:has(.screen:not([hidden])) #labels { visibility: hidden; }
   pointer-events: none;
 }
 /* Beside an open menu, and over the free middle of the inventory, rather than on top of them. */
-body:has(#menu:not([hidden])) #notes { left: calc(var(--u) * 34 + var(--safe) + 27rem); }
-body:has(#inventory:not([hidden])) #notes { left: 50%; translate: -50% 0; bottom: auto; top: 8rem; }
+#notes[data-beside="menu"] { left: calc(var(--u) * 34 + var(--safe) + 27rem); }
+#notes[data-beside="inventory"] { left: 50%; translate: -50% 0; bottom: auto; top: 8rem; }
 .note {
   display: flex;
   align-items: center;
@@ -856,14 +860,25 @@ html[data-input="pad"] :is(.button, .hint, #menu footer button):has(> .cap.no-pa
 .tray .track[data-level="high"] i { background: var(--warning-ink); }
 .tray .track[data-level="full"] i { background: var(--danger-ink); }
 
+/* What they wear: one line of small places over the pockets, while the shirt in the head is pressed. */
+.tray { --worn: 0rem; }
+.tray:has(> .worn:not([hidden])) { --worn: 3.875rem; }
+.worn { width: 0; min-width: 100%; padding: 0 0 1rem; } /* as wide as the slots, never wider */
+.worn[hidden] { display: none; }
+.places { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .25rem; }
+html:not(#_) .places .tile { --light: none; height: 2.75rem; padding: 0; justify-content: center; }
+html:not(#_) .places .tile .icon { width: 1.5rem; height: 1.5rem; }
+.places .tile.empty > .icon { opacity: .45; }
+.places .lifted .name { display: none; }
+
 /* Six rows; the next one shows in the panel's padding, so a longer tray is seen to go on. */
 .slots {
   display: grid;
   grid-template-columns: repeat(5, 6.375rem);
   grid-auto-rows: 6.375rem;
   gap: .625rem;
-  max-height: 43.5rem;
-  overflow-y: auto;
+  max-height: calc(43.5rem - var(--worn));
+  overflow: hidden auto;
   margin: -.375rem -1.75rem 0 -.375rem;
   padding: .375rem 0 1.75rem .375rem;
 }
@@ -1127,6 +1142,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   .tray { top: 7.375rem; width: 37.375rem; padding: 0; }
   .tray header { grid-template-rows: 3.625rem auto; align-items: center; gap: 0; padding: 0; }
   .tray header h2 { grid-area: 1 / 1; padding-inline-start: 1.125rem; font-size: 1.875rem; color: var(--text); }
+  .worn { padding: .625rem 1.125rem 0; }
   .tray .used { grid-area: 1 / 2; padding-inline-end: 1.125rem; color: var(--text); font-size: 1.25rem; font-weight: 700; }
   .tray .track { grid-area: 2 / 1 / 3 / 3; margin: .875rem 1.125rem .25rem; }
   .track { height: .75rem; border: .0625rem solid rgb(24 24 36 / .75); border-radius: 0; }
@@ -1137,7 +1153,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
     grid-template-columns: repeat(5, 6.625rem);
     grid-auto-rows: 6.5rem;
     gap: .5rem;
-    max-height: 43.375rem;
+    max-height: calc(43.375rem - var(--worn));
     margin: 0;
     padding: .75rem 0 1.125rem 1.125rem;
   }
@@ -1291,7 +1307,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   #inventory { grid-template: auto auto / auto auto; justify-content: end; align-content: end; }
   .tray { grid-column: 2; }
   .tray[data-side="other"] .slots { max-height: 17.25rem; }
-  .tray[data-side="player"] .slots { max-height: 33.5rem; }
+  .tray[data-side="player"] .slots { max-height: calc(33.5rem - var(--worn)); }
   #inventory .details { grid-area: 1 / 1 / 3 / 2; align-self: end; }
 }
 /* A belt along the bottom: wide and low, the world free above it. */
@@ -1300,7 +1316,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   #inventory { grid-template: auto auto / 1fr auto 1fr; align-content: end; }
   .tray { grid-column: 2; }
   .tray[data-side="other"] .slots { max-height: 12rem; }
-  .tray[data-side="player"] .slots { max-height: 17.25rem; }
+  .tray[data-side="player"] .slots { max-height: calc(17.25rem - var(--worn)); }
   #inventory .details { grid-area: 1 / 3 / 3 / 4; align-self: end; }
 }
 /* The game skin's own measures, for smaller tiles and a card that stands on its side. */
@@ -1431,7 +1447,10 @@ html:not(#_) .frame-of[data-cur] { outline: .1875rem solid var(--accent); outlin
 
 /* The blips of the map: their pictures are white, and take the colour they have on the map. The map itself stays clear. */
 :root[data-edit="map"] body::before { content: none; }
+:root[data-edit="options"] body::before { content: none; } /* what another resource draws shows as it changes */
 #edit .sheet[data-scene="map"] { width: 32rem; }
+#edit .sheet[data-scene="options"] { width: 32rem; }
+#edit .options-tab { display: grid; gap: .75rem; }
 .blip-group { display: grid; gap: .375rem; }
 .blip-group + .blip-group { margin-top: .5rem; }
 .blip-head { display: flex; align-items: baseline; gap: 1rem; }
@@ -1454,10 +1473,12 @@ html:not(#_) .frame-of[data-cur] { outline: .1875rem solid var(--accent); outlin
 .blip-tile[aria-checked="true"] .knob::after { translate: .875rem 0; background: var(--chosen-ink); }
 #edit .blip-help { margin-top: .25rem; color: var(--muted); font-size: var(--small); line-height: 1.25; }
 
-/* The gear of the pockets. */
+/* The gear of the pockets, and the shirt for what they wear. */
+.cogs { display: flex; gap: .625rem; align-self: center; }
 .cog { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin: -.375rem 0; color: var(--muted); align-self: center; }
 .cog:hover { color: var(--text); }
 .cog .icon { width: 1.25rem; height: 1.25rem; }
+.cog[aria-pressed="true"] { color: var(--accent-ink); }
 .tray:has(.cog) header { grid-template-columns: 1fr auto auto; }
 
 :root[data-style="game"] {
@@ -1470,8 +1491,10 @@ html:not(#_) .frame-of[data-cur] { outline: .1875rem solid var(--accent); outlin
   #edit .segment[aria-checked="true"] { text-shadow: none; }
   #edit .stepper .turn { font-size: 1.375rem; }
   .tray:has(.cog) .track { grid-column: 1 / -1; }
-  .cog { grid-area: 1 / 3; margin: 0 .75rem 0 0; color: var(--text); opacity: .7; }
-  .cog:hover { opacity: 1; }
+  .cogs { grid-area: 1 / 3; margin-inline-end: .75rem; }
+  .cog { margin: 0; color: var(--text); opacity: .7; }
+  .cog:is(:hover, [aria-pressed="true"]) { opacity: 1; }
+  .cog[aria-pressed="true"] { color: var(--accent-ink); }
   .tray:has(.cog) .used { padding-inline-end: .625rem; }
 }
 :root[data-style="glass"] .tray:has(.cog) .track { grid-column: 1 / -1; }

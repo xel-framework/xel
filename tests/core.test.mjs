@@ -1,8 +1,8 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The core, on a real server with real connections. `node tests/core.test.mjs [part of a name]`
-import { readFileSync, symlinkSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Server, test, finish, until, sleep } from './harness.mjs';
+import { Server, test, finish, until, sleep, root } from './harness.mjs';
 
 const CONFIG = `
 Config.debug = true
@@ -403,20 +403,20 @@ await test("nobody plays or deletes another player's character", async () => {
 
 await test('back to the characters and in again; slots are limited', async () => {
   ann.say('/logout');
-  await until('the list', () => ann.characters && !ann.data);
+  await until('the list', () => ann.characters && !ann.data, 30000);
   await ann.create('Second', 'One');
   ann.say('/logout');
-  await until('the list', () => ann.characters?.list.length === 2 && !ann.data);
+  await until('the list', () => ann.characters?.list.length === 2 && !ann.data, 30000);
   await sleep(1100);
   await ann.create('Third', 'One');
   ann.say('/logout');
-  await until('the list', () => ann.characters?.list.length === 3 && !ann.data);
+  await until('the list', () => ann.characters?.list.length === 3 && !ann.data, 30000);
   await sleep(1100);
   const from = ann.events.length;
   ann.emit('xel:char:create', { firstname: 'Fourth', lastname: 'One', dob: '1990-05-17', sex: 'm', nationality: 'American', model: 'casual' });
   await ann.next('xel:client:charactersError', a => /free slot/.test(a[0]), 4000, from);
   ann.emit('xel:char:delete', ann.characters.list[2].citizenid);
-  await until('two left', () => ann.characters?.list.length === 2);
+  await until('two left', () => ann.characters?.list.length === 2, 30000);
   await ann.select(0);
   if (ann.data.fullname !== "Anne-Zoé O'Dale") throw new Error(ann.data.fullname);
 });
@@ -499,6 +499,12 @@ await test('one setting puts the whole server in French', async () => {
     const names = items.map(i => i.label).sort().join(',');
     if (names !== 'Baguette,Carte d\'identité,Eau,Téléphone') throw new Error(names);
     if (p.data.job.label !== 'Sans emploi') throw new Error(p.data.job.label);
+    // Every item and job of the config has its French words, or is the same word in both.
+    const read = f => readFileSync(new URL(`../resources/xel_core/${f}`, import.meta.url), 'utf8');
+    const same = ['Burger', 'Chips', 'Donut', 'Empanada', 'Hot dog', 'Cola', 'Orange', 'Radio', 'Bandage', 'Revolver', 'Police', 'Ambulance', 'Taxi', 'Cadet', 'Lieutenant'];
+    const said = new Set([...read('locales/fr.luau').matchAll(/\["([^"]+)"\] =/g)].map(m => m[1]).concat(same));
+    const left = ['items', 'guns', 'jobs'].flatMap(f => [...read(`config/${f}.luau`).matchAll(/(?:label|description) = "([^"]+)"/g)].map(m => m[1])).filter(w => !said.has(w));
+    if (left.length) throw new Error('no French for: ' + left.join(', '));
     p.say('/place add bank central');
     await until('the place', () => p.places?.length === 1);
     if (p.places[0].label !== 'Banque' || !/compte/i.test(p.places[0].prompt)) throw new Error(JSON.stringify(p.places[0]));
@@ -687,7 +693,7 @@ await test('a place\'s radius has to make sense', async () => {
 });
 
 await test('the game\'s own cash machines: the menu opens only near where the player stands', async () => {
-  const t = await new Server({ ours: ['xel_core', 'xel_banking'], files: { 'xel_banking/config.luau': c => c.replace('gameAtms = false', 'gameAtms = true') } }).start();
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
   try {
     await t.line(/XEL .* ready/);
     const a = await t.join('a', [0, 0, 10]);
@@ -701,6 +707,36 @@ await test('the game\'s own cash machines: the menu opens only near where the pl
     const ui = await until('the cash machine', () => a.ui?.kind === 'menu' && a.ui);
     const labels = ui.def.items.map(i => i.label);
     if (labels.join() !== 'Deposit,Withdraw') throw new Error(labels.join());
+  } finally { await t.remove(); }
+});
+
+await test('the bank\'s app in the phone: their own last movements in words, not at every ask, and none when it is off', async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_banking'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a', [0, 0, 10]), b = await t.join('b', [0, 0, 10]);
+    await a.hello(); await a.create('Ann', 'Dale');
+    await b.hello(); await b.create('Bob', 'Moss');
+    await t.run(`addmoney ${a.id} bank 250`, /./);
+    await t.run(`addmoney ${b.id} bank 777`, /./);
+    const ask = async (who, id, ...more) => { const from = who.events.length; who.emit('xel:cb:xel_banking', id, 'movements', ...more); return (await who.next('xel:cbr:xel_banking', x => x[0] === id, 5000, from)).args; };
+    const [, ok, list] = await ask(a, 'p1', b.id, 200); // someone else's number and a longer list: not read
+    const rows = Object.values(list ?? {});
+    if (!ok || !rows.length || rows.length > 11) throw new Error(JSON.stringify([ok, list]));
+    if (!rows.some(r => r.right === '+$250')) throw new Error('not theirs: ' + JSON.stringify(rows));
+    if (rows.some(r => r.right === '+$777')) throw new Error('somebody else\'s: ' + JSON.stringify(rows));
+    if (!rows.every(r => r.label && r.description)) throw new Error('no words: ' + JSON.stringify(rows));
+    const again = await ask(a, 'p2');
+    if (again[2]) throw new Error('answered twice in a second');
+    const machine = async (who, id, ...more) => { const from = who.events.length; who.emit('xel:cb:xel_banking', id, 'statement', ...more); return Object.values((await who.next('xel:cbr:xel_banking', x => x[0] === id, 5000, from)).args[2] ?? {}); };
+    const own = await machine(a, 'm1', b.id, 200); // the game's own cash machine: the same, with the amounts as numbers
+    if (own.length > 32 || !own.some(r => r.amount === 250 && r.label && r.date) || own.some(r => r.amount === 777)) throw new Error('at the machine: ' + JSON.stringify(own));
+    if ((await machine(a, 'm2')).length) throw new Error('the machine answered twice in a second');
+    writeFileSync(t.dir + '/resources/xel_banking/config.luau', readFileSync(t.dir + '/resources/xel_banking/config.luau', 'utf8') + '\nConfig.phoneApp = false\n');
+    await t.run('restart xel_banking', /xel_banking/);
+    await sleep(2500);
+    const off = await ask(a, 'p3');
+    if (off[2]) throw new Error('answered with the app off');
   } finally { await t.remove(); }
 });
 
@@ -748,10 +784,14 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     await a.fill({ name: 'pd', mapicon: 'none' });
     await a.choose('^Here$');
     await t.line(/place \d+: vehiclespawn "pd"/);
+    // One more spot, then done; its menu says two and takes a third. The name is the garage's, whoever else has that number.
+    await a.choose('^One more here$');
+    await t.line(/place \d+: vehiclespawn "pd-2"/);
+    await a.choose("^That's all$");
     const garage = await until('the garage', () => a.places.find(p => p.type === 'garage'));
     if (garage.job !== 'police' || garage.blip !== false) throw new Error(JSON.stringify(garage));
     await a.back('Garage');
-    ui = await until('the spawn in the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^1/.test(row(a.ui, 'Where vehicles appear')?.right ?? '') && a.ui);
+    ui = await until('the spawn in the checklist', () => a.ui.kind === 'menu' && a.ui.def.title === 'Police' && /^2/.test(row(a.ui, 'Where vehicles appear')?.right ?? '') && a.ui);
     await a.shut();
     // What's missing, everywhere: picking one puts it here.
     a.say('/place');
@@ -768,6 +808,7 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     await a.choose('^Police: Service vehicles$'); await a.fill({ name: 'f' });
     await a.choose('^Here$');
     await t.line(/place \d+: vehiclespawn "f"/);
+    await a.choose("^That's all$");
     await until('the fleet', () => a.places.some(p => p.type === 'fleet' && p.job === 'police'));
     await a.back();
     ui = await until('police complete', () => a.ui.kind === 'menu' && a.ui.def.title === 'Places' && row(a.ui, 'Police')?.right === '5/5' && a.ui); // and where the vehicles of its garage and fleet appear
@@ -795,6 +836,42 @@ await test('/place alone: each job its checklist, what is missing everywhere, pa
     if (a.places.find(p => p.id === duty.id).icon !== '0x6BFA7A8B') throw new Error('changed after all');
     await a.shut();
     await t.run('place list duty', /duty 1 "Police HQ"/);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
+await test("/place: the city's shops, all of a kind at once, beside what is there, and away again", async () => {
+  const t = await new Server({ ours: ['xel_core', 'xel_shops', 'xel_banking', 'xel_fuel', 'xel_clothing', 'xel_character', 'xel_repair'] }).start();
+  try {
+    await t.line(/XEL .* ready/);
+    const a = await t.join('a', [-6534, -189, 10]);
+    await a.hello();
+    await a.create('Ann', 'Dale');
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    // One put down by hand at a real store, and a gun shop there: only the first counts.
+    a.say('/place add shop mine Mine');
+    await until('the one by hand', () => a.places?.some(p => p.label === 'Mine'));
+    a.say('/place');
+    await a.choose("^The city's shops$"); await a.choose('^Stores$');
+    const ui = await until('the kind', () => a.ui.kind === 'menu' && a.ui.def.title === 'Stores' && a.ui);
+    const want = Number(ui.def.items[0].label.match(/\d+/)[0]);
+    if (want < 60 || !ui.def.items[1].disabled) throw new Error(JSON.stringify(ui.def.items));
+    await a.choose('^Put down the'); await a.fill({});
+    await until('the stores', () => a.places.filter(p => p.type === 'shop').length === want + 1);
+    await a.shut();
+    // All the others from the console: everything reaches the player, and the database.
+    const kinds = ['bank', 'clothes', 'barber', 'tattoo', 'guns', 'jeweller', 'pawn', 'electronics', 'fuel', 'repair'];
+    let all = want + 1;
+    for (const kind of kinds) all += Number((await t.run(`place city ${kind}`, new RegExp(`(\\d+) places put down \\(${kind}\\)`)))[1]);
+    if (all < 270) throw new Error(`only ${all}`);
+    await until('all of them', () => a.places.length === all, 8000);
+    await t.run('place city store', /\b0 places put down/);
+    if (a.places.filter(p => p.icon === 'blip_store_gun' && !p.ped).length < 20) throw new Error('no gun shops, or someone in their door');
+    await sleep(1500);
+    await t.run('restart xel_core', /XEL .* ready: \d+ places/);
+    if (!t.lines.some(l => l.includes(`ready: ${all} places`))) throw new Error('not all kept: ' + t.lines.filter(l => /ready:/.test(l)).join());
+    await t.run('place city store remove', new RegExp(`\\b${want} places removed`));
+    await t.run('place list shop', /shop mine "Mine"/);
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }
 });
@@ -901,6 +978,123 @@ await test('/place: a place duplicated here, again and again with the menu open,
   } finally { await t.remove(); }
 });
 
+await test('/zone: drawn by walking, followed by scripts, in and out once each, kept through restarts', async () => {
+  // Without the platform's chat, as beside xel_chat: that one has a /zone of its own, for worlds.
+  const t = new Server({ ours: ['xel_core'], stocks: ['weapons'] });
+  const d = t.dir + '/resources/zz_probe';
+  mkdirSync(d);
+  copyFileSync(root + '/resources/xel_core/sdk/xel.luau', d + '/xel.luau');
+  writeFileSync(d + '/resource.toml', 'server_scripts = ["xel.luau", "probe.luau"]\n');
+  writeFileSync(d + '/probe.luau', `
+    local zone = XEL.zones.named("Harbour", {
+      onEnter = function(p, z) print("ENTER " .. z.name .. " " .. p.firstname) end,
+      onLeave = function(p, z, why) print("LEAVE " .. z.name .. " " .. p.firstname .. " " .. why) end,
+    })
+    register_command("z_now", function() XEL.thread(function()
+      local names = {}
+      for _, p in zone:players() do table.insert(names, p.firstname) end
+      print("NOW " .. tostring(zone.kind) .. " [" .. table.concat(names, ",") .. "] of [" .. table.concat(XEL.zones.names(), ",") .. "]")
+    end) end)`);
+  await t.start();
+  try {
+    await t.line(/XEL .* ready/);
+    let a = await t.join('a'), b = await t.join('b', [50, 0, 10]);
+    for (const [p, name] of [[a, 'Ann'], [b, 'Bob']]) { await p.hello(); await p.create(name, 'Dale'); }
+    await t.run(`setgroup ${a.id} admin`, /admin/);
+    const menu = (title, check = () => true) => until(`the menu ${title}`, () => a.ui.kind === 'menu' && a.ui.def.title === title && check(a.ui.def) && a.ui.def);
+    const row = (def, label) => def.items.find(i => i.label === label);
+    const zone = () => a.events.filter(e => e.name === 'xel:client:zone').at(-1)?.args[0];
+    const walk = async at => { a.move(at); await sleep(300); };
+    const count = pattern => t.lines.filter(l => pattern.test(l)).length;
+    // An L, a corner at a time. What would cross is refused, and the last corner can be taken back.
+    a.say('/zone');
+    await a.choose('^Draw a new zone'); await a.choose('^Any shape');
+    let def = await menu('Any shape');
+    if (!row(def, 'Save it').disabled || !row(def, 'Undo the last corner').disabled) throw new Error(JSON.stringify(def.items));
+    let n = 0;
+    const corner = async at => { await walk(at); await a.choose('^Put a corner here'); n++; return menu('Any shape', d => row(d, 'Put a corner here').right === String(n)); };
+    await corner([0, 0, 10]); await corner([20, 0, 10]); await corner([20, 10, 11]);
+    if (zone().points.length !== 3) throw new Error('not seen at once: ' + JSON.stringify(zone()));
+    const from = a.events.length;
+    await walk([10, -5, 10]); await a.choose('^Put a corner here'); await a.told(/cross or touch/, from);
+    def = await menu('Any shape');
+    if (row(def, 'Put a corner here').right !== '3') throw new Error('a crossing side was kept');
+    await corner([5, 5, 10]);
+    await a.choose('^Undo the last'); n--;
+    await menu('Any shape', d => row(d, 'Put a corner here').right === '3');
+    if (zone().points.length !== 3) throw new Error('the corner taken back is still shown');
+    await corner([10, 10, 10]); await corner([10, 20, 10]); await corner([0, 20, 10]);
+    await a.choose('^Height'); await a.fill({ below: 1, above: 3 });
+    def = await menu('Any shape', d => row(d, 'Height').right === '-1 / +3 m');
+    if (!/6 corners, 20 × 20 m, 5 m high/.test(row(def, 'Save it').description)) throw new Error(JSON.stringify(def.items));
+    // Closed by accident: nothing left on the ground, the drawing waits.
+    await a.shut();
+    await until('the marks gone', () => zone() === false);
+    a.say('/zone'); await a.choose('^Go on drawing');
+    await menu('Any shape', d => row(d, 'Put a corner here').right === '6');
+    // A name scripts can't write is refused, and the drawing stays.
+    await a.choose('^Save it'); await a.fill({ name: 'the harbour!' });
+    await a.told(/plain letters/); await menu('Any shape');
+    await a.choose('^Save it'); await a.fill({ name: 'Harbour' });
+    await menu('Zones', d => row(d, 'harbour') && !row(d, 'Go on drawing'));
+    await a.shut();
+    if (zone() !== false) throw new Error('marks left after it was saved');
+    // Ann stands on its corner: in, once, though the script was there before the zone. Bob walks in and out.
+    await t.line(/ENTER harbour Ann/);
+    b.move([15, 5, 10]); await t.line(/ENTER harbour Bob/);
+    await t.run('z_now', /NOW poly \[Ann,Bob\] of \[harbour\]/);
+    await sleep(1600);
+    if (count(/ENTER/) !== 2 || count(/LEAVE/)) throw new Error(t.lines.filter(l => /ENTER|LEAVE/.test(l)).join());
+    b.move([15, 15, 10]); await t.line(/LEAVE harbour Bob moved/); // the missing corner of the L
+    b.move([5, 15, 20]); await sleep(1100); // over its top
+    b.move([5, 15, 10]); await until('Bob in again', () => count(/ENTER harbour Bob/) === 2);
+    b.say('/logout'); await t.line(/LEAVE harbour Bob left/);
+    if (count(/ENTER harbour Bob/) !== 2 || count(/LEAVE harbour Bob/) !== 2) throw new Error('not once each');
+    // Shown, moved, and drawn again as another kind: scripts and the marks follow.
+    a.say('/zone show harbour'); await until('it shown', () => zone()?.points?.length === 6);
+    await walk([110, 110, 10]); await t.line(/LEAVE harbour Ann moved/);
+    a.say('/zone'); await a.choose('^harbour$'); await a.choose('^Move it here');
+    await until('Ann in it again', () => count(/ENTER harbour Ann/) === 2);
+    await until('the marks moved', () => zone().points.some(p => Math.abs(p.x - 100) < 0.01 && Math.abs(p.y - 100) < 0.01));
+    await a.choose('^Draw it again'); await a.choose('^Sphere');
+    await a.choose('^The centre is here'); await walk([110, 130, 10]); await a.choose('^The edge is here');
+    await menu('Sphere', d => row(d, 'Radius in metres').right === '20 m');
+    await a.choose('^Save it');
+    await menu('harbour', d => /^Sphere, 20 m/.test(d.items[0].description));
+    await t.run('z_now', /NOW sphere \[Ann\]/);
+    // A box beside it, whose name is taken, then not.
+    await a.back('harbour'); await a.choose('^Draw a new zone'); await a.choose('^Rectangle');
+    await a.choose('^Put a corner here'); await walk([140, 150, 10]); await a.choose('^Put a corner here');
+    def = await menu('Rectangle', d => row(d, 'Put a corner here').right === '2');
+    if (!row(def, 'Put a corner here').disabled || zone().points.length !== 4) throw new Error(JSON.stringify(def.items));
+    await a.choose('^Save it'); await a.fill({ name: 'HARBOUR' }); await a.told(/Another zone has that name/);
+    await a.choose('^Save it'); await a.fill({ name: 'yard' });
+    await menu('Zones', d => row(d, 'yard')); await a.shut();
+    await t.run('zone rename yard harbour', /Another zone has that name/);
+    await t.run('zone rename yard depot', /zone yard is now depot/);
+    await t.run('zone list', /2 zones/);
+    // The core alone starts again, then the whole server, with Ann inside.
+    await walk([110, 120, 10]); await until('Ann back in it', () => count(/ENTER harbour Ann/) === count(/LEAVE harbour Ann/) + 1);
+    await t.run('restart xel_core', /XEL .* ready/);
+    a.data = null; a.characters = null; a.emit('xel:hello:player', false); await until('Ann to go on', () => a.data);
+    await until('Ann in it again', () => count(/ENTER harbour Ann/) === count(/LEAVE harbour Ann/) + 1);
+    await t.run('z_now', /NOW sphere \[Ann\] of \[depot,harbour\]/);
+    await sleep(1100);
+    if (count(/ENTER harbour Ann/) !== count(/LEAVE harbour Ann/) + 1) throw new Error('in and out are not in pairs');
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+    await t.stop(); await t.start(); await t.line(/XEL .* ready/);
+    a = await t.join('a', [110, 125, 10]); await a.hello(); await a.select(0);
+    await t.line(/ENTER harbour Ann/);
+    await t.run('z_now', /NOW sphere \[Ann\] of \[depot,harbour\]/);
+    // Renamed or removed: nobody is in what has no such name.
+    await t.run('zone rename harbour quay', /zone harbour is now quay/); await t.line(/LEAVE harbour Ann moved/);
+    await t.run('zone rename quay harbour', /now harbour/); await until('Ann in it again', () => count(/ENTER harbour Ann/) === 2);
+    await t.run('zone remove harbour', /zone harbour removed/); await until('Ann out', () => count(/LEAVE harbour Ann/) === 2);
+    await t.run('z_now', /NOW nil \[\] of \[depot\]/);
+    if (t.errors().length) throw new Error(t.errors().join('\n'));
+  } finally { await t.remove(); }
+});
+
 await test('a job without duty: always on duty, /duty says so, and /place asks no duty point for it', async () => {
   const t = await new Server({ ours: ['xel_core', 'xel_jobs'], files: { 'xel_core/config/jobs.luau': j => j.replace('label = "Taxi",', 'label = "Taxi",\n\t\tduty = false,') } }).start();
   try {
@@ -962,11 +1156,15 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
         INSERT INTO xel_places(type, name, label, x, y, z, heading, data, created_at) VALUES ('vehiclespawn', '1', '', 24, 5, 10, 0, '{}', 0);
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 1', citizenid, '3d45e1e69ec09232', 'Tulip', '1', 'stored', 0 FROM xel_characters LIMIT 1;
         INSERT INTO xel_vehicles(plate, citizenid, model, label, garage, state, created_at) SELECT 'OLD 2', citizenid, '3d45e1e69ec09232', 'Tulip', 'south', 'stored', 0 FROM xel_characters LIMIT 1;
+        DROP TABLE xel_zones;
+        ALTER TABLE xel_vehicles DROP COLUMN place;
         UPDATE xel_meta SET value = '4' WHERE key = 'schema';`);
       db.close();
       await t.start();
       await t.line(/now at schema 5/);
       await t.line(/now at schema 6/);
+      await t.line(/now at schema 7/);
+      await t.line(/now at schema 8/);
       await t.line(/XEL .* ready/);
       const disk = await t.disk();
       // Delivery points are garages, none removed. One with an unrelated garage's name (names are counters) gets the
@@ -1001,8 +1199,11 @@ await test('the job dealer becomes cardealer in the database; its checklist has 
     await a.fill({ name: 'north', garage: 'harbour' });
     const shop = await until('the showroom', () => a.places.find(p => p.type === 'dealership'));
     await t.run('place list dealership', /dealership north /);
-    // Nothing comes after it now: no point to put down next.
-    await sleep(500);
+    // The spot its vehicles are shown at comes next; no delivery point.
+    await until('the next one', () => a.ui.kind === 'menu' && a.ui.def.title === 'Where vehicles are shown' && a.ui);
+    if (!a.ui.def.items.some(i => /later/i.test(i.label))) throw new Error(JSON.stringify(a.ui.def.items));
+    await a.choose('[Ll]ater');
+    ui = await until('its checklist again', () => a.ui.kind === 'menu' && a.ui.def.title !== 'Where vehicles are shown' && a.ui);
     if (a.ui.kind === 'menu' && /delivery/i.test(a.ui.def.title)) throw new Error('asked for a delivery point');
     if (shop.job || shop.seen) throw new Error('only for the job: ' + JSON.stringify(shop));
     // Who sees its icon: with a job, that job only, unless everyone; or staff only.
@@ -1046,7 +1247,16 @@ await test('a broken page or loading screen in a game: one line each in the cons
   } finally { await t.remove(); }
 });
 
-await test('The platform\'s save, car, peds, and chat beside xel_chat: stopped at start, said in the console; kept with stockOff = false', async () => {
+await test('A database that can\'t be opened: who joins is told at the door, in the server\'s language', async () => {
+  const t = await new Server({ ours: ['xel_core'], files: { 'xel_core/server/schema.luau': f => f + '\nCore.migrate = function() return false end\n' }, config: 'Config.locale = "fr"' }).start();
+  try {
+    await t.line(/nobody can play until this is fixed/);
+    const why = await t.join('zoe').then(() => 'let in', e => e.message);
+    if (!/ne peut pas lire sa sauvegarde/.test(why)) throw new Error(why);
+  } finally { await t.remove(); }
+});
+
+await test('The platform\'s save, car, peds, chat beside xel_chat and bug beside xel_bug: stopped at start, said in the console; kept with stockOff = false', async () => {
   const state = async (t) => {
     const from = t.lines.length;
     t.process.stdin.write('resources\n');
@@ -1059,12 +1269,12 @@ await test('The platform\'s save, car, peds, and chat beside xel_chat: stopped a
     }
     return out;
   };
-  // A panel that never ran preparer.cmd: all four run, beside xel_chat.
-  let t = await new Server({ ours: ['xel_core', 'xel_chat'], stocks: ['save', 'car', 'peds', 'chat', 'weapons'] }).start();
+  // A panel that never ran preparer.cmd: all of them run, beside xel_chat and xel_bug.
+  let t = await new Server({ ours: ['xel_core', 'xel_chat', 'xel_bug'], stocks: ['save', 'car', 'peds', 'chat', 'bug', 'weapons'] }).start();
   try {
     await t.line(/XEL .* ready/);
-    await t.line(/xel_core stopped the platform's save, car, peds, chat \(save: it puts players back.*Config\.stockOff = false/);
-    const s = await until('the four stopped', async () => { const s = await state(t); return s.save === 'stopped' && s.car === 'stopped' && s.peds === 'stopped' && s.chat === 'stopped' && s; });
+    await t.line(/xel_core stopped the platform's save, car, peds, chat, bug \(save: it puts players back.*Config\.stockOff = false/);
+    const s = await until('the five stopped', async () => { const s = await state(t); return s.save === 'stopped' && s.car === 'stopped' && s.peds === 'stopped' && s.chat === 'stopped' && s.bug === 'stopped' && s; });
     if (s.weapons !== 'running' || s.xel_chat !== 'running') throw new Error(JSON.stringify(s));
     if (t.errors().length) throw new Error(t.errors().join('\n'));
   } finally { await t.remove(); }

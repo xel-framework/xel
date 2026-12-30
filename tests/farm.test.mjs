@@ -30,6 +30,28 @@ await test('exchange: all of a deal or nothing of it', async () => {
   await s.run('t_society taxi', /t_society: 7/);
 });
 
+await test('exchange and stow with the bag on their back: into it first, then the pockets, and out of both', async () => {
+  const run = async (name, ...w) => (await s.run(`${name} ${bob.id} ${w.join(' ')}`, new RegExp(`${name}: (.*)`)))[1].trim();
+  const deal = d => run('t_deal', JSON.stringify(d));
+  same(await run('t_bag', 'fish'), 'not_found', 'no bag');
+  same(await run('t_stow', 'fish', 2), '2 nil', 'without a bag, the pockets');
+  await until('it', () => has(bob, 'fish') === 2);
+  await run('t_give', 'duffelbag', 1);
+  same(await deal({ give: [{ name: 'fish', count: 3 }], bag: true }), 'true nil', 'into the bag');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['3', 2], 'bag and pockets');
+  same(await run('t_stow', 'fish', 1), '1 nil', 'stowed');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'bag and pockets');
+  same(await deal({ take: [{ name: 'fish', count: 5 }] }), 'nil not_enough_items', 'the bag only counts when asked for');
+  same(await deal({ take: [{ name: 'fish', count: 7 }], bag: true }), 'nil not_enough_items', 'more than both');
+  same([await run('t_bag', 'fish'), has(bob, 'fish')], ['4', 2], 'nothing moved');
+  same(await deal({ take: [{ name: 'fish', count: 6 }], money: 1, bag: true }), 'true nil', 'out of both');
+  await until('it', () => has(bob, 'fish') === 0);
+  same(await run('t_bag', 'fish'), '0', 'the bag');
+  await deal({ money: -1 });
+  await run('t_take', 'duffelbag', 1);
+  await until('it', () => has(bob, 'duffelbag') === 0 && cash(bob) === 500);
+});
+
 await test('only staff open /farm', async () => {
   const from = bob.events.length;
   bob.say('/farm');
@@ -258,7 +280,7 @@ await test('a vehicle, its deposit, cargo, a crew that shares, a company on top'
   ann.move(START); bob.move(START); await sleep(200);
   const before = [cash(ann), cash(bob)];
   await use(bob, 'Haul'); await bob.choose('^Start with others');
-  await ann.told(/Bob Dale is starting a crew for Haul: to join, press E at Haul and choose Join Bob Dale/);
+  await ann.told(/Bob Dale is starting a crew for Haul: to join, open Haul and choose Join Bob Dale/);
   await use(ann, 'Haul'); await ann.choose('^Join Bob Dale');
   await bob.told(/Ann Dale joins/);
   await sleep(300);
@@ -308,7 +330,7 @@ await test('a crew, as the one called sees it: told what to do, the line in a me
   if (first.def.items.some(i => /^Join/.test(i.label))) throw new Error('a crew before there is one');
   const from = bob.events.length;
   await use(ann, 'Pair'); await ann.choose('^Start with others');
-  await bob.told(/^Ann Dale is starting a crew for Pair: to join, press E at Pair and choose Join Ann Dale\. 3:00 left\.$/, from);
+  await bob.told(/^Ann Dale is starting a crew for Pair: to join, open Pair and choose Join Ann Dale\. 3:00 left\.$/, from);
   // His menu is shown again as it is now, the line to join first.
   const ui = await until('the line to join', () => bob.ui.kind === 'menu' && bob.ui.def.items[0]?.label === 'Join Ann Dale' && bob.ui);
   same([ui.def.items[0].right, ui.def.items[0].disabled ?? false], ['1 of 3', false], 'the line');
@@ -318,7 +340,7 @@ await test('a crew, as the one called sees it: told what to do, the line in a me
   await ann.told(/Bob Dale joins the crew \(2 of 3\)/);
   const lobby = await until('the crew as Ann sees it', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Bob Dale') && ann.ui);
   same([lobby.def.title, lobby.def.items[0].label, lobby.def.items[0].right], ['Your crew: Pair', "Let's go", '2 of 3'], 'the crew');
-  if (!/^The others press E here and choose Join Ann Dale\. 3:00 left/.test(lobby.def.subtitle)) throw new Error(lobby.def.subtitle);
+  if (!/^The others open this same place and choose Join Ann Dale\. 3:00 left/.test(lobby.def.subtitle)) throw new Error(lobby.def.subtitle);
   // While they wait, /work says what for.
   bob.ui = {}; bob.say('/work');
   const shown = await until('/work', () => bob.ui.kind === 'menu' && bob.ui);

@@ -4,7 +4,7 @@
 -- server's own list: nothing a player's game sends is ever worn or charged.
 
 local platform_player = player -- the platform's own record: {pos, car, ...}
-local ORDER = { "top", "jacket", "whole", "legs", "shoes", "hat", "eyes", "face", "wrist", "neck" }
+local ORDER = { "top", "jacket", "whole", "legs", "socks", "shoes", "gloves", "hat", "eyes", "face", "wrist", "neck" }
 -- What takes the place of what, when it is put on.
 local INSTEAD = { whole = { "top", "legs" }, top = { "whole" }, legs = { "whole" } }
 
@@ -79,8 +79,9 @@ local function wear(player, clothes, strip: boolean)
 	net.emit(player.source, "xel_clothing:wear", Config.bodies[sex_of(player)], items, strip)
 end
 
+local LIKE = { gloves = "wrist", socks = "face", vest = "jacket", belt = "wrist", badge = "wrist", bag = "jacket", teeth = "neck" } -- an older configuration has no price for them
 local function price_of(slot: string): number
-	return Config.prices[slot] or 0
+	return Config.prices[slot] or Config.prices[LIKE[slot] or ""] or 0
 end
 
 -- What has to be paid: what is worn now and wasn't before. Taking off is free.
@@ -220,8 +221,9 @@ end
 
 -- Someone with a face of their own is dressed by xel_character, on its screen. True when it took them.
 local PARTS = {
-	jacket = "jacket", top = "top", dress = "whole", legs = "legs", shoes = "shoes", gloves = "wrist", hat = "hat", glasses = "eyes",
+	jacket = "jacket", top = "top", dress = "whole", legs = "legs", socks = "socks", shoes = "shoes", gloves = "gloves", hat = "hat", glasses = "eyes",
 	mask = "face", neck = "neck", piercing = "neck", watch = "wrist", bracelet = "wrist", ring = "wrist",
+	vest = "vest", belt = "belt", badge = "badge", bag = "bag", teeth = "teeth", grillz = "teeth", -- only on that screen
 }
 local function on_screen(player): boolean
 	local prices = {}
@@ -303,6 +305,7 @@ XEL.registerPlaceType("clothing", {
 	prompt = function() return say("shopPrompt") end,
 	icon = "blip_store_clothes",
 	ped = "s_f_x_aa_shopkeeperclothingmid_00", -- who stands there, where the platform can show them
+	counter = true, -- the game's own person instead, where it has one
 	radius = 2,
 	group = "clothes",
 	need = true,

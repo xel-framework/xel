@@ -4,7 +4,7 @@
 
 local able = type(car) == "table" and type(car.repair) == "function" and type(car.health) == "function"
 
-net.on("xel_repair:do", function(id, action)
+XEL.registerCallback("repair", function(action)
 	local said = "cant"
 	if not able then
 		said = "old"
@@ -26,7 +26,6 @@ net.on("xel_repair:do", function(id, action)
 		end
 	end
 	local state = able and car.health()
-	net.emit("xel_repair:done", id, said, state and state.body, state and state.parts)
 	if said == "ok" and action == "repair" then
 		set_timeout(1500, function()
 			local now_ = car.health()
@@ -34,6 +33,57 @@ net.on("xel_repair:do", function(id, action)
 				net.emit("xel_repair:glass", now_.parts)
 			end
 		end)
+	end
+	return said, state and state.body, state and state.parts
+end)
+
+-- On foot, beside an empty vehicle, for a kit. Without `id`: which one is there, and what is broken. With it: the repair.
+-- Another player's game may run that vehicle; the platform hands it to this one first, and says no when somebody sits in it.
+local outside = able and type(car.nearest) == "function" and type(car.take) == "function"
+local NEAR = 5 -- metres from the middle of the vehicle
+
+local function no(why: any): string
+	local text = type(why) == "string" and why:lower() or ""
+	return if text:find("not damaged", 1, true) then "whole"
+		elseif text:find("stop", 1, true) then "moving"
+		elseif text:find("someone is in", 1, true) then "occupied"
+		elseif text:find("too far", 1, true) then "walkedAway"
+		else "cant"
+end
+
+XEL.registerCallback("beside", function(id)
+	if not outside then
+		return "noCar"
+	elseif id == nil then
+		local c = car.nearest(NEAR)
+		if not c then
+			return "noCar"
+		end
+		return if c.driven then "occupied" elseif c.body >= 0.999 and c.parts == 0 then "whole" else "ok", c.body, c.parts, c.id
+	end
+	local mine, why
+	for _ = 1, 15 do
+		mine, why = car.take(id)
+		if mine or why ~= "asked" then
+			break
+		end
+		XEL.wait(200)
+	end
+	if not mine then
+		return no(why)
+	end
+	local ok, problem = car.repair(id)
+	return if ok then "ok" else no(problem)
+end)
+
+-- The gesture while they work on it; nothing: it ends.
+net.on("xel_repair:work", function(dict, clip)
+	if type(anim) ~= "table" or type(anim.play) ~= "function" then
+		return
+	elseif type(dict) == "string" and type(clip) == "string" then
+		pcall(anim.play, dict, clip, { mode = "loop" })
+	else
+		pcall(anim.stop)
 	end
 end)
 

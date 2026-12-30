@@ -27,20 +27,59 @@ XEL.on("playerDown", function(player)
 	end
 end)
 
+-- What they say, to those on duty in the job types `kinds`.
+local function send(player, kinds, words: string)
+	local rule = Config.dispatch
+	if not XEL.cooldown(player.source, "call", rule.pause) then
+		return player:notify(say("slowDown"), "warning")
+	end
+	local text = XEL.trim((words:gsub("%c", " ")))
+	if (utf8.len(text) or math.huge) > rule.length then
+		return player:notify(say("tooLong", { max = rule.length }), "error")
+	end
+	local heard = alert(kinds, player, "call", { name = player.fullname, id = player.source, text = text })
+	player:notify(say(heard > 0 and "callSent" or "callNobody"), heard > 0 and "success" or "warning")
+end
+
 -- For anyone, and above all for someone who is down.
 XEL.registerCommand(Config.dispatch.command, {
 	help = function() return say("helpCall") end,
 	playersOnly = true,
 	args = { { name = "text", type = "text" } },
 }, function(ctx, args)
-	local player, rule = ctx.player, Config.dispatch
-	if not XEL.cooldown(player.source, "call", rule.pause) then
-		return player:notify(say("slowDown"), "warning")
+	send(ctx.player, Config.dispatch.call, args.text)
+end)
+
+-- The app in the game's phone (xel_phone): the reasons people call for most, and one of their own words.
+local REASONS = { { "phoneHurt", "medical" }, { "phoneCrash", "medical", "law" }, { "phoneTheft", "law" }, { "phoneDanger", "law" } }
+
+local function phone_home()
+	local rows = {}
+	for i, reason in REASONS do
+		table.insert(rows, { text = say(reason[1]), go = tostring(i) })
 	end
-	local text = XEL.trim((args.text:gsub("%c", " ")))
-	if (utf8.len(text) or math.huge) > rule.length then
-		return player:notify(say("tooLong", { max = rule.length }), "error")
+	-- Not how many are on duty: that would tell a robber when to go.
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = say("phoneUnder"),
+		first = { text = say("phoneOther"), go = "other" },
+		list = say("phoneQuick"),
+		rows = rows,
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	local reason = type(go) == "string" and REASONS[tonumber(go) or 0]
+	if reason then
+		send(player, { table.unpack(reason, 2) }, say(reason[1]))
+	elseif go == "other" then
+		XEL.thread(function() -- the form stays while they write: the phone isn't kept waiting
+			local form = player:input({ title = say("phoneOther"), fields = { { name = "text", label = say("phoneText"), type = "text", max = Config.dispatch.length, required = true } } })
+			if form and Jobs.here(player) then
+				send(player, Config.dispatch.call, tostring(form.text))
+			end
+		end)
 	end
-	local heard = alert(rule.call, player, "call", { name = player.fullname, id = player.source, text = text })
-	player:notify(say(heard > 0 and "callSent" or "callNobody"), heard > 0 and "success" or "warning")
+	return phone_home()
 end)

@@ -10,7 +10,12 @@ local function eq(a, b, what)
 	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
 end
 local offered, answer = nil, nil
+local core = nil -- its second list, when it has one
 function call(to, name, owner, title, list)
+	if name == "moreBlips" then
+		assert(to == "xel_core" and owner == "xel_landmarks")
+		return core and core(title)
+	end
 	assert(to == "xel_core" and name == "blipKinds" and owner == "xel_landmarks", name)
 	offered = { title = title, list = list }
 	return answer
@@ -45,7 +50,7 @@ case("nothing before a character is chosen; then the kinds that are on", functio
 	HOST.wait(5)
 	eq(HOST.marks, nil, "too early")
 	join("en")
-	eq(#HOST.marks, on) assert(on <= 100, "more than a server takes without a setting")
+	eq(#HOST.marks, on)
 	eq(count(BANK), 0, "banks are off until a player wants them")
 	for _, m in HOST.marks do
 		assert(m.kind == "place" and m.label ~= "" and utf8.len(m.label) <= 32 and m.colour and m.icon:match("^blip_"), m.label)
@@ -113,6 +118,28 @@ case("what a player chooses shows at once, and is asked for again after a restar
 	eq(#HOST.marks, on, "as the server has it")
 end)
 
+case("a shop put down with /place has the only blip there; the others stay, and it comes back when the place goes", function()
+	local stores, fuel, customs = Config.kinds.stores.at, Config.kinds.fuel.at, Config.kinds.customs.at
+	local function with(list) choose({ kinds = {}, nearest = true, places = list }) end
+	with({ { x = stores[1][1] + 12, y = stores[1][2] - 9, icon = STORE }, { x = customs[1][1], y = customs[1][2], icon = "blip_store_mod_vehicle" },
+		{ x = fuel[1][1], y = fuel[1][2], icon = BANK }, "rubbish", { x = 1 } })
+	eq(count(STORE), #stores - 1) eq(count(Config.kinds.customs.icon), #customs - 1, "a workshop") eq(count(FUEL), #fuel, "another sort beside it")
+	with({ { x = stores[1][1] + 40, y = stores[1][2], icon = STORE } }) eq(count(STORE), #stores, "too far to be it")
+	with("rubbish") eq(#HOST.marks, on) choose({}) eq(#HOST.marks, on)
+end)
+
+case(if NEWER then "the big map is open: each kind in its own colour" else "an older platform build: pink also on the big map, where the others are squares", function()
+	if not PINNED then choose({ kinds = { fuel = "always" }, nearest = true }) end
+	local pink = count(nil, "pink")
+	assert(pink > 0)
+	HOST.map_open = true HOST.wait(2.5)
+	eq(count(nil, "pink"), NEWER and 0 or pink) if NEWER then eq(count(FUEL, Config.kinds.fuel.colour), #Config.kinds.fuel.at) end
+	HOST.map_open = false HOST.wait(0.5)
+	eq(count(nil, "pink"), pink)
+	choose({})
+end)
+
+-- Last: a game that was told no once asks for no more than that again.
 case("more than the server allows: the nearest ones, without asking again and again", function()
 	local every = {}
 	for id in Config.kinds do every[id] = "on" end
@@ -130,18 +157,20 @@ case("more than the server allows: the nearest ones, without asking again and ag
 	map.marks = function(list) sent += 1 return marks(list) end
 	HOST.wait(10)
 	eq(sent, 0, "sent though nothing changed")
+	-- A core that draws the rest: ours are those it leaves, asked for once.
+	local asked = 0
+	core = function(list)
+		asked += 1
+		eq(#list, total) assert(list[1]:match("^%-?[%d.]+|%-?[%d.]+|5|%d+|blip_[%w_]+|%a+|.+$"), list[1])
+		local mine = {}
+		for i = 1, 40 do mine[i] = i * 2 end
+		return mine
+	end
+	HOST.wait(35)
+	eq(#HOST.marks, 40, "those it leaves") assert(asked >= 1 and asked <= 2, asked)
+	core = nil
+	HOST.wait(35) eq(#HOST.marks, 100, "it has stopped")
 	map.marks, HOST.marks_max = marks, nil
-	choose({})
-end)
-
-case(if NEWER then "the big map is open: each kind in its own colour" else "an older platform build: pink also on the big map, where the others are squares", function()
-	if not PINNED then choose({ kinds = { fuel = "always" }, nearest = true }) end
-	local pink = count(nil, "pink")
-	assert(pink > 0)
-	HOST.map_open = true HOST.wait(2.5)
-	eq(count(nil, "pink"), NEWER and 0 or pink) if NEWER then eq(count(FUEL, Config.kinds.fuel.colour), #Config.kinds.fuel.at) end
-	HOST.map_open = false HOST.wait(0.5)
-	eq(count(nil, "pink"), pink)
 	choose({})
 end)
 

@@ -1,14 +1,14 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The rope: who can be tied up, by whom they are freed, and what it never undoes.
 // `node tests/rope.test.mjs`
-import { test, finish, until, sleep } from './harness.mjs';
+import { test, finish, until, sleep, OWN_SEATS } from './harness.mjs';
 import { boot, play, useItem, bar, close, own, out, sit, getOut } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_rope'],
   config: 'Config.death.seconds = 60',
   settings: {
-    xel_jobs: t => t + '\nConfig.cuffs.ms = 300\n',
+    xel_jobs: t => OWN_SEATS + t + '\nConfig.cuffs.ms = 300\n',
     // The chance: one try in two, decided by the test (below).
     xel_rope: t => t + `
 Config.ms, Config.untieMs, Config.cutMs, Config.askSeconds, Config.pause, Config.askedPause = 400, 900, 300, 2, 0.2, 0.2
@@ -132,7 +132,7 @@ await test('two ropes for one person: one ties, the other is kept', async () => 
   const two = await start(cop, 'Bob');
   await cop.told(/busy with/, two);
   await bar(ann, from); await tiedUp(bob);
-  same(ropes(ann) * 10 + ropes(cop), 41, 'ropes');
+  await until('one rope of hers gone, and only that', () => ropes(ann) * 10 + ropes(cop) === 41);
 });
 
 await test('the police free someone from a rope', async () => {

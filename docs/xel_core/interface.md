@@ -73,8 +73,8 @@ says which ones it has with [`blipKinds`](client/functions.md#blips-of-your-own-
 ### Health
 
 XEL can draw health too, like hunger and thirst. It is off until a player switches it on in `/ui`, because the
-game goes on showing its own when they are hurt. The resource `xel_vitals` reads it from the game; without it the choice
-isn't there.
+game goes on showing its own when they are hurt. It is read from the game; on a
+platform without `health.get`, by the resource `xel_vitals`, and without that one the choice isn't there.
 
 ## The keys of a menu
 
@@ -98,6 +98,9 @@ In a menu that holds the player, and in forms, a key held when it opens is let g
 erases in a form; Escape cancels it.
 
 Needs platform build 193. On build 192 every menu holds the player.
+
+A menu [in the game's own list](#in-the-games-own-list) has the game's keys instead: the arrows, or W and S; Enter or the key shown beside
+the row; and the key shown for going back. The player stands still meanwhile, as with the game's own.
 
 ## Asking something
 
@@ -141,6 +144,8 @@ Waits. A list to choose from.
 | `near` | position or `false` | It closes when they are further than `reach` from there. In the function of a place: that place, unless you say otherwise |
 | `reach` | number | In metres. The radius of the place and 3 more, or 5 |
 | `timeout` | number | Seconds before it closes by itself (900) |
+| `moved` | function | `function(row, item)`, called when they stop on a row, before they choose any: to show what it is about. Not where the game's own list draws the menu, nor where it is written as text |
+| `game` | boolean | `true`: [in the game's own list](#in-the-games-own-list), where the platform has it |
 
 | In an item | Type | Meaning |
 |---|---|---|
@@ -152,6 +157,7 @@ Waits. A list to choose from.
 | `blip` | string | An icon of the game's map, by its [name](blips.md#all-of-them): its picture, at the start of the row |
 | `disabled` | boolean | Shown, can't be chosen |
 | `onSelect` | function | `function(player, item)`, called first when it is chosen |
+| `short` | string | What its row says in the game's own list, instead of `label` and `right` in brackets |
 
 Keep a menu under about 200 rows: the platform refuses a message to the page over 32 KB.
 
@@ -171,6 +177,28 @@ XEL.registerCommand("drinks", { playersOnly = true }, function(ctx)
 	end
 end)
 ```
+
+#### In the game's own list
+
+With `game = true` a menu is the list the game itself uses to choose between things, in the world, instead of XEL's page. Use it for a
+short choice about what the player stands at or looks at: what to do with it, whom to give it to, how to pay.
+
+```lua
+player:menu({
+	title = "Petrol station",
+	game = true,
+	items = {
+		{ label = "Fill up", right = XEL.money(45), value = "full" }, -- the row says: Fill up ($45)
+		{ label = "Cash", right = XEL.money(player:getMoney("cash")), short = "Pay in cash ($45)", value = "cash" },
+	},
+})
+```
+
+It shows the rows and nothing else: say in the row what the player has to know. The title, the subtitle, descriptions and icons aren't
+shown, and a `disabled` row is left out. The value that comes back is the same.
+
+XEL's page draws the menu, with all of it, when the platform has no such list (build 198 and older), when
+[`interaction`](configuration/main.md#interaction) is `"menus"`, with more than 12 rows to choose from, with none, and with `hold`.
 
 #### Menus in menus
 
@@ -362,7 +390,7 @@ end)
 For the `icon` of a menu row: `parcel`, `water`, `drop`, `food`, `bread`, `coffee`, `beer`, `phone`, `radio`,
 `card`, `id`, `key`, `cash`, `bank`, `bandage`, `medkit`, `pills`, `pick`, `tool`, `toolbox`, `gun`,
 `knife`, `ammo`, `bag`, `paper`, `fuel`, `fish`, `fruit`, `smoke`, `ring`, `shirt`, `leaf`, `ore`, `rope`,
-`mask`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
+`mask`, `hat`, `glasses`, `gloves`, `light`, `rifle`, `club`, `bomb`, `flame`, `cuffs`, `binoculars`, `car`, `person`, `people`,
 `home`, `shop`, `gear`, `heart`, `pin`, `star`, `clock`, `lock`, `trash`, `plus`, `check`, `cross`, `info`, `alert`,
 `search`, `left`, `right`, `wallet`, `work`, `move`, `split`, `send`.
 

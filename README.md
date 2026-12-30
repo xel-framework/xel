@@ -29,7 +29,7 @@ Characters, money, jobs, items and vehicles for your server,<br>and one object, 
 | **Vehicles** | Papers, garages, an impound, dealerships |
 | **Police and ambulance** | Handcuffs, searches, fines, licences, rescues, calls for help |
 | **A map you build by walking** | Banks, shops and garages go where you stand, with `/place`. No coordinates to look for |
-| **Clothes** | A shop with about 4,000 pieces, tried on at once and paid at the end |
+| **Clothes** | A shop with about 7,400 pieces, tried on at once and paid at the end |
 | **Chat** | Speech by distance under the character's name, `/me`, `/do`, `/ooc`, whispers |
 | **Menus and forms** | Asked from the server: most scripts need no HTML and no client side |
 | **Safe money** | A payment is whole or doesn't happen, even if the server is killed in the middle |
@@ -108,9 +108,11 @@ get wrong most often.
 | [`xel_society`](docs/addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](docs/addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](docs/addons/xel_chat.md) | Speech by distance, `/me`, `/do`, `/ooc`, whispers. Takes the place of the platform's chat |
-| [`xel_emotes`](docs/addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
+| [`xel_emotes`](docs/addons/xel_emotes.md) | 1,994 gestures, in a menu or by name |
 | [`xel_clothing`](docs/addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](docs/addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_tattoos`](docs/addons/xel_tattoos.md) | The pictures of more tattoos, for the character screen |
+| [`xel_streetwear`](docs/addons/xel_streetwear.md) | The pictures of the street people's clothes, for the character screen |
 | [`xel_id`](docs/addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](docs/addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](docs/addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
@@ -125,25 +127,29 @@ get wrong most often.
 | [`xel_jobcenter`](docs/addons/xel_jobcenter.md) | Take a public job, or apply to the companies people run |
 | [`xel_school`](docs/addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](docs/addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
+| [`xel_gunparts`](docs/addons/xel_gunparts.md) | Suppressors, lights and sights on the gun in one's hand, drawn by the game itself |
 | [`xel_rope`](docs/addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_carry`](docs/addons/xel_carry.md) | Carry someone who is awake over the shoulder |
 | [`xel_ads`](docs/addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](docs/addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
 | [`xel_trunk`](docs/addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
 | [`xel_dev`](docs/addons/xel_dev.md) | A dev mode: tests, errors, scripts, tryouts, for who makes the server |
 | [`xel_dice`](docs/addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](docs/addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
+| [`xel_decor`](docs/addons/xel_decor.md) | Your own pictures as map icons, and objects around a place from map files, chosen in `/place` |
+| [`xel_doors`](docs/addons/xel_doors.md) | The city's doors, locked and opened by a job, a gang, a key or a code |
 | [`xel_template`](docs/addons/xel_template.md) | An example to copy |
 
 ## Status
 
-Version 1.1.2, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
+Version 1.2.0, for **build 197** of the platform (release p11.202) or newer. Older builds lack what the character creator,
 the list beside the map and moving gestures need.
 
 **Still experimental.** This is the first version for everyone: expect rough edges, and tell us what to fix on
 [Discord](https://discord.gg/hDVnQeczrK) or in the [issues](https://github.com/xel-framework/xel/issues). What comes
 next is on the [roadmap](docs/roadmap.md).
 
-- Tested on the official platform release p11.203 (build 198), on a real server, with scripted players who join over the network,
+- Tested on build 215 of the platform, on a real server, with scripted players who join over the network,
   trade, work, get hurt, leave and send rubbish. Every hole found so far has a [test](docs/dev/testing.md) that keeps it
   shut.
 - Played in the game itself since 15 December 2026: characters, HUD, inventory, bank, salaries, shops, garages, owned
@@ -155,7 +161,7 @@ Known limits:
 
 - Controllers, and servers with many real players at once, are still to be tried.
 - The newest parts, such as gestures and getting up after a fall, may still need fixing.
-- There is no housing, phone, crafting or drug trade yet.
+- There is no housing yet, and no calls or messages between characters: the phone is the game's own, with XEL's apps in it.
 - What the platform can't do yet is listed in [limits](docs/limits.md).
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Discord](https://discord.gg/hDVnQeczrK)
@@ -173,7 +179,7 @@ as your own work. What that means in plain words is in [NOTICE](NOTICE).
 - The hashes of vehicles and people come from [Kerosene](https://github.com/ACDevkit/Kerosene) (MIT).
 - The positions of `xel_landmarks` come from a map its community fills in (CC BY 4.0), by way of Kerosene, whose
   [file](https://github.com/ACDevkit/Kerosene/blob/main/data/locations.txt) names its authors.
-- The names of the clothes come from the community hash database of [NotHGM](https://github.com/NotHGM) (MIT).
+- The names of the clothes and of the animations come from the community hash database of [NotHGM](https://github.com/NotHGM) (MIT).
 - The interface uses the fonts [Figtree](https://github.com/erikdkennedy/figtree),
   [Bungee](https://github.com/djrrb/Bungee) and [Barlow Condensed](https://github.com/jpt/barlow), under the SIL Open Font
   License. Their licences are next to them, in `resources/xel_core/ui/fonts`.

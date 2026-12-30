@@ -6,6 +6,10 @@ Config = {
 	locale = "en", -- a file in locales/: "en", "fr"
 	currency = "$",
 	debug = false, -- true: more lines in the console
+	-- Says in the console when a newer XEL is out. It reads one file on GitHub, twice a day, and sends nothing about your
+	-- server. The platform must allow it: the console says which two lines to add to server.toml. false: never asked.
+	updates = true,
+	banner = "colour", -- the XEL at the top of the console. "plain": without colours, for a panel that shows "[97m" around it
 	-- The platform's own save, car and peds fight with XEL (save puts a new player straight in the
 	-- world, without making a character), and chat with xel_chat. true: XEL stops those that run,
 	-- at each start of the server (chat only when xel_chat runs). A panel that never ran
@@ -28,6 +32,7 @@ Config = {
 	-- thirst under its bars. "auto": each shows when it changes or runs low, and all of
 	-- them while the key below is held. "always": all the time. "off": never.
 	hud = "auto",
+	hudWithGame = true, -- with "auto": all of it also comes and goes with the game's own HUD, on the game's key for that
 	hudShift = 0, -- moves the money down, in pixels of a 1080-line screen, if the game's own gets in the way
 
 	-- Players may arrange their own screen with /ui, or the gear of their pockets: where the inventory and the parts of
@@ -85,6 +90,9 @@ Config = {
 		max = 1000000000000, -- most an account may hold
 		keepDays = 60, -- days the list of money movements is kept (0: for ever)
 		giveDistance = 5, -- metres, for handing over cash or items
+		-- true: the game's own shops and pumps use the character's cash (platform build 198 and later,
+		-- with its `wallet` resource). What the game gives by itself is never added.
+		game = true,
 	},
 
 	paycheck = {
@@ -118,6 +126,18 @@ Config = {
 		hurt = 5,
 		least = 0,
 		remind = 10, -- minutes between two reminders at zero. 0: they are told once
+		-- The game's own food and drink (from its stores and machines) count too, on a platform build that tells of it
+		-- (`item_consumed`, after build 198). It says the kind, not the thing: each portion gives this. most: portions
+		-- that count in 10 minutes, as only the player's game says so. game = false: only what is in the pockets counts.
+		game = {
+			food = { hunger = 15 },
+			drink = { thirst = 20 },
+			alcohol = { thirst = 5 },
+			most = 10,
+			-- Where the platform doesn't tell of it: what costs `upTo` dollars or less in a shop of the game's counts when it is
+			-- paid, whatever it was (needs money.game). bought = false: it doesn't.
+			bought = { upTo = 12, hunger = 15, thirst = 10 },
+		},
 	},
 
 	death = {
@@ -127,11 +147,18 @@ Config = {
 		account = "bank",
 		loseItems = false, -- true: pockets are emptied on respawn
 		rejoinDead = true, -- leaving while down doesn't save you
+		carry = true, -- anyone may pick up whoever is down and carry them, with the game's own key. false: nobody
 	},
 
 	vehicles = {
 		plate = "AAA 000", -- A: a letter, 0: a digit
-		onLeave = "garage", -- where a vehicle left out goes: "garage" or "impound"
+		-- Where a vehicle goes when whoever took it out leaves the server. "street": it stays where it is, with its doors locked,
+		-- through restarts of the server too, and its owner finds it on their map. On a platform without `world_car`, and in a place
+		-- of its own such as an apartment, it goes to its garage. "garage", or "impound".
+		onLeave = "street",
+		-- `max`: how many each person may leave there; one more, and the oldest goes back to its garage. `hours`: nobody has sat in
+		-- it for that long, it goes to the impound (nil: never).
+		street = { max = 1, hours = 48 },
 		impoundFee = 500,
 	},
 
@@ -142,13 +169,17 @@ Config = {
 		blockUnknown = false, -- also cancel weapons this server has no item for
 		-- true: every weapon in the pockets is in the game's weapon wheel, and none that isn't (a small one may still be seen
 		-- there, and can't be held: see config/weapons.luau). The platform can add one only by putting it in the hand for a moment:
-		-- players see each one as they join. false: a weapon enters the wheel when it is first used.
+		-- players see each one as they join. false: only the one that was used is there: one weapon out
+		-- at a time, and using another puts it back in the pockets.
 		wheel = false,
 		-- true: a weapon in the hand that no item in the pockets backs (one picked up in the world, taken from someone the
 		-- player fought, handed by the game or by the platform's /weapon) is taken off at once, out of the wheel too where the
 		-- game lets it. keep: hashes (as `player(id).weapon` says them) of things the game holds like a weapon, never taken off.
 		strip = true,
 		keep = {},
+		-- true: a thing the game holds like a weapon that this server has no item for (a bottle picked up in a bar) stays in the
+		-- hand, to swing or throw. It could be a gun too: with this on, bullets of one without an item never hurt anyone.
+		loose = false,
 		-- The game's own interactions switched off in each player's game, on a platform build that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
@@ -158,13 +189,34 @@ Config = {
 		-- only weapons that are items count (but a weapon a player threw comes back with its item). "melee": a bat, a crowbar
 		-- and the like become an item in the pockets. "all": guns too. worldPickupMax: at most so many a character in 10 minutes.
 		worldPickup = "xel",
+		-- With `money.game`: a gun paid at a counter of the game's gun shops becomes the item, for whoever has the licence
+		-- xel_shops asks for it. The game asks xel_shops' price, on builds of the platform that can set it (after 198), else its
+		-- own. The number: the least of xel_shops' price the game must have taken (0.2: a fifth). Below it, or
+		-- where it can't be had, the gun is taken off and the staff's log says what was paid. false: always so.
+		counter = 0.2,
 		worldPickupMax = 5,
 	},
 
-	-- How players reach the actions of their job (handcuff, treat, bill...). "native": the game's own targeting
-	-- (hold Left Alt, look at someone or something, pick in the game's list), on builds of the platform that have it,
-	-- and the menus below as well; elsewhere the menus alone. "menus": the menus, places and commands only.
+	-- One choice for all of it.
+	-- "native": the game's own way, on builds of the platform that have it (after build 198). Its button in the world ("F  Garage")
+	-- and on the player in front of them ("F  Interact"), its list of choices for the menus whose script asks for it
+	-- (`game = true`), its targeting for things (Left Alt). No menu on F5 and F6 then. On an older build: targeting and those two menus.
+	-- For a server whose platform has its own button on players turned off (gestures = false in server.toml): else there are two.
+	-- "menus": XEL's own menus and prompts for everything, with F5 and F6 (`keys` below), and nothing of the game's.
 	interaction = "native",
+	-- With "native", on a platform build that can (`target.with_aim`): the right button of the mouse with empty hands does what the
+	-- targeting key does, on the server's people (`npc.create`) that have an action. false: the key only.
+	aimToAct = true,
+	-- With "native", on a platform build that says whom the player aims at (`peds.focus`), and with `block_lockon = false` in
+	-- server.toml: aim at a passer-by with empty hands, and the game's own buttons are there (greet, taunt). Never on a player. false:
+	-- nowhere.
+	passersBy = true,
+
+	-- The game's own buttons nobody sees, on a platform build that can hide them (`interaction.hide_prompts`); elsewhere they
+	-- stay. "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles": those racks of the gun shops. "gun_finishes": their
+	-- cases with a gun in a finish of its own, which costs up to three times as much and comes to the pockets as the plain gun. "clothes": the
+	-- garments in the clothes shops and the gun shops. "weapon_locker": the game's lockers, which know nothing of the pockets. Any other by the id of its words, 8 hex digits, or "type:" and 8 hex digits for a hint the game draws by itself. {} for none.
+	hidePrompts = { "tactical_rifles", "assault_rifles", "hunting_rifles", "sniper_rifles", "gun_finishes", "clothes", "weapon_locker" },
 
 	-- actions: the actions menu, what anyone can do (take a bag, the plant here...). jobmenu: the actions of one's
 	-- job (cuff, treat, bill...), for those whose job has some. "" for none. The same key for both: one menu with all.
@@ -174,12 +226,14 @@ Config = {
 	-- The two menus have none unless given one, such as actions = "lb+right", jobmenu = "lb+left".
 	pad = { inventory = "rb+down", interact = "right" },
 
-	-- Places marked on the map, the nearest first: `max` of them. The platform takes 100 marks from each resource
-	-- (500 from all together; 20 on older builds). The blips staff make in /admin all go in first, then these:
-	-- 70 leaves 30 for staff blips before places are cut, and 100 is the most in any case. The 12 nearest also
-	-- have a row in the list beside the map (`listed`). style: "icon", the game's own icon for each kind of place
+	-- Places marked on the map, the nearest first: `max` of them. The blips staff make in /admin all go in first,
+	-- then these, 400 in all on a platform whose `map.blips` has `tint`. Another takes 100 from each resource, or
+	-- `map_marks_per_resource` in server.toml, and the farthest are cut. 12 also have a row in the list beside the
+	-- map (`listed`), the nearest of each kind first. style: "icon", the game's own icon for each kind of place
 	-- (a plain point on platform build 192); "dot", always a plain point; or "race", the race flag with a ring on the ground.
-	blips = { enabled = true, max = 70, style = "icon", listed = true },
+	-- game: false takes all the game's own icons off the map, its shops, gangs and strangers, so that no shop is there twice.
+	-- It is for a server without empty_world, which hides them already; it needs a platform that has `map.hide_game_icons`.
+	blips = { enabled = true, max = 400, style = "icon", listed = true, game = true },
 
 	-- A mark on the ground at places within `distance` metres (75 at most), and none where
 	-- someone stands. After platform build 192. kind: "cylinder", "chevron" or "pink_cylinder".

@@ -20,6 +20,8 @@ const s = await boot({
     },
   },
   probe: `
+go("t_spot", function(w) return XEL.addPlace({ type = "vehiclespawn", name = w[1], x = tonumber(w[2]), y = tonumber(w[3]), z = 10 }) ~= nil end)
+go("t_at", function(w) for _, v in XEL.getPlayer(tonumber(w[1])):getVehicles() do if v.state == "out" then return string.format("%.0f", v.position.x) end end return "none" end)
 go("t_place", function(w)
 	local p = XEL.getPlayer(tonumber(w[3])):position()
 	local made, why = XEL.addPlace({ type = w[1], name = w[2], x = p.x + 1, y = p.y, z = p.z })
@@ -90,6 +92,45 @@ await test('a disk that held everything up: who comes in then is not left at the
   if (!cid.data) throw new Error('not in');
   const said = s.lines.slice(from).filter(l => /read queue expired/.test(l));
   if (said.length) throw new Error(said.join('\n'));
+});
+
+await test('several places to appear: the nearest free one, and in front of the player when all are taken', async () => {
+  await s.run('t_slow 0', /t_slow: 0/);
+  const at = async (p) => (await s.run(`t_at ${p.id}`, /t_at: (.*)/))[1];
+  const people = [];
+  for (const name of ['eva', 'fin', 'gil']) people.push(await play(s, name, [600, 0, 10]));
+  await s.run(`t_place garage yard ${people[0].id}`, /t_place: \d+/);
+  await s.run('t_spot yard 640 0', /t_spot: true/);
+  await s.run('t_spot yard-2 620 0', /t_spot: true/);
+  await s.change('xel_garage', t => t + '\nConfig.anyGarage = true\n'); // a car given waits in the first garage
+  const seen = [];
+  for (const p of people) {
+    await own(s, p);
+    await usePlace(p, 'garage', [601, 0]);
+    const from = p.events.length;
+    await p.choose('^Tulip$');
+    await p.told(/Tulip is ready/, from);
+    seen.push(await at(p));
+  }
+  if (seen[0] !== '620' || seen[1] !== '640' || ['620', '640'].includes(seen[2])) throw new Error(seen.join(', '));
+});
+
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: their vehicles, the way to a garage, and nothing of one that is out', async () => {
+  await s.run('t_slow 0', /t_slow: 0/);
+  for (const p of [ann, bob]) {
+    const home = await phone(p, 'xel_garage');
+    if (home.name !== 'Vehicles' || home.route) throw new Error(JSON.stringify(home));
+    for (const row of home.rows) {
+      if (/ out/.test(row.text ?? '') && row.go) throw new Error(row.text);
+      if (row.go && !(await phone(p, 'xel_garage', row.go)).route) throw new Error(`no way to ${row.text}`);
+    }
+  }
+  const near = await phone(ann, 'xel_garage', 'nearest');
+  if (typeof near.route?.x !== 'number') throw new Error(JSON.stringify(near));
+  for (const junk of [7, {}, '-1', '999999', 'x']) if ((await phone(ann, 'xel_garage', junk)).route) throw new Error(`a way for ${JSON.stringify(junk)}`);
 });
 
 await test('no script error', async () => {

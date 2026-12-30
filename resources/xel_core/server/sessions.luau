@@ -80,6 +80,15 @@ local function pieces_of(sex: string, model: any, metadata): { string }?
 	local pieces = call("xel_character", "pieces", sex, model, look)
 	return type(pieces) == "table" and #pieces > 0 and pieces or nil
 end
+-- With clothes only one of the game's street people has: {pieces, donors}, for a game that can bring them. Else nil.
+local function whole_of(sex: string, model: any, metadata)
+	local look = type(metadata) == "table" and metadata.look
+	if type(look) ~= "table" or type(model) ~= "string" then
+		return nil
+	end
+	local whole = call("xel_character", "whole", sex, model, look)
+	return type(whole) == "table" and type(whole.pieces) == "table" and type(whole.donors) == "table" and whole or nil
+end
 
 -- Waits. The character list, as the page shows it.
 local function list_characters(s)
@@ -110,6 +119,7 @@ local function list_characters(s)
 			model = row.model,
 			preset = row.preset,
 			pieces = ok and pieces_of(row.sex, row.model, metadata) or nil,
+			whole = ok and whole_of(row.sex, row.model, metadata) or nil,
 			place = row.x and row.y and row.z and { x = row.x, y = row.y, z = row.z } or nil,
 		}
 	end
@@ -137,12 +147,18 @@ local function send_init(source: number, s)
 		ui = s.ui,
 		customize = Core.ui.allowed(),
 		hudShift = Config.hudShift,
+		hudWithGame = Config.hudWithGame,
 		drive = Config.speedometer,
 		death = Config.death.enabled,
 		blips = Config.blips,
 		markers = Config.markers,
 		interaction = Core.interaction.native() and "native" or "menus",
+		gameMenus = Core.interaction.native(),
+		aim = Core.interaction.native() and Config.aimToAct ~= false,
+		passers = Core.interaction.native() and Config.passersBy ~= false,
+		people = Core.interaction.native(),
 		gameActions = Config.weapons.gameActions,
+		hidePrompts = Core.interaction.hidden(),
 	})
 end
 
@@ -230,6 +246,7 @@ function Sessions.scene(last, facing: number?)
 		at = at,
 		wait = wait,
 		heading = num(spot.heading, 0, -720, 720),
+		turn = there ~= nil and there ~= false, -- their last place: their game turns it away from a wall
 		sky = Config.characters.skyCamera ~= false,
 		camera = {
 			distance = num(cam.distance, 4, 0.5, 30),
@@ -274,7 +291,7 @@ end
 local play
 
 -- Their game has our client scripts running. Also after a restart of xel_core.
-net.on("xel:hello:player", function(source, story, ways)
+net.on("xel:hello:player", function(source, story, ways, lacks)
 	local s = Core.sessions[source]
 	if not Core.ready then
 		return -- the game asks again every few seconds
@@ -298,6 +315,7 @@ net.on("xel:hello:player", function(source, story, ways)
 		return
 	end
 	s.stage = "loading"
+	Platform.heard(lacks)
 	XEL.thread(function()
 		local user, why = fetch_user(s)
 		if not alive(source, s) then
@@ -379,7 +397,9 @@ play = function(source: number, s, citizenid: string, resumed: boolean?)
 		model = not resumed and c.model or nil,
 		preset = not resumed and c.preset or nil,
 		pieces = not resumed and pieces_of(c.sex, c.model, c.metadata) or nil,
+		whole = not resumed and whole_of(c.sex, c.model, c.metadata) or nil,
 		dead = Config.death.rejoinDead and c.metadata.isDead == true,
+		native = type(down) == "function", -- the platform puts them down (life.luau)
 	})
 	if not Config.death.rejoinDead and c.metadata.isDead then
 		Core.characters.setMeta(c, "isDead", false)
@@ -396,8 +416,9 @@ net.on("xel:spawned", function(source, id, preset, made)
 	if s and s.character and not s.settled and id == s.spawnId then
 		share(source, s, id)
 		s.settled = true
-		net.emit(source, "xel:client:placed", made == true) -- for the resources that change their body
+		net.emit(source, "xel:client:placed", (made == true or made == "whole") and made) -- for the resources that change their body
 		Core.weapons.restore(source, s)
+		Core.stillDown(source, s)
 		local c = s.character
 		if not c.preset and c.model and type(preset) == "string" and #preset == 8 and preset:match("^%x+$") then
 			c.preset = preset:lower()
@@ -604,6 +625,7 @@ function Sessions.release(source: number, s, reason: string)
 	c.source, c.usedAt = nil, now()
 	c.inventory.viewers, c.inventory.told = {}, nil
 	s.character, s.settled, s.piles = nil, false, nil
+	s.downAt, s.fellAt = nil, nil -- it is the character who is down, not the player
 	if s.frozen then
 		s.frozen = nil
 		net.emit(source, "xel:body:freeze", false)

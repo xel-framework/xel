@@ -39,7 +39,7 @@ as they are.
 
 Without Node.js:
 
-1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_catch`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_trunk`, `xel_ads`, `xel_dice`, `xel_casino`, `xel_robbery`, `xel_school`, `xel_landmarks`, `xel_loading` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
+1. Copy the folders `xel_core`, `xel_chat`, `xel_banking`, `xel_garage`, `xel_shops`, `xel_society`, `xel_jobs`, `xel_jobcenter`, `xel_emotes`, `xel_clothing`, `xel_character`, `xel_tattoos`, `xel_streetwear`, `xel_id`, `xel_radio`, `xel_report`, `xel_keys`, `xel_repair`, `xel_mechanic`, `xel_fuel`, `xel_vitals`, `xel_ground`, `xel_fishing`, `xel_catch`, `xel_grow`, `xel_delivery`, `xel_farm`, `xel_bills`, `xel_jail`, `xel_taxi`, `xel_rope`, `xel_bag`, `xel_trunk`, `xel_ads`, `xel_gunparts`, `xel_phone`, `xel_dice`, `xel_casino`, `xel_robbery`, `xel_school`, `xel_landmarks`, `xel_decor`, `xel_doors`, `xel_carry`, `xel_loading` and, for a test server, `xel_bug`, `xel_dev`, `xel_dev_list` and `xel_dev_tests` from
    `resources/` of this repository into `C:\my-server\resources\`. Only `xel_core` is needed; take the others
    you want.
 2. In `C:\my-server\resources\`, open `resource.toml` in the folders `save`, `car`, `peds` and `chat`, and add this line
@@ -63,6 +63,9 @@ autostart = false
 | `race` | Your choice | Races between players. It uses the key `E` at their start, as XEL does for places |
 | `playerblips` | Your choice | Shows nearby players on everyone's map |
 | `bug` | Off with `xel_bug` | Both have a `/bug` command |
+| `wallet` | Keep | The game's own shops and pumps take the character's money through it ([`money.game`](../xel_core/configuration/main.md#money)) |
+| `dialogs`, `rescue`, `traffic-cleanup` | Keep | They do nothing until a script or an admin uses them, or stay off |
+| `party`, `anime` | Your choice | Temporary groups with a shared destination; a window to browse the game's animations |
 | `crash`, `flight`, `stats`, `traffic`, `god`, `car-tools` | Keep | Nothing to do with XEL. `god` and `car-tools` are for admins |
 
 **On a hosting panel**, where neither `preparer.cmd` nor `tools/install.mjs` runs, XEL stops `save`, `car`, `peds`, and
@@ -80,7 +83,7 @@ the console lists it at each start. Use
 Start the server. The console should show a line such as:
 
 ```text
-[xel_core] XEL 1.1.2 ready: 0 places
+[xel_core] XEL 1.2.0 ready: 0 places
 ```
 
 Type `xel` in that console. It says how many are playing, and `Database: working`. Type `resources` to see that

@@ -67,9 +67,10 @@ local function choose(player, title: string, list)
 			right = `#{p.source}`,
 			icon = "person",
 			value = p,
+			short = p.metadata.isDead and `{p.fullname} ({say("down")})` or nil,
 		})
 	end
-	return (player:menu({ title = say(title), items = items }))
+	return (player:menu({ title = say(title), items = items, game = true }))
 end
 
 local function near(player, check)

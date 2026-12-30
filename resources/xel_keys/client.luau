@@ -30,6 +30,16 @@ net.on("xel_keys:hold", function(on_)
 	end
 end)
 
+-- The key that locks and opens the doors: the server says which vehicle, and whether they may.
+local doors = Config.doors
+if doors.enabled and doors.key ~= "" and type(input) == "table" and type(input.pressed) == "function" and input.has_key(doors.key) then
+	on("tick", function()
+		if input.pressed(doors.key) and not input.overlay_busy() then
+			net.emit("xel_keys:doors")
+		end
+	end)
+end
+
 on("tick", function()
 	if again then
 		again = false

@@ -11,6 +11,10 @@ const file = join(core, 'server/defaults.luau');
 const now = readFileSync(file, 'utf8').replace(/\r/g, '');
 const body = config.slice(config.indexOf('Config = {'))
   .replace(/[ \t]*--[^\n]*/g, '').replace('Config = {', 'Defaults = {').trim();
+// A name twice: the second one silently wins, and the first setting does nothing.
+const names = [...body.matchAll(/^\t(\w+) = /gm)].map(m => m[1]);
+const twice = names.filter((n, i) => names.indexOf(n) !== i);
+if (twice.length) { console.log(`config.luau has ${twice.join(', ')} twice`); process.exit(1); }
 const start = now.indexOf('local Defaults = {'), end = now.indexOf('\nlocal function fill');
 const next = (now.slice(0, start) + 'local ' + body + '\n' + now.slice(end)).replace(/\n\s*\n+(?=\t)/g, '\n');
 if (next === now) console.log('defaults.luau is up to date');

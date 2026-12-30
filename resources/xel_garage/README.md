@@ -40,7 +40,7 @@ it waits at the nearest garage without a `job`.
 |---|---|
 | `locale` | `"en"` or `"fr"`, or a table you add to `Config.text` |
 | `reach` | Metres someone may be from the place |
-| `anyGarage` | `true`: every garage gives every stored vehicle |
+| `anyGarage` | `true`: every garage gives every stored vehicle. `false`: only the one it was put away in |
 | `accounts` | What the impound takes: `"cash"`, `"bank"` |
 | `towFee` | Price for fetching a vehicle that is out; `nil` turns it off |
 | `pause` | Seconds between two vehicles for one player |

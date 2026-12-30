@@ -17,17 +17,17 @@ Puts an ad in everyone's chat, with your character's name and your player number
 
 **Example:** `/ad Red bicycle for sale`
 
-### /announce
+### /advert
 
 ```text
-/announce <text>
+/advert <text>
 ```
 
 The same in the name of your company, in its colour. The company pays, not you.
 
 **Who may:** those on duty in a job of `companies`, from the grade it gives
 
-**Example:** `/announce Repairs all day, at the east workshop`
+**Example:** `/advert Repairs all day, at the east workshop`
 
 ### /ads
 
@@ -55,7 +55,7 @@ The last ads, newest first. Choose one to see how to reach who wrote it, if they
 | `keep` | number | `20` | How many `/ads` shows, 60 at most |
 | `color` | list | `{ 214, 158, 46 }` | Behind the word "Ad": red, green and blue, from 0 to 255 |
 | `companies` | table | Five jobs | Who may speak for their company (below) |
-| `onDuty` | boolean | `true` | `/announce` only on duty |
+| `onDuty` | boolean | `true` | `/advert` only on duty |
 | `group` | string | `"mod"` | The lowest [staff group](../xel_core/configuration/groups.md) that may take any ad down. `nil`: only those with the permission |
 | `permission` | string | `"command.ads.remove"` | What a group needs for it, whatever its place |
 | `log` | boolean | `true` | Writes each ad in the server's console |

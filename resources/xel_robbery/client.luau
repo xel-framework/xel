@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The game's own shop robberies (the platform's robbery event): where ours threatened a clerk is told to the server, which
 -- makes it a robbery of XEL's (police, alarm, cooldown), and the cash the game gives there (`money_changed`) is told
--- too, to be paid in marked bills, and taken back from the game's wallet where the platform can (`wallet.add`).
+-- too, to be paid in dirty money, and taken back from the game's wallet where the platform can (`wallet.add`).
 -- Shows what the server says: XEL's own prompt at a register or a case while a robbery lasts (and the game's targeting
 -- on it where the platform has one), the robbery on the HUD, marks on the ground at what is left, the alarm on the police's
 -- map. Holding a place up: XEL's prompt near the clerk while a weapon is in hand, always, so that it works whatever the
@@ -16,6 +16,7 @@ local can_target = type(target) == "table" and type(target.add) == "function" an
 local settings = nil -- {start, reach, holdUp, holdups, money, takeBack, grace}
 local places = {} -- what can be held up: {id, x, y, z, at?, person, label}
 local state = nil -- the robbery they are in: {id, label, zone, spots, text, left, count}
+local heard = 0 -- when the server last said so: it does every 5 s while it lasts
 local alerts = {} -- for the police: {x, y, z, label, till}
 
 net.on("xel_robbery:config", function(c)
@@ -26,6 +27,7 @@ net.on("xel_robbery:places", function(list)
 end)
 net.on("xel_robbery:state", function(s)
 	state = type(s) == "table" and s or nil
+	heard = now()
 end)
 net.on("xel_robbery:alerts", function(list)
 	alerts = {}
@@ -38,6 +40,17 @@ local function position()
 	local self = me()
 	local p = self and player(self.id)
 	return p and p.pos
+end
+
+-- The robbery they are in is over for this game too when the server says no more of it (a restart, the word that ended it
+-- lost), or when they are well out of its zone: its text would stay on the screen for good.
+local SILENCE, OUT = 12, 15 -- seconds; metres past the zone
+local function forget()
+	local zone = state and state.zone
+	local at = type(zone) == "table" and position()
+	if state and (now() - heard > SILENCE or (at and XEL.distance(zone, at) > (tonumber(zone.radius) or 20) + OUT)) then
+		state = nil
+	end
 end
 
 local function menus(): boolean
@@ -117,7 +130,8 @@ end)
 -- check, and a refusal says why). Once for a site, and again every 15 s while it lasts: police may have come on duty.
 local site_told, site_at = nil, -100
 local robbing = nil -- where ours robs one of the game's shops: {x, y, z, till}
-net.on("sixm:robbery", function(kind, robber, x, y, z)
+local robbed = {} -- the same by the shop's interior, as two next to each other can go on at once: its id -> until when
+net.on("sixm:robbery", function(kind, robber, x, y, z, _, room)
 	local self = me()
 	if kind ~= "site" or not self or robber ~= self.id or not settings then
 		return
@@ -126,6 +140,9 @@ net.on("sixm:robbery", function(kind, robber, x, y, z)
 		return
 	end
 	robbing = { x = x, y = y, z = z, till = now() + math.clamp(tonumber(settings.grace) or 20, 1, 120) }
+	if type(room) == "number" then
+		robbed[room] = robbing.till
+	end
 	if state then
 		return
 	end
@@ -138,7 +155,7 @@ net.on("sixm:robbery", function(kind, robber, x, y, z)
 end)
 
 -- The cash the game gives while ours robs one of its shops, and a little after: the server is told how much, and pays
--- it in marked bills if it holds. The game's own cash is taken back (the platform after p11.202: `wallet.add`), so that it
+-- it (`native.pay`) if it holds. The game's own cash is taken back (the platform after p11.202: `wallet.add`), so that it
 -- isn't money twice; taking it back is a fall, never told. Before that build `money_changed` never comes.
 on("money_changed", function(after, before)
 	if not robbing or now() > robbing.till or not settings or not settings.money then
@@ -154,6 +171,64 @@ on("money_changed", function(after, before)
 	net.emit("xel_robbery:took", gain, robbing.x, robbing.y, robbing.z)
 	if settings.takeBack and type(wallet) == "table" and type(wallet.add) == "function" then
 		pcall(wallet.add, "cash", -gain)
+	end
+end)
+
+-- No bag, no robbery (`bag`): the server says so, but the game's own goes on, and it hangs a bag of its own on whoever
+-- takes something there. So in the shop they rob, and there only, its button on tills and notes is gone until they have a
+-- bag. Should something be taken all the same (a glass case broken before anybody was threatened), the game's bag goes
+-- as it comes.
+-- With one, during a robbery the server took, the game's actions that take things in a shop are given back: the core keeps them
+-- off with "pickup" (`weapons.gameActions`). What is taken goes into our bag: the entry the game keeps of it goes too.
+local INTERACT = 0xF2BB78BB -- the game's control behind that button
+local TAKE = { "fcf9e410", "cbea2bf0" } -- the game's actions that take the notes of a till, and jewels
+local BAG_PLACES = { ["2a0de6f6"] = true, ["42ed18b0"] = true } -- where the game puts a bag of its own on somebody
+local can_block = type(input) == "table" and type(input.block) == "function"
+local can_look = type(world) == "table" and type(world.interior) == "function"
+local can_empty = type(items) == "table" and type(items.list) == "function" and type(items.remove) == "function"
+
+local function has_bag(): boolean
+	for name, count in XEL.player and XEL.player.items or {} do
+		local def = XEL.shared.items[name]
+		if def and def.holds and count ~= 0 then
+			return true
+		end
+	end
+	return false
+end
+
+local shut = false
+local function hold_back(on_: boolean)
+	if can_block and on_ ~= shut and pcall(input.block, INTERACT, on_, "bag") then
+		shut = on_
+	end
+end
+
+local taking = false
+set_interval(500, function()
+	local inside = nil
+	if can_look and settings and XEL.isLoaded() then
+		local ok, room = pcall(world.interior)
+		inside = ok and type(room) == "table" and room.id or nil
+	end
+	local ready = settings ~= nil and (not settings.bag or has_bag())
+	hold_back(inside ~= nil and not ready and (robbed[inside] or 0) >= now())
+	local take = inside ~= nil and ready and state ~= nil
+	-- Said again while it lasts: a core that restarts has forgotten it.
+	if take or taking then
+		local done = true
+		for _, action in TAKE do
+			done = pcall(call, "xel_core", "freeAction", "xel_robbery", action, take) and done
+		end
+		taking = take or not done
+	end
+	if inside and settings.bag and can_empty then
+		local ok, list = pcall(items.list, 0)
+		for _, row in ok and type(list) == "table" and list or {} do
+			if BAG_PLACES[row.slot] then
+				pcall(items.remove, row.id)
+			end
+		end
 	end
 end)
 
@@ -218,6 +293,7 @@ set_interval(1000, function()
 		asked_at = now()
 		net.emit("xel_robbery:hello")
 	end
+	forget()
 	retarget()
 	if can_prompt then
 		local some = state and state.count > 0 -- a robbery of the game's own has no spots of ours to count

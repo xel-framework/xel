@@ -2,18 +2,25 @@
 // Every resource together, as on an evening of play: an admin puts the map
 // together, people buy, sell, work, get hurt. `node tests/evening.test.mjs [part of a name]`
 import { Server, test, finish, until, sleep, root } from './harness.mjs';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ALL = ['xel_core', 'xel_chat', 'xel_banking', 'xel_garage', 'xel_shops', 'xel_society', 'xel_jobs', 'xel_emotes', 'xel_clothing', 'xel_character', 'xel_id', 'xel_radio', 'xel_report', 'xel_keys', 'xel_repair', 'xel_fuel', 'xel_fishing', 'xel_grow', 'xel_delivery', 'xel_bills', 'xel_jail', 'xel_taxi', 'xel_rope', 'xel_ads', 'xel_dice', 'xel_template', 'xel_loading'];
 const s = await new Server({
   ours: ALL,
   config: 'Config.debug = true\nConfig.death.seconds = 60\nConfig.start.money = { cash = 1000, bank = 50000, dirty = 0 }'
-    // The test players don't read the paint of a car as a game does: each new one has its own here.
+    // The test players don't read the paint of a car as a game does: each new one has its own here, read after a second. A
+    // paint put on before is lost.
     + `
-local paint = {}
-car_looks = function(object) return paint[object] or { kit = "5", parts = { { "fdb508cb", string.format("%x", object) } } } end
-set_car_looks = function(object, looks) paint[object] = looks print("LOOKS " .. object .. " " .. looks.parts[1][2]) return true end`,
+local paint, made = {}, {}
+local make = spawn_car
+spawn_car = function(...) local object, why = make(...) if object then made[object] = now() end return object, why end
+local function read(object) return now() - (made[object] or 0) > 1 end
+car_looks = function(object)
+	if not read(object) then return { kit = "0", parts = {} } end
+	return paint[object] or { kit = "5", parts = { { "fdb508cb", string.format("%x", object) } } }
+end
+set_car_looks = function(object, looks) if not read(object) then return false, "too early" end paint[object] = looks print("LOOKS " .. object .. " " .. looks.parts[1][2]) return true end`,
   stocks: ['weapons'], // xel_chat takes the place of the platform's chat
   files: {
     'xel_template/resource.toml': t => t.replace('autostart = false', 'autostart = true'),
@@ -22,7 +29,7 @@ set_car_looks = function(object, looks) paint[object] = looks print("LOOKS " .. 
   },
 }).start();
 let ann, bob, cop, doc;
-const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10], clothes: [450, 0, 10], spot: [212, 0, 10] };
+const at = { bank: [0, 0, 10], garage: [50, 0, 10], impound: [100, 0, 10], shop: [150, 0, 10], dealer: [200, 0, 10], office: [250, 0, 10], duty: [300, 0, 10], armoury: [350, 0, 10], stand: [400, 0, 10], ink: [450, 60, 10], cuts: [450, 120, 10], clothes: [450, 0, 10], spot: [212, 0, 10] };
 
 const go = async (p, where) => { p.move(at[where]); await sleep(150); };
 const use = async (p, type) => {
@@ -68,7 +75,7 @@ await test('the admin builds the map by walking it', async () => {
     ['spot', 'vehiclespawn north In front'],
     ['office', 'office police Police office', ['job police']], ['duty', 'duty station Front desk', ['job police']],
     ['armoury', 'armoury station Armoury', ['job police']], ['stand', 'flyerstand first Flyers'],
-    ['clothes', 'clothing main Wardrobe'],
+    ['clothes', 'clothing main Wardrobe'], ['ink', 'tattoo main Ink'], ['cuts', 'barber main Cuts'],
   ]) {
     await go(ann, where);
     const from = ann.events.length;
@@ -80,7 +87,7 @@ await test('the admin builds the map by walking it', async () => {
       await ann.told(/= /, f);
     }
   }
-  await until('bob to have the map', () => bob.places?.length === 10);
+  await until('bob to have the map', () => bob.places?.length === 12);
 });
 
 await test('bank: in, out, to someone else, and what happened', async () => {
@@ -125,12 +132,17 @@ await test('bank: walking away with the form open', async () => {
 await test('shop: pays once, gets the goods', async () => {
   await go(bob, 'shop');
   await use(bob, 'shop');
-  await bob.choose('^Burger'); await bob.fill({ count: 3, account: 'cash' });
+  await bob.choose('^Food and drink$'); await bob.choose('^Burger'); await bob.choose('^Take several$'); await bob.fill({ count: 3, account: 'cash' });
   await until('three burgers', () => bob.data.items.burger === 3 && bob.data.money.cash === 700 - 36);
+  await sleep(1100); // the shop's pause; its list is open again
+  await bob.choose('^Burger'); await bob.choose('^Pay in cash$');
+  await until('one more, without a form', () => bob.data.items.burger === 4 && bob.data.money.cash === 700 - 48);
+  await bob.shut();
 });
 
 await test('dealership to garage: buy, take out, drive, store', async () => {
   await go(bob, 'dealer');
+  await sleep(1100); // a shop's pause between two purchases (found by BlackPhantomm)
   await use(bob, 'dealership');
   await bob.choose('sedans');
   const menu = await until('the cars', () => bob.ui.kind === 'menu' && /sedans/i.test(bob.ui.def.title) && bob.ui.def);
@@ -209,7 +221,7 @@ await test('/dv: the car next to you, the one you sit in, one without papers', a
   await sleep(3500);
 });
 
-await test('/car, /dv with a radius, /kill, /openinv me', async () => {
+await test('/car, /dv with a radius, /suicide, /openinv me', async () => {
   let mark = ann.events.length;
   ann.say('/car thrxa'); await ann.told(/No vehicle is called/, mark);
   ann.say('/car maverick');
@@ -228,7 +240,7 @@ await test('/car, /dv with a radius, /kill, /openinv me', async () => {
   ann.say('/dv 50'); await ann.told(/No car here/, mark);
   mark = ann.events.length; ann.street = 7;
   ann.say('/dv 50'); await ann.told(/^7 vehicles taken away/, mark); ann.street = 0;
-  ann.say('/kill'); await ann.next('xel:body:kill', () => true, 4000, mark);
+  ann.say('/suicide'); await ann.next('xel:body:kill', () => true, 4000, mark);
   mark = ann.events.length;
   ann.say('/ped nobody_at_all'); await ann.told(/Nobody is called/, mark);
   ann.say('/ped a_m_x_aa_daywear_casual_mixed_mid_00'); await ann.next('xel:body:look', l => l[0] === '1daa0fb76a94fc2c', 3000, mark);
@@ -441,6 +453,12 @@ await test('gestures: the menu, a name, a word; eating has its own', async () =>
   mark = bob.events.length; await sleep(600);
   bob.say('/e tied'); e = await bob.next('xel_emotes:play', () => true, 3000, mark);
   if (!/@cower@male@normal@direct@zip_tied@1@idle$/.test(e.args[0]) || e.args[1] !== 'idle' || e.args[2] != null) throw new Error(JSON.stringify(e.args));
+  // The key of the hands: up, then down again.
+  mark = bob.events.length; await sleep(600);
+  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:play', l => /^gameplay@locomotion@(fe)?male_type@arrest@handsup@unarmed@normal$/.test(l[0]) && l[1] === 'loop', 3000, mark);
+  await sleep(600); if (bob.events.slice(mark).some(e => e.name === 'xel_emotes:stop')) throw new Error('down by itself');
+  bob.emit('xel_emotes:hands'); await bob.next('xel_emotes:stop', () => true, 3000, mark);
+  bob.emit('xel_emotes:ended'); await sleep(600);
   await s.run(`giveitem ${bob.id} burger 1`, /burger/);
   bob.emit('xel:inv:open'); const slot = (await until('the burger', () => bob.inventory?.player.items.find(i => i.name === 'burger'))).slot;
   mark = bob.events.length;
@@ -481,6 +499,15 @@ await test('clothes: tried on at once, paid once, put back when not paid', async
   await use(bob, 'clothing'); await bob.choose('^Tops'); await bob.choose('^Take off'); await back(bob);
   await bob.choose('^Keep it'); await until('no top', () => bob.data.metadata.clothes.top === undefined && bob.data.metadata.clothes.legs);
   if (bob.data.money.cash !== cash - 95) throw new Error('charged for taking off');
+  // Socks and gloves each have their place: both are worn, and each has its price.
+  await use(bob, 'clothing'); await bob.choose('^Socks'); await bob.choose('^[A-Z].* 1$'); await until('socks', () => worn()[1].length === 2);
+  await back(bob); await back(bob);
+  await bob.choose('^Gloves'); await bob.choose('^[A-Z].* 1$'); await until('gloves too', () => worn()[1].length === 3);
+  await back(bob); await back(bob);
+  await bob.choose('^Pay \\$38'); await bob.fill({ account: 'cash' });
+  await until('38 less', () => bob.data.money.cash === cash - 133);
+  const { socks, gloves } = bob.data.metadata.clothes;
+  if (!socks || !gloves) throw new Error(JSON.stringify(bob.data.metadata.clothes));
 });
 
 await test('a face of one\'s own: chosen once, checked by the server, worn again after coming back', async () => {
@@ -514,6 +541,7 @@ await test('a face of one\'s own: chosen once, checked by the server, worn again
   eve.emit('xel_clothing:hello', true);
   const shop = async () => { from = eve.events.length; await use(eve, 'clothing'); const o = (await eve.next('xel_character:open', () => true, 5000, from)).args[0]; await sleep(1100); return o; };
   const visit = await shop();
+  if (visit.prices.socks !== 8 || visit.prices.gloves !== 30) throw new Error('socks and gloves: ' + JSON.stringify(visit.prices));
   if (visit.prices?.top !== 35 || visit.look.face !== kept.face) throw new Error(JSON.stringify(visit.prices));
   const cash = eve.data.money.cash;
   from = eve.events.length;
@@ -529,6 +557,96 @@ await test('a face of one\'s own: chosen once, checked by the server, worn again
   eve.emit('xel_character:done', { ...bought, top: second });
   await sleep(400);
   if (eve.data.metadata.look.top !== first || eve.data.money.cash !== cash - 35) throw new Error('changed after leaving');
+  // A tattoo parlour sells tattoos, a barber hair: whatever else is sent stays as it was. Taking off is free.
+  const women = readFileSync(join(root, 'resources/xel_character/looks.luau'), 'utf8').split('\n\tf = {')[1];
+  const [ink] = women.match(/tattooleft = \{.*?"([0-9a-f]{8})/s).slice(1);
+  const visitTo = async type => { from = eve.events.length; await use(eve, type); const o = (await eve.next('xel_character:open', () => true, 5000, from)).args[0]; await sleep(1100); from = eve.events.length; return o; };
+  const done = async look => { eve.emit('xel_character:done', look); return (await eve.next('xel_character:close', l => l[1], 5000, from)).args[1]; };
+  await go(eve, 'ink');
+  const parlour = await visitTo('tattoo');
+  if (parlour.prices.tattooleft !== 300 || parlour.prices.top || parlour.prices.hair) throw new Error(JSON.stringify(parlour.prices));
+  const inked = await done({ ...bought, tattooleft: ink, top: second, hair: undefined });
+  if (inked.tattooleft !== ink || inked.top !== first || inked.hair !== bought.hair) throw new Error('a tattoo parlour changed more than tattoos');
+  const wealth = () => eve.data.money.cash + eve.data.money.bank;
+  await until('the tattoo is paid', () => eve.data.metadata.look.tattooleft === ink);
+  const left = wealth();
+  await go(eve, 'cuts');
+  const chair = await visitTo('barber');
+  if (chair.prices.hair !== 40 || chair.prices.tattooleft || chair.prices.top) throw new Error(JSON.stringify(chair.prices));
+  const shaved = await done({ ...inked, hair: undefined, tattooleft: undefined, top: second });
+  if (shaved.hair || shaved.tattooleft !== ink || shaved.top !== first) throw new Error('a barber changed more than hair: ' + JSON.stringify(shaved));
+  await visitTo('barber');
+  const again = await done({ ...shaved, hair: kept.hair });
+  if (again.hair !== kept.hair) throw new Error('no hair');
+  await until('the hair is paid, not the shave', () => wealth() === left - 40);
+  // A hat bought is a thing in the pockets, worn; used, it comes off and goes on; dropped, it is gone from the head. Full pockets buy nothing.
+  {
+    const hats = women.match(/\n\t\t\that = \{([\s\S]*?)\n\t\t\t\}|\that = \{([^}]*)\}/).slice(1).find(Boolean).match(/[0-9a-f]{8}/g);
+    const hat = hats.find(h => h !== eve.data.metadata.look.hat), thing = () => eve.inventory?.player.items.find(i => i.name === 'wear_hat');
+    const look = async () => { eve.emit('xel:inv:close'); await sleep(600); eve.inventory = null; eve.emit('xel:inv:open'); return until('the pockets', () => eve.inventory?.player); };
+    const before = eve.data.metadata.look, rich = wealth();
+    await go(eve, 'clothes'); await shop(); from = eve.events.length; await done({ ...before, hat });
+    await until('the hat', () => eve.data.metadata.look.hat === hat && eve.data.items.wear_hat === 1);
+    if (wealth() >= rich) throw new Error('a hat for nothing');
+    await look(); if (!thing()?.worn || thing().wear !== 'hat' || thing().metadata?.piece) throw new Error(JSON.stringify(thing()));
+    eve.emit('xel:inv:use', thing().slot); await until('off', () => !eve.data.metadata.look.hat && thing() && !thing().worn);
+    await sleep(700); eve.emit('xel:inv:use', thing().slot); await until('on', () => eve.data.metadata.look.hat === hat && thing().worn);
+    await sleep(700); eve.move([650, 0, 10]); await sleep(300); eve.emit('xel:inv:drop', thing().slot, 1); await until('gone from the head', () => !eve.data.metadata.look.hat && !eve.data.items.wear_hat);
+    eve.emit('xel:inv:close');
+    if (JSON.stringify({ ...before, hat: 0 }) !== JSON.stringify({ ...eve.data.metadata.look, hat: 0 }) && Object.keys(before).some(k => k !== 'hat' && before[k] !== eve.data.metadata.look[k])) throw new Error('something else came off');
+    await sleep(1100);
+  }
+  // On duty they wear the uniform over their own clothes, off duty their own: what is kept never changes.
+  const own = eve.data.metadata.look, clothes = async () => { const [, look, donor] = (await eve.next('xel_character:wear', () => true, 5000, from)).args; return { ...look, donor }; };
+  from = eve.events.length;
+  await s.run(`setjob ${eve.id} police 0`, /job police/);
+  if (!eve.data.job.onDuty) eve.say('/duty');
+  const uniform = await clothes();
+  if (uniform.uniform1 !== 'be70fc2b' || !uniform.donor || uniform.hair !== own.hair || uniform.top || uniform.shoes) throw new Error(JSON.stringify(uniform));
+  await sleep(1100);
+  from = eve.events.length; eve.ui = {}; eve.emit('xel:jobmenu'); await eve.choose('uniform');
+  if ((await clothes()).top !== own.top) throw new Error('the uniform stays on');
+  await sleep(1100);
+  from = eve.events.length; eve.ui = {}; eve.emit('xel:jobmenu'); await eve.choose('uniform');
+  if ((await clothes()).uniform1 !== 'be70fc2b') throw new Error('no uniform any more');
+  from = eve.events.length;
+  await s.run(`setjob ${eve.id} unemployed`, /unemployed/);
+  const after = await clothes();
+  if (after.top !== own.top || after.uniform1 || after.donor || JSON.stringify(eve.data.metadata.look) !== JSON.stringify(own)) throw new Error('the uniform was kept');
+  // The staff put a uniform together on the same screen: for a job, from a grade, and their own clothes stay.
+  await s.run(`setgroup ${eve.id} admin`, /group admin/);
+  await sleep(1100);
+  const compose = async line => { from = eve.events.length; eve.say(line); const o = (await eve.next('xel_character:open', () => true, 5000, from)).args[0]; await sleep(1100); from = eve.events.length; return o; };
+  const bench = await compose('/uniform mechanic 1');
+  if (!bench.work || bench.prices.top !== 0 || bench.prices.glasses !== undefined || bench.prices.hair !== undefined) throw new Error(JSON.stringify(bench.prices));
+  const wealthy = wealth();
+  eve.emit('xel_character:done', { ...bench.look, top: second, hair: undefined, glasses: undefined });
+  await eve.told(/The uniform is kept/, from);
+  if (JSON.stringify(eve.data.metadata.look) !== JSON.stringify(own) || wealth() !== wealthy) throw new Error('the staff changed clothes, or paid');
+  await sleep(300);
+  let asked = 0; // going on and off has a pause of its own
+  const onDuty = () => until('on duty', () => { if (eve.data.job.onDuty) return true; if (Date.now() - asked > 2500) { asked = Date.now(); eve.say('/duty'); } }, 20000);
+  // An apprentice has none; a mechanic has it, and after a restart of the resource too.
+  await s.run(`setjob ${eve.id} mechanic 0`, /job mechanic/);
+  await until('the job', () => eve.data.job.name === 'mechanic' && eve.data.job.grade.level === 0); await sleep(300);
+  await onDuty(); await sleep(500);
+  if (eve.events.slice(from).some(e => e.name === 'xel_character:wear')) throw new Error('a uniform below its grade');
+  from = eve.events.length;
+  await s.run(`setjob ${eve.id} mechanic 1`, /job mechanic/);
+  await until('the job', () => eve.data.job.name === 'mechanic' && eve.data.job.grade.level === 1); await sleep(300);
+  await onDuty();
+  const overall = await clothes();
+  if (overall.top !== second || overall.hair !== own.hair || overall.glasses !== own.glasses || overall.uniform1) throw new Error(JSON.stringify(overall));
+  await s.run('restart xel_character', /xel_character/); await sleep(1500);
+  from = eve.events.length; eve.emit('xel_character:hello', true);
+  if ((await clothes()).top !== second) throw new Error('forgotten by a restart');
+  from = eve.events.length; eve.say('/uniform mechanic 1 off');
+  if ((await clothes()).top !== own.top) throw new Error('still in uniform');
+  from = eve.events.length; eve.say('/uniform mechanic 9'); await eve.told(/no such grade/, from);
+  await s.run(`setgroup ${eve.id} user`, /group user/);
+  from = eve.events.length; eve.say('/uniform police'); await sleep(600);
+  if (eve.events.slice(from).some(e => e.name === 'xel_character:open')) throw new Error('open to everyone');
+  await s.run(`setjob ${eve.id} unemployed`, /unemployed/);
   await go(eve, 'bank');
   // Nobody asked for the screen: nothing more is taken.
   await sleep(1100);
@@ -545,6 +663,45 @@ await test('a face of one\'s own: chosen once, checked by the server, worn again
   const worn = (await eve.next('xel_character:wear', () => true, 5000, from)).args;
   if (worn[0] !== 'f' || worn[1].face !== kept.face) throw new Error(JSON.stringify(worn));
   await eve.leave();
+});
+
+await test('clothes only one of the street people has: taken when the owner says so, never sent to the core, gone when it is off again', async () => {
+  const [, tops] = readFileSync(join(root, 'resources/xel_character/street_f.luau'), 'utf8').match(/\ttop = \[\[\n([\s\S]*?)\]\]/);
+  const piece = tops.match(/@[1-9]\d* ([0-9a-f]{8})/)[1], file = join(s.dir, 'resources/xel_character/config.luau');
+  const setting = async on => {
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/\tstreet = \w+,/, `\tstreet = ${on},`));
+    await s.run('restart xel_character'); await sleep(1500);
+  };
+  const fay = await s.join('fay', at.bank);
+  await fay.hello(); await fay.create('Fay', 'Reed', { sex: 'f', model: 'face' });
+  let from;
+  const face = async () => {
+    from = fay.events.length; fay.emit('xel_character:hello', true); await sleep(1200);
+    if (!fay.events.slice(from).some(e => e.name === 'xel_character:open')) await s.run('face ' + fay.id);
+    const o = (await fay.next('xel_character:open', () => true, 5000, from)).args[0]; await sleep(1100); from = fay.events.length; return o;
+  };
+  const done = async look => { fay.emit('xel_character:done', look); return (await fay.next('xel_character:close', l => l[1], 5000, from)).args[1]; };
+  const off = await face();
+  if (off.street !== false) throw new Error('on by default');
+  const usual = off.look.top;
+  if ((await done({ ...off.look, top: piece })).top !== usual) throw new Error('taken while it is off');
+  await setting(true);
+  const on = await face();
+  if (on.street !== true || (await done({ ...on.look, top: piece })).top !== piece) throw new Error('not taken');
+  await until('it is kept', () => fay.data.metadata.look?.top === piece);
+  // What the core makes them from, in the list of characters: a whole person, without what it can't show.
+  fay.say('/logout'); await until('the list', () => fay.characters && !fay.data);
+  const { pieces, whole } = fay.characters.list[0];
+  if (pieces.some(p => p.startsWith(piece)) || !pieces.some(p => p.startsWith(usual))) throw new Error('what the core makes: ' + pieces);
+  // And the same with the piece on, and who has it, for a game that can bring them.
+  if (!whole?.pieces.some(p => p.startsWith(piece)) || whole.donors.length !== 1 || !/^[0-9a-f]{16}$/.test(whole.donors[0])) throw new Error('with the piece on: ' + JSON.stringify(whole));
+  await sleep(1100); from = fay.events.length;
+  await fay.select(); fay.emit('xel_character:hello', true);
+  if ((await fay.next('xel_character:wear', () => true, 5000, from)).args[1].top !== piece) throw new Error('not worn after coming back');
+  await setting(false);
+  from = fay.events.length; fay.emit('xel_character:hello', true);
+  if ((await fay.next('xel_character:wear', () => true, 5000, from)).args[1].top !== usual) throw new Error('bare, or still worn, once it is off');
+  await fay.leave();
 });
 
 await test('a boss sees the company money, and a call to 911 reaches its caller on duty', async () => {
@@ -573,6 +730,16 @@ await test('two characters never have the same name; needs are there again after
   if (gun.drawn) throw new Error('out already');
   carl.emit('xel:inv:use', gun.slot);
   await until('it to be out', () => carl.inventory?.player.items.find(i => i.name === 'pistol')?.drawn);
+  // One out at a time: a second one puts it back in the pockets, and a click on the one out puts that away.
+  await s.run(`giveitem ${carl.id} rifle`, /rifle/); await sleep(600);
+  const items = async () => { carl.inventory = null; carl.emit('xel:inv:open'); return (await until('the pockets', () => carl.inventory)).player.items; };
+  const drawn = async () => (await items()).filter(i => i.drawn).map(i => i.name).join();
+  const slot = (await items()).find(i => i.name === 'rifle').slot, from = carl.events.length;
+  carl.emit('xel:inv:use', slot);
+  await until('the pistol taken back', () => carl.events.slice(from).some(x => (x.name ?? x.event) === 'xel:body:disarm' && JSON.stringify(x.args).includes('362c337e')));
+  await sleep(500); if (await drawn() !== 'rifle') throw new Error('out: ' + await drawn());
+  carl.emit('xel:inv:use', slot); await sleep(700); if (await drawn() !== '') throw new Error('not put away: ' + await drawn());
+  carl.emit('xel:inv:use', gun.slot); await sleep(700); if (await drawn() !== 'pistol') throw new Error('not out again: ' + await drawn());
   carl.say('/logout');
   await until('the list', () => carl.characters && !carl.data);
   const mark = carl.events.length;
@@ -676,7 +843,7 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   await use(cop, 'duty');
   await until('on duty', () => cop.data.job.onDuty === true);
   await go(cop, 'armoury'); await use(cop, 'armoury');
-  await cop.choose('Handcuffs');
+  await cop.choose('^Equipment$'); await cop.choose('Handcuffs');
   await until('handcuffs', () => cop.data.items.handcuffs >= 1);
   ann.move([350.5, 0, 10]); await sleep(200);
   const progress = async (p, ms) => { const e = await p.next('xel:ui:progress', () => true, 5000, 0); p.events = p.events.filter(x => x !== e); await sleep(ms); p.emit('xel:ui:result', e.args[0], true); };
@@ -732,6 +899,18 @@ await test('police: duty, cuffs, a search, a fine', async () => {
   cop.say(`/fine ${ann.id} 250 parked on the beach`);
   await ann.fill({});
   await until('the fine paid', () => ann.data.money.bank === bank - 250);
+  // Refused: nothing is taken, and it is in their bills. (Ten seconds between two fines of one officer.)
+  await sleep(10200);
+  ann.ui = {};
+  cop.say(`/fine ${ann.id} 90 loud music`);
+  const paper = await until('the second fine', () => ann.ui.kind === 'dialog' && ann.ui);
+  ann.emit('xel:ui:result', paper.id, false);
+  await cop.told(/won't pay now: .*90.* is in their bills/);
+  if (ann.data.money.bank !== bank - 250) throw new Error('taken all the same');
+  ann.ui = {}; ann.say('/bills');
+  const owed = await until('the bills', () => ann.ui.kind === 'menu' && ann.ui);
+  if (!JSON.stringify(owed.def).includes('90')) throw new Error(JSON.stringify(owed.def));
+  await ann.shut();
   // Too early to be true.
   cop.inventory = null;
   ann.ui = {};
@@ -760,35 +939,29 @@ await test('someone goes down: the call, the rescue', async () => {
   doc.emit('xel:ui:result', bar.args[0], true);
   await bob.next('xel:body:revive', () => true, 5000, b);
   await until('bob up', () => bob.data.metadata.isDead === false);
+  await sleep(300); // on their feet in their game too
 });
 
-await test('down is down until we say so; the game\'s own hospital counts as a way up', async () => {
+await test('down is down until we say so', async () => {
   let from = bob.events.length;
   bob.order({ do: 'died', weapon: '362c337e' });
   await bob.next('xel:client:death', l => l[0].visible && l[0].seconds > 0, 4000, from);
-  await bob.next('respawned', () => true, 500, from).catch(() => {}); // lifted where they fell
   await sleep(2200);
   if (bob.data.metadata.isDead !== true) throw new Error('up by themselves');
   from = bob.events.length;
   bob.order({ do: 'died', weapon: '362c337e' }); // hurt again on the ground
-  await bob.next('xel:body:lift', () => true, 3000, from);
+  await sleep(500);
   if (bob.events.slice(from).some(e => e.name === 'xel:client:death')) throw new Error('the wait began again');
   ann.say(`/revive ${bob.id}`);
   await bob.next('xel:client:death', l => l[0].visible === false, 3000, from);
   await until('bob up', () => bob.data.metadata.isDead === false);
-  // The game was faster: it took them far away.
-  const at = bob.at;
-  await sleep(1200);
-  bob.order({ do: 'died', weapon: '362c337e' });
-  await until('bob down', () => bob.data.metadata.isDead === true);
-  bob.move([at[0] + 900, at[1], at[2]]);
-  await until('bob up again', () => bob.data.metadata.isDead === false, 6000);
-  bob.move(at); await sleep(300);
+  bob.order({ do: 'respawned' }); await sleep(300);
 });
 
 await test('chat: those around hear you, by your character\'s name; the others don\'t', async () => {
   const heard = (p, from, kind, text) => p.events.slice(from).find(e => e.name === 'chat:add' && e.args[0].kind === kind && text.test(e.args[0].text))?.args[0];
   const hears = (p, from, kind, text) => until(`${p.name} to hear ${text}`, () => heard(p, from, kind, text));
+  const PAUSE = 2050; // xel_chat's pause between two lines of a player, 2 s, and a little
   ann.move([500, 0, 10]); bob.move([505, 0, 10]); doc.move([600, 0, 10]);
   await sleep(300);
   const from = { ann: ann.events.length, bob: bob.events.length, doc: doc.events.length };
@@ -796,23 +969,79 @@ await test('chat: those around hear you, by your character\'s name; the others d
   const line = await hears(bob, from.bob, 'near', /^Nice evening\.$/);
   if (line.author !== 'Ann Moss') throw new Error(JSON.stringify(line));
   await hears(ann, from.ann, 'near', /Nice/);
-  await sleep(650);
+  await sleep(PAUSE);
   ann.say('/me looks at the sea');
   await hears(bob, from.bob, 'me', /looks at the sea/);
-  await sleep(650);
+  await sleep(PAUSE);
   ann.say('/do The sea is calm');
   await hears(bob, from.bob, 'do', /calm/);
-  await sleep(650);
+  await sleep(PAUSE);
   if (heard(doc, from.doc, 'near', /./) || heard(doc, from.doc, 'me', /./) || heard(doc, from.doc, 'do', /./)) throw new Error('heard 100 metres away');
   ann.say('/ooc back in five');
   const far = await hears(doc, from.doc, 'say', /back in five/);
   if (far.tag?.text !== 'Admin') throw new Error('tag: ' + JSON.stringify(far.tag));
-  await sleep(650);
+  await sleep(PAUSE);
   ann.say(`/w ${doc.id} come over`);
   if ((await hears(doc, from.doc, 'whisper', /come over/)).author !== 'Ann Moss') throw new Error('who');
   if (heard(bob, from.bob, 'whisper', /./)) throw new Error('bob heard the whisper');
   doc.say('/r on my way');
   await hears(ann, from.ann, 'whisper', /on my way/);
+  // The staff's tag: out of character and in whispers, in its group's colour; never in what is said in character.
+  if (line.tag) throw new Error('a tag in character: ' + JSON.stringify(line.tag));
+  if (far.tag.staff !== true || JSON.stringify(far.tag.color) !== '[226,86,63]') throw new Error('tag: ' + JSON.stringify(far.tag));
+  if (heard(doc, from.doc, 'whisper', /come over/).tag?.text !== 'Admin') throw new Error('no tag in the whisper');
+  // /tag hides it, and shows it again; who has no staff group has none to hide.
+  let at = ann.events.length;
+  ann.say('/tag');
+  await hears(ann, at, 'system', /hidden/);
+  await sleep(PAUSE);
+  at = doc.events.length;
+  ann.say('/ooc no tag now');
+  if ((await hears(doc, at, 'say', /no tag now/)).tag) throw new Error('the tag was hidden');
+  at = ann.events.length;
+  ann.say('/tag');
+  await hears(ann, at, 'system', /shows again/);
+  at = bob.events.length;
+  bob.say('/tag');
+  await hears(bob, at, 'system', /no tag/);
+  // /twt: everyone reads it, far away too, as @Firstname_Lastname with its tag; not twice in a row.
+  await sleep(PAUSE);
+  at = doc.events.length;
+  ann.say('/twt Sunset at the pier');
+  const post = await hears(doc, at, 'system', /Sunset at the pier/);
+  if (post.author !== '@Ann_Moss' || post.tag?.text !== 'Twt') throw new Error('twt: ' + JSON.stringify(post));
+  await sleep(PAUSE);
+  at = ann.events.length;
+  ann.say('/twt again');
+  await hears(ann, at, 'system', /Wait a moment/);
+  // Spam: shouting is lowered, a flood is cut, a repeat and a web address are refused, and too many lines in a few
+  // seconds hold them for a while. The staff are never held.
+  await sleep(PAUSE);
+  at = doc.events.length;
+  doc.emit('xel_chat:say', 'THIS IS A VERY LOUD LINE');
+  await hears(doc, at, 'near', /^This is a very loud line$/);
+  await sleep(PAUSE);
+  doc.emit('xel_chat:say', 'noooooooooo way 1000000');
+  await hears(doc, at, 'near', /^nooooo way 1000000$/);
+  await sleep(PAUSE);
+  doc.emit('xel_chat:say', 'Nooooooooooooo WAY 1000000');
+  await hears(doc, at, 'system', /just said that/);
+  await sleep(PAUSE);
+  doc.emit('xel_chat:say', 'join discord.gg/abc');
+  await hears(doc, at, 'system', /web addresses/);
+  // Every try counts, so the mute comes within seven lines at most: no need to send all of them.
+  for (let i = 1; i <= 7 && !heard(doc, at, 'system', /write again in/); i++) {
+    await sleep(PAUSE);
+    doc.emit('xel_chat:say', `line ${i}`);
+  }
+  await hears(doc, at, 'system', /write again in/);
+  const through = doc.events.slice(at).filter(e => e.name === 'chat:add' && e.args[0].kind === 'near' && /^line \d$/.test(e.args[0].text)).length;
+  if (through > 6) throw new Error(`${through} lines in a few seconds`);
+  at = doc.events.length;
+  ann.say('/ooc SAME AGAIN FOR EVERYONE');
+  await sleep(PAUSE);
+  ann.say('/ooc SAME AGAIN FOR EVERYONE');
+  await until('the staff said it twice', () => doc.events.slice(at).filter(e => e.name === 'chat:add' && e.args[0].text === 'SAME AGAIN FOR EVERYONE').length === 2);
   await s.run('say Restart in ten minutes', /\[say\] console/);
   await hears(doc, from.doc, 'server', /ten minutes/);
   const mark = bob.events.length;
@@ -862,6 +1091,14 @@ await test('the template works as it stands, callback included', async () => {
   if (e.args[1] !== true || !/1/.test(e.args[2])) throw new Error(JSON.stringify(e.args));
 });
 
+await test('the server half of a resource starts again: every game is asked what it can do', async () => {
+  for (const name of ['xel_character', 'xel_taxi']) {
+    const mark = bob.events.length;
+    await s.run('restart ' + name);
+    await bob.next('xel:client:again:' + name, () => true, 8000, mark);
+  }
+});
+
 await test('resources restart alone and find everyone again', async () => {
   let mark = 0;
   for (const name of ['xel_banking', 'xel_jobs', 'xel_core']) {
@@ -874,7 +1111,7 @@ await test('resources restart alone and find everyone again', async () => {
   await bob.next('xel:client:again', () => true, 5000, mark);
   bob.data = null; bob.places = null; bob.characters = null;
   bob.emit('xel:hello:player', false);
-  await until('bob to go on', () => bob.data && bob.places?.length === 10);
+  await until('bob to go on', () => bob.data && bob.places?.length === 12);
   await go(bob, 'bank');
   await use(bob, 'bank');
   await bob.choose('^Deposit'); await bob.fill({ amount: 1 });

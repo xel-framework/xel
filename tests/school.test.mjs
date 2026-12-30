@@ -110,6 +110,21 @@ await test('the whole way at a fair speed: the licence, and the vehicle goes', a
   if (ann.data.money.bank !== 4500) throw new Error('bank ' + ann.data.money.bank);
 });
 
+await test('put at the check points by a changed game: none of them counts, driven to it does', async () => {
+  const from = ann.events.length;
+  const object = await begin('^Motorbike');
+  const jump = async x => { ann.move([x, 0, 10]); ann.order({ do: 'object', id: object }); await sleep(1800); };
+  await jump(200);
+  await ann.told(/You didn't drive here/, from);
+  for (const x of [400, 0, 200]) await jump(x);
+  if (ann.notices(from).some(n => /Check point 2|bring it back|You have your licence/.test(JSON.stringify(n)))) throw new Error('passed');
+  await jump(0); await go(object, 200, 20);
+  await ann.told(/Check point 2 of 2/, from);
+  ann.say('/stoptest'); await ann.told(/You stopped the test/, from);
+  ann.order({ do: 'seat', object: 0 }); await ann.next('removed', e => e.id === object, 8000, from);
+  if ((await meta(ann, 'licences')).bike) throw new Error('a licence all the same');
+});
+
 await test('too fast and knocks: three faults and it is over', async () => {
   const from = ann.events.length;
   const object = await begin('^Motorbike');

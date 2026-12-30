@@ -1,0 +1,16 @@
+description = "XEL decor: map icons from your own pictures, and objects around places from map files"
+version = "1.2.0"
+server_scripts = ["xel.luau", "config.luau", "server.luau"]
+client_scripts = ["xel.luau", "config.luau", "client.luau"]
+# Your own pictures and map files: a line in config.luau, and one here. The server doesn't start this resource when a file
+# listed here isn't there, or when a map file has a mistake in it: its window says which.
+files = [
+    "icons/paw.png",
+    "icons/music.png",
+]
+maps = [
+    "maps/counter.map.json",
+    "maps/stall.map.json",
+    "maps/desk.map.json",
+    "maps/workshop.map.json",
+]

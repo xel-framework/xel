@@ -83,6 +83,7 @@
   addEventListener('message', (e) => {
     const m = e.data;
     if (!m || typeof m !== 'object') return;
+    if (m.pad) return press({ up: 'arrowup', down: 'arrowdown', a: 'enter', b: 'escape' }[m.pad], true);
     if (m.question) {
       if (m.question.n === 1) marks = [];
       [q, verdict, result, answered] = [m.question, null, null, false]; tablet.hidden = false; drawQuestion();
@@ -92,15 +93,18 @@
       [result, q] = [m.result, null]; tablet.hidden = false; drawResult();
     } else if (m.close) { [q, verdict, result] = [null, null, null]; tablet.hidden = true; screen.replaceChildren(); }
   });
-  addEventListener('keydown', (e) => {
-    if (tablet.hidden || e.repeat) return;
-    const k = e.key.toLowerCase();
+  // True when the key did something. A controller has no Enter of its own: it answers with what is lit.
+  function press(k, pad) {
+    if (tablet.hidden || !k) return false;
     if (q) {
       const i = 'abcde'.includes(k) && k.length === 1 ? 'abcde'.indexOf(k) : /^[1-5]$/.test(k) ? Number(k) - 1 : -1;
-      if (i >= 0) { answer(i); e.preventDefault(); return; }
+      if (i >= 0) { answer(i); return true; }
       const all = [...screen.querySelectorAll('.answer')], now = all.indexOf(document.activeElement);
-      if (k === 'arrowdown' || k === 'arrowup') { all[(now + (k === 'arrowdown' ? 1 : all.length - (now < 0 ? 0 : 1))) % all.length]?.focus(); e.preventDefault(); }
-    } else if (result && (k === 'enter' || k === 'escape')) { post('leave'); e.preventDefault(); }
-  });
+      if (k === 'arrowdown' || k === 'arrowup') { all[(now + (k === 'arrowdown' ? 1 : all.length - (now < 0 ? 0 : 1))) % all.length]?.focus(); return true; }
+      if (pad && k === 'enter' && now >= 0) { answer(now); return true; }
+    } else if (result && (k === 'enter' || k === 'escape')) { post('leave'); return true; }
+    return false;
+  }
+  addEventListener('keydown', (e) => { if (!e.repeat && press(e.key.toLowerCase())) e.preventDefault(); });
   post('ready');
 })();

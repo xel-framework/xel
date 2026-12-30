@@ -42,6 +42,28 @@ local function map_of(raw)
 	return unless_empty({ kinds = unless_empty(kinds), nearest = if raw.nearest == false then false else nil })
 end
 
+-- What they chose in the tabs other resources put in /ui (client/options.luau): by resource, a few numbers and switches.
+local function options_of(raw)
+	local out, owners = {}, 0
+	for owner, values in raw do
+		if type(owner) == "string" and owner:match("^[%w_%-]+$") and #owner <= 40 and type(values) == "table" and owners < 10 then
+			local mine, count = {}, 0
+			for id, v in values do
+				local plain = (type(v) == "number" and v == v and math.abs(v) <= 100000) or type(v) == "boolean"
+				if type(id) == "string" and id:match("^[%w_]+$") and #id <= 30 and plain and count < 20 then
+					mine[id] = v
+					count += 1
+				end
+			end
+			if next(mine) then
+				out[owner] = mine
+				owners += 1
+			end
+		end
+	end
+	return unless_empty(out)
+end
+
 -- The choices that make sense, in a table of our own; nil when there are none.
 function Ui.clean(raw: any)
 	raw = from(raw)
@@ -75,6 +97,7 @@ function Ui.clean(raw: any)
 		}),
 		drive = unless_empty({ style = one_of(drive.style, { "dial", "bars" }), unit = one_of(drive.unit, { "kmh", "mph" }) }),
 		map = map_of(from(raw.map)),
+		options = options_of(from(raw.options)),
 	})
 end
 

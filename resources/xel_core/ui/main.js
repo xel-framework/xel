@@ -30,6 +30,11 @@ const DEFAULT_STRINGS = {
   "hud_dirty": "Marked cash",
   "hud_society": "Company money",
   "inventory_drawn": "Out",
+  "inventory_worn": "Worn",
+  "inventory_outfit": "Outfit",
+  "inventory_clothes": "Clothes",
+  "inventory_clothes_text": "What you wear, folded into one thing in your pockets. You keep simple clothes on.",
+  "inventory_no_wear": "{label} can't be worn.",
   "hud_off_duty": "Off duty",
   "hud_id": "ID {id}",
   "hud_health": "Health",
@@ -104,7 +109,10 @@ const DEFAULT_STRINGS = {
   "inventory_slot_empty": "Empty slot",
   "inventory_count": "Amount",
   "inventory_use": "Use",
+  "inventory_partoff": "Take a part off",
   "inventory_put_away": "Put away",
+  "inventory_put_on": "Put on",
+  "inventory_take_off": "Take off",
   "inventory_move": "Move",
   "inventory_place": "Put down",
   "inventory_moving": "Choose a slot for {label}.",
@@ -137,6 +145,8 @@ const DEFAULT_STRINGS = {
   "meta_dob": "Date of birth",
   "meta_citizenid": "Citizen ID",
   "meta_serial": "Serial number",
+  "meta_style": "Style",
+  "meta_armour": "Protection",
   "meta_plate": "Plate",
   "meta_purity": "Purity (%)",
   "meta_effects": "Effects",
@@ -151,6 +161,7 @@ const DEFAULT_STRINGS = {
   "edit_tab_hud": "HUD",
   "edit_tab_map": "Map",
   "map_help": "Choose what you want to see. Only your own map changes.",
+  "options_help": "Only your own screen changes. Done keeps it.",
   "map_here": "On this server",
   "map_off": "Off",
   "map_on": "On",
@@ -839,7 +850,7 @@ const UI = (() => {
     hud.hidden = !(state.visible || arranging) || hudMode === 'off';
     const peek = state.peek === true;
     // The player's own choice for each side, or the server's for all of it.
-    const always = (piece) => peek || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
+    const always = (piece) => peek || state.along === true || arranging || (UI.custom?.show(piece) ?? hudMode) === 'always';
     let all = always('money');
     const on = (key, yes) => rows[key].el.toggleAttribute('data-on', !!yes);
     for (const key of Object.keys(PURSES)) {
@@ -942,6 +953,16 @@ const UI = (() => {
     nextNote();
   }
 
+  // Beside an open menu, over the free middle of the inventory. They move out of the way of what opens, and stay there until the last
+  // one has gone: from one menu to the next, they would jump there and back.
+  const beside = ['inventory', 'menu'].map((id) => document.getElementById(id));
+  function place() {
+    const by = beside.find((el) => !el.hidden);
+    if (by) notes.dataset.beside = by.id;
+    else if (!notes.childElementCount) delete notes.dataset.beside;
+  }
+  for (const el of beside) new MutationObserver(place).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+
   // Three at once, the newest at the bottom. The rest wait their turn.
   function nextNote() {
     while (waiting.length && onScreen.length < 3) {
@@ -962,7 +983,7 @@ const UI = (() => {
     note.timer = setTimeout(() => {
       onScreen.splice(onScreen.indexOf(note), 1);
       note.el.dataset.leaving = '';
-      setTimeout(() => { note.el.remove(); nextNote(); }, 180);
+      setTimeout(() => { note.el.remove(); place(); nextNote(); }, 180);
     }, note.ms);
   }
 
@@ -1071,6 +1092,26 @@ const UI = (() => {
       el.style.opacity = shown ? String(Math.min(a, 1)) : '0';
       if (shown) el.style.transform = `translate(${(middle + x * half).toFixed(1)}px, ${(half - y * half).toFixed(1)}px) translate(-50%, -100%)`;
     });
+  };
+
+  // ---------------------------------------------------------------- the walls of a zone
+
+  // What a member of the staff draws with /zone, over the picture: `faces` and `lines` are lists of [x, y, x, y, ...],
+  // from the middle of the screen in half-heights, right and up, as often as thirty times a second.
+  const walls = document.getElementById('walls');
+  const SVG = 'http://www.w3.org/2000/svg';
+  handlers.zoneWalls = (message) => {
+    const half = window.innerHeight / 2, middle = window.innerWidth / 2;
+    const path = (list, closed) => (Array.isArray(list) ? list : []).filter(Array.isArray).map(flat => {
+      let d = '';
+      for (let i = 0; i + 1 < flat.length; i += 2) d += `${i ? 'L' : 'M'}${(middle + Number(flat[i]) * half).toFixed(1)} ${(half - Number(flat[i + 1]) * half).toFixed(1)}`;
+      return closed ? d + 'Z' : d;
+    });
+    const all = [...path(message.faces, true).map(d => ['face', d]), ...path(message.lines, false).map(d => ['line', d])];
+    // The same elements from one picture to the next: only what they draw changes.
+    while (walls.children.length > all.length) walls.lastChild.remove();
+    while (walls.children.length < all.length) walls.append(document.createElementNS(SVG, 'path'));
+    all.forEach(([kind, d], i) => { walls.children[i].setAttribute('class', kind); walls.children[i].setAttribute('d', d); });
   };
 
   // ---------------------------------------------------------------- progress

@@ -10,7 +10,7 @@ local has_people = type(peds) == "table" and type(peds.place) == "function"
 -- After build 196: a person can raise their hands or cower, and the game says who the player points a gun at.
 local has_acts = has_people and type(peds.act) == "function"
 local has_aim = has_people and type(peds.aimed) == "function"
-local MARKS, PEOPLE = 16, 16 -- what the game draws at once
+local MARKS, PEOPLE = 16, 16 -- what the game draws at once; a zone being shown takes some of the marks (client/zones.luau)
 
 local drawn = {} -- the ids of the marks on the ground
 local standing = "" -- who stands where, as one text
@@ -23,6 +23,46 @@ local alone = false -- a screen shows the player from near: nobody stands in the
 net.on("xel:client:alone", function(on)
 	alone = on == true
 end)
+
+-- The game has people of its own behind the counters of its shops, once the player is near. They stay: its robberies are
+-- theirs. Ours then isn't shown at that counter, and the place's button is on theirs. Only at places of a type that says
+-- so (`counter`), and only for someone who stands still there: people walk past, and customers stand further off. Until
+-- the player has left: the game's may run away.
+local BESIDE = 1.6 -- metres from where ours stands
+local STILL = 1.5 -- seconds
+local can_look = has_people and type(peds.near) == "function"
+local theirs = {} -- place id -> {x, y, z} of the game's own person there
+local looked = {} -- place id -> who was there at the last look: {x, y, z, since}
+
+local function look_at(place, spot, away: number)
+	if away > 60 then
+		theirs[place.id], looked[place.id] = nil, nil
+		return
+	elseif theirs[place.id] or away > 35 then
+		return
+	end
+	local called, list = pcall(peds.near, BESIDE, { x = spot.x, y = spot.y, z = spot.z })
+	local one = nil
+	for _, p in called and type(list) == "table" and list or {} do
+		if not p.dead and math.abs(p.z - spot.z) < 1 then
+			one = { x = p.x, y = p.y, z = p.z, since = now() }
+			break -- the nearest
+		end
+	end
+	local before = looked[place.id]
+	if one and before and XEL.distance(one, before) < 0.3 then
+		one = before
+	end
+	looked[place.id] = one
+	if one and now() - one.since >= STILL then
+		theirs[place.id] = one
+	end
+end
+
+-- Where the game's own person of a place stands; nil when it is ours, or nobody.
+function World.theirs(id)
+	return theirs[id]
+end
 
 -- The `most` nearest of `list` within `reach` metres.
 local function nearest(list, at, reach: number, most: number)
@@ -62,7 +102,7 @@ local function mark(list, at)
 	local style = Page.settings.markers
 	local wanted = {}
 	if style and style.enabled then
-		for _, place in nearest(list, at, style.distance, MARKS) do
+		for _, place in nearest(list, at, style.distance, MARKS - Zones.count) do
 			-- Where someone stands on the point, they are the mark. An admin may have turned this one's off, or made it its own.
 			local own = place.marker
 			if own ~= false and not (has_people and place.ped and not aside(place)) then
@@ -91,11 +131,22 @@ local function mark(list, at)
 	drawn = wanted
 end
 
+local next_look = 0
 local function stand(list, at)
 	local people = {}
+	local look = can_look and now() >= next_look
+	if look then
+		next_look = now() + 0.5
+	end
 	for _, place in list do
 		local spot = place.ped and spot_of(place)
 		local d = spot and XEL.distance(spot, at)
+		if d and look and place.counter then
+			look_at(place, spot, d)
+		end
+		if theirs[place.id] then
+			continue
+		end
 		-- Nobody appears in the spot where the player is: only once they have stepped aside.
 		if d and not (alone and d < 5) and (there[place.id] or d > 1.2) then
 			table.insert(people, spot)

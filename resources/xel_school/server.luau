@@ -54,9 +54,9 @@ local function charge(player, place, title: string, price: number, reason: strin
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
-		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account, short = `{say(account)} ({XEL.money(price)})` })
 	end
-	local account = player:menu({ title = title, subtitle = XEL.money(price), items = ways })
+	local account = player:menu({ title = title, subtitle = XEL.money(price), items = ways, game = true })
 	if not account then
 		return nil, true
 	elseif not well(player) or not player:isNear(place, 6) then
@@ -349,6 +349,10 @@ local function fault(test, kind: string, values)
 	end
 end
 
+-- How much of the straight line between two check points the server must have seen them drive. Not all of it: a game that
+-- stops answering for some seconds is seen to jump.
+local DRIVEN = 0.5
+
 local function watch(test)
 	local rule, player = Config.test, test.player
 	local p = player.source and record(player.source)
@@ -384,6 +388,7 @@ local function watch(test)
 		if speed > 600 then
 			return -- moved by something else than the engine: no way made, no fault either
 		end
+		test.way += speed / 3.6 * (t - last.t)
 		if speed > test.limit + rule.margin then
 			test.fastSince = test.fastSince or last.t
 			if t - test.fastSince >= rule.grace then
@@ -400,7 +405,15 @@ local function watch(test)
 	local stop = test.stops[test.at]
 	if XEL.distance(p.pos, stop) > Config.reach then
 		return
+	elseif test.way < (XEL.distance(test.from, stop) - Config.reach) * DRIVEN then
+		-- There without having driven there: a changed game can put its car anywhere.
+		if not test.skipped then
+			test.skipped = true
+			player:notify(say("notDriven"), "warning", 8000)
+		end
+		return
 	end
+	test.from, test.way, test.skipped = p.pos, 0, nil
 	if test.at == #test.stops then
 		return finish(test)
 	end
@@ -459,6 +472,8 @@ local function drive(player, place, licence)
 		at = 1,
 		till = now() + Config.test.minutes * 60,
 		faults = 0,
+		from = home, -- the last check point
+		way = 0, -- metres driven since
 		told = {},
 		limit = licence.limit,
 	}

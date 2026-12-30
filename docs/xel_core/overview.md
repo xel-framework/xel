@@ -12,6 +12,7 @@ The framework itself. Every other resource of XEL, and every script you add, wor
 | [Inventory](inventory.md) | Pockets with slots and weight, stashes, giving, weapons as items |
 | [Vehicles](vehicles.md) | Who owns what, plates, where it is, the impound |
 | [Places](places.md) | Points on the map where a key does something |
+| [Zones](zones.md) | Areas staff draw by walking, and scripts told who goes in and out |
 | Body | Hunger, thirst, going down, the hospital |
 | [Speedometer](speedometer.md) | What players see in a vehicle |
 | [Interface](interface.md) | Everything players see, and menus for scripts |

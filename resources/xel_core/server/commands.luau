@@ -69,29 +69,60 @@ XEL.registerCommand("whoami", { help = "Who you are, your job and your money", p
 	ctx.reply(`Cash {XEL.money(p.money.cash)}, bank {XEL.money(p.money.bank)}`)
 end)
 
+-- `reply` hears why not.
+local function give_cash(from, to, amount: number, reply: (string) -> ())
+	if to == from then
+		return reply(L("error.same_person"))
+	end
+	if from.metadata.cuffed then
+		return reply(L("error.cuffed"))
+	end
+	if from.metadata.isDead or not XEL.cooldown(from.source, "givecash", 1) then
+		return
+	end
+	if not from:isNear(to, Config.money.giveDistance) then
+		return reply(L("error.too_far"))
+	end
+	local ok, why = from:transferMoney(to, "cash", amount, "handed over")
+	if not ok then
+		return reply(L("error." .. tostring(why)))
+	end
+	from:notify(L("cash.gave", { amount = XEL.money(amount), name = to.fullname }), "success")
+	to:notify(L("cash.got", { amount = XEL.money(amount), name = from.fullname }), "info")
+end
+
 XEL.registerCommand("givecash", {
 	help = "Hand cash to someone next to you",
 	playersOnly = true,
 	args = { PLAYER, AMOUNT },
 }, function(ctx, a)
-	if a.player == ctx.player then
-		return ctx.reply(L("error.same_person"))
+	give_cash(ctx.player, a.player, a.amount, ctx.reply)
+end)
+
+-- The same from the menu on a person. An item is given from the inventory.
+XEL.registerAction("givecash", {
+	label = function() return L("cash.give") end,
+	icon = "cash",
+	everyone = true,
+	target = "player",
+	when = "up",
+	reach = Config.money.giveDistance,
+	order = 20,
+}, function(from, to)
+	local function reply(text: string)
+		from:notify(text, "error")
 	end
-	if ctx.player.metadata.cuffed then
-		return ctx.reply(L("error.cuffed"))
+	local has = from:getMoney("cash")
+	if has < 1 then
+		return reply(L("error.not_enough_money"))
 	end
-	if ctx.player.metadata.isDead or not XEL.cooldown(ctx.source, "givecash", 1) then
-		return
+	local form = from:input({
+		title = L("cash.give"),
+		fields = { { name = "amount", label = L("cash.amount", { cash = XEL.money(has) }), type = "number", min = 1, max = has, required = true } },
+	})
+	if form and to.source then
+		give_cash(from, to, form.amount, reply)
 	end
-	if not ctx.player:isNear(a.player, Config.money.giveDistance) then
-		return ctx.reply(L("error.too_far"))
-	end
-	local ok, why = ctx.player:transferMoney(a.player, "cash", a.amount, "handed over")
-	if not ok then
-		return ctx.reply(L("error." .. tostring(why)))
-	end
-	ctx.player:notify(L("cash.gave", { amount = XEL.money(a.amount), name = a.player.fullname }), "success")
-	a.player:notify(L("cash.got", { amount = XEL.money(a.amount), name = ctx.player.fullname }), "info")
 end)
 
 -- Back to the list, standing still for a few seconds first: nobody leaves a fight,
@@ -381,7 +412,7 @@ staff("revive", "Bring someone back", { { name = "player", type = "player", opti
 	end
 end)
 
-staff("kill", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
+staff("suicide", "Put someone down, to try what happens then", { { name = "player", type = "player", optional = true } }, function(ctx, a)
 	local p = a.player or ctx.player
 	if p then
 		net.emit(p.source, "xel:body:kill")
@@ -466,13 +497,15 @@ staff("repair", "Repair the vehicle you drive", {}, function(ctx)
 	log(ctx, L("done.repair"))
 end)
 
-staff("tpto", "Go to a player", { PLAYER }, function(ctx, a)
+local function go_to(ctx, a)
 	local at = a.player:position()
 	if not ctx.isConsole and at then
 		local ok, why = Core.life.teleport(ctx.source, at)
 		answer(ctx, ok, why, L("done.went", { name = a.player.fullname }))
 	end
-end)
+end
+staff("tpto", "Go to a player", { PLAYER }, go_to)
+staff("goto", "Go to a player (/tpto)", { PLAYER }, go_to)
 
 -- The server keeps whether it turned it on (`s.noclip`), so that a game can't log anything it didn't ask for,
 -- and the next /noclip after the game stopped it by itself turns it on again.
@@ -621,6 +654,7 @@ local place_help = {
 	"/place alone, in the game: a menu for all of this",
 	"/place add <type> <name> [label]: a place where you stand",
 	"/place set <number> <setting> <value>: e.g. job police, radius 3, stock general (no value: removes it)",
+	"/place city [kind] [remove]: the city's own shops of a kind, all at once",
 	"/place list [type], /place remove <number>, /place goto <number>",
 }
 
@@ -628,7 +662,7 @@ XEL.registerCommand("place", {
 	help = "Put banks, garages, shops... on the map",
 	permission = "command.place",
 	args = {
-		{ name = "action", type = "string", optional = true, help = "add, set, list, remove or goto" },
+		{ name = "action", type = "string", optional = true, help = "add, set, list, remove, goto or city" },
 		{ name = "what", type = "string", optional = true },
 		{ name = "name", type = "string", optional = true },
 		{ name = "rest", type = "text", optional = true },
@@ -649,7 +683,7 @@ XEL.registerCommand("place", {
 			return ctx.reply("Stand where you want it.")
 		end
 		local name, heading, dealer, spot = a.name, nil, nil, 1
-		if a.what == "vehiclespawn" then
+		if a.what == "vehiclespawn" or a.what == "showroom" then
 			-- A spot keeps the way they face: vehicles appear pointing there.
 			local me = player(ctx.source)
 			heading = me and tonumber(me.heading)
@@ -669,7 +703,7 @@ XEL.registerCommand("place", {
 				for _, s in Core.places.list("vehiclespawn") do
 					taken[s.name] = true
 				end
-				if not taken[dealer] then
+				if a.what == "showroom" or not taken[dealer] then
 					name = dealer
 				elseif not taken[dealer .. "-2"] then
 					name, spot = dealer .. "-2", 2
@@ -679,7 +713,7 @@ XEL.registerCommand("place", {
 			end
 		end
 		local p, why = Core.places.add({ type = a.what, name = name, label = a.rest, x = at.x, y = at.y, z = at.z, heading = heading })
-		if p and dealer then
+		if p and dealer and a.what == "vehiclespawn" then
 			ctx.reply(L("done.dealer_spot", { spot = spot, name = dealer }))
 		end
 		if p then
@@ -721,10 +755,77 @@ XEL.registerCommand("place", {
 		end
 		return ctx.reply(`{#list} places. Types: {list_types()}`)
 	end
+	if a.action == "city" then
+		for _, kind in Core.cityShops.kinds() do
+			if kind.id == a.what then
+				if a.name == "remove" then
+					return answer(ctx, true, nil, L("done.city_removed", { count = Core.cityShops.remove(kind), kind = kind.id }))
+				end
+				return answer(ctx, true, nil, L("done.city_put", { count = Core.cityShops.put(kind), kind = kind.id }))
+			end
+		end
+		for _, kind in Core.cityShops.kinds() do
+			ctx.reply(`{kind.id}: {#kind.at - #Core.cityShops.look(kind)} of {#kind.at} have a place`)
+		end
+		return
+	end
 	for _, line in place_help do
 		ctx.reply(line)
 	end
 	ctx.reply("Types: " .. list_types())
+end)
+
+local zone_help = {
+	"/zone alone, in the game: a menu to draw zones and for all of this",
+	"/zone list, /zone show <name>, /zone hide",
+	"/zone rename <name> <new name>, /zone remove <name>",
+}
+
+XEL.registerCommand("zone", {
+	help = "Draw areas on the ground for scripts",
+	permission = "command.place", -- whoever puts places down draws zones
+	args = {
+		{ name = "action", type = "string", optional = true, help = "list, show, hide, rename or remove" },
+		{ name = "name", type = "string", optional = true },
+		{ name = "new", type = "string", optional = true },
+	},
+}, function(ctx, a)
+	if not Core.ready then
+		return
+	end
+	if not a.action and ctx.player then
+		return Core.admin.zones(ctx.player)
+	end
+	local z = a.name and Core.zones.byName(a.name:lower())
+	if a.action == "list" then
+		local list = Core.zones.list()
+		for i, one in list do
+			if i > 40 then
+				ctx.reply(`... and {#list - 40} more`)
+				break
+			end
+			local at = Core.zones.middle(one.zone)
+			ctx.reply(string.format("%s (%s) at %.0f, %.0f, %.0f", one.name, one.zone.kind, at.x, at.y, at.z))
+		end
+		return ctx.reply(`{#list} zones`)
+	elseif a.action == "hide" and not ctx.isConsole then
+		return Core.zones.show(ctx.source, nil)
+	elseif (a.action == "show" and not ctx.isConsole or a.action == "remove" or a.action == "rename" and a.new) and a.name then
+		if not z then
+			return ctx.reply(L("error.not_found"))
+		elseif a.action == "show" then
+			return Core.zones.show(ctx.source, z)
+		elseif a.action == "remove" then
+			local ok, why = Core.zones.remove(z.id)
+			return answer(ctx, ok, why, L("done.zone_removed", { name = z.name }))
+		end
+		local old = z.name
+		local ok, why = Core.zones.rename(z.id, a.new)
+		return answer(ctx, ok, why, L("done.zone_renamed", { old = old, name = z.name }))
+	end
+	for _, line in zone_help do
+		ctx.reply(line)
+	end
 end)
 
 ---------------------------------------------------------------------------
@@ -779,4 +880,10 @@ staff("xel", "The state of the framework", {}, function(ctx)
 	ctx.reply(`XEL {Core.version}: {playing} playing, {choosing} joining or choosing`)
 	ctx.reply(`Database: {Core.db.healthy and "working" or "NOT SAVING"}, {Core.db.waiting()} changes waiting, {Core.db.lost} given up`)
 	ctx.reply(`{#Core.places.list()} places. Place types: {list_types()}`)
+	for _, line in Core.versions.news() do
+		ctx.reply(line)
+	end
+	for _, line in Platform.lines() do
+		ctx.reply(line)
+	end
 end)

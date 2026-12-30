@@ -47,10 +47,13 @@ The core itself keeps to the events for its own copy of the SDK.
 | `xel:jobChanged` / `xel:gangChanged` | `src, new, old` |
 | `xel:itemUsed` | `src, {name, slot, count, metadata}` |
 | `xel:placeUsed` | `src, place` |
-| `xel:jobAction` | `src, resource, name, target?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` |
+| `xel:zoneChanged` | `name, shape` (`{kind = "poly", points, bottom, top}`, `{kind = "sphere", x, y, z, radius}`, or false: no zone has that name now) |
+| `xel:jobAction` | `src, resource, name, target?, from?`: an action was chosen, in the job menu or on the game's targeting; only `resource`'s SDK runs it. `target`: a player's number, or `{kind, car?, npc?, model?, x, y, z}` `from`: the list it was chosen in, `person`, `jobmenu` or `actions` |
+| `xel:actionBack` | `src, from, action, target?`: one step back from the first menu of an action, `action` being `resource/name`; the core shows the list `from` again, on its row |
 | `xel:playerDown` / `xel:playerRevived` | `src, {killer?, weapon}` / `src` |
 | `xel:vehicleEntered` / `xel:vehicleLeft` | `src, vehicle, isDriver` / `src, vehicle` |
 | `xel:vehicleStored` | `src, vehicle`: put away once everyone was out |
+| `xel:vehicleParked` | `vehicle`: it stands in the street with nobody to answer for it, just left or after a restart. Its `object` is new |
 | `xel:weaponBlocked` | `src, target, weaponHash` |
 
 ## 3. Core to client
@@ -66,7 +69,11 @@ The core itself keeps to the events for its own copy of the SDK.
 them from near; `false` brings them back.
 
 `xel:client:vehicle` with a table (`{fuel = 62}`) says what the server knows of the vehicle a player sits in: `odometer`
-comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows.
+comes from the core, the rest from scripts through `vehicleHud`. `client/drive.luau` keeps the fields it knows. Without a word
+on `fuel`, or with `"game"`, it reads the game's own gauge.
+
+`xel_fuel:read` with a car's number asks the game of who paid at a pump of the game's what that car's gauge says; it answers
+with the same event, the number and a share from 0 to 1. Without a payment the answer counts for nothing.
 
 `xel:body:freeze` with `true` keeps the player's walking and fighting from the game, and `false` gives them back
 (`/freeze`). `xel:client:run` with a command's name runs it in the player's game as if typed: a tool of another
@@ -81,7 +88,19 @@ with the character, and again a moment after an action is registered or removed.
 the platform's `target` those of the player's job, grade and duty, if the platform has it. `xel:target` (client to
 server) with `id, what` says one was picked; `server/interaction.luau` checks it all again before `xel:jobAction`.
 
+`xel:client:zone` (server to client) has the marks of a zone drawn on the ground for a member of the staff: `{points}` or
+`{x, y, z, radius}`, and false for none.
+
 `xel:client:again` tells every game that the core has started: each says hello (`xel:hello:player`) again.
+
+`xel:client:again:<resource>` tells every game that the server half of that resource has started. What a client script gives to
+[`XEL.onStart`](../xel_core/client/functions.md#onstart) runs again.
+
+The game's own food in the hand (`server/meals.luau`, `client/meals.luau`). Client to server: `xel:meal:able` (this game can hold
+it), `xel:meal:held` with `id, true, false or "busy"`, `xel:meal:taken` with the thing that came to the hand from elsewhere,
+`xel:meal:away` (it was put away as asked) and `xel:meal:done` (the hand is empty). Server to client: `xel:meal:hold` with
+`id, thing, way` and `xel:meal:put` with the thing. An item goes only once it is held; a thing becomes one only for a
+payment of at least its `price`.
 
 `xel:client:hello` (client to server) asks for `xel:client:load` again, for a client resource that started late.
 
@@ -95,6 +114,11 @@ camera waits that many metres (1000 at most) above its place while the screen is
 milliseconds (10000 at most), and the list waits out of sight until it is there; `false` cuts it short. The answer: `{joined, language,
 accent}`, `joined` true once the world was in sight since joining (the character list in its scene, or the character
 where they play).
+
+In the player's game, `call("xel_core", "inventoryScreen", name)` says that the resource `name` draws the inventory, for 3
+seconds. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
+that doesn't answer `true`. `inventoryAct` brings back what the player did, and `call(name, "closeInventory")` takes its page off.
+See [an inventory of your own look](../xel_core/client/functions.md#an-inventory-of-your-own-look).
 
 ## 4. The player mirror
 
@@ -128,6 +152,15 @@ The SDK wraps these: `player:menu`, `player:input`, `player:confirm`, `player:no
 | `xel:ui:close` | to client | `requestId` |
 | `xel:ui:result` | to server | `requestId, value` (nil or false: closed; `"back"`: one step back from a menu) |
 
+`XEL.ask` and `player:ask` go to the client side of their own resource, not to the core's, and come back the same way:
+
+| Event | Direction | Arguments |
+|---|---|---|
+| `xel:ask:<resource>` | to client | `requestId, {name, data?}` |
+| `xel:ui:result` | to server | `requestId, true, ...` with what the function returned, or `requestId, false, reason` |
+
+They are on no screen: they end no menu, and no `xel:ui:close` is sent when the time is up.
+
 ## 6. The page (`resources/xel_core/ui`)
 
 One transparent page over the game, full window. Plain HTML, CSS and JS: no build step, no CDN, no
@@ -139,7 +172,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | action | Fields |
 |---|---|
 | `init` | `locale` (flat string table, the keys of `DEFAULT_STRINGS` in `main.js`), `currency` (`"$"`), `keys = {inventory, interact, hud, cancel}`, `theme?` (below), `hudMode?` (`auto`, `always`, `off`), `inventoryLayout?` (`stacked`, `belt`, `sides`), `safeZone?` (0 to 1), `hudShift?` (px at 1080 lines), `drive?` (`Config.speedometer`), `customize?` (false: no edit mode), `ui?` (what this player chose, below). It may come again at any time: what is open stays open. |
-| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key) |
+| `hud` | A patch: only changed fields. `visible, id, fullname, job, grade, onDuty, gang, cash, bank, dirty, hunger, thirst, health?` (needs from 0 to 100, 100 is full; `health` only with `xel_vitals`), `peek` (true while the player holds the show key), `along` (true while the game's own HUD shows: the same, without the player's number) |
 | `drive` | What the HUD shows in a vehicle. A patch: `open, kind` (`car`, `boat`, `air`, `pedal`), `speed` (km/h), `body` and `fuel` (0 to 100), `odometer` (km), `height` (m), `headlights, beams, locked, engine, belt, peek` (booleans), `indicators` (`off`, `left`, `right`, `hazard`), `rpm` (0 to 1), `gear`. `false` for a number: not known, not shown. The speed comes ten times a second at most, and only when it changes |
 | `notify` | `text, type` (`info`, `success`, `warning`, `error`), `title?`, `ms` |
 | `prompt` | `visible, key, text` |
@@ -150,7 +183,7 @@ remote font or image. Opened with `SendNUIMessage(message)`; answers with
 | `charactersError` | `text` |
 | `inventory` | `open, player = Inv, other = Inv or null, nearby = [{id, name}], drop` (true: things can be dropped on the ground), `free` (true: the player walks meanwhile, so the page has the pointer and no keys). Sent again on each change. |
 | `menu` | `open, id, title, subtitle?, back, free, pad, items = [{label, description?, right?, disabled?, icon?, blip?}]`. `icon` is a name from `icons.js` (`ICONS` or `ART`). `blip` is a map icon's name: its picture is cut out of `blips.webp`, and `blips.js` says which is whose (both made by `tools/blips.mjs`). `back`: there is a menu before. `free`: the player walks about meanwhile, so the page has no focus and takes none. `pad`: a controller is in use. |
-| `edit` | `open, scene` (`inventory`, `hud`): the player arranges their screen (`edit.js`) |
+| `edit` | `open, scene` (`inventory`, `hud`, `map`): the player arranges their screen (`edit.js`). `map`: the blips there are; `options`: the tabs of other resources, `{{owner, title, fields}}` (`client/options.luau`) |
 | `typed` | `text?, keys?, pad?, free?`. What the Luau side read from the keyboard for the page. Ignored while the page has the keyboard itself, unless `free`. `keys`: `up, down, left, right, home, end, delete, tab, page_up, page_down, accept, back, close` |
 | `dialog` | `open, id, title, text?, confirm?, cancel?, fields = [Field]` (no field: a yes/no question) |
 | `progress` | `open, id, label, ms, cancel`. It takes no focus: with `cancel` the page names the key `keys.cancel`, and the Luau side listens for it. |
@@ -183,9 +216,9 @@ the notifications inwards, by a tenth of the height at 1. `hudShift` moves only 
 does the picture (`ITEM_WORDS` in `icons.js`).
 `Field = {name, label, type: "text"|"number"|"select"|"check", required?, min?, max?, placeholder?, default?, options?: [{value, label}]}`.
 
-`ui = {layout?, at?, fade?, show?, status?, drive?}`: `at = {piece: [x, y, size]}`, x and y from 0 to 1 of the free room (1: at the right or
+`ui = {layout?, at?, fade?, show?, status?, drive?, map?, options?}`: `at = {piece: [x, y, size]}`, x and y from 0 to 1 of the free room (1: at the right or
 lower edge), size 0.6 to 1.5; `fade = {piece: 20 to 100}`; `show = {piece: "auto" | "always" | "never"}`; `status = {look: "bars" | "rings",
-row, health, colours = {health, hunger, thirst}}`; `drive = {style, unit}`. The pieces are `pockets, container, card, status, money, drive,
+row, health, colours = {health, hunger, thirst}}`; `drive = {style, unit}`. `options = {[resource] = {[id] = number or boolean}}`: what they chose in the tabs of other resources. The pieces are `pockets, container, card, status, money, drive,
 prompt, notes, news`. What is left out is as the server has it. The server cleans what it keeps (`server/ui.luau`), the page
 cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 
@@ -206,6 +239,7 @@ cleans what it gets (`clean` in `edit.js`): a new choice goes in both.
 | `inventoryKeys` | `{on}`: with `free`, the field of an amount needs the keyboard, or no longer does |
 | `editOpen` | `{scene}`: the gear of the pockets |
 | `editSave` | `{ui}`: what they chose, as above |
+| `editOptions` | `{options}`: what they try in the tabs of other resources, `{[resource] = {[id] = value}}`, before it is kept |
 | `editClose` | `{}` |
 | `menuSelect` | `{id, index}` (from 1) |
 | `menuBack` | `{id}`: one step back |

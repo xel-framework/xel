@@ -369,7 +369,7 @@ XEL.registerCommand("dev", {
 	help = function() return say("help") end,
 	permission = Config.permission,
 	playersOnly = true,
-	args = { { name = "what", type = "string", optional = true, help = "panel, errors, watch, restart" }, { name = "script", type = "string", optional = true } },
+	args = { { name = "what", type = "string", optional = true, help = "panel, errors, watch, restart, anim" }, { name = "script", type = "string", optional = true }, { name = "clip", type = "string", optional = true } },
 }, function(ctx, args)
 	local p = ctx.player
 	if not Dev.may(p) then
@@ -380,6 +380,8 @@ XEL.registerCommand("dev", {
 		else
 			p:notify(say("badName"), "error")
 		end
+	elseif args.what == "anim" and args.script and args.clip then
+		Try.clip(p, { { args.script, args.clip } }, 1)
 	elseif args.what == "panel" or args.what == "errors" or args.what == "watch" then
 		Dev.switch(p, args.what)
 		p:notify(`{say(if args.what == "errors" then "tellErrors" else args.what)}: {say(Dev.switched(p, args.what) and "on" or "off")}`)

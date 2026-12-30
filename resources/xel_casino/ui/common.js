@@ -106,6 +106,7 @@ const C = (() => {
     if (!game) return;
     const key = ([what, kb, gp]) => (pad ? gp : kb) && h('span', {}, what, h('b', {}, pad ? gp : kb));
     $('hints').replaceChildren(...[...game.hints(), [word('info'), 'I', null], [word('leave'), 'Esc', 'B']].map(key).filter(Boolean));
+    root.querySelectorAll('.act').forEach(cap);
   }
   function told(text, good) {
     const el = $('told');
@@ -218,7 +219,13 @@ const C = (() => {
     return { el, get value() { return values[hand]; }, set, step: (by) => set(hand + by) };
   }
   // A button with the key that does the same.
-  const button = (name, what, go, kb, gp) => h('button', { class: `act ${name}`, tabindex: -1, 'data-go': true, 'data-key': kb, 'data-pad': gp, onclick: go }, h('span', {}, what), kb && h('kbd', {}, kb));
+  const button = (name, what, go, kb, gp) => cap(h('button', { class: `act ${name}`, tabindex: -1, 'data-go': true, 'data-key': kb, 'data-pad': gp, onclick: go }, h('span', {}, what), kb && h('kbd', {}, kb)));
+  // The key of what they hold: a controller's button, or the keyboard's.
+  function cap(b) {
+    const el = b.querySelector('kbd');
+    if (el) { el.textContent = (pad ? b.dataset.pad : b.dataset.key) || ''; el.hidden = !el.textContent; }
+    return b;
+  }
 
   // A bar that empties in `left` ms.
   function clock(el, left, whole) {

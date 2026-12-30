@@ -35,7 +35,7 @@ Put several spots down if you like. More on that: [Places](../xel_core/places.md
 | `reach` | number | `6` | Metres. Someone who walks further away is done. A place with a bigger `radius` goes by that |
 | `minSeconds`, `maxSeconds` | number | `10`, `22` | How long a try takes: drawn between the two each time |
 | `pause` | number | `2` | Seconds between two tries |
-| `company.job` | string | `"fisher"` | For someone on duty in this job, the company gets a part on top of what they are paid. `company = nil`: no company |
+| `company.job` | string | `"fisher"` | For someone in this job (on duty, when the job has a duty), the company gets a part on top of what they are paid. `company = nil`: no company |
 | `company.percent` | number | `10` | That part, in percent of what they are paid |
 | `perHour` | number | `60` | Tries one character gets in an hour, whatever comes of them, with the catches of the game's own fishing. `0`: no limit |
 | `game.pause` | number | `8` | The game's own fishing: seconds between two catches. `game = nil`: only the spots give fish |

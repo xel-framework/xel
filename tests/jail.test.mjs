@@ -27,13 +27,18 @@ register_command("t_zone", function(_, w) set_zone(tonumber(w[1]), tonumber(w[2]
   },
 }).start();
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+// Goes where the server sends them, as a game does. Also for someone who comes back: they are a new player here.
+function obeys(p) {
+  const take = p.take.bind(p);
+  p.take = e => { take(e); if (e.name === 'xel:body:teleport' && !p.stubborn) p.move([e.args[0].x, e.args[0].y, e.args[0].z]); };
+  return p;
+}
 const play = async (name, at) => {
   const p = await s.join(name, at);
   await p.hello();
   await p.create(name[0].toUpperCase() + name.slice(1), 'Dale');
   // Its game goes where it is told, unless the test says otherwise.
-  const take = p.take.bind(p);
-  p.take = e => { take(e); if (e.name === 'xel:body:teleport' && !p.stubborn) p.move([e.args[0].x, e.args[0].y, e.args[0].z]); };
+  obeys(p);
   return p;
 };
 const told = async (p, line, pattern) => { const from = p.events.length; p.say(line); await p.told(pattern, from); };
@@ -217,7 +222,7 @@ await test('gone while they are being sent: the sentence waits for them', async 
   // Nobody logs out in handcuffs: he leaves the game, and comes back.
   await bob.leave();
   await sleep(1100);
-  bob = await s.join('bob', [1, 0, 10]);
+  bob = obeys(await s.join('bob', [1, 0, 10]));
   await bob.hello();
   if (!bob.data) await bob.select(0);
   if (sentence(bob)) await until('him in jail', () => bob.at[0] === JAIL, 14000);

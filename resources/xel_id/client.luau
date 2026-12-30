@@ -54,6 +54,26 @@ if can then
 		cb({ ok = true })
 		net.emit("xel_id:hello")
 	end)
+	-- A controller, on a build that says its buttons: the game doesn't get them meanwhile.
+	local PAD = { "a", "b", "up", "down", "left", "right" }
+	on("tick", function()
+		if mine and type(input) == "table" and type(input.pad_pressed) == "function" then
+			for _, name in PAD do
+				if input.pad_pressed(name) then
+					SendNUIMessage({ pad = name })
+				end
+			end
+		end
+	end)
+	local kept = false
+	set_interval(100, function()
+		if kept ~= mine and type(input) == "table" and type(input.hide_pad) == "function" then
+			kept = mine
+			for _, name in PAD do
+				pcall(input.hide_pad, name, kept)
+			end
+		end
+	end)
 	on("resource_started", function()
 		SendNUIMessage({ card = false }) -- makes the page
 	end)

@@ -1,6 +1,6 @@
 # xel_clothing
 
-A clothes shop: about 4,000 pieces to try on, and buy. Tops, jackets, trousers, dresses, shoes, hats, glasses, masks, watches and necklaces.
+A clothes shop: about 7,400 pieces to try on, and buy. Tops, jackets, trousers, dresses, socks, shoes, gloves, hats, glasses, masks, watches and necklaces.
 
 ::: warning Needs platform build 193
 Before that, the shop says so and nothing else happens.
@@ -44,12 +44,19 @@ The other looks are people of the street, whose clothes can't be changed. When o
 | `prices.jacket` | number | `120` | Jackets, each. `0`: free |
 | `prices.whole` | number | `90` | Dresses and overalls, each. `0`: free |
 | `prices.legs` | number | `60` | Trousers, shorts and skirts, each. `0`: free |
+| `prices.socks` | number | `8` | Socks, a pair. `0`: free. Left out: the price of `face` |
 | `prices.shoes` | number | `80` | Shoes, each. `0`: free |
+| `prices.gloves` | number | `30` | Gloves, a pair. `0`: free. Left out: the price of `wrist`, where they were before 1.2 |
 | `prices.hat` | number | `25` | Hats and helmets, each. `0`: free |
 | `prices.eyes` | number | `40` | Glasses, each. `0`: free |
 | `prices.face` | number | `20` | Masks and scarves, each. `0`: free |
 | `prices.wrist` | number | `150` | Watches and bracelets, each. `0`: free |
 | `prices.neck` | number | `110` | Necklaces, each. `0`: free |
+| `prices.vest` | number | `140` | Vests, each, on the [character screen](xel_character.md#vests-belts-badges-diving-tanks-and-teeth) only, as the four below. `0`: free. Left out: the price of `jacket` |
+| `prices.belt` | number | `45` | Belts and pouches, each. `0`: free. Left out: the price of `wrist` |
+| `prices.badge` | number | `30` | Badges, each. `0`: free. Left out: the price of `wrist` |
+| `prices.bag` | number | `70` | Diving tanks, each. `0`: free. Left out: the price of `jacket` |
+| `prices.teeth` | number | `400` | Teeth and grillz, each. `0`: free. Left out: the price of `neck` |
 | `bodies.m` | string | `"fbf1dae41545b75d"` | The man who can be dressed. Leave it |
 | `bodies.f` | string | `"6b13b6b43f959856"` | The woman who can be dressed. Leave it |
 | `Config.text` | table | | Every text players read, by language: the names of the clothes are there too |

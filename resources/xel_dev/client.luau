@@ -136,6 +136,8 @@ if page and type(RegisterNUICallback) == "function" then
 		send({ panel = shown() })
 	end)
 end
-on("resource_started", function()
+local function hello()
 	net.emit("xel_dev:hello")
-end)
+end
+on("resource_started", hello)
+net.on("xel:client:again:xel_dev", hello) -- the server half has started again, and this script hasn't (XEL.onStart, for those with the SDK)

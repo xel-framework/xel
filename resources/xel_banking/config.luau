@@ -9,11 +9,18 @@ Config = {
 	history = 20, -- movements shown
 	dateFormat = "%d/%m %H:%M", -- "%m/%d %I:%M %p" for month first, 12 hours
 	pause = 1, -- seconds between two operations of the same player
-	-- true: the game's own cash machines open this cash machine menu, wherever the world has one. Needs a platform build
-	-- game with `atm.near` (build 197 and later); older games show nothing. Switch the game's own off with
-	-- `block_atms` in server.toml.
-	gameAtms = false,
+	-- The cash machines of the world open this cash machine menu where the game's own menu doesn't move the character's money
+	-- (false: never, only `atm` places). Where it does (xel_core's `money.game`), the game's own is the one, without `atmLimit`.
+	-- Needs a game with `atm.near` (build 197 and later); older games show nothing.
+	gameAtms = true,
 	gameAtmReach = 2.5, -- metres: how far from where their game says the machine is a player may stand
+	-- An app in the game's own phone: the balance, their identifier for a transfer, and the last movements. To read only.
+	-- No page of ours: it is one of the phone's own screens. A phone the platform can't change shows nothing. A server with
+	-- `empty_world` keeps the phone away: it needs `block_phone = false` in its [empty_world_parts].
+	phoneApp = true,
+	-- Stock apps taken off the phone, by id. Contacts is: opened on a server, it crashes the player's game (the platform's docs
+	-- say so). Add "0c727881" to take the game's own bank off too.
+	phoneHide = { "daaf4950" },
 }
 
 -- What players read. {words in braces} are filled in: keep them as they are.
@@ -44,6 +51,10 @@ Config.text = {
 		noMovements = "Nothing yet",
 		walkedAway = "You walked away.",
 		slowDown = "One moment.",
+		phoneApp = "Bank",
+		phoneCash = "Cash on you: {cash}",
+		phoneId = "Your ID: {id}",
+		phoneHistory = "Recent movements",
 		transferReason = "Transfer: {from} to {to}",
 		depositReason = "Deposit",
 		withdrawReason = "Withdrawal",
@@ -52,8 +63,14 @@ Config.text = {
 		movements = {
 			["starting money"] = "Opening balance",
 			salary = "Salary",
+			staff = "Staff",
 			["hospital bill"] = "Hospital bill",
 			["company account"] = "Company account",
+			-- What the game's own shops, pumps and machines take.
+			["the game: shop"] = "Shop",
+			["the game: petrol"] = "Petrol",
+			["the game: ATM"] = "Cash machine",
+			["the game: gun given back"] = "Gun shop, refund",
 			unspecified = "Other",
 		},
 		-- Why the core said no.
@@ -94,14 +111,23 @@ Config.text = {
 		noMovements = "Rien pour l'instant",
 		walkedAway = "Vous vous êtes éloigné.",
 		slowDown = "Un instant.",
+		phoneApp = "Banque",
+		phoneCash = "Liquide sur vous : {cash}",
+		phoneId = "Votre numéro : {id}",
+		phoneHistory = "Derniers mouvements",
 		transferReason = "Virement : {from} à {to}",
 		depositReason = "Dépôt",
 		withdrawReason = "Retrait",
 		movements = {
 			["starting money"] = "Solde de départ",
 			salary = "Salaire",
+			staff = "Équipe du serveur",
 			["hospital bill"] = "Frais d'hôpital",
 			["company account"] = "Compte d'entreprise",
+			["the game: shop"] = "Magasin",
+			["the game: petrol"] = "Essence",
+			["the game: ATM"] = "Distributeur",
+			["the game: gun given back"] = "Armurerie, remboursement",
 			unspecified = "Autre",
 		},
 		reasons = {

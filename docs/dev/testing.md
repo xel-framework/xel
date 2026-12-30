@@ -8,6 +8,7 @@ players join it over the network and send what their games would.
 | `tests/core.test.mjs` | The core: characters, money, items, weapons, going down, restarts, and a server killed in the middle of trades | A server and the test player |
 | `tests/attacks.test.mjs` | Every way in that was once found open: things had twice, rights kept too long, a server killed at any instant with a look at what is on the disk | The same, and Node.js with SQLite inside: 22.13 or later, or 24 |
 | `tests/evening.test.mjs` | Every resource together, as on an evening of play: an admin builds the map, people buy, work, get hurt, and one sends rubbish | The same |
+| `tests/down.test.mjs` | Someone down: kept there by the platform, carried by another player with the game's own pick-up, up again, back after leaving while down, `death.carry = false`, and the way of before for a platform build without `down` | The same |
 | `tests/id.test.mjs` | `xel_id`: what the card says, who can be shown it | The same |
 | `tests/radio.test.mjs` | `xel_radio`: who hears what, and when a radio goes off | The same |
 | `tests/report.test.mjs` | `xel_report`: from the player to the staff and back, and who may do what | The same |
@@ -17,8 +18,10 @@ players join it over the network and send what their games would.
 | `tests/mechanic.test.mjs` | `xel_mechanic`: trying parts, the quote, who is paid, what is put back when somebody leaves, and the camera | A server and the test player; `LUAU` for its client script |
 | `tests/ground.test.mjs` | `xel_ground` on a platform build with `prop.place` (a stand-in for it): one object a pile with the game's prompt and none of XEL's, everything into the bag on a press then the pockets, presses from too far or for what is gone, and `interaction = "menus"` | A server and the test player |
 | `tests/trunk.test.mjs` | `xel_trunk`: who opens a trunk or a glovebox and from where, sizes, what stays with the plate, vehicles without papers, the boot. It also keeps who sits where from the script, as a platform build before build 197 does | The same as `keys.test.mjs` |
-| `tests/fuel.test.mjs` | `xel_fuel`: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
+| `tests/fuel_game.test.mjs` | `xel_fuel` with the game's own gauge: it falls, rises by itself, is filled at a pump of the game's and lied about | The same as `keys.test.mjs` |
+| `tests/fuel.test.mjs` | `xel_fuel` where the game says no gauge: what driving uses, empty tanks, pumps, jerrycans, and the engine held by two resources at once | The same as `keys.test.mjs` |
 | `tests/garage.test.mjs` | `xel_garage`: the menu comes at once after a person's first look, with a database made slow on purpose, and it follows a vehicle taken out, brought back and given away | The same as `keys.test.mjs` |
+| `tests/street.test.mjs` | `vehicles.onLeave = "street"`: a vehicle stays where it was left, locked and only once, through a restart of the core | The same as `keys.test.mjs` |
 | `tests/fishing.test.mjs` | `xel_fishing`: the wait, the catch, the market, the game's own fishing, and the ways round them | The same |
 | `tests/lab.test.mjs` | `xel_grow`'s chemistry and mixing: steps read right, wrong or let go, effects added and turned, identical products that stack, the price, and the ways round it | A server and the test player |
 | `tests/grow_use.test.mjs` | Taking `xel_grow`'s products: the bar, the item, the effect, toxicity; purity and mixed effects that change a dose; mixing products, the warning, the overdose; going down. Ported from #46 by BlackPhantomm | A server and the test player |
@@ -36,27 +39,34 @@ players join it over the network and send what their games would.
 | `tests/bag.test.mjs` | Bags: their own room, on the ground, taken from others, never one thing more or less; and the weapon wheel that follows the pockets | The same |
 | `tests/dev.test.mjs` | `xel_dev`: who may open it, tests scripts offer, errors, restarting scripts, and a character put back exactly as it was | The same |
 | `tests/guns.test.mjs` | Guns and rounds: loading, counting, and coming back, on the server as it is and with what build 197 brought hidden from the core | The same |
+| `tests/carry.test.mjs` | `xel_carry`: who is asked before being carried and who isn't, how it ends, and that someone down is left to the game | The same |
 | `tests/rope.test.mjs` | `xel_rope`: who can be tied up, who frees them, and that a rope never opens handcuffs | The same |
 | `tests/ads.test.mjs` | `xel_ads`: who pays, the limits, what an ad can't look like, and who takes one down | The same |
+| `tests/wallet.test.mjs` | `money.game`: the game's own money at the character's, against a game that lies | The same |
+| `tests/doors.test.mjs` | `xel_doors`: a lock made in the menus, opened by a job, an item or a code, guesses, a door that locks itself, lies from a game, a restart, and a server without `empty_world` | The same |
 | `tests/dice.test.mjs` | `xel_dice`: what is rolled, and who reads it | The same |
 | `tests/casino.test.mjs` | `xel_casino`: millions of rounds against the stated returns, chips that never appear or vanish, shared tables, a company's account, a server killed in the middle of bets, and the ways to cheat | The same; `LUAU` for the count of the odds |
 | `tests/bag_layer.test.mjs` | Taking a bag on the interaction layer: the game's targeting (a pick) and, with `Config.interaction = "menus"`, the actions menu with no prompt; from behind, hands up, nothing near | A server and the test player |
 | `tests/jobmenu.test.mjs` | The job menu: who gets it, which lines, the nearest person, the lines of `xel_jobs`, `xel_bills` and `xel_taxi` and of another resource, and lies from a game. Picks of the game's targeting: too far, wrong job, false numbers, zones, objects, an action removed. An escort, by the platform (`attach_player`) and without it. Handcuffs at once, beside `/freeze` and across a rejoin | A server and the test player |
 | `tests/seats.test.mjs` | `/putin`, `/takeout` and `/escort` of `xel_jobs`: who may, from where, games that don't do as asked, and a platform that attaches players | The same; `LUAU` for its last test |
+| `tests/sdk.test.mjs` | The SDK's way to the core, by the platform's direct calls and by events: the same answers, refusals and errors, the mirror already changed when a call returns, a method that waits, an answer too big for a call, calls inside each other past the limit of 8, an older core, a core started late and restarted. Its helpers that need players: `XEL.ask`, `isStillAt`, `XEL.once`, `XEL.nearestPlayer`. It also times a burst of calls each way (`XEL_BURST`, 1000 unless given) | A server and the test player |
+| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds), and the geometry of zones, who goes in and out, and their marks (`zones_cases.luau`). The SDK alone, in a resource of its own: its small helpers, `XEL.prompt` and the answers to `XEL.ask` (`sdk_cases.luau`) | The `luau` program |
+| `tests/cuffs.test.mjs` | `/cuff`, `/putin` and `/takeout` where the platform does them from the server (`cuff`, `seat_put`, `seat_leave`): never both ways at once, another resource's handcuffs, a two-seater, no answer, a restart. A stand-in on a server without them, the server's own `cuff` on one that has it | A server and the test player |
 | `tests/sdk.test.mjs` | The SDK's way to the core, by the platform's direct calls and by events: the same answers, refusals and errors, the mirror already changed when a call returns, a method that waits, an answer too big for a call, calls inside each other past the limit of 8, an older core, a core started late and restarted. It also times a burst of calls each way (`XEL_BURST`, 1000 unless given) | A server and the test player |
-| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds) | The `luau` program |
+| `tests/client.test.mjs` | The client scripts of the core and of the chat, with a stand-in for the game; among others the dispatch's alerts in an officer's game (`alerts_cases.luau`: the flashing zone, the Y and N keys, the GPS route, older builds), and the geometry of zones, who goes in and out, and their marks (`zones_cases.luau`) | The `luau` program |
 | `tests/page.test.mjs` | The core's page in a browser without a window: keys and the mouse on the character list | Chrome or Edge |
 | `tests/emotes.test.mjs` | The list of gestures: well formed, each once, words in both languages, the first names still there | Nothing |
 | `tests/ci-suites.test.mjs` | Which server suites a pull request runs: the table of `tools/ci-suites.mjs` | Nothing |
 | `tools/check-docs.mjs` | The documentation: nothing missing, no dead link, every example compiles. It also runs `tools/files.mjs --check`: no file under `resources/` above 1,000,000 bytes, since some hosting panels refuse a bigger upload, some without a word, and `xel_core/files.luau` up to date | `luau-compile` for the examples |
-| `tools/sdk.mjs --check` | Every copy of the SDK is the core's | |
+| `tools/sdk.mjs --check` | Every copy of the SDK is the core's, with the version of its resource | |
+| `tools/versions.mjs --check` | `versions.json` says the version of each `resource.toml` | |
 
 All need [Node.js](https://nodejs.org): 24, or 22.13 and later.
 
 ## Setting up
 
 The server is a program of the platform, which is not part of this repository. Use the one you already run, of the build this
-version of XEL is tested on (198, release p11.203).
+version of XEL is tested on (215).
 
 Then the test player, in this repository. It is built with the platform's network library: put your copy of the platform's
 source, of the same build, in `tests/client/platform/` (git leaves it out). You need [Rust](https://rustup.rs):

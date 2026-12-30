@@ -50,6 +50,18 @@ local function throwable(source: number, s, weapon: string)
 	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, have)
 end
 
+-- Before it goes in the hand: see `stocked` in weapons.luau.
+function Rounds.stock(source: number, s, weapon: string)
+	local item = item_of(weapon)
+	local have = item and Core.inventory.count(s.character.inventory, item) or 1
+	net.emit(source, "xel:rounds:stock", Config.weaponHashes[weapon].hash, have)
+end
+
+function Rounds.has(c, weapon: string): boolean
+	local item = item_of(weapon)
+	return item ~= nil and Core.inventory.count(c.inventory, item) > 0
+end
+
 local function note(c, kind: string, n: number)
 	local all = c.metadata.rounds
 	all = type(all) == "table" and table.clone(all) or {}
@@ -86,8 +98,9 @@ function Rounds.inHand(source: number, s, weapon: string)
 	net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, first and known(s.character, kind) or false)
 end
 
--- Fewer than before, as they shoot. Only we make it more: a game that says otherwise changes nothing.
-net.on("xel:rounds:left", function(source, hash, n)
+-- Fewer than before, as they shoot. Only we make it more, or a payment at a gun shop of the game's (counter.luau): a game that
+-- says otherwise changes nothing.
+net.on("xel:rounds:left", function(source, hash, n, most)
 	local s = Core.sessions[source]
 	local c = s and s.character
 	n = XEL.int(n, 0, 9999)
@@ -98,6 +111,13 @@ net.on("xel:rounds:left", function(source, hash, n)
 	if thrown(weapon) then
 		-- Fewer than their game was told: so many were thrown, and as many items leave the pockets.
 		local told = s.throws and s.throws[weapon]
+		-- The game holds so many at most, however many the pockets do: the rest is still there, not thrown.
+		most = XEL.int(most, 1, 9999)
+		told = told and most and math.min(told, most) or told
+		if told and n > told then
+			-- More than the pockets hold: the game's own, not a throw. Asked for the right count again.
+			net.emit(source, "xel:rounds:count", Config.weaponHashes[weapon].hash, told)
+		end
 		if not told or n >= told then
 			return
 		end
@@ -117,7 +137,7 @@ net.on("xel:rounds:left", function(source, hash, n)
 		return
 	end
 	local old = known(c, kind)
-	if old == nil or n < old then
+	if old == nil or n < old or n <= 500 and Core.counter.rounds(source, c) then
 		note(c, kind, n)
 	end
 end)

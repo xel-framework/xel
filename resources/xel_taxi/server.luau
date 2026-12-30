@@ -4,7 +4,8 @@
 -- went is what the server sees. All of it is in memory: a restart ends every ride for free.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
+local words = XEL.texts(Config.text, Config.locale)
+local say = words.say
 local rule = Config.fares
 
 -- id -> {id, state, customer, name, at = {x, y, z}, since, driver?, driverName?, meter?, out?, told?}
@@ -14,18 +15,9 @@ local fares = {} -- driver's citizen id -> a fare of the game's own: {from, to, 
 local blind = {} -- player number -> true: their game shows no marks
 local taken = {} -- citizen id -> {count, till}: fares this hour
 
-local function texts()
-	return Config.text[XEL.language(Config.locale)] or english
-end
-
-local function say(key: string, values): string
-	return ((texts()[key] or english[key]):gsub("{(%w+)}", values or {}))
-end
-
 -- The core's short reason, in words.
 local function why(reason): string
-	local list = texts().reasons or english.reasons
-	return list[tostring(reason)] or english.reasons[tostring(reason)] or list.other
+	return words.get("reasons", tostring(reason)) or words.get("reasons", "other")
 end
 
 local function tell(citizenid: string?, key: string, values, kind: string?)
@@ -40,8 +32,7 @@ end
 ---------------------------------------------------------------------------
 
 local function well(player): boolean
-	return player.source ~= nil
-		and XEL.getPlayer(player.source) == player
+	return player:isStillHere()
 		and not player.metadata.isDead
 		and not player.metadata.cuffed
 end
@@ -64,11 +55,9 @@ local function where(player, spot): string
 	if not at then
 		return say("unknown")
 	end
-	-- x grows to the east and y to the north. Clockwise from north, in eighths.
-	local eighth = math.floor(math.deg(math.atan2(spot.x - at.x, spot.y - at.y)) / 45 + 0.5) % 8 + 1
 	return say("where", {
 		distance = math.floor(XEL.distance(at, spot)),
-		direction = (texts().directions or english.directions)[eighth],
+		direction = words.get("directions", XEL.direction(at, spot)),
 	})
 end
 
@@ -196,7 +185,7 @@ local function ask(player, ride)
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
 		table.insert(items, {
-			label = (texts().payWith or english.payWith)[account] or account,
+			label = words.get("payWith", account) or account,
 			right = XEL.money(have),
 			icon = account,
 			disabled = have < price,
@@ -542,8 +531,8 @@ end
 -- /taxi
 ---------------------------------------------------------------------------
 
-XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, playersOnly = true }, function(ctx)
-	local player = ctx.player
+-- Calls one; on a ride already, what there is to do about it.
+local function call_taxi(player)
 	local ride = ride_of("customer", player.citizenid)
 	if ride then
 		if ride.state == "due" then
@@ -581,6 +570,10 @@ XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, play
 	rides[ride.id] = ride
 	player:notify(say("called"), "success", 8000)
 	announce(ride)
+end
+
+XEL.registerCommand("taxi", { help = function() return say("helpTaxi") end, playersOnly = true }, function(ctx)
+	call_taxi(ctx.player)
 end)
 
 ---------------------------------------------------------------------------
@@ -639,7 +632,7 @@ local function work(player)
 	local items = {}
 	for _, r in rides do
 		if r.state == "waiting" and r.customer ~= player.citizenid then
-			table.insert(items, { label = `#{r.id} {r.name}`, description = where(player, r.at), icon = "person", value = r })
+			table.insert(items, { label = `#{r.id} {r.name}`, description = where(player, r.at), short = `{r.name}, {where(player, r.at)}`, icon = "person", value = r })
 		end
 	end
 	table.sort(items, function(a, b)
@@ -652,7 +645,7 @@ local function work(player)
 	elseif n == 0 then
 		return player:notify(say("noCalls"))
 	end
-	local choice = player:menu({ title = say("calls"), subtitle = n == 0 and say("noCalls") or tostring(n), items = items })
+	local choice = player:menu({ title = say("calls"), subtitle = n == 0 and say("noCalls") or tostring(n), items = items, game = true })
 	if choice == "look" then
 		if free_driver(player) then
 			find_fare(player)
@@ -690,4 +683,34 @@ end)
 
 on("player_left", function(p)
 	blind[p.id] = nil
+end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone): what /taxi does
+---------------------------------------------------------------------------
+
+local function phone_home(player)
+	local ride = ride_of("customer", player.citizenid)
+	local state, act = "phoneNone", "phoneCall"
+	if ride then
+		state = ({ waiting = "phoneWaiting", coming = "phoneComing", riding = "phoneRiding", due = "phoneDue" })[ride.state]
+		act = if ride.state == "due" then "phonePay" elseif ride.state == "riding" then "phonePrice" else "phoneCancel"
+	end
+	local line = say(state, { name = ride and ride.driverName or "" })
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = line,
+		first = { text = say(act), go = "taxi" },
+		list = say("phoneRide"),
+		rows = { line, { text = say(act), go = "taxi" } },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	if go == "taxi" and XEL.cooldown(player.source, "phone", 0.5) then
+		XEL.thread(call_taxi, player) -- it may ask them something: the phone isn't kept waiting
+		XEL.wait(200)
+	end
+	return if player.source then phone_home(player) else nil
 end)

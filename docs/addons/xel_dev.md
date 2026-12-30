@@ -49,9 +49,13 @@ can't: what you gave away stays with who has it, and you have yours again. Vehic
 
 ```text
 /dev [panel|errors|watch|restart] [script]
+/dev anim <dictionary> <clip>
 ```
 
 Opens the dev menu. `panel`, `errors` and `watch` switch those three on and off, and `restart` restarts a script.
+`anim` plays an animation of the game, with its menu to play it again, stop it or keep it. Its two names
+are the game's own, or their numbers: `/dev anim ambient@scenarios@stand@police@guard@male_a@average@base base`.
+The [list of animations](https://xel-anims.37-27-148-191.sslip.io/) has them all, with a search, and copies this command for each.
 
 **Who may:** the permission `dev`
 

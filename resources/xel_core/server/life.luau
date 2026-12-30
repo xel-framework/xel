@@ -96,18 +96,39 @@ end
 -- The game brings a dead player back by itself after nine seconds, at a hospital of its
 -- own, behind a loading screen. So nobody stays dead: their game lifts them at once, where
 -- they fell, and keeps them on the ground. `isDead` says who is down; only we say who is up.
+--
+-- The platform can do that by itself (`down`): they lie for everyone, as a body, and the game lets others pick them up and
+-- carry them. Without it, their game lifts them and they lie in a pose, which nobody can carry.
 ---------------------------------------------------------------------------
+
+local keeps = type(down) == "function"
+if keeps and Config.death.carry == false and type(native_carry) == "function" then
+	native_carry(false)
+end
 
 local FAR = 30 -- metres from where they fell: the game was faster, and took them away
 
 local function start_timer(source: number, s)
 	s.downAt = now()
+	if keeps then
+		down(source, true)
+	end
 	net.emit(source, "xel:client:death", {
 		visible = true,
+		native = keeps,
 		seconds = Config.death.seconds,
 		fee = Config.death.fee,
 		canRespawn = true,
 	})
+end
+
+-- They come back as they left. The platform puts them down on our word; without it, their game says that they died.
+function Core.stillDown(source: number, s)
+	if keeps and Config.death.enabled and s.character.metadata.isDead and not s.downAt then
+		local who = player(source)
+		s.fellAt = who and Core.point(who.pos)
+		start_timer(source, s)
+	end
 end
 
 -- Once for each time they go down.
@@ -123,7 +144,7 @@ local function bill(source: number, s)
 		Core.tell(source, "death.fee", { amount = XEL.money(fee) }, "info")
 	end
 	if Config.death.loseItems then
-		Core.inventory.clear(c.inventory)
+		Core.inventory.clear(c.inventory, true)
 	end
 end
 
@@ -135,7 +156,9 @@ on("player_died", function(p, death)
 	local c = s.character
 	local who = player(p.id)
 	s.fellAt = who and Core.point(who.pos)
-	net.emit(p.id, "xel:body:lift")
+	if not keeps then
+		net.emit(p.id, "xel:body:lift")
+	end
 	if c.metadata.isDead and s.downAt then
 		return -- hurt again on the ground: they were down already
 	end
@@ -152,9 +175,27 @@ end)
 local function get_up(source: number, s, at)
 	s.downAt, s.fellAt = nil, nil
 	Core.characters.setMeta(s.character, "isDead", false)
+	if keeps then
+		down(source, false)
+	end
 	net.emit(source, "xel:client:death", { visible = false })
 	net.emit(source, "xel:body:revive", at)
 	emit("xel:playerRevived", source)
+end
+
+if keeps then
+	-- Back at the list of characters: they stand there.
+	on("xel:playerUnloaded", function(source)
+		down(source, false)
+	end)
+
+	-- Someone in handcuffs carries nobody.
+	on("player_carry", function(carrier, carried, on_, kind)
+		local c = Core.sessions[carrier] and Core.sessions[carrier].character
+		if on_ and kind == "player" and c and (c.metadata.cuffed or c.metadata.isDead) and type(detach_player) == "function" then
+			detach_player(carried)
+		end
+	end)
 end
 
 on("player_respawned", function(p)
@@ -173,6 +214,56 @@ on("player_respawned", function(p)
 			get_up(p.id, s, nil)
 		end
 	end)
+end)
+
+-- They ate or drank something of the game's own. Only their game says so, once a bite, and could say it without end: `most`
+-- in ten minutes count for each need, as many as someone really hungry has. One that changes nothing isn't counted.
+local eaten = {} -- citizenid -> { hunger = {times}, thirst = {times} }
+local tells = {} -- citizenid -> true: their game says when they eat
+
+local function feed(c, gives: any)
+	local game = Config.needs.game
+	if type(gives) ~= "table" or c.metadata.isDead or not Config.needs.enabled then
+		return
+	end
+	local had = eaten[c.citizenid] or { hunger = {}, thirst = {} }
+	eaten[c.citizenid] = had
+	for need, times in had do
+		for i = #times, 1, -1 do
+			if now() - times[i] > 600 then
+				table.remove(times, i)
+			end
+		end
+		local much = tonumber(gives[need])
+		if much and #times < (tonumber(game.most) or 10) and (tonumber(c.metadata[need]) or 0) < 100 then
+			table.insert(times, now())
+			Core.characters.addMeta(c, need, much, 0, 100)
+		end
+	end
+end
+
+net.on("xel:body:consumed", function(source, kind)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local game = Config.needs.game
+	if not c or not (kind == "food" or kind == "drink" or kind == "alcohol") then
+		return
+	end
+	tells[c.citizenid] = true
+	if not Core.meals.bite(source, c) and type(game) == "table" then
+		feed(c, game[kind])
+	end
+end)
+
+-- A platform build that doesn't say what is eaten: something cheap paid in a shop of the game's (wallet.luau) counts when
+-- it is bought. It was paid for, so there is nothing to win by lying.
+on("xel:moneyChanged", function(source, _, _, delta, reason)
+	local s = Core.sessions[source]
+	local c = s and s.character
+	local bought = type(Config.needs.game) == "table" and Config.needs.game.bought
+	if c and type(bought) == "table" and reason == "the game: shop" and delta < 0 and -delta <= (tonumber(bought.upTo) or 0) and not tells[c.citizenid] then
+		feed(c, bought)
+	end
 end)
 
 -- They waited long enough and give up on being found.

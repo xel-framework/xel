@@ -1,14 +1,38 @@
 # xel_bag
 
-Takes somebody's [bag](../xel_core/inventory.md#bags) off them, with everything in it. The bag itself is part of `xel_core`.
+Shows the [bag](../xel_core/inventory.md#bags) somebody carries on their back, and lets others take it off them, with everything in it.
+The bag itself, bought and carried like any other item, and what is in it are part of `xel_core`.
 
 | From whom | How |
 |---|---|
-| Hands up (`/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places |
+| Hands up (**G**, or `/e handsup`), tied up, cuffed or down | Stand next to them, look at them, press the key of places, and choose **Take the bag** |
 | Anyone, from behind | The same, behind their back. They are warned, and keep it when they turn round or get away |
 | A bag on the ground | Look into it or take it: `xel_core` does that, without this resource |
 
 Who already carries a bag can't take another. The server works out who stands where and who looks at whom.
+
+## On the back
+
+Who has a bag is seen with it: the game's own bag, on their back. It comes and goes when the hand of the
+gesture reaches it, on the ground as on the back.
+
+| Platform build | How it is worn |
+|---|---|
+| Without `props.attach` | Not seen. Everything else works |
+| With `props.attach` (build 198) | Hung on the back, without its strap: where `back` says |
+| With `props.carry` | As in the game: on the back, its strap over the shoulder, on every screen. The game's own wheel (**Tab**, items) puts it down, with the game's gesture: it then lies there with what is in it, for anyone to open or take |
+
+Put down with the wheel, a bag follows the same rules as one dropped from the pockets
+([on the ground](../xel_core/inventory.md#bags)): the server checks that it is theirs and lies near them. Where nothing may be dropped,
+they are told so and the bag is back on them after a few seconds.
+
+A server with `empty_world = true` keeps the wheel away from players. Let it out in server.toml, then type `restart now` in the
+server's window:
+
+```toml
+[empty_world_parts]
+block_weapon_wheel = false
+```
 
 ## Where it is offered
 
@@ -17,7 +41,7 @@ The same action, **Take the bag**, is on the [interaction layer](../xel_core/int
 
 | `Config.interaction` of `xel_core` | What players get |
 |---|---|
-| `"native"` (default) | The prompt when they look at someone they can take from (the key of places), the game's own targeting on whoever they look at, where the platform has it, and the line in the [actions menu](../xel_core/jobmenu.md#the-actions-menu) (F5) |
+| `"native"` (default) | **Take the bag** in the list of the game's button on them, behind them too. Where that button isn't (someone down, a platform without it), a prompt with the key of places |
 | `"menus"` | The line in the actions menu (F5) only, and no prompt. It takes from the nearest one in reach it can take from, with the same rules |
 
 The game's targeting has not been tried in the game yet.
@@ -37,4 +61,5 @@ The game's targeting has not been tried in the game yet.
 | `pause` | number | `15` | Seconds between two tries by the same player |
 | `spared` | number | `60` | Seconds nobody can pull at somebody again after it failed |
 | `takes`, `searches`, `gives` | table | | The game's gestures for it: standing, from who lies there, and for who loses it |
-| `back` | table | | The bag on the back, seen by everyone: `model`, `bone`, `offset`, `rotation`. Needs a platform build after p11.201, and does nothing before |
+| `back` | table | the game's bag, bone `61625` | The bag on the back, seen by everyone: `model`, and for a platform that has no way to wear one, `bone` (a name or a number), `offset` and `rotation` |
+| `handMs` | number | `650` | Thousandths of a second from the bag changing hands to its being seen there: when the hand reaches it |

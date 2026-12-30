@@ -6,8 +6,12 @@ Config = {
 	command = "fuel", -- what one types to read the gauge
 	accounts = { "cash", "bank" }, -- how one may pay, in the order shown
 
+	-- The game's own gauge is the tank: the game burns the fuel, its pumps fill it (block_shops = false in server.toml), and
+	-- the server keeps the level. false: the server counts the way instead, and only XEL's pumps fill.
+	native = true,
+
 	tank = 60, -- litres in a full tank, the same for every vehicle
-	perKm = 1.5, -- litres used for each kilometre. Distances are short here: 40 km to a tank
+	perKm = 1.5, -- litres used for each kilometre, where the game's gauge isn't used. Distances are short here: 40 km to a tank
 	fresh = 100, -- percent in the tank of a vehicle that was never driven with this resource
 	street = { low = 20, high = 90 }, -- percent in the tank of a car that is nobody's (stolen, from the street): at random between
 	-- these two, and forgotten once the car is gone. nil: those cars need no fuel
@@ -18,6 +22,7 @@ Config = {
 		price = 3, -- for one litre. A place can have its own: /place set <number> price 4
 		ms = 150, -- for one litre
 		reach = 10, -- metres: someone who goes further away from the pump is done
+		game = 50, -- what the game's own pumps ask for an empty tank: what was paid there says how much went in
 	},
 
 	jerrycan = {

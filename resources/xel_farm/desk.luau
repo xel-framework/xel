@@ -69,12 +69,6 @@ local function show_again(id: string)
 	end
 end
 
--- The key of places, as players see it on their prompt.
-local function key_name(): string
-	local keys = XEL.shared.config.keys
-	return (type(keys) == "table" and type(keys.interact) == "string" and keys.interact ~= "" and keys.interact or "e"):upper()
-end
-
 local function clock(seconds: number): string
 	seconds = math.max(0, math.ceil(seconds))
 	return string.format("%d:%02d", seconds // 60, seconds % 60)
@@ -105,7 +99,7 @@ local function lobby(round, place)
 	end
 	local choice = leader:menu({
 		title = Say("crewTitle", { job = job.label }),
-		subtitle = Say("crewHelp", { key = key_name(), job = job.label, name = round.name, time = clock(left) }),
+		subtitle = Say("crewHelp", { job = job.label, name = round.name, time = clock(left) }),
 		items = items,
 		near = place,
 		back = false,
@@ -141,7 +135,7 @@ local function start_crew(player, place, job)
 	-- Only those who could join: the others would come for nothing.
 	for _, other in XEL.nearbyPlayers(player.source, Config.crewCall) do
 		if not Rounds.of[other.citizenid] and Rounds.allowed(other, job) and Rounds.wait(other, job) == 0 then
-			other:notify(Say("crewCall", { name = player.fullname, job = job.label, key = key_name(), time = clock(Config.crewWait) }), "info", 15000)
+			other:notify(Say("crewCall", { name = player.fullname, job = job.label, time = clock(Config.crewWait) }), "info", 15000)
 		end
 	end
 	show_again(job.id)
@@ -196,8 +190,21 @@ local function rows(player, job)
 			value = round,
 		})
 	end
+	local pays, level = estimate(job), Rounds.level(player, job)
+	-- The game's list has the rows alone: what one pays, may earn and has learnt goes with the first of them.
+	local terms = {}
+	if job.car ~= "" and job.deposit > 0 then
+		table.insert(terms, Say("startTerm", { price = XEL.money(job.deposit) }))
+	end
+	if pays then
+		table.insert(terms, `{Say("pays")} {Say("paysAbout", { price = XEL.money(pays) })}`)
+	end
+	if job.levelXp > 0 then
+		table.insert(terms, `{Say("level")} {Say("levelOf", { level = level, most = job.levelMax })}`)
+	end
 	table.insert(items, {
 		label = Say("start"),
+		short = if #terms > 0 then `{Say("start")} ({table.concat(terms, ", ")})` else nil,
 		description = job.car ~= "" and job.deposit > 0 and Say("startHelp", { price = XEL.money(job.deposit) }) or nil,
 		icon = "check",
 		value = "start",
@@ -208,10 +215,8 @@ local function rows(player, job)
 	for i, line in job.shop do
 		table.insert(items, { label = Say("buy", { item = ItemLabel(line.name) }), right = XEL.money(line.price), icon = line.name:find("pick") and "pick" or "shop", value = i })
 	end
-	local pays = estimate(job)
 	table.insert(items, { label = Say("pays"), right = pays and Say("paysAbout", { price = XEL.money(pays) }) or Say("paysSales"), icon = "cash", disabled = true })
 	if job.levelXp > 0 then
-		local level = Rounds.level(player, job)
 		local xp = Rounds.book(player).xp[job.id] or 0
 		table.insert(items, {
 			label = Say("level"),
@@ -256,7 +261,7 @@ function Desk.open(player, place, again: boolean?)
 	while true do
 		local view = { job = job.id, player = player, place = place, at = now() }
 		viewing[player.citizenid] = view
-		local choice = player:menu({ title = job.label, subtitle = job.about ~= "" and job.about or nil, items = rows(player, job) })
+		local choice = player:menu({ title = job.label, subtitle = job.about ~= "" and job.about or nil, items = rows(player, job), game = true })
 		if view.stale then
 			return -- another one shows it as it is now
 		end

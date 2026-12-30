@@ -14,7 +14,7 @@ Config = {
 
 	color = { 214, 158, 46 }, -- behind the word "Ad", in the chat: {red, green, blue}, 0 to 255
 
-	-- Who may speak for their company with /announce: the name of the job, then the lowest
+	-- Who may speak for their company with /advert: the name of the job, then the lowest
 	-- grade, what the company pays each time, and the colour of its name.
 	companies = {
 		mechanic = { grade = 1, price = 20, color = { 240, 140, 60 } },
@@ -72,6 +72,10 @@ Config.text = {
 		youRemoved = "The staff took your ad down.",
 		already = "That ad is gone already.",
 		notAllowed = "You are not allowed to do that.",
+		phoneCount = "{count} at the moment",
+		phoneNew = "Place an ad ({price})",
+		phoneNewFree = "Place an ad",
+		phoneText = "What it says",
 	},
 	fr = {
 		helpAd = "Une petite annonce, à tout le monde, pour {price} : /ad Vélo rouge à vendre",
@@ -111,5 +115,9 @@ Config.text = {
 		youRemoved = "L'équipe a retiré votre annonce.",
 		already = "Cette annonce n'y est déjà plus.",
 		notAllowed = "Vous n'avez pas le droit de faire ça.",
+		phoneCount = "{count} en ce moment",
+		phoneNew = "Passer une annonce ({price})",
+		phoneNewFree = "Passer une annonce",
+		phoneText = "Ce qu'elle dit",
 	},
 }

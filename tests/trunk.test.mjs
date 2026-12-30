@@ -177,6 +177,20 @@ await test('what is put in stays with the plate: stored, taken out again, and af
   await shut(bob);
 });
 
+await test('driven away with the trunk open: closed, and nothing gets in from where it stood', async () => {
+  await s.run(`giveitem ${cop.id} water 1`, /water/);
+  stand(cop, 0, -2.6); await sleep(400);
+  await ask(cop, '/trunk', trunkLabel);
+  const water = slot(cop.inventory.player, 'water');
+  await park(bob, car.object, 60, 0, 0); // its owner drives it off
+  cop.emit('xel:inv:move', 'player', water, 'other', 0, 1);
+  await until('the trunk closed', () => !cop.inventory?.other);
+  await sleep(300);
+  same(await stash(`trunk:${car.plate}`), '[]', 'put in from afar');
+  await shut(cop); stand(cop, 200, 0);
+  await park(bob, car.object, 0, 0, 0);
+});
+
 await test('the glovebox: from the front seats only, small', async () => {
   stand(bob, 0, -2.6); await sleep(400);
   await refused(bob, '/glovebox', /Sit in a vehicle first/);
@@ -184,7 +198,10 @@ await test('the glovebox: from the front seats only, small', async () => {
     sit(bob, car); await sleep(600);
     const g = await ask(bob, '/glovebox', new RegExp(`^Glovebox: Tulip ${car.plate}$`));
     same([g.slots, g.maxWeight], [5, 4000], 'the size');
+    stand(bob, 40, 0); bob.order({ do: 'object', id: car.object }); await sleep(1500);
+    if (!bob.inventory?.other) throw new Error('closed on the road');
     await shut(bob);
+    stand(bob, 0, 0); bob.order({ do: 'object', id: car.object }); await sleep(600);
     stand(ann, 0, 0); sit(ann, car, 1);
     await s.run(`t_seats ${car.object} ${bob.id}:-1 ${ann.id}:1`, /t_seats: ok/); await sleep(700);
     await refused(ann, '/glovebox', /Only from the front seats/);

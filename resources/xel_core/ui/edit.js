@@ -40,7 +40,7 @@
     const from = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     const one = (v, all) => (all.includes(v) ? v : undefined);
     const given = from(raw);
-    const out = { layout: one(given.layout, LAYOUTS), at: {}, fade: {}, show: {}, status: {}, drive: {}, map: { kinds: {} } };
+    const out = { layout: one(given.layout, LAYOUTS), at: {}, fade: {}, show: {}, status: {}, drive: {}, map: { kinds: {} }, options: {} };
     for (const id of Object.keys(PIECES)) {
       const p = from(given.at)[id];
       if (Array.isArray(p) && p.length === 3 && p.every((v) => typeof v === 'number' && Number.isFinite(v))) {
@@ -60,6 +60,11 @@
     const map = from(given.map);
     for (const [key, state] of Object.entries(from(map.kinds)).slice(0, 150)) if (STATES.includes(state)) out.map.kinds[key] = state;
     if (map.nearest === false) out.map.nearest = false;
+    for (const [owner, values] of Object.entries(from(given.options)).slice(0, 10)) {
+      if (!/^[\w-]{1,40}$/.test(owner)) continue;
+      const kept = Object.entries(from(values)).filter(([id, v]) => /^\w{1,30}$/.test(id) && (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)))).slice(0, 20);
+      if (kept.length) out.options[owner] = Object.fromEntries(kept);
+    }
     return out;
   }
 
@@ -130,6 +135,8 @@
   let grab = null;
   let loop = 0;
   let groups = []; // the blips there are: [{title, own, kinds: [{key, label, icon, colour, count, now}]}]
+  let tabs = []; // tabs of other resources (client/options.luau): [{owner, title, fields}]
+  let tabOwner = ''; // whose tab is open, when scene is 'options'
   const layer = UI.layer(root, 20, { key: onKey, focus: () => UI.focus(panel?.querySelector('.tabs button[aria-checked="true"]')) });
 
   const el = (id) => document.querySelector(PIECES[id].at);
@@ -159,7 +166,7 @@
     UI.samples(scene === 'hud');
     UI.redrawHud?.();
     UI.redrawDrive?.();
-    if (scene !== 'map' && (PIECES[chosen].scene !== scene || !there(chosen))) chosen = of(scene).find(there) ?? of(scene)[0];
+    if (scene !== 'map' && scene !== 'options' && (PIECES[chosen].scene !== scene || !there(chosen))) chosen = of(scene).find(there) ?? of(scene)[0];
     draw();
     if (layer.open) aside();
   }
@@ -172,7 +179,7 @@
     const own = panel.getBoundingClientRect();
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     // On the right, from the top: the map is in the lower left corner, and shows what they choose.
-    if (scene === 'map') {
+    if (scene === 'map' || scene === 'options') {
       root.style.setProperty('--panel-x', `${W - own.width - 2.5 * rem}px`);
       root.style.setProperty('--panel-y', '2rem');
       return;
@@ -192,6 +199,7 @@
     if (!keep) {
       mine = clean(JSON.parse(before));
       tellMap();
+      tellOptions();
     }
     editing = false;
     UI.editing = '';
@@ -212,6 +220,7 @@
   UI.handlers.edit = (message) => {
     if (message.open) {
       groups = UI.list(message.map).filter((g) => UI.list(g?.kinds).length);
+      tabs = UI.list(message.options).filter((tab) => typeof tab?.owner === 'string' && UI.list(tab.fields).length);
       begin(message.scene);
     }
     else end(true); // closed from outside: they went down, or left. What they did so far isn't lost
@@ -471,7 +480,45 @@
       group.own ? null : check(t('map_nearest'), mine.map.nearest !== false, (v) => { if (v) delete mine.map.nearest; else mine.map.nearest = false; tellMap(); }));
   }
 
+  // ---------------------------------------------------------------- the tabs of other resources
+
+  const tellOptions = () => UI.post('editOptions', { options: JSON.parse(JSON.stringify(mine.options)) });
+  const tabOf = (owner) => tabs.find((tab) => tab.owner === owner);
+  function openTab(owner) {
+    tabOwner = owner;
+    open('options');
+  }
+  // As the resource has it unless they chose: a number in its bounds, or a switch.
+  function optionValue(f) {
+    const v = mine.options[tabOwner]?.[f.id];
+    if (f.kind === 'check') return typeof v === 'boolean' ? v : f.now === true;
+    return typeof v === 'number' && v >= f.min && v <= f.max ? v : number(f.now, number(f.min, 0));
+  }
+  function setOption(f, v) {
+    const all = (mine.options[tabOwner] ??= {});
+    if (v === (f.kind === 'check' ? f.now === true : number(f.now, number(f.min, 0)))) delete all[f.id];
+    else all[f.id] = v;
+    if (!Object.keys(all).length) delete mine.options[tabOwner];
+    tellOptions();
+    draw();
+  }
+  function optionField(f) {
+    if (f.kind === 'check') return check(text(f.label), optionValue(f), (v) => setOption(f, v));
+    const low = number(f.min, 0), high = number(f.max, 100), by = Math.max(number(f.step, 1), (high - low) / 100);
+    const shown = `${Math.round(optionValue(f) * 100) / 100}${text(f.unit)}`;
+    const turn = (sign, words, d) => h('button', { class: 'turn', 'aria-label': `${text(f.label)}: ${words}`, 'data-key': `${tabOwner}.${f.id}${sign}`,
+      onclick: () => setOption(f, within(Math.round((optionValue(f) + d - low) / by) * by + low, low, high)) }, sign);
+    return h('div', { class: 'field' }, h('span', { class: 'label' }, text(f.label)),
+      h('div', { class: 'stepper' }, turn('−', t('inventory_less'), -by), h('output', {}, shown), turn('+', t('inventory_more'), by)));
+  }
+  const optionTab = (tab) => h('section', { class: 'options-tab' }, UI.list(tab.fields).map(optionField));
+
   function reset() {
+    if (scene === 'options') {
+      delete mine.options[tabOwner];
+      tellOptions();
+      return draw();
+    }
     if (scene === 'map') {
       mine.map = { kinds: {} };
       return mapChanged();
@@ -497,14 +544,18 @@
     }));
     guides = { x: h('i', { class: 'guide', 'data-way': 'x', hidden: true }), y: h('i', { class: 'guide', 'data-way': 'y', hidden: true }) };
     const tab = (name) => h('button', { class: 'segment', role: 'radio', 'aria-checked': String(scene === name), 'data-key': `tab:${name}`, onclick: () => open(name) }, t(`edit_tab_${name}`));
+    const theirs = (one) => h('button', { class: 'segment', role: 'radio', 'aria-checked': String(scene === 'options' && tabOwner === one.owner), 'data-key': `tab:${one.owner}`, onclick: () => openTab(one.owner) }, text(one.title));
+    const current = scene === 'options' ? tabOf(tabOwner) : null;
     const head = h('header', { onpointerdown: onGrabPanel }, h('h1', {}, t('edit_title')),
-      scene === 'map' ? h('p', {}, t('map_help')) : [h('p', { class: 'by-mouse' }, t('edit_help')), h('p', { class: 'by-keys' }, t('edit_help_keys'))]);
+      scene === 'map' ? h('p', {}, t('map_help')) : scene === 'options' ? h('p', {}, t('options_help'))
+        : [h('p', { class: 'by-mouse' }, t('edit_help')), h('p', { class: 'by-keys' }, t('edit_help_keys'))]);
     const own = all.includes(chosen);
     panel = h('div', { class: 'sheet panel', role: 'group', 'aria-label': t('edit_title'), 'data-scene': scene },
       head,
       h('div', { class: 'parts' },
-        h('div', { class: 'segments tabs', role: 'radiogroup' }, tab('inventory'), tab('hud'), groups.length ? tab('map') : null),
+        h('div', { class: 'segments tabs', role: 'radiogroup' }, tab('inventory'), tab('hud'), groups.length ? tab('map') : null, tabs.map(theirs)),
         scene === 'map' ? groups.map(blipGroup) : null,
+        current ? optionTab(current) : null,
         scene === 'inventory' ? h('div', { class: 'layouts', role: 'radiogroup', 'aria-label': t('edit_layout') }, LAYOUTS.map(layoutTile)) : null,
         own ? h('div', { class: 'which' }, h('h2', {}, named(chosen)), other(all, -1), other(all, 1)) : null,
         own ? options(chosen) : null),

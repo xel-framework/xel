@@ -1,6 +1,6 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The SDK's way to the core: the platform's calls between resources where they exist, events where they don't, and
-// the same answers either way. `node tests/sdk.test.mjs [part of a name]`
+// the same answers either way. Then its helpers that need a server and players; the others are in sdk_cases.luau. `node tests/sdk.test.mjs [part of a name]`
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep, root } from './harness.mjs';
 
@@ -117,6 +117,55 @@ cmd("t_burst", function(args)
 	end
 	local again = clock() - t
 	out("burst", n, string.format("%.1f", reads * 1000), string.format("%.1f", writes * 1000), string.format("%.1f", again * 1000))
+end)
+-- The helpers. held: player objects kept through what happens to people, as over a menu.
+local held = {}
+cmd("t_hold", function(args)
+	held[args[1]] = XEL.getPlayer(tonumber(args[1]))
+	out("held", args[1])
+end)
+cmd("t_still", function(args) -- <id> <reach or -> <the place's own radius or -> <what the core says of it or ->
+	local place = { x = 0, y = 0, z = 10, radius = tonumber(args[4]), data = { radius = tonumber(args[3]) } }
+	out("still", held[args[1]]:isStillHere(), held[args[1]]:isStillAt(place, tonumber(args[2])))
+end)
+cmd("t_beside", function(args)
+	out("beside", held[args[1]]:isStillAt(held[args[2]], 3), held[args[1]]:isStillAt({ x = 0, y = 0, z = 10 }), held[args[1]]:isStillAt(nil))
+end)
+cmd("t_ask", function(args) -- <id> <name> <seconds> [callback]
+	local p, began = held[args[1]], now()
+	if args[4] then
+		local returned = false
+		p:ask(args[2], tonumber(args[3]), { n = 2 }, function(a, b, c)
+			out("called back", returned, a, b, c)
+		end)
+		returned = true
+		return
+	end
+	local got = table.pack(p:ask(args[2], tonumber(args[3]), { n = 2 }))
+	out("asked", math.floor(now() - began), got.n, table.unpack(got, 1, got.n))
+end)
+cmd("t_nobody", function()
+	out("nobody there", XEL.ask(999, "look"))
+end)
+cmd("t_menu", function(args)
+	out("menu", XEL.getPlayer(tonumber(args[1])):menu({ title = "Pick", items = { { label = "One", value = "one" } } }))
+end)
+cmd("t_once", function()
+	local inside, ran = nil, 0
+	XEL.thread(function()
+		inside = XEL.once("pay", function() ran += 1 XEL.wait(300) end)
+	end)
+	local second, other = XEL.once("pay", function() ran += 1 end), XEL.once("other", function() ran += 1 end)
+	XEL.wait(500)
+	local ok, why = pcall(XEL.once, "pay", function() error("broke", 0) end)
+	out("once", second, other, inside, ran, ok, why, XEL.once("pay", function() ran += 1 end), ran)
+end)
+cmd("t_nearest", function(args)
+	local id = tonumber(args[1])
+	local p, far = XEL.nearestPlayer(id, 10)
+	local q = XEL.nearestPlayer(id, 10, function(o, d) return o ~= p and d > 3 end)
+	local none, no = XEL.nearestPlayer(id, 1)
+	out("nearest", p and p.source, far, q and q.source, none, no, XEL.nearestPlayer(999, 10))
 end)
 XEL.on("ready", function()
 	out("ready")
@@ -264,6 +313,119 @@ end, true)
     await s.remove();
   }
 });
+
+const held = async (s, name, at = [0, 0, 10]) => {
+  const p = await play(s, name);
+  p.move(at);
+  await sleep(300);
+  await said(s, `t_hold ${p.id}`, /probe held/);
+  return p;
+};
+const asked = (p, from) => p.next('xel:ask:zz_probe', () => true, 5000, from);
+
+await test("ask: a player's game answers with all it has; another player's answer and a second one count for nothing", on({}, async s => {
+  const ann = await held(s, 'ann'), bob = await held(s, 'bob');
+  let from = ann.events.length, line = s.lines.length;
+  await s.run(`t_ask ${ann.id} look 5`);
+  const [id, question] = (await asked(ann, from)).args;
+  if (question.name !== 'look' || question.data.n !== 2) throw new Error(JSON.stringify(question));
+  bob.emit('xel:ui:result', id, true, 'a lie');
+  await sleep(400);
+  if (s.lines.slice(line).some(l => /probe asked/.test(l))) throw new Error("somebody else's answer was taken");
+  ann.emit('xel:ui:result', id, true, 'ok', null, 7);
+  await s.line(/probe asked 0 3 ok nil 7$/, 4000, line);
+  line = s.lines.length;
+  ann.emit('xel:ui:result', id, true, 'again');
+  await sleep(300);
+  if (s.lines.slice(line).some(l => /probe asked/.test(l))) throw new Error('answered twice');
+  from = ann.events.length;
+  await s.run(`t_ask ${ann.id} look 5 cb`);
+  ann.emit('xel:ui:result', (await asked(ann, from)).args[0], true, 'ok', 1, 2);
+  await s.line(/probe called back true ok 1 2/, 4000, line);
+  clean(s);
+}));
+
+await test('ask: no answer gives nil and why', on({}, async s => {
+  const ann = await held(s, 'ann');
+  for (const [answer, why] of [[[false, 'unknown callback'], 'unknown callback'], [[false, 'failed'], 'failed'], [[false, { a: 1 }], 'failed'], [['yes'], 'failed'], [[true], '']]) {
+    const from = ann.events.length, line = s.lines.length;
+    await s.run(`t_ask ${ann.id} look 5`);
+    ann.emit('xel:ui:result', (await asked(ann, from)).args[0], ...answer);
+    await s.line(why ? new RegExp(`probe asked 0 2 nil ${why}$`) : /probe asked 0 0$/, 4000, line);
+  }
+  let from = ann.events.length, line = s.lines.length;
+  await s.run(`t_ask ${ann.id} look 1`);
+  await s.line(/probe asked [12] 2 nil timeout$/, 4000, line);
+  if (ann.events.slice(from).some(e => e.name === 'xel:ui:close')) throw new Error('something was closed on their screen');
+  await said(s, 't_nobody', /probe nobody there nil offline/);
+  from = ann.events.length; line = s.lines.length;
+  await s.run(`t_ask ${ann.id} look 30`);
+  await asked(ann, from);
+  await ann.leave();
+  await s.line(/probe asked \d+ 2 nil offline$/, 25000, line);
+  await said(s, `t_ask ${ann.id} look 5`, /probe asked 0 2 nil offline/); // the object of who has left
+  clean(s);
+}));
+
+await test('ask: a menu stays open meanwhile, and one opened meanwhile takes nothing away', on({}, async s => {
+  const ann = await held(s, 'ann');
+  const line = s.lines.length, from = ann.events.length;
+  await s.run(`t_menu ${ann.id}`);
+  await until('the menu', () => ann.ui.kind === 'menu');
+  await s.run(`t_ask ${ann.id} first 9`);
+  await s.run(`t_ask ${ann.id} second 9`);
+  const first = await ann.next('xel:ask:zz_probe', a => a[1].name === 'first', 5000, from), second = await ann.next('xel:ask:zz_probe', a => a[1].name === 'second', 5000, from);
+  await sleep(300);
+  if (s.lines.slice(line).some(l => /probe (menu|asked)/.test(l))) throw new Error('one ended another');
+  await ann.choose('One');
+  await s.line(/probe menu one/, 4000, line);
+  await s.run(`t_menu ${ann.id}`);
+  await until('the menu', () => ann.ui.kind === 'menu');
+  ann.emit('xel:ui:result', second.args[0], true, 2);
+  await s.line(/probe asked 0 1 2$/, 4000, line);
+  ann.emit('xel:ui:result', first.args[0], true, 1);
+  await s.line(/probe asked \d+ 1 1$/, 4000, line);
+  await ann.choose('One');
+  clean(s);
+}));
+
+await test('isStillAt: as far as the reach, further at a place made bigger, and never someone who left or plays another character', on({}, async s => {
+  const ann = await held(s, 'ann'), bob = await held(s, 'bob', [2, 0, 10]);
+  const still = async (args, wanted) => { const m = await said(s, `t_still ${ann.id} ${args}`, /probe still (\w+ \w+)/); if (m[1] !== wanted) throw new Error(`${args}: ${m[1]} instead of ${wanted}`); };
+  await said(s, `t_beside ${ann.id} ${bob.id}`, /probe beside true true false/);
+  ann.move([5.5, 0, 10]); await sleep(300);
+  await said(s, `t_beside ${ann.id} ${bob.id}`, /probe beside false false false/); // 3.5 metres from bob, 5.5 from the spot
+  await still('6 - -', 'true true');
+  await still('5 - -', 'true false');
+  await still('5 3 3', 'true true'); // made bigger: 3 metres past its circle
+  await still('- - -', 'true false'); // without a reach: 5 metres
+  await still('- - 3', 'true true'); // and 3 past the circle the core gives
+  await still('5 - 3', 'true false'); // the reach of the script stands while no admin changed the place
+  ann.move([0, 0, 10]); await sleep(300);
+  await still('5 - -', 'true true');
+  ann.say('/logout');
+  await until('the list of characters', () => ann.characters && !ann.data);
+  await still('5 - -', 'false false');
+  await ann.select();
+  ann.move([0, 0, 10]); await sleep(300);
+  await still('5 - -', 'false false'); // the same person, in the object of before
+  await said(s, `t_hold ${ann.id}`, /probe held/);
+  await still('5 - -', 'true true');
+  await ann.leave();
+  await until('ann to be gone', async () => (await said(s, `t_still ${ann.id} 5 - -`, /probe still (\w+ \w+)/))[1] === 'false false', 25000);
+  clean(s);
+}));
+
+await test('once: the second waits for nobody, another key is free, and an error lets go', on({}, async s => {
+  await said(s, 't_once', /probe once false true true 2 false broke true 3/);
+  clean(s);
+}));
+
+await test('nearestPlayer: the nearest other one, among those that fit, within reach', on({}, async s => {
+  const ann = await held(s, 'ann'), bob = await held(s, 'bob', [4, 0, 10]), cy = await held(s, 'cy', [0, 2, 10]);
+  await said(s, `t_nearest ${ann.id}`, new RegExp(`probe nearest ${cy.id} 2 ${bob.id} nil nil nil`));
+  clean(s);
+}));
 
 // The numbers in the pull request: one thread, one call after the other.
 const N = Number(process.env.XEL_BURST || 1000);

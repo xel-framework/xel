@@ -258,6 +258,20 @@ await test('not while someone waits; given up; gone with logging out; and so man
   await tom.told(/enough for now/, from);
 });
 
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: a taxi called and cancelled from it', async () => {
+  const home = await phone(bob, 'xel_taxi');
+  same([home.name, home.under, home.first.text], ['Taxi', 'No taxi called', 'Call a taxi'], 'before');
+  const waits = await phone(bob, 'xel_taxi', home.first.go);
+  same([waits.under, waits.first.text], ['Looking for a driver', 'Cancel'], 'called');
+  bob.ui = {};
+  await phone(bob, 'xel_taxi', waits.first.go);
+  await bob.fill({});
+  await until('the taxi to be cancelled', async () => (await phone(bob, 'xel_taxi')).under === 'No taxi called');
+});
+
 await test('rubbish from a player\'s game, and no script error', async () => {
   for (const junk of [null, -1, 'x', {}, [], true]) bob.emit('xel_taxi:hello', junk, junk);
   await sleep(400);

@@ -32,15 +32,17 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_society`](addons/xel_society.md) | Companies: the account, the staff, hiring |
 | [`xel_jobs`](addons/xel_jobs.md) | Police, ambulance, calls for help |
 | [`xel_chat`](addons/xel_chat.md) | Speech by distance, `/me`, `/do`, whispers |
-| [`xel_emotes`](addons/xel_emotes.md) | 1,982 gestures, in a menu or by name |
+| [`xel_emotes`](addons/xel_emotes.md) | 1,994 gestures, in a menu or by name |
 | [`xel_clothing`](addons/xel_clothing.md) | A clothes shop: try on, pay, keep |
 | [`xel_character`](addons/xel_character.md) | The character screen: face, skin, hair, beard, body, tattoos, outfit |
+| [`xel_tattoos`](addons/xel_tattoos.md) | The pictures of more tattoos, for the character screen |
+| [`xel_streetwear`](addons/xel_streetwear.md) | The pictures of the street people's clothes, for the character screen |
 | [`xel_id`](addons/xel_id.md) | The ID card: look at yours, show it to someone close |
 | [`xel_radio`](addons/xel_radio.md) | The radio, in writing: frequencies, some kept for the police and the ambulance |
 | [`xel_report`](addons/xel_report.md) | Players ask the staff for help, the staff answers from a menu |
 | [`xel_bug`](addons/xel_bug.md) | For test servers: players report bugs, and the errors of every script are gathered |
 | [`xel_fishing`](addons/xel_fishing.md) | Fishing spots, and a market that buys the catch |
-| [`xel_robbery`](addons/xel_robbery.md) | The game's own shop robberies: the police told, the money paid in marked bills. XEL's own hold-ups of stores, pawn shops, jewellers and banks, off by default |
+| [`xel_robbery`](addons/xel_robbery.md) | The game's own shop robberies: the police told, the money paid in dirty money. XEL's own hold-ups of stores, pawn shops, jewellers and banks, off by default |
 | [`xel_grow`](addons/xel_grow.md) | Cannabis grown as real objects: water, feed, stages, harvest, drying, a buyer; thieves and the police |
 | [`xel_delivery`](addons/xel_delivery.md) | Rounds of parcels to the places of your map, for anyone |
 | [`xel_farm`](addons/xel_farm.md) | Jobs that staff make in the game with `/farm`: steps, crews, levels. Post, pizzas, a mine, water, baggage as templates |
@@ -50,6 +52,9 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_school`](addons/xel_school.md) | A driving school: the theory test, then a test for cars, motorbikes and trucks |
 | [`xel_taxi`](addons/xel_taxi.md) | Work for taxi drivers: calls, a meter, and fares when nobody calls |
 | [`xel_rope`](addons/xel_rope.md) | Tie someone up with a rope, untie them, struggle free |
+| [`xel_carry`](addons/xel_carry.md) | Carry someone who is awake over the shoulder |
+| [`xel_gunparts`](addons/xel_gunparts.md) | Suppressors, lights and sights on the gun in one's hand, drawn by the game itself |
+| [`xel_phone`](addons/xel_phone.md) | Emergency calls, a taxi, one's vehicles and small ads in the game's own phone; a script can add its own app |
 | [`xel_ads`](addons/xel_ads.md) | Small ads in the chat, and a line for companies |
 | [`xel_bag`](addons/xel_bag.md) | Take somebody's bag: hands up, or from behind |
 | [`xel_trunk`](addons/xel_trunk.md) | Trunks and gloveboxes of vehicles, kept with the plate; the owner, who has a key, the police and staff |
@@ -57,13 +62,15 @@ XEL is free and open source. If someone sells it to you, you can get it for free
 | [`xel_dice`](addons/xel_dice.md) | Dice and a coin, read by those nearby |
 | [`xel_landmarks`](addons/xel_landmarks.md) | The game's shops and petrol stations on the map. Each player chooses what they see |
 | [`xel_casino`](addons/xel_casino.md) | A casino: chips, roulette, blackjack, slot machines and a wheel of fortune, on screens of their own |
+| [`xel_decor`](addons/xel_decor.md) | Your own pictures as map icons, and objects around a place from map files, chosen in `/place` |
+| [`xel_doors`](addons/xel_doors.md) | The city's doors, locked and opened by a job, a gang, a key or a code |
 | [`xel_template`](addons/xel_template.md) | An example to start your own script from |
 
 Only `xel_core` is needed. The others are ordinary scripts that use nothing you can't use.
 
 ## Status
 
-Version 1.1.2, for build 197 of the platform (release p11.202) or newer. It is tested on the official p11.203 release (build 198) with
+Version 1.2.0, for build 197 of the platform (release p11.202) or newer. It is tested on build 215 with
 scripted players, who join over the network, trade, work, get hurt and leave in the middle of it, and played in the game
 since 15 December 2026. It is new: the newest parts, such as gestures and getting up after a fall, may still need fixing,
 and controllers and servers with many real players are still to be tried. It is still experimental: tell us what to fix on

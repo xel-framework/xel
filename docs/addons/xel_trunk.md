@@ -10,8 +10,9 @@ restarts.
 | **Glovebox** | Sitting in the driver's seat or the one beside it | `glovebox:<plate>` |
 
 Items move through the core's inventory, as between the pockets and any stash: nothing is made twice, and two people can
-have the same trunk open, each seeing what the other does. As with every stash, it closes once they are 8 metres from where
-they opened it: a glovebox opened while driving closes after a few metres.
+have the same trunk open, each seeing what the other does. It closes once they are 8 metres from the
+vehicle, or the vehicle is gone: when it drives off with the trunk open, nobody reaches in any more. A glovebox stays open
+on the road.
 
 ## Where it is offered
 

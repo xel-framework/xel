@@ -35,6 +35,7 @@ For looking things up, with any program that opens SQLite files. Stop the server
 | `xel_inventories` | Pockets (`player:<citizen id>`) and stashes |
 | `xel_vehicles` | Papers of vehicles |
 | `xel_places` | Places put down with `/place` |
+| `xel_zones` | Zones drawn with `/zone` |
 | `xel_societies` | Shared accounts |
 | `xel_meta` | The version of these tables, the starting point set with `/setspawn` |
 

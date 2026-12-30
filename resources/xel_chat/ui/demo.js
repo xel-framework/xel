@@ -27,7 +27,7 @@
     { kind: 'near', author: 'Marcus Webb', text: 'My leg. I fell off the pier, do not ask how.', color: [242, 187, 124] },
     { kind: 'me', author: 'Rosa Delgado', text: 'kneels down and opens her first aid kit.' },
     { kind: 'do', author: 'Marcus Webb', text: 'The ankle is swollen and turning blue.' },
-    { kind: 'say', author: 'Ines', text: 'brb, two minutes', tag: { text: 'Staff', color: [127, 217, 122] } },
+    { kind: 'say', author: 'Ines', text: 'brb, two minutes', tag: { text: 'Staff', color: [127, 217, 122], staff: true } },
     { kind: 'whisper', author: 'Ines Okafor', text: 'Do not tell him about the boat.' },
     { kind: 'whisper', to: 'Ines Okafor', text: 'What boat?' },
     { kind: 'near', author: '<b>Not bold</b>', text: '<img src=x onerror=alert(1)> is only text.', tag: { text: 'Police', color: [60, 90, 200] } },

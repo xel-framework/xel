@@ -20,7 +20,10 @@ Config = {
 	-- gestures of Config.gestures below (false: none).
 	-- alone: someone left in handcuffs with no police on duty within `metres` for `minutes` gets out of them, so that
 	-- nobody is stuck when an officer leaves the game. 0 minutes: never.
-	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, alone = { minutes = 10, metres = 60 } },
+	-- game: with `anims`, the game's own stance, hands behind the back, on a platform build that has it (`ped.cuff`, after build
+	-- 198); an older one plays `Config.gestures.cuffed`. false: that pose for everyone. Where the platform has `cuff`, the server
+	-- puts it on, and other resources can ask it who is in handcuffs.
+	cuffs = { grade = 0, item = "handcuffs", ms = 0, freeze = true, anims = true, game = true, alone = { minutes = 10, metres = 60 } },
 	-- consent: someone who is neither in handcuffs, tied up nor on the ground is asked first, and may say no (false:
 	-- searched without a word). pause: seconds between two such questions by one officer.
 	search = { grade = 0, ms = 4000, consent = true, pause = 10 },
@@ -46,26 +49,28 @@ Config = {
 	-- limit: in `hours` hours, one character gets at most `times` times the `max` of each thing (a line's own `limit`: that
 	-- many instead). Without a limit, one could take, put away and take again for ever. limit = false: no limit. Left
 	-- out: 12 hours and 3 times for a job of type "law", no limit for the others.
+	-- group: a name of Config.text.armouryGroups. A list of more than 12 things asks for that first, as the game's own takes 12.
 	armouries = {
 		police = {
 			job = "police",
 			limit = { hours = 12, times = 3 },
 			items = {
-				{ name = "handcuffs", grade = 0, max = 2 },
-				{ name = "radio", grade = 0, max = 1 },
-				{ name = "flashlight", grade = 0, max = 1 },
-				{ name = "evidencebag", grade = 0, max = 20, count = 5 },
-				{ name = "bandage", grade = 0, max = 5 },
-				{ name = "stungun_shocker", grade = 0, max = 1 }, -- what the platform can't put in a hand yet isn't shown
-				{ name = "pistol", grade = 1, max = 1 },
-				{ name = "ammo_pistol", grade = 1, max = 120, count = 30 },
-				{ name = "flashbang", grade = 2, max = 2 },
-				{ name = "shotgun_moreland", grade = 2, max = 1 },
-				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10 },
-				{ name = "rifle_556", grade = 3, max = 1 },
-				{ name = "ammo_rifle", grade = 3, max = 180, count = 60 },
-				{ name = "rifle", grade = 3, max = 1 },
-				{ name = "ammo_sniper", grade = 3, max = 40, count = 10 },
+				{ name = "handcuffs", grade = 0, max = 2, group = "gear" },
+				{ name = "radio", grade = 0, max = 1, group = "gear" },
+				{ name = "flashlight", grade = 0, max = 1, group = "gear" },
+				{ name = "evidencebag", grade = 0, max = 20, count = 5, group = "gear" },
+				{ name = "bandage", grade = 0, max = 5, group = "gear" },
+				{ name = "bulletproof_vest", grade = 0, max = 1, group = "gear" }, -- of xel_character: not shown without it
+				{ name = "stungun_shocker", grade = 0, max = 1, group = "weapons" }, -- what the platform can't put in a hand yet isn't shown
+				{ name = "pistol", grade = 1, max = 1, group = "weapons" },
+				{ name = "ammo_pistol", grade = 1, max = 120, count = 30, group = "rounds" },
+				{ name = "flashbang", grade = 2, max = 2, group = "weapons" },
+				{ name = "shotgun_moreland", grade = 2, max = 1, group = "weapons" },
+				{ name = "ammo_shotgun", grade = 2, max = 40, count = 10, group = "rounds" },
+				{ name = "rifle_556", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_rifle", grade = 3, max = 180, count = 60, group = "rounds" },
+				{ name = "rifle", grade = 3, max = 1, group = "weapons" },
+				{ name = "ammo_sniper", grade = 3, max = 40, count = 10, group = "rounds" },
 			},
 		},
 		ambulance = {
@@ -128,22 +133,40 @@ Config = {
 			queue = 5, -- alerts waiting for an answer, each officer; one more pushes out the oldest
 			keys = { yes = "y", no = "n" }, -- keyboard keys, as the platform names them
 			others = true, -- the others told who goes
+			clear = "code4", -- what one on duty types there to end the alert for everybody; "": no such command
+			clearReach = 60, -- metres from the place, at least; a wider zone is its own reach
 			radius = 60, -- metres of the zone drawn around the place, unless the alert says; 0: only the place
-			ring = 8, -- points that draw the zone's edge on the map (the platform has no filled circle yet)
+			ring = 8, -- points that draw the zone's edge on a platform that has no areas of the map; elsewhere it is a disc
 			flash = 60, -- seconds the alert flashes on the map, from when it is raised; 0: never
 			blink = 0.5, -- seconds on, then as long off, while it flashes
 			-- true on a platform build whose map.marks take `flash`: the game blinks the marks itself, and no list is
 			-- sent twice a second. Builds without it ignore `flash`: leave false there, or nothing would blink.
 			buildFlash = false,
 		},
+		-- Crimes the game's own people see, as in the game: not everybody calls, and stopping the one who calls stops
+		-- the call. Needs a platform with the `crime` event, and in server.toml `wanted = true`, `max_wanted = 1` and
+		-- `cops = false` (no officers of the game's). Without them nothing is ever reported. No released build has the
+		-- event yet, so it is off: then the game gives no star at all, for a crime or for a stolen car's tracker.
+		crimes = {
+			on = false,
+			heard = false, -- shots nobody saw too
+			stars = false, -- true: the game's own wanted star stays, for a server where its officers are on too
+			jobs = { "law" }, -- job types told; nobody of them on duty: nothing
+			pause = 60, -- seconds between two alerts about the same player
+			apart = 150, -- metres: with an alert this near under way, no second one
+			radius = 80, -- metres of the zone; the place is somewhere in it
+			seconds = 240, -- how long it stays on their map
+			icon = "blip_wanted_star_fill", colour = "red",
+		},
 	},
 }
 
 -- What the bodies do, with `cuffs.anims`: dict and clip are the game's own names ({sex} becomes male or female), ms
--- how long a gesture lasts. `cuffed` loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
+-- how long a gesture lasts. `cuffed` is for a platform build without the game's own handcuffed stance (`cuffs.game`), and with
+-- that off: it loops on whoever is in handcuffs, on foot (they are still led by /escort, the pose
 -- held). The others are the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. false
 -- for none. These names come from the public list of the game's clips XEL's gestures come from, not yet seen with
--- handcuffs in the game: the game's own hands-behind-the-back pose isn't known. Other poses of that list:
+-- handcuffs in the game. Other poses of that list:
 -- "gameplay@interaction_ped@surrender@idle" "idle" (hands up, the default), "ambient@scenarios@stand@police@guard@{sex}_a@average@base"
 -- "base", "ambient@scenarios@stand@wait@{sex}_a@average@base" "base".
 Config.gestures = {
@@ -234,6 +257,8 @@ Config.text = {
 		fineTextWhy = "{name} fines you {amount} for: {reason}. Do you pay?",
 		fineAsked = "{name} has been asked to pay.",
 		fineRefused = "{name} won't pay.",
+		fineOwed = "{name} won't pay now: {amount} is in their bills.",
+		fineYouOwe = "You owe this fine: {amount}. It is in your bills (/bills).",
 		finePaid = "{name} paid {amount}.",
 		youPaid = "You paid {amount}.",
 		fineReason = "Fine",
@@ -249,6 +274,7 @@ Config.text = {
 
 		-- Armoury
 		armoury = "Armoury",
+		armouryGroups = { gear = "Equipment", weapons = "Weapons", rounds = "Rounds", other = "Others" },
 		armouryPrompt = "Get your equipment",
 		armouryHelp = "For people on duty",
 		armouryEmpty = "There is nothing here for you.",
@@ -339,13 +365,29 @@ Config.text = {
 		directions = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" },
 		callSent = "Your call went out.",
 		callNobody = "Nobody is on duty to take your call.",
+		phoneApp = "Emergency",
+		phoneUnder = "Police and ambulance",
+		phoneQuick = "Call for help",
+		phoneOther = "Something else",
+		phoneText = "What is happening",
+		phoneHurt = "Someone is hurt",
+		phoneCrash = "A road accident",
+		phoneTheft = "A theft",
+		phoneDanger = "Someone is armed",
 		alertTitle = "Dispatch",
 		alertAsk = "{text} Respond? [{yes}] yes / [{no}] no",
 		alertGo = "You respond: GPS set to {place}.",
 		alertNoRoute = "No GPS route on this build: follow the flashing zone on the map.",
 		alertNo = "Declined.",
 		alertGone = "That alert is over.",
+		crimeSeen = "Someone called: a crime, near the place marked on your map.",
+		crimeHeard = "Shots heard near the place marked on your map.",
+		crimePlace = "the place marked",
+		crimeLabel = "Witness",
 		alertOther = "{name} responds to {place}.",
+		helpClear = "End the alert where you are: nothing left to do there",
+		clearNone = "There is no alert here.",
+		cleared = "{name}: all clear at {place}. The alert is over.",
 
 		-- Why the core said no
 		reasons = {
@@ -433,6 +475,8 @@ Config.text = {
 		fineTextWhy = "{name} vous met une amende de {amount} pour : {reason}. Payer ?",
 		fineAsked = "On demande à {name} de payer.",
 		fineRefused = "{name} refuse de payer.",
+		fineOwed = "{name} refuse de payer : {amount} dans ses factures.",
+		fineYouOwe = "Vous devez cette amende : {amount}. Elle est dans vos factures (/bills).",
 		finePaid = "{name} a payé {amount}.",
 		youPaid = "Vous avez payé {amount}.",
 		fineReason = "Amende",
@@ -447,6 +491,7 @@ Config.text = {
 		licences = { weapon = "armes", driver = "conduite", bike = "moto", truck = "camion" },
 
 		armoury = "Armurerie",
+		armouryGroups = { gear = "Équipement", weapons = "Armes", rounds = "Munitions", other = "Autres" },
 		armouryPrompt = "Prendre votre équipement",
 		armouryHelp = "Pour les personnes en service",
 		armouryEmpty = "Il n'y a rien ici pour vous.",
@@ -532,13 +577,29 @@ Config.text = {
 		directions = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest" },
 		callSent = "Votre appel est parti.",
 		callNobody = "Personne n'est en service pour répondre.",
+		phoneApp = "Urgences",
+		phoneUnder = "Police et ambulance",
+		phoneQuick = "Appeler à l'aide",
+		phoneOther = "Autre chose",
+		phoneText = "Ce qui se passe",
+		phoneHurt = "Quelqu'un est blessé",
+		phoneCrash = "Un accident de la route",
+		phoneTheft = "Un vol",
+		phoneDanger = "Quelqu'un est armé",
 		alertTitle = "Central",
 		alertAsk = "{text} Intervenir ? [{yes}] oui / [{no}] non",
 		alertGo = "Vous intervenez : GPS réglé sur {place}.",
 		alertNoRoute = "Pas d'itinéraire GPS sur cette version : suivez la zone qui clignote sur la carte.",
 		alertNo = "Refusé.",
 		alertGone = "Cette alerte est terminée.",
+		crimeSeen = "Un témoin a appelé : un crime près du lieu marqué sur votre carte.",
+		crimeHeard = "Des coups de feu entendus près du lieu marqué sur votre carte.",
+		crimePlace = "le lieu marqué",
+		crimeLabel = "Témoin",
 		alertOther = "{name} intervient : {place}.",
+		helpClear = "Clore l'alerte là où vous êtes : plus rien à faire sur place",
+		clearNone = "Aucune alerte ici.",
+		cleared = "{name} : rien à signaler, {place}. L'alerte est terminée.",
 
 		reasons = {
 			not_enough_money = "Cette personne n'a pas de quoi payer.",

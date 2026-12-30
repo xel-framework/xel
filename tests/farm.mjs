@@ -48,6 +48,17 @@ go("t_give", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):addItem(w
 go("t_society", function(w) return tostring(XEL.society.balance(w[1])) end)
 go("t_job", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):setJob(w[2], tonumber(w[3]) or 0)) end)
 go("t_duty", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):setDuty(w[2] == "on")) end)
+go("t_stow", function(w)
+	local n, why = XEL.getPlayer(tonumber(w[1])):stow(w[2], tonumber(w[3]))
+	return tostring(n) .. " " .. tostring(why)
+end)
+go("t_bag", function(w)
+	local bag, why = XEL.getPlayer(tonumber(w[1])):getBag()
+	local n = 0
+	for _, item in bag and bag.items or {} do if item.name == w[2] then n += item.count end end
+	return bag and tostring(n) or tostring(why)
+end)
+go("t_take", function(w) return tostring(XEL.getPlayer(tonumber(w[1])):removeItem(w[2], tonumber(w[3]))) end)
 go("t_deal", function(w)
 	local ok, why = XEL.getPlayer(tonumber(w[1])):exchange(json.decode(table.concat(w, " ", 2)), "Test")
 	return tostring(ok) .. " " .. tostring(why)

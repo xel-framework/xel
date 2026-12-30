@@ -104,26 +104,26 @@ await test('three an hour, also after leaving and with another character', async
 });
 
 await test('a company: its name and colour, and it pays', async () => {
-  await silent(ann, '/announce hello', /no ads of its own/);
+  await silent(ann, '/advert hello', /no ads of its own/);
   await s.run(`setjob ${ann.id} mechanic 0`, /mechanic/i);
   await until('the job', () => ann.data.job.name === 'mechanic');
-  await silent(ann, '/announce hello', /grade doesn't let you/);
+  await silent(ann, '/advert hello', /grade doesn't let you/);
   await s.run(`setjob ${ann.id} mechanic 1`, /mechanic/i);
-  await silent(ann, '/announce hello', /off duty/);
+  await silent(ann, '/advert hello', /off duty/);
   await s.run(`t_duty ${ann.id}`, /t_duty: true/);
-  await silent(ann, '/announce hello', /company can't pay/);
+  await silent(ann, '/advert hello', /company can't pay/);
   await s.run('t_give mechanic 30', /t_give: /);
-  const before = bank(ann), line = await ad(ann, 'Repairs all day', '/announce');
+  const before = bank(ann), line = await ad(ann, 'Repairs all day', '/advert');
   same(line.author, `Mechanic (#${ann.id})`, 'from'); same(JSON.stringify(line.color), '[240,140,60]', 'colour');
   same(await company('mechanic'), 10, 'the company'); same(bank(ann), before, 'her bank');
   await pause();
-  await silent(ann, '/announce again', /company can't pay/);
+  await silent(ann, '/advert again', /company can't pay/);
   same(await company('mechanic'), 10, 'the company');
 });
 
 await test('in handcuffs or down: none', async () => {
   await s.run(`t_cuff ${ann.id} true`, /t_cuff: true/);
-  await silent(ann, '/announce help', /in your state/); await silent(ann, '/ad help', /in your state/);
+  await silent(ann, '/advert help', /in your state/); await silent(ann, '/ad help', /in your state/);
   await s.run(`t_cuff ${ann.id} false`, /t_cuff: true/);
 });
 
@@ -177,6 +177,30 @@ await test('gone right after sending: paid and out, or neither', async () => {
     if (!ann.data) await ann.select(ann.characters.list.findIndex(c => c.citizenid === id));
     same(bank(ann), before - out * 50, `with ${out} out, the bank`);
   }
+});
+
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: placed from it, read, and taken down by who wrote it only', async () => {
+  await s.run('most 50', /most/);
+  await sleep(GAP * 1000);
+  let from = ann.events.length;
+  await phone(ann, 'xel_ads', 'new');
+  await until('the form', () => ann.ui.kind === 'dialog');
+  await ann.fill({ text: 'A green kayak' });
+  await ann.told(/Your ad is out/, from);
+  const home = await phone(bob, 'xel_ads'), row = home.rows.find(r => /green kayak/.test(r.text));
+  if (!row) throw new Error(JSON.stringify(home));
+  const page = await phone(bob, 'xel_ads', row.go), his = JSON.stringify(page);
+  if (!page.deep || !/A green kayak/.test(his) || /remove:/.test(his)) throw new Error(his);
+  const gone = row.go.replace('ad:', 'remove:');
+  from = bob.events.length;
+  await phone(bob, 'xel_ads', gone);
+  await bob.told(/not allowed/, from);
+  if (!JSON.stringify(await phone(ann, 'xel_ads', row.go)).includes(gone)) throw new Error('she can\'t take hers down');
+  if (JSON.stringify(await phone(ann, 'xel_ads', gone)).includes('green kayak')) throw new Error('still there');
+  for (const junk of [7, {}, 'ad:', 'ad:999999', 'remove:x', 'x'.repeat(500)]) if (!(await phone(bob, 'xel_ads', junk))?.name) throw new Error(`no answer to ${JSON.stringify(junk)}`);
 });
 
 await test('no script error', async () => {

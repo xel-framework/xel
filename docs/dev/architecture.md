@@ -24,7 +24,7 @@ resources/xel_core/
 | `money.luau`, `society.luau` | Money of characters, shared accounts, the list of movements |
 | `inventory.luau` | Slots, weight, stashes, and what players ask of them |
 | `characters.luau` | One object per character |
-| `vehicles.luau`, `weapons.luau`, `places.luau` | What their names say |
+| `vehicles.luau`, `weapons.luau`, `places.luau`, `zones.luau` | What their names say |
 | `sessions.luau` | From connecting to playing, and back |
 | `life.luau` | What goes on by itself: hunger, salaries, going down, saving positions |
 | `rpc.luau` | What other resources can ask |
@@ -112,6 +112,14 @@ that asked checks them against what it offered.
 Places live in the core, and what happens there in the resource that registered the type. The player's game gets
 the list, shows the prompt and the marks, and says when the key is pressed. The core checks the distance, the job
 and the state, then tells every resource; the one that owns the type runs its function.
+
+## Zones
+
+The core keeps the zones staff draw, and gives their shapes by name. Who goes in and out is worked out by the SDK, in
+each resource: functions can't go from one resource to another, `zone:contains` answers without waiting, and what a
+resource made goes with it when it stops. `xel:zoneChanged` tells every resource of a change. While a member of the staff draws, only
+their game gets the shape, and the page draws its walls where the camera sees them (`client/walls.luau`). Where the camera
+can't be read, `client/zones.luau` shares the game's 16 marks between it and the places.
 
 ## Changing things
 

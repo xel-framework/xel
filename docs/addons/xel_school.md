@@ -7,6 +7,7 @@ A driving school. A player passes the theory test once, then a driving test for 
 - A question of your own goes in `questions.luau`, with one of the signs of `ui/pictures.js` as its `picture`.
 - The driving test: a vehicle of the school, check points to follow, a speed limit. Driving too fast or a knock is a fault.
   Three faults, 15 seconds out of the vehicle or 10 minutes and it is over.
+- A check point counts for who drove there: the server measures the way.
 - A failed test ends at once: the driver is put out of the vehicle, and it goes. They start again from the desk, a few
   minutes later (`test.pause`), and pay again: each test is paid.
 

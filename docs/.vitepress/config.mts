@@ -40,6 +40,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Looks', link: '/xel_core/configuration/looks' },
           { text: 'Vehicle names', link: '/xel_core/configuration/vehicles' },
           { text: 'People and animals', link: '/xel_core/configuration/peds' },
+          { text: 'The game\'s food', link: '/xel_core/configuration/meals' },
           { text: 'Gestures', link: '/xel_core/configuration/anims' },
           { text: 'Languages', link: '/xel_core/configuration/languages' },
         ],
@@ -73,10 +74,12 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       },
       { text: 'Interface', link: '/xel_core/interface' },
       { text: 'Places', link: '/xel_core/places' },
+      { text: 'Zones', link: '/xel_core/zones' },
       { text: 'Interaction', link: '/xel_core/interaction' },
       { text: 'Job menu', link: '/xel_core/jobmenu' },
       { text: 'Inventory', link: '/xel_core/inventory' },
       { text: 'Blips', link: '/xel_core/blips' },
+      { text: 'Animations', link: 'https://xel-anims.37-27-148-191.sslip.io/' },
       { text: 'Vehicles', link: '/xel_core/vehicles' },
       { text: 'Speedometer', link: '/xel_core/speedometer' },
       { text: 'Database', link: '/xel_core/database' },
@@ -100,6 +103,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'The gestures of xel_emotes', link: '/addons/xel_emotes-list' },
       { text: 'xel_clothing', link: '/addons/xel_clothing' },
       { text: 'xel_character', link: '/addons/xel_character' },
+      { text: 'xel_tattoos', link: '/addons/xel_tattoos' },
+      { text: 'xel_streetwear', link: '/addons/xel_streetwear' },
       { text: 'xel_id', link: '/addons/xel_id' },
       { text: 'xel_radio', link: '/addons/xel_radio' },
       { text: 'xel_report', link: '/addons/xel_report' },
@@ -115,13 +120,18 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'xel_school', link: '/addons/xel_school' },
       { text: 'xel_taxi', link: '/addons/xel_taxi' },
       { text: 'xel_rope', link: '/addons/xel_rope' },
+      { text: 'xel_carry', link: '/addons/xel_carry' },
       { text: 'xel_ads', link: '/addons/xel_ads' },
       { text: 'xel_bag', link: '/addons/xel_bag' },
       { text: 'xel_dev', link: '/addons/xel_dev' },
+      { text: 'xel_gunparts', link: '/addons/xel_gunparts' },
       { text: 'xel_dice', link: '/addons/xel_dice' },
+      { text: 'xel_phone', link: '/addons/xel_phone' },
       { text: 'xel_casino', link: '/addons/xel_casino' },
       { text: 'xel_loading', link: '/addons/xel_loading' },
       { text: 'xel_landmarks', link: '/addons/xel_landmarks' },
+      { text: 'xel_decor', link: '/addons/xel_decor' },
+      { text: 'xel_doors', link: '/addons/xel_doors' },
       { text: 'xel_template', link: '/addons/xel_template' },
     ],
   },
@@ -138,6 +148,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Architecture', link: '/dev/architecture' },
       { text: 'Testing', link: '/dev/testing' },
+      { text: 'Pictures of the character screen', link: '/dev/character-photos' },
       { text: 'Making a release', link: '/dev/release' },
       { text: 'Internal contracts', link: '/dev/contracts' },
       { text: 'Native bridge (plan)', link: '/dev/native-bridge' },
@@ -151,7 +162,7 @@ function forAssistants(out: string) {
   const docs = join(out, '../..')
   const pages: { text: string, link: string }[] = []
   const walk = (items: DefaultTheme.SidebarItem[]) => items.forEach((i) => {
-    if (i.link) pages.push({ text: i.text ?? '', link: i.link })
+    if (i.link?.startsWith('/')) pages.push({ text: i.text ?? '', link: i.link })
     if (i.items) walk(i.items)
   })
   walk(sidebar)

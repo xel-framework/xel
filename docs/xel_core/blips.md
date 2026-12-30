@@ -27,8 +27,8 @@ Staff put marks on the map from `/admin`, under **Blips**: choose a family, then
 it can take, then the name on the map and who sees it, everyone or one job. The blip goes where you stand.
 
 - They show on the **whole map**, wherever the player is. They do nothing else: no key, no mark on the ground.
-- The platform takes 100 marks from each resource (20 on older builds). Blips come first, nearest first, then the places
-  near the player, as many as [`blips.max`](configuration/main.md#blips), 100 in all at most.
+- 400 marks are on a player's map at once, on a platform whose `map.blips` has `tint`; 100 on one that doesn't. Blips come first,
+  nearest first, then the places near the player, as many as [`blips.max`](configuration/main.md#blips).
 - Each one can be changed from its line: name and who sees it, icon, colour, moved where you stand, or removed.
 - Who may: those who may use [`/place`](commands.md#place). They are places of the type `blip`, so `/place set` works on
   them too.
@@ -81,10 +81,25 @@ made. XEL tells the two kinds apart by the name, so an unnamed blip without a pi
 Colours came to the platform on 17 December 2026, after build 194. Before that, pins are white and the others black, and nothing breaks.
 :::
 
+## Two icons at one shop
+
+Where the game's own icons show, a shop of the city has the game's icon and yours. With `empty_world = true` in `server.toml`,
+as in XEL's [ready-to-play pack](../getting-started/ready-server.md), the game's are hidden already.
+
+Without an empty world, set this in `xel_core/config/config.luau`, then `restart xel_core`:
+
+```lua
+Config.blips.game = false
+```
+
+It takes a platform that has `map.hide_game_icons`; on an older one nothing changes. All the game's icons go, its gangs and strangers
+with its shops: the platform can't take off one alone. [`xel_landmarks`](../addons/xel_landmarks.md) brings the shops back, those that have a
+place of yours left out.
+
 ## In the list of the map
 
-The 12 marks nearest to a player, places or blips, also have a row in the list beside the game's map, under *Personal*: they pick one there and the
-map goes to it. The game keeps its other categories for its own places. `blips.listed = false` in the
+12 marks, places or blips, also have a row in the list beside the game's map, under *Personal*: a player picks one there and the map goes to it.
+The nearest of each kind come first (a bank, a garage, a clothes shop...), a kind being what its marks are called, then the nearest of the rest. The game keeps its other categories for its own places. `blips.listed = false` in the
 [configuration](configuration/main.md) takes them out. In that list a coloured place can show another icon, its colour's.
 
 ## Zooming out

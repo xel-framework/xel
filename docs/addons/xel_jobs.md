@@ -90,9 +90,10 @@ refuse.
 
 Gives or takes a licence, from any distance: `weapon`, `driver`, `bike` or `truck`.
 
-**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`)
+**Who may:** `law`, from the grade of the licence (2 for `weapon`, 1 for `driver`), never to themselves. Staff with the permission
+`command.licence` (admins have it) to anybody, themselves too, whatever their job.
 
-**Example:** `/licence give 12 weapon`
+**Example:** `/licence give 12 weapon`, or `/licence give me weapon` for staff
 
 ### /rescue
 
@@ -122,10 +123,14 @@ Full health for someone next to you who isn't down. `me` works. Uses up a bandag
 ```
 
 Puts someone into the vehicle you sit in or stand next to, on the first free seat of `Config.seatOrder`: the back first,
-then any free passenger seat. Only seats the vehicle has are tried, as their game counts them: in a vehicle of fewer than
-three passenger seats, which has no back bench, the seat next to the driver comes first. The server's console says which
-seat their game used, of how many (`putin: #2 in seat 0 of 1 passenger seats`). All three of you have to be close together, and the vehicle has to stand still. Standing next
-to several, it is the one you last sat in, else the nearest.
+then any free passenger seat. A seat where a player sits is passed over; with a player in each seat of the list, the
+vehicle is full and nobody is put in. For a van or a bus with more seats, add their numbers to the list. The server's
+console says which seat was used (`putin: #2 in seat 1`). All three of you have to be close together, and the vehicle has to stand still. Standing next to
+several, it is the one you last sat in, else the nearest.
+
+Where the platform can tell how many seats a vehicle has, only those are used: in a two-seater the person sits next to the
+driver. Where it can't, use a vehicle with a back bench: in a two-seater they can end up on the boot. And next to an empty
+driver's seat, the game may have them slide over to the wheel, unless the platform prevents it; in handcuffs they then get out.
 
 | | Who can be put in |
 |---|---|
@@ -141,6 +146,9 @@ vehicle, the vehicle still moving, an older platform build, or a person who coul
 close enough in their game).
 
 Needs platform build 194 in the game of the person who is moved. On an older one the officer is told.
+
+Where the platform has it (`seat_put` and `seat_leave`), the server asks the platform to seat them and to take them out, and XEL's script in
+their game has no say in it. The officer's game then says which seats the vehicle has, as it stands beside it.
 
 **Who may:** `law` and `medical`, from grade `seat.grade`
 
@@ -202,16 +210,30 @@ down too.
 
 **Example:** `/call911 Car crash, two people hurt`
 
+### /code4
+
+```text
+/code4
+```
+
+Ends the [alert](#alerts-the-dispatch) of the place you are at, for everybody it reached: it leaves their maps, and they
+read who said so.
+
+**Who may:** whoever the alert reached, on duty, within `dispatch.alerts.clearReach` metres of the place or inside its zone
+
 ## Alerts: the dispatch
 
 Other resources raise alerts for the jobs on duty, as a police dispatch does: the alarm of a robbery
 ([`xel_robbery`](xel_robbery.md)) is one. Each officer on duty in those jobs:
 
-- sees it on the map and the minimap: its icon, and a ring of points around it for the zone (`alerts.radius` metres,
-  `alerts.ring` points), which **flashes** for the first `alerts.flash` seconds;
+- sees it on the map and the minimap: its icon, and its zone as the game draws its police's, a disc of `alerts.radius` metres that
+  **flashes** red and blue for the first `alerts.flash` seconds, then stays, in dark red;
 - reads it in a notice and in the chat: *Alarm: hold-up at Grove St. shop. Respond? [Y] yes / [N] no*;
 - answers with a key, within `alerts.ask` seconds. **Y**: their GPS route goes there, and the others on duty read
   *Ann Dale responds to Grove St. shop.* **N**: put away. No answer: put away too.
+
+An alert ends by itself after the time its resource gave it. A robbery's ends a minute after the robbers have gone
+(`alertAfter` in `xel_robbery`), and an officer who is there ends any of them with [`/code4`](#code4).
 
 One question at a time for each officer: an alert raised while they are asked waits its turn (up to `alerts.queue`).
 The keys do nothing while the chat, the console or one of XEL's menus is open. Someone who comes on duty while an alert
@@ -221,12 +243,33 @@ What needs which build of the platform:
 
 | Part | Platform |
 |---|---|
-| The icon, the ring, the flashing, the notice, the keys | p11.202 and later. The flashing is XEL's: its marks are put on and off the map twice a second |
-| The GPS route | `map.waypoint` (p11.202). On a build without it, `SetNewWaypoint` where it is; otherwise they are told to follow the zone |
-| A filled circle for the zone | None yet: the platform's `AddBlipForRadius` draws nothing, and the game's call for it isn't known. The ring of points stands in for it |
+| The icon, the notice, the keys | p11.202 and later |
+| The GPS route | `map.waypoint` (p11.202). On a build without it they are told to follow the zone |
+| The zone as a disc | A build whose `map.blips` takes `radius`. On one without it a ring of `alerts.ring` points stands in for it, and XEL puts its marks on and off the map to make them flash |
 | The game blinking the marks itself | A platform build whose `map.marks` take `flash` (no released build yet). Set `alerts.buildFlash = true` there |
 
 On a build before map icons (195), a plain mark at the place, without the ring.
+
+### Crimes people see
+
+The game's own people see crimes: some call the police, some don't, and stopping the one who calls stops the call. When a
+call goes through, those on duty get an [alert](#alerts-the-dispatch) about where it was, not who did it. Nobody on duty:
+nothing. An officer on duty is never reported, and there is no second alert near one under way, such as a robbery's.
+
+It needs `dispatch.crimes.on = true` in the config, a platform with the `crime` event (no released build yet) and three lines
+in `server.toml`:
+
+```toml
+wanted = true
+max_wanted = 1
+cops = false
+```
+
+The game only thinks about crimes while it may give a star; `cops = false` keeps its own officers away, and XEL takes the
+star off as soon as it is there. Without the event or these lines, no crime is ever reported.
+
+With `on = false`, the default, the game may give no star at all, whatever they do: the police are the players. `stars = true`
+leaves the game's stars alone, on or off.
 
 ## Places
 
@@ -266,6 +309,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `cuffs.alone.minutes` | number | `10` | Someone in handcuffs with no police on duty near them for this long gets out of them. `0`: never |
 | `cuffs.alone.metres` | number | `60` | How near that is |
 | `cuffs.freeze` | boolean | `true` | Keeps more of the game's controls from someone in handcuffs: fists, grabbing, the game's own actions on people and things, the weapon wheel ([below](#handcuffs)). `false`: only what the core holds |
+| `cuffs.game` | boolean | `true` | The game's own handcuffed stance, hands behind the back, on a platform build that has it ([below](#gestures)). `false`: the pose of `Config.gestures` for everyone. Needs `cuffs.anims` |
 | `cuffs.anims` | boolean | `true` | The gestures of `Config.gestures`: a pose while in handcuffs, the officer's gesture. `false`: none |
 | `Config.gestures` | table | see below | `cuffed`: the pose, looped while in handcuffs on foot. `cuff`, `uncuff`, `seat`: the officer's, as they cuff, uncuff, or put someone in or take them out of a vehicle. Each `{ dict, clip, ms? }`, the game's own names (`{sex}` becomes `male` or `female`), or `false` for none |
 | `search.grade`, `search.ms` | number | `0`, `4000` | Who may search, how long |
@@ -284,7 +328,7 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `seat.grade`, `seat.ms` | number | `0`, `2500` | Who may put people into vehicles and take them out, how long |
 | `seat.reach` | number | `6` | Metres from the vehicle, for both people, and between them |
 | `seat.seconds` | number | `12` | How long the person's game may try, before the officer reads that it didn't work |
-| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first free one that the vehicle has. `0` is next to the driver, `1` and `2` are in the back. With fewer than three passenger seats, `0` comes first |
+| `Config.seatOrder` | list | `{ 1, 2, 3, 0 }` | Which seats `/putin` uses, the first one where no player sits. `0` is next to the driver, `1` and `2` are in the back |
 | `escort.grade` | number | `0` | Who may lead someone in handcuffs ([`/escort`](#escort)) |
 | `escort.far` | number | `10` | Metres apart at which it ends by itself |
 | `fleet.jobs` | table | `police`, `ambulance` | The [service vehicles](#service-vehicles) of each job |
@@ -300,11 +344,22 @@ allowed, from 0. Times called `ms` are in thousandths of a second.
 | `dispatch.alerts.queue` | number | `5` | Alerts waiting for one officer's answer. One more pushes out the oldest |
 | `dispatch.alerts.keys.yes`, `dispatch.alerts.keys.no` | string | `"y"`, `"n"` | The keyboard keys, as the platform names them |
 | `dispatch.alerts.others` | boolean | `true` | The others on duty told who responds |
+| `dispatch.alerts.clear` | string | `"code4"` | What one on duty types at the place to [end the alert](#alerts-the-dispatch) for everybody. `""`: no such command |
+| `dispatch.alerts.clearReach` | number | `60` | Metres from the place at which it works, at least. A wider zone is its own reach |
 | `dispatch.alerts.radius` | number | `60` | Metres of the zone drawn around the place, unless the alert says. `0`: only the place |
 | `dispatch.alerts.ring` | number | `8` | Points that draw the zone's edge (at most 16) |
 | `dispatch.alerts.flash` | number | `60` | Seconds an alert flashes from when it is raised. `0`: never |
 | `dispatch.alerts.blink` | number | `0.5` | Seconds on, then as long off, while it flashes |
 | `dispatch.alerts.buildFlash` | boolean | `false` | `true` on a platform build whose `map.marks` take `flash`: the game blinks the marks. Elsewhere leave it `false`, or nothing blinks |
+| `dispatch.crimes.on` | boolean | `false` | Whether [crimes people see](#crimes-people-see) raise an alert |
+| `dispatch.crimes.heard` | boolean | `false` | Shots nobody saw too |
+| `dispatch.crimes.stars` | boolean | `false` | `true`: the game's own wanted star stays, for a server that keeps the game's officers |
+| `dispatch.crimes.jobs` | list | `{ "law" }` | Types of jobs told |
+| `dispatch.crimes.pause` | number | `60` | Seconds between two alerts about the same player |
+| `dispatch.crimes.apart` | number | `150` | Metres from an alert under way within which there is no second one |
+| `dispatch.crimes.radius` | number | `80` | Metres of the zone. The place is somewhere in it |
+| `dispatch.crimes.seconds` | number | `240` | How long it stays on their map |
+| `dispatch.crimes.icon`, `dispatch.crimes.colour` | string | | Its mark: a [map icon](../xel_core/blips.md) and a colour |
 | `Config.text` | table | | Every text players read, by language |
 
 ### armouries
@@ -324,7 +379,7 @@ Config.armouries.sheriff = {
 | In a list | What it does |
 |---|---|
 | `job` | Who it is for |
-| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out). A `limit` of its own is how many one character gets in those `hours`, instead of `times` × `max` |
+| `items` | Each with a `name`, a `grade`, a `max` (how many one person may carry) and a `count` (how many come at a time, 1 if you leave it out). A `limit` of its own is how many one character gets in those `hours`, instead of `times` × `max`. `group` is a name of `Config.text.armouryGroups`: a list of more than 12 things asks for that first |
 | `limit` | `hours` and `times`: in that many hours, one character gets at most `times` times the `max` of each thing. The hours start with the first one taken. `false`: no limit. Left out: `12` and `3` for a job of type `law`, no limit for the others |
 
 What one was handed is kept through a restart, a reconnection and a change of job. The menu says when there is more.
@@ -339,7 +394,8 @@ The police and the ambulance take their cars from the job, not from their own ga
 vehicles appear.
 
 There, someone on duty picks one of their job's list, up to their grade. It comes out at the place's `vehiclespawn`
-(with `xel_garage`), else in front of them. It belongs to nobody: never in a garage list, it can't be sold, there is
+(with `xel_garage`), else in front of them. For several at once, add more of these places with `-2`, `-3`... after the name:
+the first with no vehicle on it is taken, and when none is free they are told there is no room. It belongs to nobody: never in a garage list, it can't be sold, there is
 nothing to pay to get it back. With [`xel_keys`](xel_keys.md), it starts for them and their colleagues on duty, and
 for nobody else.
 
@@ -379,7 +435,8 @@ below is true for them too. `/uncuff` frees them, and `/cuff` puts handcuffs on 
 | Walk, run, sprint or jump | Look around |
 | Get into a vehicle, fight, aim or use a weapon | Talk, write in the chat, use their voice |
 | Open their inventory, use, move or give an item | Be put into a vehicle and taken out with [`/putin`](#putin) and [`/takeout`](#takeout), and led with [`/escort`](#escort) |
-| Use a bank, a shop, a garage or any other place | Drive, if they were handcuffed at the wheel |
+| Use a bank, a shop, a garage or any other place | |
+| Drive: at the wheel, they are taken out of the car (`cuffs.freeze`) | |
 | Hand over cash, use the police and ambulance commands | |
 
 They are held still the way [`/freeze`](../xel_core/commands.md#freeze) holds someone: their game keeps those controls from
@@ -388,8 +445,8 @@ It and `/freeze` don't mix: letting a frozen person go doesn't take their handcu
 a frozen person move.
 
 Someone in handcuffs who sits in a vehicle has the key to get out kept from them too (`input.block`, platform build 193).
-**Don't count on it:** the platform takes the name of that control without promising that the game listens, and nobody has
-seen it work yet. So when someone put in by `/putin` gets out in handcuffs, the officer who did it is told at once.
+It was seen to hold on build 198, at the wheel. The server still doesn't count on it: when someone put in by `/putin` gets out in
+handcuffs, the officer who did it is told at once.
 
 With `cuffs.freeze` (on by default), `xel_jobs` keeps more of the game's controls from them, because a punch and a grab still
 went through in the game: the game's light and heavy punches and its block, its actions on the person they look at (grab,
@@ -399,6 +456,10 @@ rob, hand over a weapon, pick up, loot, pick a lock, copy a key, a car boot, cal
 keeps at most 16 controls from the game: the list goes from what matters most, and the rest stays on. **Don't count on any
 of these either:** the platform takes the names without promising that the game listens.
 
+Handcuffed at the wheel, the game takes them out of the car (`seat.leave`: it brakes first, then they get out as with the key).
+The engine is held off until they are out (`car.engine`, as `xel_keys` and `xel_fuel` do): keeping the pedals and the steering
+from them isn't enough, on build 198 the car drove on. A passenger stays in their seat.
+
 So the server doesn't rely on their game. In handcuffs, nobody is hurt by them: their fists, shoves, shots and anything
 they throw are cancelled before they reach anyone (a car they drive still hits). And the moment handcuffs go on, whatever
 is in their hand goes: bare hands where the platform can (after p11.201), else a melee or small weapon back to the pockets, else
@@ -407,7 +468,18 @@ hand, harmless.
 
 ### Gestures
 
-With `cuffs.anims`, someone in handcuffs takes the `cuffed` pose of `Config.gestures` while on foot and standing, asked
+With `cuffs.anims` and `cuffs.game` (both on by default), someone in handcuffs stands as the game's own characters do, hands
+behind the back. It takes a platform build with `ped.cuff` (after build 198), which keeps the stance through a walk, a vehicle and
+a respawn. The weapon in their hand goes first, as said above.
+
+Where the platform has it (`cuff`), the server puts these handcuffs on and takes them off, and XEL's script in their game asks
+for nothing. They follow the mark `cuffed`, whoever changes it: `/cuff`, a rope, the jail, the staff, a restart of the script. Every
+other resource can then ask the platform who is in handcuffs, with `cuffed(id)` on the server. Handcuffs another resource put on
+through the platform are left alone; XEL's go on once that one lets go. With `cuffs.game = false` the platform isn't asked.
+The platform keeps some controls from them by itself then, also with `cuffs.freeze = false`: attacks, aiming, running,
+jumping, the use button, getting into a vehicle and out of it.
+
+On an older platform build, or with `cuffs.game = false`, they take the `cuffed` pose of `Config.gestures` while on foot and standing, asked
 again every second (a move of the game may end it); it stops in a vehicle, on the ground, and when the handcuffs come off.
 They keep it while [led](#escort). The officer plays `cuff`, `uncuff` or `seat` for a moment as they act; walking ends it.
 A clip plays the whole body, so the officer leading someone has none.
@@ -422,8 +494,7 @@ Config.gestures = {
 ```
 
 **Not seen in the game yet.** These names come from the same public list of the game's clips as
-[`xel_emotes`](xel_emotes.md): the hands-up pose of someone who gives up, and a standing "inspect" for the officer. The game's
-own hands-behind-the-back pose for handcuffs isn't known. Other poses from that list to try for `cuffed`:
+[`xel_emotes`](xel_emotes.md): the hands-up pose of someone who gives up, and a standing "inspect" for the officer. Other poses from that list to try for `cuffed`:
 `"ambient@scenarios@stand@police@guard@{sex}_a@average@base"` and `"ambient@scenarios@stand@wait@{sex}_a@average@base"`, both
 with `clip = "base"`. One that doesn't exist does nothing.
 
@@ -463,6 +534,7 @@ local id, told = call("xel_jobs", "alert", {
 })
 -- id: its number, or nil and why. told: how many were asked.
 call("xel_jobs", "alertEnd", id) -- or the key: off the maps at once
+call("xel_jobs", "alertEnd", id, 60) -- or in a minute, never later than it would have
 ```
 
 `call` gives `nil` and why when `xel_jobs` isn't running: keep a way of your own then, as `xel_robbery` does. Or tell

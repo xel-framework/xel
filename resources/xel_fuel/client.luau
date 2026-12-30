@@ -6,6 +6,8 @@
 -- nothing): whoever else lets go, ours is back at once. And we never ask for "on", which
 -- would start an engine that another resource keeps off.
 
+-- It also reads a car's gauge once, after a pump of the game's was paid.
+
 local able = type(car) == "table" and type(car.engine) == "function"
 local held, again = false, false
 
@@ -42,3 +44,32 @@ on("tick", function()
 		let_go()
 	end
 end)
+
+-- What the tank has once it stops rising. The game takes the money before it pours, so a level that hasn't moved yet says
+-- nothing: it is watched until it rises. It never did: no answer, and the server goes by what was paid.
+net.on("xel_fuel:read", function(object)
+	if type(object) ~= "number" or type(car) ~= "table" or type(car.fuel) ~= "function" then
+		return
+	end
+	local first, last, still, looks = nil, nil, 0, 0
+	local function look()
+		local share = car.fuel(object)
+		first = first or share
+		still = if share and share == last then still + 1 else 0
+		last, looks = share or last, looks + 1
+		local rose = first and last > first + 0.005
+		if (rose and still >= 3) or looks >= 28 then
+			return net.emit("xel_fuel:read", object, if rose then last else nil)
+		end
+		set_timeout(250, look)
+	end
+	look()
+end)
+
+-- The game's own menu at its pumps has "Refuel" and "Repair". Repairs are a mechanic's here: that one is left out, and
+-- comes back when this resource stops. "Refuel" stays, with the game's words and price, but it is ours: the game's own script
+-- closes the game with some cars, and leaves the tank as it was with others.
+XEL.changeGameMenu("station", {
+	{ row = "repair", remove = true },
+	{ row = "refuel", event = "xel_fuel:pump" },
+})

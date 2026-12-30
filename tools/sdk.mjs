@@ -13,12 +13,19 @@ const check = args.includes('--check');
 const folder = args.find(a => !a.startsWith('--')) || join(root, 'resources');
 const sdk = readFileSync(join(root, 'resources/xel_core/sdk/xel.luau'), 'utf8');
 
+// A copy says the version of its resource, which scripts can't read: the core looks for newer ones (server/versions.luau).
+const stamped = (name) => {
+  const toml = join(folder, name, 'resource.toml');
+  const version = existsSync(toml) && readFileSync(toml, 'utf8').match(/^version\s*=\s*"(\d+\.\d+\.\d+)"/m)?.[1];
+  return version ? sdk.replace('local RELEASE: string? = nil', `local RELEASE: string? = "${version}"`) : sdk;
+};
+
 let old = 0;
 for (const name of readdirSync(folder)) {
   const copy = join(folder, name, 'xel.luau');
-  if (!existsSync(copy) || readFileSync(copy, 'utf8') === sdk) continue;
+  if (!existsSync(copy) || readFileSync(copy, 'utf8') === stamped(name)) continue;
   old++;
-  if (!check) writeFileSync(copy, sdk);
+  if (!check) writeFileSync(copy, stamped(name));
   console.log(`${name}: ${check ? 'old copy' : 'updated'}`);
 }
 console.log(old ? (check ? 'Run: node tools/sdk.mjs' : `${old} updated`) : 'every copy is up to date');

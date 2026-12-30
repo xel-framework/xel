@@ -26,6 +26,17 @@ the chosen item.
 
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
+## What they wear
+
+A small shirt in the head of the pockets opens one line of places: the hat, the glasses, the mask, the piercing, the necklace, the
+watch, the bracelet, the ring, the gloves and the bulletproof vest, and one for their clothes. What isn't worn shows faintly. Dragging a
+thing there puts it on, dragging it back to the pockets takes it off. Their clothes come off as one
+[folded outfit](../addons/xel_character.md#folded-outfits). It is closed at first and stays as they left it, and it is always with the
+pockets, whether a bag, a boot or a stash is open or not. Without the mouse, page up (or the left shoulder button) from the first row
+opens it and page down closes it.
+
+The places are those of the items with a [`wear`](configuration/items.md): no such item, no shirt.
+
 ## On the ground
 
 **Drop**, or a drag out of the window, puts things on the ground where the player stands. Whoever stands next to them gets the prompt to pick them up.
@@ -59,10 +70,7 @@ of who carries it.
 - What is in it isn't in the pockets: scripts that look for an item don't find it there, and a weapon in it can't be used.
 - It can't be destroyed with things in it.
 
-It isn't seen on the back of who carries it: platform p11.201 has no way to hang it there. `xel_bag` does it as soon as it has one
-(`props.attach`).
-
-With [`xel_bag`](../addons/xel_bag.md), players can take one off somebody.
+With [`xel_bag`](../addons/xel_bag.md), it is seen on the back of who carries it, and players can take one off somebody.
 
 ## Nothing twice
 
@@ -119,7 +127,7 @@ on pockets too (`"player:<citizen id>"`).
 | `XEL.call("inventory.get", id)` | As `player:getInventory()` |
 | `XEL.call("inventory.add", id, name, count, metadata)` | As `player:addItem`. `count` is needed |
 | `XEL.call("inventory.remove", id, name, count, slot)` | As `player:removeItem`. `count` is needed |
-| `XEL.call("inventory.setMetadata", id, slot, metadata)` | `true`, or `nil` and `not_enough_items` (an empty slot) or `invalid_metadata` |
+| `XEL.call("inventory.setMetadata", id, slot, metadata, was)` | `true`, or `nil` and `not_enough_items` (an empty slot; with `was`, also a thing whose metadata is no longer that) or `invalid_metadata` |
 | `XEL.call("inventory.clear", id)` | `true`. Everything in it is gone |
 
 ```lua
@@ -143,5 +151,5 @@ takes it out again.
 The game hands out weapons by itself too. So the server looks at each hit:
 one made with a weapon that isn't in the attacker's pockets is cancelled
 ([`weapons.enforce`](configuration/main.md#weapons)). A grenade, a molotov or another throwable is one throw for each
-item: in the hand there are as many as in the pockets, and each one thrown leaves them. It still counts for two minutes
+item: in the hand there are as many as in the pockets (as far as the game lets them carry; the rest stays in the pockets), and each one thrown leaves them. It still counts for two minutes
 after. [Guns and rounds](configuration/guns.md) has the guns and what they take. More in [limits](../limits.md).

@@ -72,14 +72,49 @@ end
 | `gesture(source, name)` | Plays a gesture of [`config/anims.luau`](../xel_core/configuration/anims.md) on someone, such as `"eat"`. False for a name it doesn't have |
 | `vehicleHud(source, values)` | Puts fuel, a seatbelt and the like on someone's [speedometer](../xel_core/speedometer.md#from-your-own-script) |
 | `interaction()` | `"native"` or `"menus"`: [`interaction`](../xel_core/configuration/main.md#interaction) of the config. A resource that puts the game's own prompt on its objects leaves it off with `"menus"`, and offers the same through menus |
+| `placeOffers(owner, icons, decors)` | Brings map icons and decors to `/place`: see [below](#icons-and-decors-for-place) |
 | `weapons()` | XEL's weapon names, with the platform's number of each |
 | `fillWheel(source)` | Fills their weapon wheel again from their pockets, after their game lost weapons XEL didn't take |
 | `isReady()`, `version()` | Whether the core has started, and which version it is |
 
-The others only read, but for `gesture`. To give money, take an item or change anything, use the SDK: those calls may wait for the core, and a direct call can't wait.
+The others only read, but for `gesture` and `placeOffers`. To give money, take an item or change anything, use the SDK: those calls may wait for the core, and a direct call can't wait.
 
 These are the core's only names for other resources. The SDK uses two more, `rpc` and `rpc.resend`, which belong to
 it: their arguments and answers may change with any version.
+
+### Icons and decors for /place
+
+What [`xel_decor`](../addons/xel_decor.md) does, a resource of yours can do: say every two seconds which map icons and decors it
+brings, and hear which places want one of its decors. They leave `/place` ten seconds after it last said so.
+
+```lua
+set_interval(2000, function()
+	local places = call("xel_core", "placeOffers", "my_art", { { name = "anchor", label = "Harbour" } }, { { name = "tent", label = "Tent" } })
+	for _, place in places or {} do
+		print(place.id, place.decor, place.x, place.y, place.z, place.heading) -- put your objects there
+	end
+end)
+```
+
+`"my_art"` is the name of your resource. `nil` means that the core isn't running: leave what stands there. A name is 1 to 32
+small letters, digits, `_` and `-`; an icon's doesn't start with `blip_` or `0x`. 64 of each are taken.
+
+The game lets only the resource that has a picture draw it. So its client script asks each second for the marks to draw, and
+draws them itself:
+
+```lua
+-- client.luau
+local anchor = map.icon("anchor", "icons/anchor.png")
+set_interval(1000, function()
+	local marks = {}
+	for _, m in call("xel_core", "iconMarks", "my_art", anchor and { "anchor" } or {}) or {} do
+		table.insert(marks, { x = m.x, y = m.y, z = m.z, kind = "place", label = m.label, icon = anchor, icon_colour = m.colour or "teal", listed = m.listed })
+	end
+	map.marks(marks)
+end)
+```
+
+Name only the pictures you can draw now: a place with any other keeps the game's icon of its type.
 
 ### The two sides
 
@@ -136,15 +171,16 @@ XEL.registerPlaceType("lemonade", { label = "Lemonade", prompt = "Buy a lemonade
 	if not player:confirm("Lemonade", "Two dollars. Want one?") then
 		return
 	end
-	if not player:isNear(place, 5) then
+	if not player:isStillAt(place) then
 		return player:notify("You walked away.", "warning")
 	end
 	player:buy({ { name = "water", count = 1, price = 2 } }, "cash", "Lemonade")
 end)
 ```
 
-If the player left, `player.source` is `nil`, `isNear` is `false` and every call about them is refused. Nothing
-breaks; you only have to stop.
+[`isStillAt`](../xel_core/server/player.md#isstillat) asks it all at once: still connected, still this character, still at the
+place. If the player left, `player.source` is `nil`, `isStillAt` and `isNear` are `false`, and every call about them is refused.
+Nothing breaks; you only have to stop.
 
 ## Take, don't check
 
@@ -372,7 +408,7 @@ heavier fish with `metadata = {weight = 4200}`, a price in the settings of the p
 | Looking at the money, then giving | Goods for free | [Take, don't check](#take-dont-check) |
 | Calling something that waits at the top of the file or in a timer | An error in the console | `XEL.thread` |
 | Calling it at the top of the file, even in a thread | `not_ready` or `timeout`: the core may start after you | Do it in the [`ready`](../xel_core/server/events.md#ready) event |
-| Not looking again after a menu | People act from the other side of town | `player:isNear(place, ...)` |
+| Not looking again after a menu | People act from the other side of town | `player:isStillAt(place, ...)` |
 | Giving back on a `timeout` | Twice the money | `timeout` means "no answer", not "no" |
 | Naming a variable `player` and then calling the platform's `player(id)` | An error: your variable hides it | Keep it at the top: `local record = player` |
 | Keeping a player object in a table for ever | It stops changing when they leave | Keep the `citizenid`, and ask again with `XEL.getPlayerByCitizenId` |

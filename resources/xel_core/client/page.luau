@@ -54,6 +54,7 @@ end
 local walking = false -- decided when it opens
 local field = false -- they are typing an amount: the keyboard is the page's until they are done
 local has_keys = false
+local VIEW = { "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 function Page.walks(): boolean
 	if not walking or field or not modal.inventory then
 		return false
@@ -90,6 +91,8 @@ local function focus()
 	-- whose clicks must not be blows either.
 	MenuKeys.take("page", (state.menu ~= nil and not want) or free)
 	Body.hands("inventory", free)
+	-- The mouse is the page's: the view stays where it is. Without this some games hold the pointer in the middle.
+	Body.block("inventory view", VIEW, free)
 end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
@@ -120,7 +123,11 @@ function Page.show(action: string, message, takes_mouse: boolean?)
 	focus()
 end
 
+Page.shutAt = -1 -- when the inventory was last taken down
 function Page.hide(action: string, message)
+	if action == "inventory" and modal.inventory then
+		Page.shutAt = now()
+	end
 	state[action], modal[action] = nil, nil
 	message = message or { open = false }
 	message.action = action
@@ -128,13 +135,79 @@ function Page.hide(action: string, message)
 	focus()
 end
 
+-- Another resource draws the inventory in place of this page. As with clearScreen, it says so again at least every
+-- three seconds and is forgotten otherwise: then the inventory is this page's again.
+local painter, painter_until = nil, 0
+local painted = false -- what they have open is on its page
+local function painting(): boolean
+	return painter ~= nil and now() < painter_until
+end
+
+-- Off its page too, when something here needs the player.
+local function unpaint()
+	if painted then
+		painted = false
+		pcall(call, painter, "closeInventory")
+		net.emit("xel:inv:close")
+	end
+end
+
+-- The inventory goes, whoever draws it.
+local function put_away()
+	unpaint()
+	if modal.inventory then
+		Page.hide("inventory")
+		net.emit("xel:inv:close")
+	end
+end
+
+local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
+if type(provide) == "function" then
+	provide("inventoryScreen", function(name)
+		if type(name) ~= "string" or name == "" or #name > 64 or (painter ~= name and painting()) then
+			return false
+		end
+		painter, painter_until = name, now() + 3
+		return true
+	end)
+	-- What the player did on its page. The server checks it all, as it does for ours.
+	provide("inventoryAct", function(name, what, ...)
+		if name ~= painter or not painting() then
+			return false
+		end
+		if not painted and (what == "open" or what == "use") then
+			-- The pockets, or a key for one thing in them, as our own key would: only with nothing on the screen,
+			-- the game's own map and pause menu included.
+			local map = type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true
+			if XEL.player and not Body.down and not Page.isOpen() and not Page.clear() and not map then
+				net.emit("xel:inv:" .. what, ...)
+				return true
+			end
+		elseif painted and what == "close" then
+			painted = false
+			net.emit("xel:inv:close")
+			return true
+		elseif painted and ACTS[what] then
+			net.emit("xel:inv:" .. what, ...)
+			return true
+		end
+		return false
+	end)
+	-- It stopped with the inventory open.
+	set_interval(500, function()
+		if painted and not painting() then
+			unpaint()
+		end
+	end)
+end
+
 -- Their pockets, or the edit mode over them.
 function Page.inventory(): boolean
-	return modal.inventory == true or modal.edit == true
+	return modal.inventory == true or modal.edit == true or painted
 end
 
 function Page.isOpen(): boolean
-	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen()
+	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
 end
 
 -- For other resources' own pages: whether a menu, a form or a page of XEL is on the player's screen now, so as not to
@@ -304,6 +377,14 @@ end
 local asking = {} -- "menu" / "dialog" / "progress" -> request id
 local closing = nil
 
+-- Off the screen, whichever way it was drawn.
+local function take_down(kind: string)
+	if kind == "menu" then
+		GameMenu.close()
+	end
+	Page.hide(kind)
+end
+
 local function answer(kind: string, id: any, value)
 	if asking[kind] == nil or asking[kind] ~= id then
 		return
@@ -318,7 +399,7 @@ local function answer(kind: string, id: any, value)
 	closing = kind
 	set_timeout(250, function()
 		if closing == kind and not asking[kind] then
-			Page.hide(kind)
+			take_down(kind)
 			closing = nil
 		end
 	end)
@@ -328,11 +409,20 @@ local function ask(kind: string, id: any, def, as_text)
 	if type(id) ~= "string" or type(def) ~= "table" then
 		return
 	end
-	if not Page.works then
+	local none = kind == "menu" and Page.works and GameMenu.only(def)
+	if none then
+		Page.notify({ text = none, type = "info" })
+		return net.emit("xel:ui:result", id, false)
+	end
+	local game = kind == "menu" and GameMenu.fits(def) -- the game's own list needs no page
+	if not Page.works and not game then
 		if Page.given_up then
 			return as_text(id, def)
 		end
 		return net.emit("xel:ui:result", id, false)
+	end
+	if kind ~= "progress" then
+		unpaint()
 	end
 	if kind ~= "progress" and modal.inventory then
 		-- Asked from their pockets: left open, these would take the keys from what is asked.
@@ -345,20 +435,38 @@ local function ask(kind: string, id: any, def, as_text)
 			asking[other] = nil
 		end
 		if other ~= kind then
-			Page.hide(other)
+			take_down(other)
 		end
 	end
 	if kind ~= "progress" then
 		closing = nil -- it takes the place of the one that was about to go. A bar takes nobody's
 	end
 	asking[kind] = id
-	local message = table.clone(def)
-	message.open, message.id = true, id
-	local holds = kind == "dialog" or (kind == "menu" and (def.hold == true or not MenuKeys.able()))
-	if kind == "menu" then
-		message.free, message.pad = not holds, Page.onPad
+	local function draw()
+		if not Page.works then
+			asking[kind] = nil
+			return if Page.given_up then as_text(id, def) else net.emit("xel:ui:result", id, false)
+		end
+		local message = table.clone(def)
+		message.open, message.id = true, id
+		local holds = kind == "dialog" or (kind == "menu" and (def.hold == true or not MenuKeys.able()))
+		if kind == "menu" then
+			message.free, message.pad = not holds, Page.onPad
+		end
+		Page.show(kind, message, holds)
 	end
-	Page.show(kind, message, holds)
+	if game then
+		TextUI.dismiss()
+		if GameMenu.open(def, function(value)
+			answer("menu", id, value)
+		end, draw) then
+			return Page.hide("menu") -- the page's own, which this one takes the place of
+		end
+	end
+	if kind == "menu" then
+		GameMenu.close()
+	end
+	draw()
 end
 
 net.on("xel:ui:menu", function(id, def)
@@ -368,6 +476,7 @@ net.on("xel:ui:dialog", function(id, def)
 	ask("dialog", id, def, TextUI.dialog)
 end)
 net.on("xel:ui:progress", function(id, def)
+	put_away() -- an item used from the inventory: its bar would be over the page
 	ask("progress", id, def, TextUI.progress)
 	if Page.works then
 		set_timeout(def.ms, function()
@@ -380,7 +489,7 @@ net.on("xel:ui:close", function(id)
 	for kind, open in asking do
 		if open == id then
 			asking[kind] = nil
-			Page.hide(kind)
+			take_down(kind)
 			break
 		end
 	end
@@ -400,16 +509,13 @@ function Page.dismiss()
 	for kind, id in table.clone(asking) do
 		asking[kind] = nil
 		net.emit("xel:ui:result", id, false)
-		Page.hide(kind)
+		take_down(kind)
 	end
 	TextUI.dismiss()
 	if modal.edit then
 		Page.hide("edit")
 	end
-	if modal.inventory then
-		Page.hide("inventory")
-		net.emit("xel:inv:close")
-	end
+	put_away()
 end
 
 -- At once, and all of it: the script hears that the player closed it.
@@ -418,7 +524,7 @@ local function shut_menu()
 	if id then
 		asking.menu = nil
 		net.emit("xel:ui:result", id, false)
-		Page.hide("menu")
+		take_down("menu")
 	end
 end
 
@@ -445,7 +551,7 @@ end)
 -- A menu of a place closes when they walk away from it, and any menu they walk about with
 -- when the game's own map or menu opens, whose keys are its own.
 set_interval(250, function()
-	local def = state.menu or TextUI.menuOpen()
+	local def = state.menu or TextUI.menuOpen() or GameMenu.menuOpen()
 	if not def then
 		return
 	end
@@ -524,7 +630,7 @@ if has_page then
 		-- `roll`: a new character's outfit at random, a new one for each number.
 		local roll = type(d.roll) == "number" and d.roll >= 1 and d.roll < 2 ^ 31 and math.floor(d.roll) or nil
 		if look then
-			Body.point(look, preset, roll, type(d.pieces) == "table" and d.pieces or nil)
+			Body.point(look, preset, roll, type(d.pieces) == "table" and d.pieces or nil, type(d.whole) == "table" and d.whole or nil)
 		end
 	end)
 	route("characterDelete", function(d)
@@ -535,6 +641,12 @@ if has_page then
 	end)
 	route("inventoryUse", function(d)
 		net.emit("xel:inv:use", d.slot)
+	end)
+	route("inventoryFold", function()
+		net.emit("xel:inv:fold")
+	end)
+	route("inventoryPartoff", function()
+		net.emit("xel:inv:partoff")
 	end)
 	route("inventoryGive", function(d)
 		net.emit("xel:inv:give", d.slot, d.count, d.target)
@@ -553,6 +665,7 @@ if has_page then
 		if type(d.ui) == "table" and Page.settings then
 			Page.settings.ui = d.ui
 			Places.try(nil)
+			Options.try(nil)
 			Page.init() -- for a page that is loaded again
 			net.emit("xel:ui:save", d.ui)
 		end
@@ -560,8 +673,12 @@ if has_page then
 	route("editMap", function(d)
 		Places.try(d.map) -- the blips follow while they choose
 	end)
+	route("editOptions", function(d)
+		Options.try(d.options) -- so does what other resources put in /ui
+	end)
 	route("editClose", function()
 		Places.try(nil)
+		Options.try(nil)
 		Page.hide("edit")
 	end)
 	route("inventoryClose", function()
@@ -573,6 +690,11 @@ if has_page then
 	end)
 	route("menuSelect", function(d)
 		answer("menu", d.id, d.index)
+	end)
+	route("menuAt", function(d)
+		if asking.menu and asking.menu == d.id then
+			net.emit("xel:ui:at", d.id, d.index)
+		end
 	end)
 	route("menuBack", function(d)
 		answer("menu", d.id, "back")
@@ -787,7 +909,7 @@ function Page.edit(scene: any)
 		return ui.notify("This needs the interface, which can't open here.", 6000)
 	end
 	if XEL.player and not Body.down and not modal.edit and Page.settings and Page.settings.customize ~= false then
-		Page.show("edit", { open = true, scene = (scene == "hud" or scene == "map") and scene or "inventory", map = Places.kinds() }, true)
+		Page.show("edit", { open = true, scene = (scene == "hud" or scene == "map") and scene or "inventory", map = Places.kinds(), options = Options.list() }, true)
 	end
 end
 net.on("xel:client:edit", function(scene)
@@ -800,6 +922,21 @@ function Page.closeInventory()
 end
 
 net.on("xel:client:inventory", function(message)
+	-- Not with a gamepad: this page knows how to be used with one, another may not.
+	if message.open and painting() and not Page.onPad then
+		local ok, taken = pcall(call, painter, "showInventory", message)
+		if ok and taken == true then
+			painted = true
+			if modal.inventory then
+				Page.hide("inventory")
+			end
+			return
+		end
+	end
+	if painted then
+		painted = false
+		pcall(call, painter, "closeInventory")
+	end
 	if message.open and Page.works then
 		if not modal.inventory then
 			-- On foot, with mouse and keyboard, where the platform can keep single controls from the game.

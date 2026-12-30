@@ -1,5 +1,6 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
-// xel_fuel: tanks, pumps and jerrycans, also beside xel_keys. `node tests/fuel.test.mjs`
+// xel_fuel: tanks, pumps and jerrycans, also beside xel_keys. The test player's game says no gauge here, so the server counts
+// the way: with a gauge, see fuel_game.test.mjs. `node tests/fuel.test.mjs`
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, own, out, sit, getOut, useItem, bar, usePlace, held, engine } from './cars.mjs';
 
@@ -53,7 +54,7 @@ await test('the dashboard: fuel and the way gone, for everyone in it', async () 
   if (!(last(bob, 'odometer') >= 0.1)) throw new Error('the way: ' + last(bob, 'odometer'));
   ann.move([1160, 0, 10]); const from = ann.events.length; sit(ann, car, 0);
   await until('hers', () => last(ann, 'fuel', from) === 0 && last(ann, 'odometer', from) === last(bob, 'odometer'), 4000);
-  getOut(ann); await until('nothing on foot', () => last(ann, 'fuel', from) === false && last(ann, 'odometer', from) === false, 4000);
+  getOut(ann); await until('nothing on foot', () => last(ann, 'fuel', from) === 'game' && last(ann, 'odometer', from) === false, 4000); // "game": no number of ours
   ann.move([3, 0, 10]);
   // Being moved isn't a way: 1000 metres were, above.
   if (last(bob, 'odometer') > 0.5) throw new Error('counted a teleport: ' + last(bob, 'odometer'));

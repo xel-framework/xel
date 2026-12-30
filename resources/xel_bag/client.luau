@@ -14,7 +14,7 @@ set_interval(100, function()
 		return
 	end
 	shown = text ~= false
-	if call("xel_core", "prompt", "xel_bag", text) and text then
+	if call("xel_core", "prompt", "xel_bag", text, true) and text then
 		text = false
 		call("xel_core", "prompt", "xel_bag", false)
 		net.emit("xel_bag:take")
@@ -27,6 +27,13 @@ net.on("xel_bag:act", function(dict, clip, ms)
 	end
 end)
 
-on("resource_started", function()
-	net.emit("xel_bag:hello")
+-- The game carries it, on a platform build that can: its wheel put it down.
+on("prop_let_go", function(prop, x, y, z)
+	net.emit("xel_bag:down", prop, x, y, z)
 end)
+
+local function hello()
+	net.emit("xel_bag:hello")
+end
+on("resource_started", hello)
+net.on("xel:client:again:xel_bag", hello) -- the server half has started again, and this script hasn't (XEL.onStart, for those with the SDK)

@@ -30,7 +30,7 @@ files. XEL needs no database server.
 
 - A Windows PC or a Windows or Linux server (a small VPS will do). The server needs neither the game nor a graphics card,
   and can be the PC you play on.
-- A server of the platform XEL runs on, with its players on the same build: XEL is tested on build 198 (release p11.203).
+- A server of the platform XEL runs on, with its players on the same build: XEL is tested on build 215.
 - About ten minutes.
 
 ## 1. Have a server that runs
@@ -58,7 +58,7 @@ games know your server by them.
 4. Open `server.toml` in a text editor and give your server its name: `name = "..."` under `[list]`. The pack's file
    replaced the one the platform wrote (kept as `server.toml.before`), so the answers of the first start are gone: `who` is
    `friends` again.
-5. Start the server with `start.bat`. The console says `XEL 1.1.2 ready: 89 places`.
+5. Start the server with `start.bat`. The console says `XEL 1.2.0 ready: 89 places`.
 
 On Linux, step 3 is `sh preparer.sh`. On a hosting panel where neither runs, and only on a new server: put the files of
 `city/data` in `data`, and `city/server.toml` in the place of `server.toml`.

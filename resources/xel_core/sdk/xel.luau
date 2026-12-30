@@ -9,7 +9,8 @@
 --
 -- XEL framework, LGPL-3.0-or-later. Documentation: docs/ in the repository.
 
-local VERSION = "1.1.2"
+local VERSION = "1.2.0"
+local RELEASE: string? = nil -- in a copy: the version of its resource, from resource.toml (`node tools/sdk.mjs`)
 local CORE = "xel_core"
 
 XEL = {
@@ -204,6 +205,29 @@ function XEL.distance(a, b): number
 	return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
+-- The nearest of a list of points (places, spots, anything with x, y and z), and how far it is; nil for none.
+-- `reach`: that many metres at most. `fits(item, distance)`: only those it answers true for.
+function XEL.nearest(list, at, reach: number?, fits): (any, number?)
+	local best, least = nil, nil
+	for _, item in list or {} do
+		local d = XEL.distance(item, at)
+		if d < (least or math.huge) and d <= (reach or math.huge) and (not fits or fits(item, d)) then
+			best, least = item, d
+		end
+	end
+	return best, least
+end
+
+-- Which way `to` is from `from`: 1 for north, 2 for north-east, and so on clockwise to 8, north-west. Nil if one of
+-- them is missing. The words are yours: `directions[XEL.direction(a, b)]`.
+function XEL.direction(from, to): number?
+	if not from or not to then
+		return nil
+	end
+	-- x grows to the east and y to the north.
+	return math.floor(math.deg(math.atan2(to.x - from.x, to.y - from.y)) / 45 + 0.5) % 8 + 1
+end
+
 function XEL.trim(s: string): string
 	-- Two plain passes: the usual one-liner takes forever on a long run of spaces.
 	return s:match("^%s*$") and "" or (s:match("^%s*(.*%S)"))
@@ -213,6 +237,44 @@ end
 -- config may name another.
 function XEL.language(own: string?): string
 	return own or XEL.shared.config.locale or "en"
+end
+
+-- The texts of a config, in the server's language or in `own`, and in English where the translation lacks one:
+-- local words = XEL.texts(Config.text, Config.locale) -- Config.text = {en = {paid = "Paid {amount}.", reasons = {...}}, fr = {...}}
+-- words.say("paid", {amount = "$5"}), words.why(reason), words.get("directions", 3)
+-- Not the platform's `t`: that one reads its words in other files, and picks the language in another way.
+function XEL.texts(all, own: string?)
+	local english = all.en or {}
+	local words = {}
+
+	-- What the config has under that name, as it is, or line `id` of it when it is a list. Nil if it isn't there.
+	function words.get(key: string, id: any?): any
+		-- Looked up each time: the server's language is known once the core has answered.
+		local here, there = (all[XEL.language(own)] or english)[key], english[key]
+		if id == nil then
+			return here or there
+		end
+		return (type(here) == "table" and here[id]) or (type(there) == "table" and there[id]) or nil
+	end
+
+	-- A line, with each {name} in it replaced by values.name. One that is nowhere is its own name.
+	function words.say(key: string, values): string
+		local text = words.get(key) or key
+		return if values then (text:gsub("{(%w+)}", values)) else text
+	end
+
+	-- The core's short reason in words: those of `reasons`, or its line `other`.
+	function words.why(reason: any): string
+		local code = tostring(reason)
+		local text = words.get("reasons", code)
+		if not text then
+			print("refused: " .. code) -- one the config has no words for: the owner should see it
+			text = words.get("reasons", "other") or code
+		end
+		return text
+	end
+
+	return words
 end
 
 -- What a description says now: a field may be a function, so that it can use the
@@ -240,6 +302,246 @@ function XEL.int(value: any, min: number?, max: number?): number?
 	return n
 end
 
+-- What a player typed, fit to keep or to show: a space for each control character (a new line, a tab), none at the ends,
+-- and from `min` to `max` letters; else nil. With 0 for `min`, nothing typed is "" and nil is only too much of it.
+function XEL.cleanText(text: any, min: number, max: number): string?
+	-- Its size comes before anything that walks it. A letter is 4 bytes at most.
+	if type(text) ~= "string" or #text > max * 4 then
+		return nil
+	end
+	text = XEL.trim((text:gsub("%c", " ")))
+	local length = utf8.len(text)
+	if not length or length < min or length > max then
+		return nil
+	end
+	return text
+end
+
+---------------------------------------------------------------------------
+-- Zones, both sides: an area, and who goes in and out of it
+---------------------------------------------------------------------------
+
+-- local zone = XEL.zones.poly({points={{x=, y=, z=}, ...}, onEnter=function(player, zone) end, onLeave=function(player, zone, why) end})
+-- zone:contains(point or player), zone:remove(). Those staff draw with /zone: XEL.zones.named, on the server.
+XEL.zones = {}
+local Zone = {}
+Zone.__index = Zone
+
+-- Each side has its own: everyone there is now, key -> {who, at}, or nil when that can't be told; and one player's position.
+local people_now, position_of
+
+local function between(n: any, min: number, max: number): boolean
+	return type(n) == "number" and n >= min and n <= max -- no NaN passes
+end
+
+-- Above 0: `p` is to the left of the line from `a` to `b`. Below: to the right.
+local function left_of(a, b, p): number
+	return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+end
+
+-- Whether `p` is on the side from `a` to `b`, to a centimetre.
+local function on_side(a, b, p): boolean
+	local dx, dy = b.x - a.x, b.y - a.y
+	local long = dx * dx + dy * dy
+	local t = if long > 0 then math.clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / long, 0, 1) else 0
+	local ex, ey = a.x + t * dx - p.x, a.y + t * dy - p.y
+	return ex * ex + ey * ey <= 0.0001
+end
+
+-- Whether sides through these corners, in this order, cross, touch or turn back on themselves. `open`: without the
+-- side from the last corner to the first, for a shape still being drawn.
+function XEL.zones.crosses(points, open: boolean?): boolean
+	local n = #points
+	local sides = if open then n - 1 else n
+	for i = 1, sides do
+		local a, b = points[i], points[i % n + 1]
+		if on_side(a, a, b) then
+			return true -- two corners in the same spot
+		end
+		for j = i + 1, sides do
+			local c, d = points[j], points[j % n + 1]
+			local after, before = j == i + 1, i == 1 and j == n
+			if after or before then
+				-- They share a corner, and may meet nowhere else.
+				if (after and (on_side(a, b, d) or on_side(c, d, a))) or (before and (on_side(c, d, b) or on_side(a, b, c))) then
+					return true
+				end
+			elseif (left_of(a, b, c) * left_of(a, b, d) < 0 and left_of(c, d, a) * left_of(c, d, b) < 0)
+				or on_side(a, b, c) or on_side(a, b, d) or on_side(c, d, a) or on_side(c, d, b)
+			then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- One timer for all the zones of this resource with a function to call; none while there are none.
+local LOOK = if CLIENT then 200 else 500 -- milliseconds
+local watched_zones = {}
+local look_timer = nil
+
+local function gone(zone, key, why: string)
+	local who = zone._in[key]
+	zone._in[key] = nil
+	if who and zone.onLeave then
+		XEL.thread(zone.onLeave, who, zone, why)
+	end
+end
+
+local function look()
+	local people = people_now()
+	if not people then
+		return
+	end
+	for zone in table.clone(watched_zones) do
+		for key, who in table.clone(zone._in) do
+			local p = people[key]
+			if not p or p.who.citizenid ~= who.citizenid then
+				gone(zone, key, "left") -- no longer there at all, or someone else by now
+			end
+		end
+		for key, p in people do
+			if not watched_zones[zone] then
+				break -- one of its functions removed it
+			end
+			if not zone:contains(p.at) then
+				gone(zone, key, "moved")
+			else
+				local new = not zone._in[key]
+				zone._in[key] = p.who
+				if new and zone.onEnter then
+					XEL.thread(zone.onEnter, p.who, zone)
+				end
+			end
+		end
+	end
+end
+
+local function pulse()
+	if next(watched_zones) and not look_timer then
+		look_timer = set_interval(LOOK, look)
+	elseif not next(watched_zones) and look_timer then
+		clear_timer(look_timer)
+		look_timer = nil
+	end
+end
+
+local function new_zone(def, name: any)
+	local zone = setmetatable({ name = name, onEnter = def.onEnter, onLeave = def.onLeave, _in = {} }, Zone)
+	if zone.onEnter or zone.onLeave then
+		watched_zones[zone] = true
+		pulse()
+	end
+	return zone
+end
+
+-- Gives a zone its shape: that of another zone, or none.
+local function shape_as(zone, from)
+	for _, key in { "kind", "points", "bottom", "top", "x", "y", "z", "radius", "_box" } do
+		zone[key] = from and from[key]
+	end
+	return zone
+end
+
+-- Any shape, walked round corner by corner: 3 to 64 of them. `bottom` and `top` are heights; without them, from 2 metres
+-- under the lowest corner to 4 over the highest.
+function XEL.zones.poly(def)
+	local given = type(def) == "table" and def.points
+	if type(given) ~= "table" or #given < 3 or #given > 64 then
+		return nil, "invalid_zone"
+	end
+	local points, low, high = {}, math.huge, -math.huge
+	local box = { math.huge, -math.huge, math.huge, -math.huge }
+	for i, p in ipairs(given) do
+		if type(p) ~= "table" or not between(p.x, -100000, 100000) or not between(p.y, -100000, 100000) or (p.z ~= nil and not between(p.z, -100000, 100000)) then
+			return nil, "invalid_zone"
+		end
+		points[i] = { x = p.x, y = p.y, z = p.z }
+		low, high = math.min(low, p.z or math.huge), math.max(high, p.z or -math.huge)
+		-- A centimetre more: as far as a side reaches.
+		box[1], box[2] = math.min(box[1], p.x - 0.01), math.max(box[2], p.x + 0.01)
+		box[3], box[4] = math.min(box[3], p.y - 0.01), math.max(box[4], p.y + 0.01)
+	end
+	if #points ~= #given then
+		return nil, "invalid_zone" -- a hole in the list
+	end
+	local bottom = if def.bottom == nil then low - 2 else def.bottom
+	local top = if def.top == nil then high + 4 else def.top
+	if not between(bottom, -100000, 100000) or not between(top, -100000, 100000) or top <= bottom then
+		return nil, "invalid_zone"
+	end
+	if XEL.zones.crosses(points) then
+		return nil, "crossing_sides"
+	end
+	return shape_as(new_zone(def, def.name), { kind = "poly", points = points, bottom = bottom, top = top, _box = box })
+end
+
+-- Its sides go north-south and east-west: `from` and `to` are two opposite corners. Heights as for poly.
+function XEL.zones.box(def)
+	local a, b = type(def) == "table" and def.from, type(def) == "table" and def.to
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return nil, "invalid_zone"
+	end
+	local z = if type(a.z) == "number" and type(b.z) == "number" then (a.z + b.z) / 2 else nil
+	local corners = table.clone(def)
+	corners.points = { a, { x = b.x, y = a.y, z = z }, b, { x = a.x, y = b.y, z = z } }
+	return XEL.zones.poly(corners)
+end
+
+function XEL.zones.sphere(def)
+	if type(def) ~= "table" or not between(def.x, -100000, 100000) or not between(def.y, -100000, 100000)
+		or not between(def.z, -100000, 100000) or not between(def.radius, 0.1, 100000)
+	then
+		return nil, "invalid_zone"
+	end
+	return shape_as(new_zone(def, def.name), { kind = "sphere", x = def.x, y = def.y, z = def.z, radius = def.radius })
+end
+
+-- Whether a point ({x, y, z}), or where a player is now, is in it. A side is part of it.
+function Zone:contains(what: any): boolean
+	local at = what
+	if type(what) == "table" and what.citizenid then
+		at = position_of(what)
+	end
+	if not self.kind or not at then
+		return false
+	end
+	local x, y, z = at.x, at.y, at.z
+	if self.kind == "sphere" then
+		local dx, dy, dz = x - self.x, y - self.y, z - self.z
+		return dx * dx + dy * dy + dz * dz <= self.radius * self.radius
+	end
+	local box = self._box
+	if x < box[1] or x > box[2] or y < box[3] or y > box[4] or z < self.bottom or z > self.top then
+		return false
+	end
+	-- A line from there to the east crosses the sides an odd number of times.
+	local inside, a = false, self.points[#self.points]
+	for _, b in self.points do
+		if on_side(a, b, at) then
+			return true
+		end
+		if (a.y > y) ~= (b.y > y) and x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x then
+			inside = not inside
+		end
+		a = b
+	end
+	return inside
+end
+
+local named_zones = {} -- those that follow what staff draw (server)
+
+-- It is nowhere from now on. Whoever is in it leaves it.
+function Zone:remove()
+	watched_zones[self], named_zones[self] = nil, nil
+	pulse()
+	shape_as(self, nil)
+	for key in table.clone(self._in) do
+		gone(self, key, "removed")
+	end
+end
+
 ---------------------------------------------------------------------------
 -- Client
 ---------------------------------------------------------------------------
@@ -249,6 +551,14 @@ if CLIENT then
 
 	function XEL.isLoaded(): boolean
 		return XEL.player ~= nil
+	end
+
+	-- `fn` runs when this script starts, and again each time the server half of the resource does. The platform leaves a
+	-- game's script running when the resource restarts with the same client files: `resource_started` isn't heard then,
+	-- and the server half has forgotten what the game told it.
+	function XEL.onStart(fn)
+		on("resource_started", fn)
+		net.on(`xel:client:again:{resource}`, fn)
 	end
 
 	function XEL.notify(text: string, ms: number?)
@@ -291,6 +601,115 @@ if CLIENT then
 		end
 	end)
 
+	-- Zones made here follow this player alone. For what is shown or heard: what counts is decided on the server.
+	function position_of(_)
+		local self = me()
+		local p = self and player(self.id)
+		return p and p.pos
+	end
+	function people_now()
+		local at = XEL.player and position_of(XEL.player)
+		return { at and { who = XEL.player, at = at } or nil }
+	end
+
+	-- The menus the game itself opens, and their rows, by the game's own texts: they are in the player's language.
+	-- One script of the game opens several of them: `beside` is a row that only this one has.
+	local GAME_MENUS = {
+		station = { script = "5b5eeffe", beside = "repair", rows = { repair = "c0381474", refuel = "c791951b" } }, -- a petrol station's pump
+	}
+	local changed = {} -- menu -> the rows asked for
+	local chosen = {} -- the name a row of ours has for the platform -> what it does
+	local listens, later = false, false
+
+	local function listen()
+		listens = true
+		on("tick", function()
+			local action = ui.game_row_chosen()
+			local row = action and chosen[action]
+			if not row then
+				return
+			end
+			if row.event then
+				net.emit(row.event)
+			end
+			if row.onSelect then
+				XEL.thread(row.onSelect)
+			end
+		end)
+	end
+
+	-- The words of one of the game's rows: a name from the table, the id of one of its texts, or words as they are.
+	-- nil: its texts aren't loaded yet.
+	local function words_of(menu, row: string): string?
+		local id = menu.rows[row] or row
+		if not id:match("^%x%x%x%x%x%x%x%x$") then
+			return id
+		end
+		local words = text.get(id)
+		return if type(words) == "string" and words ~= "" then words else nil
+	end
+
+	local function put_rows()
+		local out, wait_ = {}, false
+		table.clear(chosen)
+		for name, rows in changed do
+			local menu = GAME_MENUS[name]
+			local beside = words_of(menu, menu.beside)
+			for i, row in rows do
+				local words = row.row and words_of(menu, row.row)
+				if (row.row and not words) or (not row.row and not beside) then
+					wait_ = true -- the others don't wait for it
+				elseif row.remove then
+					table.insert(out, { script = menu.script, row = words, remove = true })
+				else
+					local action = if row.event or row.onSelect then `{name}:{i}` else nil
+					if action then
+						chosen[action] = row
+					end
+					table.insert(out, { script = menu.script, row = words, words = row.label, action = action, beside = if row.row then nil else beside })
+				end
+			end
+		end
+		ui.game_rows(out)
+		if not listens and next(chosen) then
+			listen()
+		end
+		if wait_ and not later then
+			later = true
+			set_timeout(5000, function()
+				later = false
+				put_rows()
+			end)
+		end
+	end
+
+	-- Changes a menu the game itself opens, from the next time it opens:
+	-- XEL.changeGameMenu("station", {
+	--     { row = "repair", remove = true },
+	--     { label = "Wash the car ($10)", event = "my_wash:pay" },
+	-- })
+	-- Said again, it takes the place of what this resource said before; nil: the game's own again.
+	-- false: the platform can't.
+	function XEL.changeGameMenu(name: string, rows): boolean
+		if not GAME_MENUS[name] then
+			error(`XEL.changeGameMenu: no menu "{name}" of the game's is known`, 2)
+		end
+		for i, row in rows or {} do
+			local does = row.event or row.onSelect
+			if row.remove and (not row.row or row.label or does) then
+				error(`XEL.changeGameMenu: row {i}: remove goes with row alone`, 2)
+			elseif not row.remove and not (if row.row then row.label or does else row.label and does) then
+				error(`XEL.changeGameMenu: row {i}: a row of yours needs a label, and event or onSelect`, 2)
+			end
+		end
+		if type(ui.game_rows) ~= "function" or type(text) ~= "table" or type(text.get) ~= "function" then
+			return false
+		end
+		changed[name] = rows
+		put_rows()
+		return true
+	end
+
 	-- XEL.callback("name", ...): asks this resource's server side, or another's
 	-- with "resource/name". Waits for the answer, or calls back with it.
 	local waiting = {}
@@ -332,6 +751,38 @@ if CLIENT then
 			return
 		end
 		return await(send)
+	end
+
+	-- XEL.registerCallback("look", function(data) return ... end): answers XEL.ask and player:ask of this resource's
+	-- server side. It may wait.
+	local answers = {}
+	function XEL.registerCallback(name: string, fn)
+		answers[name] = fn
+	end
+
+	net.on("xel:ask:" .. resource, function(id, question)
+		local name = question.name
+		local fn = answers[name]
+		if not fn then
+			return net.emit("xel:ui:result", id, false, "unknown callback")
+		end
+		XEL.thread(function()
+			local result = table.pack(pcall(fn, question.data))
+			if result[1] then
+				net.emit("xel:ui:result", id, true, table.unpack(result, 2, result.n))
+			else
+				report(name .. ": " .. tostring(result[2]))
+				net.emit("xel:ui:result", id, false, "failed")
+			end
+		end)
+	end)
+
+	-- The prompt of places and its key, for a spot of this script's own. Say it again at least once a second while it
+	-- should stay: true once after the key was pressed. False for `text` takes it away at once.
+	-- The core's on every build. The platform's own (`ui.prompt`, after build 198) has the game's key, stays until it is
+	-- taken down, and the last resource to ask has it.
+	function XEL.prompt(text: string | false): boolean
+		return type(call) == "function" and call(CORE, "prompt", resource, text) == true
 	end
 
 	on("resource_started", function()
@@ -518,6 +969,21 @@ function XEL.nearbyPlayers(source: number, radius: number)
 	return list
 end
 
+-- The nearest other player within `reach` metres in the same world, and how far they are; nil for nobody.
+-- `fits(player, distance)`: only those it answers true for.
+function XEL.nearestPlayer(source: number, reach: number, fits): (any, number?)
+	local here = player(source)
+	local best, least = nil, nil
+	for _, p in XEL.nearbyPlayers(source, reach) do
+		local other = player(p.source)
+		local d = XEL.distance(here and here.pos, other and other.pos)
+		if d < (least or math.huge) and (not fits or fits(p, d)) then
+			best, least = p, d
+		end
+	end
+	return best, least
+end
+
 -- Where they stand ({x, y, z}), or nil.
 function Player:position()
 	local p = self.source and player(self.source)
@@ -530,6 +996,21 @@ function Player:isNear(target, radius: number): boolean
 		at = target:position()
 	end
 	return XEL.distance(self:position(), at) <= radius
+end
+
+-- Still connected, and still playing this character. Ask it again after every wait.
+function Player:isStillHere(): boolean
+	return self.source ~= nil and online[self.source] == self
+end
+
+-- The same, and still at that place (or point, or player): a menu stays open while they walk away. `reach`: metres, and
+-- more when an admin made the place itself bigger. Without it, as far as a menu of the place stays open.
+function Player:isStillAt(place, reach: number?): boolean
+	if not place or not self:isStillHere() then
+		return false
+	end
+	local own = type(place.data) == "table" and tonumber(place.data.radius) or nil
+	return self:isNear(place, if reach then math.max(reach, (own or 0) + 3) else (tonumber(place.radius) or own or 2) + 3)
 end
 
 -- Money. Accounts: "cash", "bank", "dirty". Amounts are whole numbers above 0.
@@ -645,6 +1126,14 @@ end
 function Player:giveItem(to, name: string, count: number?, cb)
 	return call("item.transfer", self.citizenid, type(to) == "table" and to.citizenid or to, name, count or 1, cb)
 end
+-- As many as fit, into the bag they carry first, then the pockets: how many went in.
+function Player:stow(name: string, count: number?, cb)
+	return call("item.stow", self.citizenid, name, count or 1, cb)
+end
+-- What is in the bag they carry, as getInventory says it; nil and "not_found" without one.
+function Player:getBag(cb)
+	return call("bag.get", self.citizenid, cb)
+end
 function Player:canCarry(name: string, count: number?, cb)
 	return call("item.canCarry", self.citizenid, name, count or 1, cb)
 end
@@ -658,7 +1147,8 @@ function Player:buy(cart, account: string, reason: string?, cb)
 end
 -- Several changes at once, all or nothing: work that turns one thing into another, a sale, a pay.
 -- deal = {take={{name, count, slot?}}, give={{name, count, metadata?}}, money=50 (or -50), account="cash",
--- society={name, amount} (on top, for a company), meta={key=value}}. Every part may be left out.
+-- society={name, amount} (on top, for a company), meta={key=value}, bag=true (the bag they carry too, before the pockets)}.
+-- Every part may be left out.
 function Player:exchange(deal, reason: string?, cb)
 	return call("exchange", self.citizenid, deal, reason, cb)
 end
@@ -700,14 +1190,15 @@ end
 -- Server: what a player sees. No page of your own needed.
 ---------------------------------------------------------------------------
 
-local asked = {} -- request id -> {source, kind, resolve}
+local asked = {} -- request id -> {source, kind, resolve, moved}
 
 -- One question at a time for each player, and one progress bar: a newer one closes
 -- the older, as it does on their screen. Nothing piles up for who never answers.
-local function ask(source: number, event: string, def, resolve, seconds: number?)
-	local kind = event == "xel:ui:progress" and "progress" or "question"
+-- `unseen`: something their game answers by itself (XEL.ask). It is on no screen, so it closes nothing.
+local function ask(source: number, event: string, def, resolve, seconds: number?, unseen: boolean?)
+	local kind = if unseen then "unseen" elseif event == "xel:ui:progress" then "progress" else "question"
 	for id, a in asked do
-		if a.source == source and a.kind == kind then
+		if not unseen and a.source == source and a.kind == kind then
 			asked[id] = nil
 			set_timeout(0, function()
 				a.resolve(nil)
@@ -721,12 +1212,20 @@ local function ask(source: number, event: string, def, resolve, seconds: number?
 	return id
 end
 
--- `value` came from a player's game: each caller checks it before using it.
-net.on("xel:ui:result", function(source, id, value)
+-- What follows `id` came from a player's game: each caller checks it before using it.
+net.on("xel:ui:result", function(source, id, ...)
 	local a = type(id) == "string" and asked[id]
 	if a and a.source == source then
 		asked[id] = nil
-		a.resolve(value)
+		a.resolve(...)
+	end
+end)
+
+-- The row they are on, while a menu with `moved` is open.
+net.on("xel:ui:at", function(source, id, index)
+	local a = type(id) == "string" and asked[id]
+	if a and a.source == source and a.moved then
+		a.moved(index)
 	end
 end)
 
@@ -741,6 +1240,42 @@ local function drop_questions(source: number)
 		asked[id] = nil
 		a.resolve(nil)
 	end
+end
+
+-- XEL.ask(source, "look", 6, data): asks a player's game, where this resource's client side answers with
+-- XEL.registerCallback("look", function(data) return ... end). Waits, `seconds` at most (15 unless given). Returns what
+-- that function did, or nil and why: "timeout", "offline" (they left), "unknown callback" or "failed".
+-- A player's game can answer anything: check every value.
+-- By our own events: platform build 198 has no questions of its own. Later ones do (`net.ask`), with one time limit for
+-- all those of a resource.
+function XEL.ask(source: number, name: string, seconds: number?, data: any?, cb)
+	local function start(resolve)
+		if not source or not player(source) then
+			return resolve(nil, "offline")
+		end
+		ask(source, "xel:ask:" .. resource, { name = name, data = data }, function(ok, ...)
+			if ok == true then
+				return resolve(...)
+			end
+			local why = (...)
+			if ok == nil and why == nil then
+				why = "offline" -- drop_questions: nobody answered, and nobody will
+			elseif why ~= "timeout" and why ~= "unknown callback" then
+				why = "failed"
+			end
+			resolve(nil, why)
+		end, seconds or 15, true)
+	end
+	if cb then
+		start(function(...)
+			XEL.thread(cb, ...)
+		end)
+		return
+	end
+	return await(start)
+end
+function Player:ask(name: string, seconds: number?, data: any?, cb)
+	return XEL.ask(self.source, name, seconds, data, cb)
 end
 
 -- type: "info", "success", "warning" or "error".
@@ -839,8 +1374,13 @@ end
 -- value is true when they went one step back rather than closed it all.
 -- An item with onSelect has it called first. `at`: the row it opens on, from 1.
 -- The player goes on walking meanwhile; `hold = true` keeps them there, with the mouse.
+-- `moved`: called with the number of the row they stop on, and its item, before they choose any. Not where the game's own
+-- list draws the menu, nor where it is written as text.
+-- `game`: true and the game's own list draws it where it can (Config.interaction): the rows alone, 12 at most, those that are
+-- disabled left out. An item's `short` is what its row says there, instead of its label and what is at its right.
 -- `near`: a position, or false; further than `reach` metres from it the menu closes. In
 -- what a place runs, that is the place, unless said otherwise.
+-- In an action's function the list it was chosen in is before its first menu, and the core shows that one again.
 -- `back`: true if there is something before this menu that the trail can't know of. False
 -- if there isn't: a new start, as the next question of a test is.
 local PAGE = 60
@@ -899,6 +1439,7 @@ function Player:menu(def, cb)
 			icon = item.icon,
 			blip = type(item.blip) == "string" and item.blip or nil, -- a map icon's picture, by its name
 			disabled = item.disabled,
+			short = def.game == true and item.short or nil,
 		}
 	end
 	if def.back == false then
@@ -913,8 +1454,9 @@ function Player:menu(def, cb)
 		return nil
 	end
 	local before = def.back
+	local up = before == nil and depth == 1 and trail.up or nil -- the core's list this action was chosen in
 	if before == nil then
-		before = depth > 1
+		before = depth > 1 or up ~= nil
 	end
 	local function choose(index)
 		local i = XEL.int(index, 1, #def.items)
@@ -922,6 +1464,9 @@ function Player:menu(def, cb)
 		if not item or item.disabled then
 			local back = index == "back" and before == true
 			leave(trail, nil, back)
+			if back and up then
+				up()
+			end
 			return nil, nil, back
 		end
 		leave(trail, item._row or i, false)
@@ -944,20 +1489,29 @@ function Player:menu(def, cb)
 		at = XEL.int(at, 1, #def.items),
 		back = before == true,
 		hold = def.hold == true,
+		game = def.game == true or nil,
+		tells = def.moved ~= nil or nil,
 		near = near and { x = near.x, y = near.y, z = near.z } or nil,
 		reach = near and (tonumber(def.reach) or (tonumber(near.radius) or 2) + 3) or nil,
 	}
+	local function show(resolve)
+		local id = ask(self.source, "xel:ui:menu", public, resolve, def.timeout)
+		asked[id].moved = def.moved and function(index)
+			local i = XEL.int(index, 1, #def.items)
+			local item = i and def.items[i]
+			if item and not item.disabled and not item.page then
+				def.moved(item._row or i, item)
+			end
+		end
+	end
 	if cb then
-		ask(self.source, "xel:ui:menu", public, function(index)
+		return show(function(index)
 			follow(trail, function()
 				cb(choose(index))
 			end)
-		end, def.timeout)
-		return
+		end)
 	end
-	return choose((await(function(resolve)
-		ask(self.source, "xel:ui:menu", public, resolve, def.timeout)
-	end)))
+	return choose((await(show)))
 end
 
 -- What the player sent for `fields`, each value checked; nil if any is wrong.
@@ -1234,6 +1788,23 @@ function XEL.cooldown(source: number, key: string, seconds: number): boolean
 	return true
 end
 
+-- Runs `fn` unless something with the same key is already under way: a second click doesn't pay twice, two people don't
+-- take the same thing. False when it was. `fn` may wait, and the key is let go of even if it fails. A key is this
+-- resource's own: if not XEL.once("pay:" .. player.citizenid, function() ... end) then ... end
+local under_way = {}
+function XEL.once(key: any, fn): boolean
+	if under_way[key] then
+		return false
+	end
+	under_way[key] = true
+	local ok, reason = pcall(fn)
+	under_way[key] = nil
+	if not ok then
+		error(reason, 0)
+	end
+	return true
+end
+
 ---------------------------------------------------------------------------
 -- Server: commands with checked arguments
 ---------------------------------------------------------------------------
@@ -1485,6 +2056,85 @@ function XEL.vehicles.delete(id: number, cb)
 end
 
 ---------------------------------------------------------------------------
+-- Server: zones, by where the server has everyone
+---------------------------------------------------------------------------
+
+-- Someone in a world of their own, as while they make a character, is in no zone.
+function position_of(p)
+	local who = p.source and player(p.source)
+	return who and who.zone == 0 and who.pos or nil
+end
+
+function people_now()
+	if not XEL.isReady then
+		return nil -- the core is starting again: it says in a moment who is there
+	end
+	local list = {}
+	for source, p in online do
+		local at = position_of(p)
+		if at then
+			list[source] = { who = p, at = at }
+		end
+	end
+	return list
+end
+
+-- Who is in it now, as player objects.
+function Zone:players()
+	local list = {}
+	for _, p in XEL.getPlayers() do
+		if self:contains(p) then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+
+local function reshape(zone, shape)
+	local made = type(shape) == "table" and XEL.zones[shape.kind](shape)
+	if named_zones[zone] then
+		shape_as(zone, made or nil)
+	end
+end
+
+local function read_zone(zone)
+	send("zone.get", function(shape, reason)
+		if not reason then
+			reshape(zone, shape)
+		end
+	end, nil, { n = 1, zone.name })
+end
+
+-- XEL.zones.named("harbour", {onEnter=..., onLeave=...}): the zone staff drew under that name with /zone. It follows what
+-- they change, and is nowhere (zone.kind is nil) until there is one.
+function XEL.zones.named(name: string, def)
+	local zone = new_zone(def or {}, string.lower(name))
+	named_zones[zone] = true
+	if XEL.isReady then
+		read_zone(zone)
+	end
+	return zone
+end
+
+-- The names of all the zones staff drew. Waits.
+function XEL.zones.names(cb)
+	return call("zone.names", cb)
+end
+
+on("xel:zoneChanged", function(name, shape)
+	for zone in named_zones do
+		if zone.name == name then
+			reshape(zone, shape)
+		end
+	end
+end)
+XEL.on("ready", function()
+	for zone in named_zones do
+		read_zone(zone)
+	end
+end)
+
+---------------------------------------------------------------------------
 -- Server: keeping up with the core
 ---------------------------------------------------------------------------
 
@@ -1525,7 +2175,7 @@ on("xel:ready", function()
 	XEL.isReady = false
 	table.clear(online)
 	table.clear(stamps)
-	emit("xel:hello", resource)
+	emit("xel:hello", resource, RELEASE)
 end)
 
 on("xel:sharedUpdated", function(key, value)
@@ -1616,8 +2266,8 @@ on("xel:placeAimed", function(source, place)
 end)
 
 -- Chosen in the job menu or the game's targeting. The core found the target, a player's number or the thing as
--- the server sees it; a player may have gone since.
-on("xel:jobAction", function(source, owner, name, target)
+-- the server sees it; a player may have gone since. `from`: the list it was chosen in, to go back to.
+on("xel:jobAction", function(source, owner, name, target, from)
 	local p = online[source]
 	local fn = owner == resource and type(name) == "string" and job_actions[name]
 	if not p or not fn then
@@ -1632,7 +2282,10 @@ on("xel:jobAction", function(source, owner, name, target)
 	elseif type(target) == "table" then
 		who = table.clone(target)
 	end
-	follow({ source = source, menus = {}, left = 0, at = 0 }, fn, p, who)
+	local up = type(from) == "string" and function()
+		emit("xel:actionBack", source, from, `{owner}/{name}`, target)
+	end or nil
+	follow({ source = source, menus = {}, left = 0, at = 0, up = up }, fn, p, who)
 end)
 
 on("player_left", function(p)
@@ -1657,7 +2310,7 @@ set_interval(1000, function()
 		end
 	end
 	for id, p in late do
-		if asked[id] then
+		if asked[id] and p.kind ~= "unseen" then
 			net.emit(p.source, "xel:ui:close", id)
 		end
 		pending[id], asked[id] = nil, nil
@@ -1666,7 +2319,10 @@ set_interval(1000, function()
 end)
 
 on("resource_started", function()
-	emit("xel:hello", resource)
+	emit("xel:hello", resource, RELEASE)
+	set_timeout(500, function() -- the core has said who plays by then
+		net.emit(-1, `xel:client:again:{resource}`) -- see XEL.onStart, on the client
+	end)
 end)
 on("xel:dev:hello", function()
 	emit("xel:dev:here", resource) -- the dev menu (xel_dev) asks who uses this file

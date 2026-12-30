@@ -36,6 +36,7 @@ Config.models = {
 	goldwatch = '5f99f9e7ed86c391',
 	pistol = '1253c31c1605636a', -- in its case
 	rifle = '901409d8ee363c81', -- in its case
+	bat = '1b2f3b04d7780028',
 	sledgehammer = '9c4d0af149809a5d',
 	knife = '873f824a6d88773b',
 	crowbar = '3277b214739c9f68',
@@ -56,6 +57,11 @@ Config.boxes = { '12e9374fbe172f78', '4c04e5ce026355be', 'a96a198da252988f' }
 
 -- Where someone stands is measured at their waist: the ground is this much lower, in metres.
 Config.down = 0.92
+-- Objects the game measures from above their bottom: how much higher they are put, in metres, by their model.
+Config.lift = { ['cc8b2ec5037e818d'] = 0.07 } -- the duffel bag
+-- Made standing up: tipped over, by so many degrees, to lie on the ground. Nothing moves these: they are round, and would
+-- roll away from where they can be picked up.
+Config.tip = { ['1b2f3b04d7780028'] = 90 } -- the bat
 Config.frozen = false -- true: nothing moves it. false: it falls to the ground, and can be kicked
 Config.solid = true -- false: people and cars go through it
 Config.distance = 60 -- metres from which it is seen

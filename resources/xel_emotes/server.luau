@@ -7,6 +7,7 @@ local ORDER = {
 	"attitude", "talk", "greet", "dance", "ground", "lying", "kneel", "seat", "lean",
 	"smoke", "phone", "use", "workout", "sport", "work", "hurt", "fear",
 }
+local HANDS = "handsup" -- the gesture with a key of its own
 local MANY = 40 -- a group with more than this opens on its parts
 
 local function texts()
@@ -41,6 +42,10 @@ local all, by_name = {}, {}
 local groups = {} -- group -> its gestures
 local parts = {} -- group -> the names of its parts, in the list's order, "other" last
 local of_part = {} -- "group/part" -> its gestures
+local walking = {} -- what one does while walking
+for _, name in Config.walking or { HANDS } do -- the config of an older version has no such list
+	walking[name] = true
+end
 local hidden = {}
 for _, name in Config.hidden do
 	hidden[name] = true
@@ -99,7 +104,7 @@ end
 
 -- Nil, or why they can't move about as they like now.
 local function hindered(player): string?
-	if player.metadata.isDead or player.metadata.cuffed then
+	if player.metadata.isDead or player.metadata.cuffed or call("xel_carry", "busy", player.source) == true then
 		return "busy"
 	end
 	local p = player.source and platform_player(player.source)
@@ -127,7 +132,7 @@ local function play(player, e)
 	local s = e.sex or (player.sex == "f" and "f" or "m")
 	local who = { s = s, sex = if s == "f" then "female" else "male" }
 	local dict, clip = e.dict:gsub("{(%w+)}", who), e.clip:gsub("{(%w+)}", who)
-	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000)
+	net.emit(player.source, "xel_emotes:play", dict, clip, e.seconds and e.seconds * 1000, walking[e.name])
 	doing[player.source] = e.name
 	remember(player, e.name)
 end
@@ -276,7 +281,9 @@ end)
 
 -- Their game asks for the keys, and says when it can't play anything.
 net.on("xel_emotes:hello", function(source, able)
-	net.emit(source, "xel_emotes:keys", { menu = Config.menuKey, stop = Config.stopKey })
+	-- The config of an older version has no key for the hands. Left out of the list, the gesture has none either.
+	local hands = by_name[HANDS] and Config.handsKey or ""
+	net.emit(source, "xel_emotes:keys", { menu = Config.menuKey, stop = Config.stopKey, hands = hands })
 	if able == false then
 		local player = XEL.getPlayer(source)
 		if player then
@@ -290,6 +297,17 @@ net.on("xel_emotes:menu", function(source)
 	if player and XEL.cooldown(source, "emotes", 0.7) then
 		XEL.thread(menu, player)
 	end
+end)
+
+-- The key of the hands: up, or down again when they are up.
+net.on("xel_emotes:hands", function(source)
+	local player = XEL.getPlayer(source)
+	if not player or not by_name[HANDS] or not XEL.cooldown(source, "emote", 0.5) then
+		return
+	elseif doing[source] == HANDS then
+		return stop(player)
+	end
+	play(player, by_name[HANDS])
 end)
 
 XEL.on("playerUnloaded", function(player, _, source)

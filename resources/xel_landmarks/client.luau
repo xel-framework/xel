@@ -2,6 +2,7 @@
 local PINNED = "pink" -- the one colour of pin the game keeps at the edge of the small map (seen on build 196)
 local CLOSER = 50 -- metres another place must be nearer by to take over, so that two don't swap back and forth
 local SURE = 100 -- marks the platform takes from one resource, unless server.toml says more
+local APART = 30 -- metres: a place of /place of the same sort that near is this one, and has its own blip
 local ALL = math.huge
 
 -- The platform after p11.201 keeps every icon as the big map opens (build 196 draws squares there, so pink stays pink then).
@@ -32,6 +33,7 @@ end)
 
 -- What the player chose in the Map tab of /ui, and where they are.
 local chosen, nearest = {}, true
+local places = {} -- those of /place on the map now, {x, y, icon}
 local at, open = nil, false -- open: the big map is
 local most = ALL
 
@@ -77,6 +79,54 @@ local function cut(marks)
 	return out
 end
 
+-- The game has several icons for some sorts: clothes shops, workshops.
+local function sort_of(icon: string): string
+	return icon:match("^blip_store_mod_") or icon:match("^blip_store_%a+") or icon
+end
+
+-- On a platform with a second list, xel_core has it for everybody and says which ones are left for us: those it can't draw with
+-- the same look. Asked again when they or their colours change, after a walk, and every half minute, as it forgets them.
+local asked = { key = "", at = nil, when = -1e9, mine = nil }
+local function share(all)
+	if #all <= SURE or most == ALL or type(call) ~= "function" then
+		return cut(all)
+	end
+	local lines = {}
+	for i, m in all do
+		lines[i] = `{m.x} {m.y} {m.colour} {m.label}`
+	end
+	local key, t = table.concat(lines, "|"), now()
+	local walked = at and (not asked.at or math.abs(at.x - asked.at.x) + math.abs(at.y - asked.at.y) > 60)
+	if key ~= asked.key or walked or t - asked.when > 30 then
+		local rows = {}
+		for i, m in all do
+			rows[i] = `{m.x}|{m.y}|{m.z}|{math.floor(m.far)}|{m.icon}|{m.colour}|{m.label}`
+		end
+		asked = { key = key, at = at, when = t, mine = call("xel_core", "moreBlips", "xel_landmarks", rows) }
+	end
+	if type(asked.mine) ~= "table" then
+		return cut(all)
+	end
+	local out = {}
+	for _, i in asked.mine do
+		table.insert(out, all[i])
+	end
+	table.sort(out, function(a, b)
+		return if a.x ~= b.x then a.x < b.x else a.y < b.y
+	end)
+	return out
+end
+
+-- What stands there by /place is what players can use: its blip is the one that shows.
+local function doubled(m): boolean
+	for _, p in places do
+		if math.abs(p.x - m.x) <= APART and math.abs(p.y - m.y) <= APART and sort_of(p.icon) == sort_of(m.icon) then
+			return true
+		end
+	end
+	return false
+end
+
 -- They stay until this resource stops. The map may not be there yet while the player is joining.
 local shown = nil
 local function show()
@@ -87,10 +137,14 @@ local function show()
 	for _, k in kinds do
 		if state(k) ~= "off" then
 			paint(k)
-			table.move(k.marks, 1, #k.marks, #all + 1, all)
+			for _, m in k.marks do
+				if not doubled(m) then
+					table.insert(all, m)
+				end
+			end
 		end
 	end
-	local marks, look = cut(all), {}
+	local marks, look = share(all), {}
 	for _, m in marks do
 		table.insert(look, `{m.x} {m.y} {m.icon} {m.colour} {m.label}`)
 	end
@@ -113,6 +167,12 @@ end
 local function choose(c)
 	if type(c) == "table" then
 		chosen, nearest = type(c.kinds) == "table" and c.kinds or {}, c.nearest ~= false
+		places = {}
+		for _, p in type(c.places) == "table" and c.places or {} do
+			if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" and type(p.icon) == "string" then
+				table.insert(places, p)
+			end
+		end
 	end
 end
 

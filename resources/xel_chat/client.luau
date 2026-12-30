@@ -6,6 +6,7 @@ local MOST = 250 -- characters in the line being typed (the server has its own l
 local KEEP = 50 -- lines kept to show again
 
 local settings = nil -- what the server said at `xel_chat:init`
+local screen_choice = { tags = true } -- what the player chose in /ui: size, height and fade (nil: as it is), tags
 local words = {}
 
 local lines = {} -- {message, at}, oldest first
@@ -84,7 +85,7 @@ local function draw_panel()
 	end
 	local rows = {}
 	local t = now()
-	local fade = settings and settings.fadeSeconds or 8
+	local fade = screen_choice.fade or settings and settings.fadeSeconds or 8
 	for i = math.max(1, #lines - 7), #lines do
 		local m = lines[i].message
 		if opened or t - lines[i].at < fade then
@@ -245,7 +246,7 @@ end
 
 local function complete()
 	local found, choosing = suggestions()
-	local c = choosing and found[math.clamp(picked, 1, #found)]
+	local c = choosing and #found > 0 and found[math.clamp(picked, 1, #found)]
 	if c then
 		put("/" .. c.name .. " ")
 		picked = 1
@@ -553,7 +554,66 @@ local function init()
 			locale = settings.locale,
 			safeZone = zone,
 		})
+		send({ action = "options", size = screen_choice.size, height = screen_choice.height, fade = screen_choice.fade, tags = screen_choice.tags })
 	end
+end
+
+---------------------------------------------------------------------------
+-- Its tab in /ui, the screen of xel_core: how big the chat is, how tall, how long lines stay, and the staff's tags
+---------------------------------------------------------------------------
+
+local function page_word(key: string): string
+	local all = settings and settings.locale
+	return type(all) == "table" and type(all[key]) == "string" and all[key] or key
+end
+
+-- What the owner lets players set (config.luau, `screen`, as the server said): a field, or none at all.
+local function allowed(id: string): boolean
+	local screen = settings and settings.screen
+	return type(screen) == "table" and screen[id] == true
+end
+
+local function offer()
+	local all = {
+		{ id = "size", label = page_word("option_size"), kind = "range", min = 70, max = 150, step = 10, now = 100, unit = "%" },
+		{ id = "height", label = page_word("option_height"), kind = "range", min = 40, max = 160, step = 10, now = 100, unit = "%" },
+		{ id = "fade", label = page_word("option_fade"), kind = "range", min = 2, max = 120, step = 2, now = settings and settings.fadeSeconds or 8, unit = " s" },
+		{ id = "tags", label = page_word("option_tags"), kind = "check", now = true },
+	}
+	local out = {}
+	for _, f in all do
+		if allowed(f.id) then
+			table.insert(out, f)
+		end
+	end
+	return out
+end
+
+-- What the player chose, as xel_core says: on the page at once. What the owner doesn't let them set stays as it is.
+local function choose(values: any)
+	if type(values) ~= "table" then
+		return
+	end
+	screen_choice = {
+		size = allowed("size") and tonumber(values.size) or nil,
+		height = allowed("height") and tonumber(values.height) or nil,
+		fade = allowed("fade") and tonumber(values.fade) or nil,
+		tags = not allowed("tags") or values.tags ~= false,
+	}
+	send({ action = "options", size = screen_choice.size, height = screen_choice.height, fade = screen_choice.fade, tags = screen_choice.tags })
+end
+
+if type(provide) == "function" and type(call) == "function" then
+	provide("screenChosen", function(values)
+		choose(values)
+		return true
+	end)
+	set_interval(3000, function()
+		local fields = settings and offer()
+		if fields and #fields > 0 then
+			choose((call("xel_core", "screenOptions", "xel_chat", page_word("options"), fields)))
+		end
+	end)
 end
 
 -- The player moved their HUD (/hudzone): the chat stays under it.

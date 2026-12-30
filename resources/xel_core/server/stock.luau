@@ -10,6 +10,7 @@ local STOCK = {
 	{ name = "peds", why = "F3 gives anyone cars and other looks" },
 	-- Only beside xel_chat, which takes its place: without it, commands need this chat.
 	{ name = "chat", why = "xel_chat takes its place, and both would read what players type", beside = "xel_chat" },
+	{ name = "bug", why = "its /bug and /bugs come before those of xel_bug", beside = "xel_bug" },
 }
 
 -- No script can list the resources: a running one answers a call to a name it doesn't provide
@@ -55,3 +56,10 @@ end
 on("resource_started", check)
 -- One started after XEL, by the console or late at start.
 set_interval(10000, check)
+
+-- The other way round: the one `money.game` needs. A server with an empty world doesn't get the platform's own resources.
+set_timeout(15000, function()
+	if Config.money.game and type(call) == "function" and not running("wallet") then
+		print("xel_core: the game's own shops and pumps don't use the characters' cash: the platform's `wallet` resource isn't running. It comes with platform build 198 and later, but a server with empty_world = true doesn't get it by itself: put its folder in resources/ (docs: money.game), or set Config.money.game = false.")
+	end
+end)

@@ -356,7 +356,7 @@ XEL.registerPlaceType("fish_market", {
 				worth = line.worth,
 			})
 		end
-		local choice, row = player:menu({ title = place.label, items = items })
+		local choice, row = player:menu({ title = place.label, items = items, game = true })
 		if not choice then
 			return
 		elseif not here(player, place) then

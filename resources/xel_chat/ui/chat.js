@@ -116,6 +116,7 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
     const tag = text(message.tag?.text);
     if (tag) {
       const el = h('span', 'tag', tag);
+      if (message.tag.staff === true) el.classList.add('staff'); // a player may hide these (/ui), not the others
       const back = given(message.tag.color);
       if (back) { el.style.background = css(back); el.style.color = css(textOn(back)); }
       parts.push(el);
@@ -215,6 +216,18 @@ const KINDS = ['near', 'say', 'me', 'do', 'whisper', 'system', 'server'];
       place();
     },
     line: addLine,
+    // What the player chose in /ui: how big the chat is, how tall, how long lines stay, and whether staff tags show.
+    options(message) {
+      const root = document.documentElement;
+      root.style.setProperty('--scale', String(within(number(message.size, 100), 50, 200) / 100));
+      root.style.setProperty('--tall', String(within(number(message.height, 100), 20, 300) / 100));
+      root.toggleAttribute('data-no-tags', message.tags === false);
+      if (typeof message.fade === 'number' && Number.isFinite(message.fade)) {
+        fade = within(message.fade, 1, 600) * 1000;
+        if (!open) for (const line of lines) expire(line);
+      }
+      place();
+    },
     open(message) {
       const was = open;
       open = message.open === true;

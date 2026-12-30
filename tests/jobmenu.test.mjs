@@ -2,7 +2,7 @@
 // The job menu (Config.keys.jobmenu) and the actions menu (Config.keys.actions): who gets them, which lines, who an action
 // is done to, and the ways round it.
 // `node tests/jobmenu.test.mjs [part of a name]`
-import { test, finish, until, sleep } from './harness.mjs';
+import { test, finish, until, sleep, OWN_SEATS } from './harness.mjs';
 import { boot, play, own, out, sit, getOut } from './cars.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -10,7 +10,7 @@ const s = await boot({
   ours: ['xel_core', 'xel_jobs', 'xel_bills', 'xel_taxi'],
   settings: {
     // Handcuffs keep their default, 0: at once, without a bar.
-    xel_jobs: t => t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
+    xel_jobs: t => OWN_SEATS + t + '\nConfig.search.ms, Config.rescue.ms, Config.treat.ms = 300, 300, 300\nConfig.search.pause = 0\n',
     xel_bills: t => t + '\nConfig.pause = 0\n',
   },
   // A line of a resource of someone else's, through the SDK as anyone would.
@@ -32,6 +32,13 @@ go("t_all_on", function()
 	XEL.registerAction("t_all", { label = "Wave to all", everyone = true, target = "player", reach = 5 }, function(p, t)
 		print("t_all: " .. p.fullname .. " to " .. t.fullname)
 	end)
+	return "on"
+end)
+-- What they wear: its places are the parts items are worn as; the clothes come off by the action "fold".
+XEL.registerItem("t_hat", { label = "Cap", wear = "hat" })
+XEL.registerItem("t_set", { label = "Folded set", wear = "clothes" })
+go("t_fold_on", function()
+	XEL.registerAction("fold", { label = "Fold", everyone = true }, function(p) print("t_fold: " .. p.fullname) end)
 	return "on"
 end)
 go("t_all_off", function() XEL.removeAction("t_all") return "off" end)
@@ -79,10 +86,10 @@ await test('no job with lines: the key does nothing', async () => {
   same(bob.notices(from), [], 'notices');
 });
 
-await test('no action of everyone: the actions key does nothing, whatever the job', async () => {
+await test('no action of a script for everyone: the actions menu has the core\'s own, giving money', async () => {
   const from = bob.events.length;
-  press(bob, 'xel:actions');
-  await nothing(bob, from);
+  same(labels(await actions(bob)), ['Give money'], 'lines');
+  await bob.shut();
   same(bob.notices(from), [], 'notices');
 });
 
@@ -212,6 +219,28 @@ await test('licences from the menu: give, then take away', async () => {
   await cop.told(/Bob Dale no longer has a licence: driving/, from);
 });
 
+await test('/licence: staff to anybody and to themselves, whatever their job; the police to others only', async () => {
+  let from = cop.events.length;
+  cop.say(`/licence give ${cop.id} weapon`);
+  await cop.told(/yourself/i, from);
+  if (cop.data.metadata.licences?.weapon) throw new Error('a licence of their own making');
+  from = ann.events.length;
+  ann.say(`/licence give ${bob.id} weapon`);
+  await ann.told(/./, from);
+  if (bob.data.metadata.licences?.weapon) throw new Error('a licence from anybody');
+  const group = ann.data.group;
+  await s.run(`setgroup ${ann.id} admin`, /admin/i);
+  ann.say('/licence give me weapon');
+  await until('her licence', () => ann.data.metadata.licences?.weapon);
+  ann.say('/licence remove me weapon');
+  await until('none', () => !ann.data.metadata.licences?.weapon);
+  ann.say(`/licence give ${bob.id} weapon`);
+  await until('his licence', () => bob.data.metadata.licences?.weapon);
+  ann.say(`/licence remove ${bob.id} weapon`);
+  await until('none', () => !bob.data.metadata.licences?.weapon);
+  await s.run(`setgroup ${ann.id} ${group ?? 'user'}`, /./);
+});
+
 await test('ambulance: revive the nearest who is down, treat the nearest', async () => {
   for (const p of [bob, ann]) p.move([100, 1 + p.at[0], 10]);
   await duty(doc, 'ambulance', 0);
@@ -266,7 +295,7 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   let def = await actions(bob);
   same(def.title, 'Actions', 'title');
   same(def.subtitle ?? null, null, 'subtitle');
-  same(labels(def), ['Wave to all'], 'lines of a character without a job');
+  same(labels(def), ['Give money', 'Wave to all'], 'lines of a character without a job');
   await bob.choose('Wave to all');
   await s.line(/t_all: Bob Dale to Mia Dale/);
   // His job menu stays shut: an action of everyone is not a job's.
@@ -277,7 +306,7 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   await s.run(`setjob ${ann.id} police 0`, /police/i);
   await until('ann a cop', () => ann.data.job.name === 'police');
   same(ann.data.job.onDuty, false, 'ann on duty');
-  same(labels(await actions(ann)), ['Wave to all'], 'lines off duty');
+  same(labels(await actions(ann)), ['Give money', 'Wave to all'], 'lines off duty');
   await ann.shut();
   from = ann.events.length;
   press(ann);
@@ -288,7 +317,7 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   if (!labels(def).includes('Wave')) throw new Error('no line of the job: ' + labels(def));
   if (labels(def).includes('Wave to all')) throw new Error('a line of everyone in the job menu');
   await mia.shut();
-  same(labels(await actions(mia)), ['Wave to all'], 'the actions menu of a mechanic');
+  same(labels(await actions(mia)), ['Give money', 'Wave to all'], 'the actions menu of a mechanic');
   await mia.shut();
   // The game's targeting: the list says it is everyone's, and a pick is done off duty; the police's own is still refused.
   const sent = ann.events.filter(e => e.name === 'xel:client:actions').at(-1);
@@ -301,13 +330,12 @@ await test('everyone: in the actions menu for every character, on duty or not, a
   await aim(ann, 'xel_jobs/cuff', { kind: 'player', player: bob.id, x: 200, y: 1, z: 10 });
   await nothing(ann, from);
   same(cuffed(bob), false, 'cuffed by an officer off duty');
-  // Taken away: the actions key does nothing again.
+  // Taken away: only the core's own is left.
   await s.run('t_all_off', /off/);
   await s.run(`setjob ${ann.id} unemployed`, /unemployed/i);
   await until('ann without a job', () => ann.data.job.name === 'unemployed');
-  const gone = bob.events.length;
-  press(bob, 'xel:actions');
-  await nothing(bob, gone);
+  same(labels(await actions(bob)), ['Give money'], 'lines once it is gone');
+  await bob.shut();
 });
 
 // The game's targeting (Config.interaction = "native", the default): their game says which action on what; the server
@@ -316,8 +344,8 @@ await test('native: their game is given the actions, the self ones left out', as
   const sent = cop.events.filter(e => e.name === 'xel:client:actions').at(-1);
   if (!sent) throw new Error('no list of actions');
   const ids = sent.args[0].map(a => a.id);
-  for (const id of ['xel_jobs/cuff', 'xel_jobs/treat', 'xel_bills/bill', 'zz_probe/t_wave', 'zz_probe/t_atm']) if (!ids.includes(id)) throw new Error(`${id} missing: ${ids}`);
-  for (const id of ['xel_taxi/fares', 'xel_jobs/rescue', 'zz_probe/t_bad']) if (ids.includes(id)) throw new Error(`${id} sent`);
+  for (const id of ['xel_jobs/cuff', 'xel_jobs/treat', 'xel_jobs/rescue', 'xel_bills/bill', 'xel_core/givecash', 'zz_probe/t_wave', 'zz_probe/t_atm']) if (!ids.includes(id)) throw new Error(`${id} missing: ${ids}`);
+  for (const id of ['xel_taxi/fares', 'zz_probe/t_bad']) if (ids.includes(id)) throw new Error(`${id} sent`);
   same(sent.args[0].find(a => a.id === 'xel_jobs/cuff').kind, 'player', 'kind of handcuffs');
 });
 
@@ -627,6 +655,27 @@ await test('no script error', async () => {
   if (s.lines.some(l => /t_bad ran/.test(l))) throw new Error('a line without a label');
 });
 
+await test('what they wear: a place for each part an item is worn as, and the clothes folded by the action of that name', async () => {
+  const lou = await play(s, 'lou', [900, 0, 10]);
+  const wear = async () => {
+    lou.inventory = null;
+    lou.emit('xel:inv:open');
+    const seen = await until('the inventory', () => lou.inventory);
+    lou.emit('xel:inv:close');
+    await sleep(600);
+    return seen.wear.map(p => [p.part, p.item]);
+  };
+  const before = await wear();
+  if (!before.some(p => p[0] === 'hat')) throw new Error(JSON.stringify(before));
+  if (before.some(p => p[0] === 'clothes')) throw new Error('clothes though nothing folds them');
+  lou.emit('xel:inv:fold'); // nothing to do it
+  await s.run('t_fold_on', /on/);
+  await sleep(600);
+  same((await wear()).at(-1), ['clothes', 't_set'], 'last');
+  lou.emit('xel:inv:fold');
+  await s.line(/t_fold: /);
+});
+
 await s.remove();
 
 // An older config.luau that still says jobmenu = "f5": the defaults give actions = "f5" too. One key, one menu with both,
@@ -643,14 +692,140 @@ const kim = await play(old, 'kim', [0, 0, 10]), lea = await play(old, 'lea', [1,
 await test('one key for both menus (an older config): the job menu has everyone\'s lines too', async () => {
   await old.run(`setjob ${kim.id} mechanic 0`, /mechanic/i); await old.run(`t_duty ${kim.id}`, /t_duty/);
   await until('kim on duty', () => kim.data.job.name === 'mechanic' && kim.data.job.onDuty);
-  same(labels(await menu(kim, 'Mechanic')), ['Wave', 'Wave to all'], 'a mechanic\'s one menu');
+  same(labels(await menu(kim, 'Mechanic')), ['Wave', 'Give money', 'Wave to all'], 'a mechanic\'s one menu');
   await kim.shut();
   const def = await menu(lea, 'Actions');
-  same(labels(def), ['Wave to all'], 'without a job');
+  same(labels(def), ['Give money', 'Wave to all'], 'without a job');
   await lea.choose('Wave to all');
   await old.line(/t_all: Lea Dale/);
   const errors = old.errors();
   if (errors.length) throw new Error(errors.join('\n      '));
 });
 await old.remove();
+
+// Config.interaction = "native": the button on a person opens one list with what anyone can do, and a row for what one's job adds.
+const w = await boot({
+  ours: ['xel_core', 'xel_jobs'],
+  settings: { xel_jobs: t => OWN_SEATS + t },
+  probe: `
+XEL.registerAction("t_hug", { label = "Hug", everyone = true, target = "player", when = { "up", "afoot" }, order = 1 }, function(p, t) print("t_hug: " .. p.fullname .. " to " .. t.fullname) end)
+go("t_free", function(w) return (XEL.getPlayer(tonumber(w[1])):setMeta("cuffed", false)) end)
+XEL.registerAction("t_lone", { label = "Lone", jobs = { "taxi" }, target = "player", when = "down" }, function(p, t) print("t_lone: " .. p.fullname .. " to " .. t.fullname) end)
+XEL.registerAction("t_odd", { label = "Odd", everyone = true, target = "player", when = "asleep" }, function() end)
+`,
+});
+const pam = await play(w, 'pam', [0, 0, 10]), rob = await play(w, 'rob', [1, 0, 10]), zoe = await play(w, 'zoe', [60, 0, 10]);
+const on = async (p, who) => {
+  let at = 0;
+  return (await until(`${p.name}'s list on ${who.name}`, () => {
+    if (p.ui.kind === 'menu') return p.ui;
+    if (Date.now() - at > 700) { at = Date.now(); p.emit('xel:person', who.id); }
+  })).def;
+};
+const serve = async (p, job, grade) => { await w.run(`setjob ${p.id} ${job} ${grade}`, new RegExp(job, 'i')); await w.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
+const jobs_row = def => def.items.find(i => / actions$/.test(i.label));
+
+await test('the menu on a person: what anyone can do, and no row of a job for who has none', async () => {
+  const def = await on(pam, rob);
+  same(labels(def), ['Hug', 'Give money'], 'without a job');
+  same(def.game, true, 'the game\'s own list');
+  await pam.choose('Hug');
+  await w.line(/t_hug: Pam Dale to Rob Dale/);
+});
+
+await test('the menu on a person: money handed over, never more than one has', async () => {
+  const [mine, theirs] = [pam.data.money.cash, rob.data.money.cash];
+  const give = async amount => { await on(pam, rob); await pam.choose('Give money'); await pam.fill({ amount }); };
+  await give(120);
+  await until('the money over there', () => rob.data.money.cash === theirs + 120 && pam.data.money.cash === mine - 120);
+  await sleep(1100);
+  await give(mine * 10);
+  await sleep(500);
+  await give(-50);
+  await sleep(500);
+  same([pam.data.money.cash, rob.data.money.cash], [mine - 120, theirs + 120], 'after too much and less than nothing');
+});
+
+await test('the menu on a person: a job adds one row that opens its own, and back returns to everyone\'s', async () => {
+  await serve(pam, 'police', 2);
+  await w.run(`giveitem ${pam.id} handcuffs 1`);
+  const def = await on(pam, rob);
+  same(def.items.length, 3, 'rows');
+  same(def.items[0].label, 'Hug', 'everyone\'s stays');
+  if (!jobs_row(def)) throw new Error(`no row of the job: ${labels(def)}`);
+  await pam.choose(' actions$');
+  const inside = await until('the job\'s list', () => pam.ui.kind === 'menu' && pam.ui.def);
+  if (labels(inside).includes('Hug')) throw new Error('everyone\'s in the job\'s list');
+  same(inside.back, true, 'a way back');
+  same((await pam.back()).def.items[0].label, 'Hug', 'back');
+  await pam.shut();
+});
+
+await test('one step back from an action\'s own list: the list it was chosen in, on its row; closing it closes all', async () => {
+  const chief = async () => { await w.run(`setjob ${pam.id} police 4`, /police/i); await w.run(`t_duty ${pam.id}`, /t_duty/); await until('chief on duty', () => pam.data.job.grade.level === 4 && pam.data.job.onDuty); };
+  await chief();
+  const licences = async () => { await pam.choose('licen[cs]e'); return until('the licences', () => pam.ui.kind === 'menu' && !labels(pam.ui.def).some(l => /search/i.test(l)) && pam.ui.def); };
+  await on(pam, rob); await pam.choose(' actions$');
+  same((await licences()).back, true, 'a way back');
+  const again = (await pam.back()).def;
+  if (!labels(again).some(l => /search/i.test(l))) throw new Error(`not the job's list: ${labels(again)}`);
+  if (!/licen[cs]e/i.test(again.items[again.at - 1].label)) throw new Error(`on another row: ${again.at}`);
+  same(again.back, true, 'and everyone\'s before it');
+  const first = (await pam.back()).def;
+  same([first.items[0].label, / actions$/.test(first.items[first.at - 1].label)], ['Hug', true], 'everyone\'s, on the job\'s row');
+  await pam.choose(' actions$'); await until('the job\'s list', () => pam.ui.kind === 'menu' && labels(pam.ui.def).some(l => /search/i.test(l)));
+  await licences();
+  await pam.shut(); await sleep(700);
+  if (pam.ui.kind === 'menu') throw new Error('a list after closing it all');
+  await serve(pam, 'police', 2);
+});
+
+await test('the menu on a person: what can\'t be done now isn\'t there', async () => {
+  const police = async () => { await on(pam, rob); await pam.choose(' actions$'); return labels(await until('the job\'s list', () => pam.ui.kind === 'menu' && pam.ui.def)); };
+  const free = await police();
+  if (!free.some(l => /^handcuff/i.test(l)) || free.some(l => /remove|uncuff|escort|take out/i.test(l))) throw new Error(`free: ${free}`);
+  await pam.choose('^handcuff');
+  await until('rob cuffed', () => cuffed(rob));
+  const held = await police();
+  if (held.some(l => /^handcuff/i.test(l)) || !held.some(l => /escort/i.test(l))) throw new Error(`in handcuffs: ${held}`);
+  await pam.shut();
+  // In handcuffs, one opens nothing.
+  rob.ui = {}; rob.emit('xel:person', pam.id);
+  await nothing(rob, rob.events.length);
+});
+
+await test('someone who lies there: the word for the game\'s prompt, and what it does', async () => {
+  const ask = async (p, who) => { await sleep(150); const from = p.events.length; p.emit('xel:near', who.id); return (await p.next('xel:near', () => true, 3000, from)).args; };
+  await w.run(`t_free ${rob.id}`, /t_free/); await until('rob free', () => !cuffed(rob));
+  same((await ask(pam, rob)).slice(0, 2), [rob.id, false], 'on his feet');
+  rob.order({ do: 'died', weapon: '362c337e' }); await until('rob down', () => rob.data.metadata.isDead === true);
+  same(await ask(pam, rob), [rob.id, true, 'Interact'], 'the police: several');
+  const def = await on(pam, rob);
+  if (labels(def).some(l => /Hug|money/.test(l)) || jobs_row(def) || !labels(def).includes('Search')) throw new Error(`down, the job's own at once: ${labels(def)}`);
+  same(def.back, false, 'nothing to go back to');
+  await pam.shut();
+  await w.run(`setjob ${pam.id} unemployed 0`); await until('no job', () => pam.data.job.name === 'unemployed');
+  const none = await ask(pam, rob);
+  same([none[1], none[2] ?? null], [true, null], 'nothing to do');
+  await serve(pam, 'taxi', 0);
+  same(await ask(pam, rob), [rob.id, true, 'Lone'], 'one thing: its name');
+  pam.ui = {}; await sleep(600); pam.emit('xel:person', rob.id);
+  await w.line(/t_lone: Pam Dale to Rob Dale/);
+  if (pam.ui.kind) throw new Error('a list for one thing');
+  const from = zoe.events.length; zoe.emit('xel:near', rob.id); await sleep(400);
+  if (zoe.events.slice(from).some(e => e.name === 'xel:near')) throw new Error('told from afar');
+});
+
+await test('the menu on a person: nobody far away, oneself, a stranger\'s number or nonsense', async () => {
+  for (const who of [zoe.id, pam.id, 9999, -1, 'x', { id: 1 }, null]) {
+    await sleep(550);
+    pam.ui = {}; pam.emit('xel:person', who);
+    await sleep(350);
+    if (pam.ui.kind) throw new Error(`a list for ${JSON.stringify(who)}`);
+  }
+  await w.line(/t_odd.*when is/);
+  const errors = w.errors().filter(l => !/t_odd/.test(l));
+  if (errors.length) throw new Error(errors.join('\n      '));
+});
+await w.remove();
 finish();

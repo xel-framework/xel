@@ -4,8 +4,12 @@
 
 local can_seat = type(seat) == "table" and type(seat.put) == "function" and type(seat.leave) == "function"
 
--- Nil on foot.
+-- `car.health` is nil on foot, and in a wrecked one: a later platform says where they sit.
+local can_sit = type(seat) == "table" and type(seat.current) == "function"
 local function in_vehicle(): boolean
+	if can_sit then
+		return seat.current() ~= nil
+	end
 	return car.health() ~= nil
 end
 
@@ -20,55 +24,35 @@ local function wait_for(check, seconds: number): boolean
 	return check()
 end
 
--- The seats of `order` this vehicle has and nobody sits in, and how many passenger seats it has (nil when the game
--- can't say). All of them when the game can't say: the platform never takes one that is taken. A car with fewer than
--- three passenger seats has no back bench: the seat next to the driver comes first, or a two-seater's "back seat"
--- puts them on the roof (seen on build 196).
-local function free_seats(object: number, order)
-	local vehicle = type(NetToVeh) == "function" and NetToVeh(object) or 0
-	if vehicle == 0 then
-		return order, nil
+-- How many passengers have a seat in it, asked by the server before it puts somebody in: the game's own count has the
+-- places outside too, on the boot or the roof. Nil where the platform or the model doesn't say.
+XEL.registerCallback("seats", function(object)
+	if type(seat) == "table" and type(seat.passengers) == "function" and type(object) == "number" then
+		return (seat.passengers(object))
 	end
-	local most = type(GetVehicleMaxNumberOfPassengers) == "function" and tonumber(GetVehicleMaxNumberOfPassengers(vehicle)) or nil
-	local free = {}
-	for _, n in order do
-		local exists = most == nil or n < most
-		local empty = type(IsVehicleSeatFree) ~= "function" or IsVehicleSeatFree(vehicle, n)
-		if exists and empty then
-			table.insert(free, n)
-		end
-	end
-	local front = table.find(free, 0)
-	if most and most < 3 and front and front > 1 then
-		table.remove(free, front)
-		table.insert(free, 1, 0)
-	end
-	return free, most
-end
+	return nil
+end)
 
 local latest = 0 -- the ticket at work: a newer one ends it
 
-net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
+-- `known`: `order` has every seat there is, so none but those.
+net.on("xel_jobs:putIn", function(ticket, seconds, object, order, known)
 	if not can_seat then
 		return net.emit("xel_jobs:seat", ticket, "missing")
 	end
 	latest = ticket
 	XEL.thread(function()
 		local till, why = now() + seconds, nil
-		local order_now, most = free_seats(object, order)
-		if #order_now == 0 then
-			return net.emit("xel_jobs:seat", ticket, "full")
-		end
 		-- A seat the car lacks ends at once, a taken one waits: a little time each, then the
 		-- first free passenger seat, whichever it is, with what is left.
-		local each = math.clamp(seconds / (#order_now + 1), 2, 3)
+		local each = math.clamp(seconds / (#order + (known and 0 or 1)), 2, 3)
 		local function try(n: number?, most: number): boolean
 			local called, ok, reason = pcall(seat.put, object, n, math.max(1, math.ceil(most)))
 			why = not called and tostring(ok) or not ok and reason or why
 			return called and ok and wait_for(in_vehicle, math.min(most, till - now()))
 		end
 		local seated = false
-		for _, n in order_now do
+		for _, n in order do
 			if latest ~= ticket or now() >= till then
 				break
 			end
@@ -77,7 +61,7 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 				break
 			end
 		end
-		if not seated and latest == ticket and now() < till then
+		if not seated and not known and latest == ticket and now() < till then
 			try(nil, till - now())
 		end
 		if latest ~= ticket then
@@ -87,9 +71,8 @@ net.on("xel_jobs:putIn", function(ticket, seconds, object, order)
 		if not in_vehicle() then
 			net.emit("xel_jobs:seat", ticket, why or "not seated in time")
 		else
-			-- Which seat, of how many: said in the server's console.
-			local at = type(GetSeatPedIsUsing) == "function" and type(PlayerPedId) == "function" and GetSeatPedIsUsing(PlayerPedId()) or nil
-			net.emit("xel_jobs:seated", ticket, tonumber(at), most)
+			local at = can_sit and seat.current() or nil -- which seat: said in the server's console
+			net.emit("xel_jobs:seated", ticket, at and at.seat)
 		end
 	end)
 end)
@@ -125,6 +108,21 @@ net.on("xel_jobs:takeOut", function(ticket, seconds, officer)
 	end)
 end)
 
+-- Taken out by the platform, asked by the server: only the last step is left to do.
+net.on("xel_jobs:beside", function(officer)
+	if type(officer) ~= "number" then
+		return
+	end
+	latest += 1
+	local mine = latest
+	XEL.thread(function()
+		XEL.wait(1200) -- the way out of the seat, to the end
+		if latest == mine and not in_vehicle() then
+			beside(officer)
+		end
+	end)
+end)
+
 -- In handcuffs. The core holds them as /freeze does (walking, attack, aim, punch, grapple,
 -- the weapon wheel, jump, getting in): a punch and a grab still went through in the game
 -- (build 196), so more of the game's controls are kept from it here, under this resource's
@@ -145,7 +143,7 @@ local ACTIONS = { "restrain", "lift", "hold_hands", "rob", "hand_over_weapon", "
 local CLAIM = "cuffs"
 
 -- From the server (Config.cuffs, Config.gestures). Until it says, the full hold and no pose.
-local cuff_settings = { freeze = true, pose = false }
+local cuff_settings = { freeze = true, pose = false, game = false, server = false }
 local kept = {} -- control or preset -> true, what the game was asked to keep from them
 local function keep(list, wanted: { [string]: boolean }, block)
 	for _, name in list do
@@ -186,11 +184,51 @@ local function follow_cuffs()
 		end)
 	end
 end
+-- Handcuffed at the wheel: the game takes them out of the car its own way, and the engine is off until they are out (or
+-- free, where they can't be taken out). A passenger stays: an officer put them there. The game drives on with its own
+-- controls blocked (`INPUT_VEH_ACCELERATE`, seen on build 198), so it is the engine that is held, as xel_keys and
+-- xel_fuel do: asked for on every frame, as the platform has one hold for all resources and whoever lets go frees it.
+-- Never asked "on".
+local can_stop = type(car) == "table" and type(car.engine) == "function"
+local stopped, out_at = false, 0
+on("tick", function()
+	if not can_stop then
+		return
+	elseif cuff_settings.freeze and cuffed_now() then
+		stopped = car.engine(false) == true -- false: not at the wheel
+		if not stopped then
+			out_at = 0
+		elseif can_seat and now() >= out_at then
+			-- Refused while they fall or are being moved: soon again. Taken: the game brakes first, 14 s from 107 km/h.
+			out_at = now() + (seat.leave() and 20 or 2)
+		end
+	elseif stopped then
+		stopped, out_at = false, 0
+		car.engine() -- our own hold only: it stays off, but they may start it
+	end
+end)
+
 XEL.on("playerLoaded", follow_cuffs)
 XEL.on("playerUpdated", follow_cuffs)
 XEL.on("playerUnloaded", follow_cuffs)
 
--- The pose in handcuffs, on foot and standing: asked again while it lasts, as another gesture
+-- The game's own stance in handcuffs, hands behind the back (the platform after build 198, `ped.cuff`): the platform keeps it
+-- through a walk, a vehicle and a respawn, and every other game shows it. Whether it is what they have now.
+-- Where the server puts it on (`cuff`, police.luau), nothing is asked here: with two of them asking, the handcuffs come off
+-- only when both let go.
+local can_cuff = type(ped) == "table" and type(ped.cuff) == "function"
+local game_cuffs = false -- asked by us
+local function follow_game_cuffs(): boolean
+	local want = can_cuff and cuff_settings.game and cuffed_now()
+	local ours = want and not cuff_settings.server
+	if ours ~= game_cuffs then
+		game_cuffs = ours
+		pcall(ped.cuff, ours)
+	end
+	return want
+end
+
+-- Without it, a pose of `Config.gestures`, on foot and standing: asked again while it lasts, as another gesture
 -- or a move may end it. Only this resource's clip is ever stopped.
 local can_pose = type(anim) == "table" and type(anim.play) == "function" and type(anim.stop) == "function"
 local posed = nil -- {dict, clip} asked of the game
@@ -213,12 +251,15 @@ local function playing(p): boolean
 end
 
 local function follow_pose()
+	local by_game = follow_game_cuffs()
 	if not can_pose then
 		return
 	end
 	local p = XEL.player
 	local pose = cuff_settings.pose
-	local want = cuffed_now() and not p.metadata.isDead and not in_vehicle() and good_clip(pose)
+	-- Over somebody's shoulder they lie, whatever their hands do: xel_carry has the pose then.
+	local over = type(call) == "function" and call("xel_carry", "carried") == true
+	local want = not by_game and cuffed_now() and not p.metadata.isDead and not in_vehicle() and not over and good_clip(pose)
 	local wanted = want and { dict = sexed(pose.dict), clip = pose.clip } or nil
 	if posed and (not wanted or wanted.dict ~= posed.dict or wanted.clip ~= posed.clip) then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
@@ -236,6 +277,7 @@ local function follow_pose()
 end
 XEL.on("playerUpdated", follow_pose)
 XEL.on("playerUnloaded", function()
+	follow_game_cuffs()
 	if posed and can_pose then
 		pcall(anim.stop, 1, posed.dict, posed.clip)
 	end
@@ -251,7 +293,12 @@ net.on("xel_jobs:cuffs", function(settings)
 	if type(settings) ~= "table" then
 		return
 	end
-	cuff_settings = { freeze = settings.freeze ~= false, pose = good_clip(settings.pose) and settings.pose or false }
+	cuff_settings = {
+		freeze = settings.freeze ~= false,
+		pose = good_clip(settings.pose) and settings.pose or false,
+		game = settings.game == true,
+		server = settings.server == true,
+	}
 	follow_cuffs()
 	if XEL.player then
 		follow_pose()

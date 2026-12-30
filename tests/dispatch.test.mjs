@@ -6,7 +6,7 @@ import { boot, play } from './cars.mjs';
 
 const s = await boot({
   ours: ['xel_core', 'xel_jobs'],
-  settings: { xel_jobs: t => t + '\nConfig.dispatch.alerts.ask = 3\n' },
+  settings: { xel_jobs: t => t + '\nConfig.dispatch.alerts.ask = 3\nConfig.dispatch.crimes.on = true\n' },
   // Another resource raising alerts, as a robbery's alarm does.
   probe: `
 local function raise(w)
@@ -19,9 +19,10 @@ local function raise(w)
 end
 go("t_alert", function(w) local id, n = raise(w) return tostring(id) .. " " .. tostring(n) end)
 go("t_badalert", function() local id, why = call("xel_jobs", "alert", { x = "here", y = 1, z = 1 }) return tostring(id) .. " " .. tostring(why) end)
-go("t_end", function(w) return call("xel_jobs", "alertEnd", tonumber(w[1]) or w[1]) end)
+go("t_end", function(w) return call("xel_jobs", "alertEnd", tonumber(w[1]) or w[1], tonumber(w[2])) end)
 `,
 });
+const go = async (p, at) => { p.move(at); await sleep(300); };
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
 const duty = async (p, job) => { await s.run(`setjob ${p.id} ${job} 0`, new RegExp(job, 'i')); await s.run(`t_duty ${p.id}`, /t_duty/); await until('on duty', () => p.data.job.name === job && p.data.job.onDuty); };
 const offers = (p, from) => p.events.slice(from).filter(e => e.name === 'xel_jobs:offer');
@@ -147,9 +148,91 @@ await test('the same key again: moved, not asked twice; ended early, off the map
   await cop.next('xel_jobs:offer', x => x[0] === false, 3000, from);
 });
 
+await test('ended in a few seconds: still on the map, then off it by itself', async () => {
+  await sleep(300);
+  const a = await alert('600 0 Shop law shop2');
+  await until('on the map', () => lastMap(cop).some(x => x.id === a && x.seconds > 30));
+  await s.run('t_end shop2 2', /t_end: true/);
+  await until('two seconds left', () => lastMap(cop).some(x => x.id === a && x.seconds <= 2));
+  await until('off the map', () => !lastMap(cop).some(x => x.id === a), 4000);
+  await s.run('t_end shop2 300', /t_end: false/);
+});
+
+await test('/code4: whoever is there on duty ends it for everybody; not from afar, nor by someone it did not reach', async () => {
+  await sleep(300);
+  const a = await alert('700 0 Quay law');
+  await until('on the map', () => lastMap(cop).some(x => x.id === a));
+  let from = cop.events.length;
+  cop.say('/code4');
+  await cop.told(/There is no alert here/, from);
+  await go(bob, [700, 0, 10]);
+  from = bob.events.length;
+  bob.say('/code4');
+  await bob.told(/There is no alert here/, from);
+  if (!lastMap(cop).some(x => x.id === a)) throw new Error('ended');
+  await go(cop, [710, 0, 10]);
+  from = cop.events.length;
+  cop.say('/code4');
+  await cop.told(/Cop Dale: all clear at Quay/, from);
+  await until('off the map', () => !lastMap(cop).some(x => x.id === a));
+});
+
 await test('a bad alert: nil and why, nobody told', async () => {
   const m = await s.run('t_badalert', /t_badalert: (.*)/);
   same(m[1], 'nil x, y and z must be numbers', 'answer');
+});
+
+// The app in the game's phone: what xel_phone asks and gets.
+let asks = 0;
+const phone = async (p, resource, ...go) => { await sleep(520); const id = `t${++asks}`, from = p.events.length; p.emit(`xel:cb:${resource}`, id, 'phone', ...go); return (await p.next(`xel:cbr:${resource}`, x => x[0] === id, 8000, from)).args[2]; };
+await test('the app in the phone: a theft to the police only, their own words to both, and not how many are on duty', async () => {
+  const home = await phone(bob, 'xel_jobs');
+  same(home.name, 'Emergency', 'the app');
+  if (/\d/.test(home.under)) throw new Error(home.under);
+  const [c, d] = [cop.events.length, doc.events.length];
+  await phone(bob, 'xel_jobs', home.rows.find(r => r.text === 'A theft').go);
+  await cop.told(/A theft/, c);
+  await sleep(300);
+  if (doc.notices(d).some(n => /A theft/.test(JSON.stringify(n)))) throw new Error('the ambulance was told too');
+  await phone(kim, 'xel_jobs', 'other');
+  await until('the form', () => kim.ui.kind === 'dialog');
+  await kim.fill({ text: 'A boat on fire' });
+  await Promise.all([cop.told(/A boat on fire/, c), doc.told(/A boat on fire/, d)]);
+  for (const junk of [7, {}, '0', '99', 'x']) if (!(await phone(off, 'xel_jobs', junk))?.name) throw new Error(`no answer to ${JSON.stringify(junk)}`);
+});
+
+await test('a crime the people saw: the police on duty are told, about where, once; a stopped call, a word that is none and shots nobody saw: nothing', async () => {
+  await sleep(400);
+  const maps = () => lastMap(cop).filter(x => x.label === 'Witness');
+  await go(bob, [1200, 0, 10]);
+  const from = cop.events.length, bobFrom = bob.events.length;
+  for (const what of ['heard', 'x', 5, { stage: 'reported' }]) bob.emit('xel_jobs:crime', what);
+  bob.emit('xel_jobs:crime', 'calling');
+  await sleep(200);
+  bob.emit('xel_jobs:crime', 'stopped');
+  await sleep(500);
+  same(maps().length, 0, 'told for nothing');
+  // They drive off while the witness calls: the alert is where it was.
+  bob.emit('xel_jobs:crime', 'calling');
+  await go(bob, [1900, 0, 10]);
+  bob.emit('xel_jobs:crime', 'reported');
+  await cop.told(/Someone called: a crime/, from);
+  await until('on the map', () => maps().length === 1);
+  const [a] = maps(), far = Math.hypot(a.x - 1200, a.y);
+  if (far > 40.01 || a.radius !== 80) throw new Error(JSON.stringify(a));
+  if (bob.notices(bobFrom).some(t => /Someone called/.test(t))) throw new Error('they were told');
+  if (cop.notices(from).some(t => /Bob/.test(t))) throw new Error('the name was said');
+  // Another word right after: too soon. Another person near the same place: they know already.
+  bob.emit('xel_jobs:crime', 'reported');
+  await go(off, [1250, 0, 10]);
+  off.emit('xel_jobs:crime', 'reported');
+  await sleep(500);
+  same(maps().length, 1, 'alerts');
+  // The police on duty themselves: nothing.
+  await go(cop, [2600, 0, 10]);
+  cop.emit('xel_jobs:crime', 'reported');
+  await sleep(500);
+  same(maps().length, 1, 'alerts');
 });
 
 await test('no script error', async () => {

@@ -13,7 +13,7 @@ const s = await boot({
   probe: `
 go("t_place", function(w)
 	local p = XEL.getPlayer(tonumber(w[3])):position()
-	local made, why = XEL.addPlace({ type = w[1], name = w[2], x = p.x + 1, y = p.y, z = p.z, data = { job = w[4] } })
+	local made, why = XEL.addPlace({ type = w[1], name = w[2], x = p.x + (tonumber(w[5]) or 1), y = p.y, z = p.z, data = { job = w[4] } })
 	return made and made.id or why
 end)
 go("t_off", function(w) return XEL.getPlayer(tonumber(w[1])):setDuty(false) end)
@@ -58,6 +58,23 @@ await test('on duty, by grade: one comes out, nobody\'s, and starts for them onl
   // Put back at the place.
   await usePlace(ann, 'fleet'); await ann.choose('^Put it back');
   await back('brought back');
+});
+
+await test('no vehicle made inside another: the next spot, and none at all when both are taken', async () => {
+  await s.run(`setjob ${bob.id} police 0`, /police/);
+  await s.run(`t_duty ${bob.id}`, /t_duty: true/);
+  const first = await take('^Police Buffalo$');
+  let from = bob.events.length;
+  await usePlace(bob, 'fleet'); await bob.choose('^Police Buffalo$');
+  await bob.told(/No room for it here/, from);
+  await s.run(`t_place vehiclespawn hq-2 ${bob.id} police 5`, /t_place: \d+/); // 7 m from the first
+  from = s.lines.length;
+  await usePlace(bob, 'fleet'); await bob.choose('^Police Buffalo$');
+  const second = Number((await s.line(/took policebuffalo \(object (\d+)\)/, 8000, from))[1]);
+  if (first === second) throw new Error('the same vehicle');
+  await usePlace(bob, 'fleet'); await bob.choose('^Put it back'); await back('brought back');
+  await usePlace(ann, 'fleet'); await ann.choose('^Put it back'); await back('brought back');
+  await s.run(`t_off ${bob.id}`, /t_off: true/);
 });
 
 await test('it goes back off duty, alone too long, and when they leave', async () => {

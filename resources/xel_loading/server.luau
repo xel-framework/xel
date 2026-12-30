@@ -4,7 +4,7 @@
 -- Nothing else is done with it: it comes from a player's game, which may say anything.
 
 local CAUSES = {
-	core = "xel_core doesn't run in their game: look above for its errors, here and in their F9 console",
+	core = "xel_core doesn't run in their game. If it happens to them alone, their computer was too busy as it started: joining again is enough. If not, look above for its errors, here and in their F9 console",
 	server = "xel_core never answered them: look above for its errors (did it start? its database?)",
 	page = "xel_core's page never loaded for them: check that every file of resources/xel_core/ui is on the server, whole (a hosting panel may have cut one short)",
 	list = "xel_core never sent them their characters: look above for its errors",

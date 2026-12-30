@@ -6,20 +6,12 @@
 -- is taken right before the repair and given back if it didn't happen.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
-
-local function texts()
-	return Config.text[XEL.language(Config.locale)] or english
-end
-
-local function say(key: string, values): string
-	return ((texts()[key] or english[key]):gsub("{(%w+)}", values or {}))
-end
+local words = XEL.texts(Config.text, Config.locale)
+local say = words.say
 
 -- The core's short reason, in words.
 local function why(reason): string
-	local list = texts().reasons or english.reasons
-	return list[tostring(reason)] or english.reasons[tostring(reason)] or list.other
+	return words.get("reasons", tostring(reason)) or words.get("reasons", "other")
 end
 
 -- Given back or paid out: what can't be is a line in the console, for the owner to settle.
@@ -38,9 +30,10 @@ end
 -- The driver and their game
 ---------------------------------------------------------------------------
 
+local BESIDE = 7 -- metres from the middle of a vehicle, as the server measures it: a little more than their game asks for
+
 local function able(player): boolean
-	return player.source ~= nil
-		and XEL.getPlayer(player.source) == player
+	return player:isStillHere()
 		and not player.metadata.isDead
 		and not player.metadata.cuffed
 end
@@ -93,42 +86,34 @@ net.on("xel_repair:glass", function(source, parts)
 	end
 end)
 
-local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true }
-local asked = {} -- id -> {source, resolve}
-local last_id = 0
+local WORDS = { ok = true, old = true, noCar = true, whole = true, moving = true, cant = true, occupied = true, walkedAway = true }
 
 -- Waits, 6 seconds at most. "ok", or why not: a key of Config.text.
 local function their_game(player, action: string): string
-	local source = player.source
-	if not source then
-		return "cant"
+	local said, body, parts = player:ask("repair", 6, action)
+	if type(said) ~= "string" or not WORDS[said] then
+		return "cant" -- also when no answer came
 	end
-	return (XEL.await(function(resolve)
-		last_id += 1
-		local id = last_id
-		asked[id] = { source = source, action = action, resolve = resolve }
-		net.emit(source, "xel_repair:do", id, action)
-		set_timeout(6000, function()
-			if asked[id] then
-				asked[id] = nil
-				resolve("cant")
-			end
-		end)
-	end))
+	local p = player.source and record(player.source)
+	if action == "look" and said == "ok" and type(body) == "number" and body >= 0.999 and p and type(p.car) == "table" and broken(p.car.object, parts) == 0 then
+		return "whole"
+	end
+	return said
 end
 
-net.on("xel_repair:done", function(source, id, said, body, parts)
-	local a = type(id) == "number" and asked[id]
-	if a and a.source == source then
-		asked[id] = nil
-		said = type(said) == "string" and WORDS[said] and said or "cant"
-		local p = record(source)
-		if a.action == "look" and said == "ok" and type(body) == "number" and body >= 0.999 and p and type(p.car) == "table" and broken(p.car.object, parts) == 0 then
-			said = "whole"
-		end
-		a.resolve(said)
+-- An empty vehicle near where they stand on foot, as the server sees it: their game only names it.
+local function stands_beside(player, object: any): boolean
+	local p = player.source and record(player.source)
+	if not p or type(p.car) == "table" or type(object) ~= "number" or type(objects) ~= "function" then
+		return false
 	end
-end)
+	for _, o in objects() do
+		if o.id == object then
+			return o.kind == "vehicle" and o.zone == p.zone and next(o.occupants or {}) == nil and XEL.distance(o.pos, p.pos) <= BESIDE
+		end
+	end
+	return false
+end
 
 -- For other scripts (xel_mechanic): repairs the vehicle this player drives. Gives a number at once, then the
 -- event "xel_repair:answer" says how it went: the number, and "ok" or a key of Config.text. Nobody pays here.
@@ -152,24 +137,16 @@ if type(provide) == "function" then
 	end)
 end
 
-local busy = {} -- citizen id -> true while something of theirs is being repaired
-
--- One repair at a time for each driver, let go of even if `fn` fails.
+-- One repair at a time for each driver.
 local function once(player, fn)
-	local who = player.citizenid
-	if busy[who] then
-		return player:notify(say("slowDown"), "warning")
-	end
-	busy[who] = true
-	local ok, problem = pcall(fn)
-	busy[who] = nil
-	if not ok then
-		error(problem, 0)
+	if not XEL.once(player.citizenid, fn) then
+		player:notify(say("slowDown"), "warning")
 	end
 end
 
--- Waits. What they sit in and where, if there is something to repair; else they are told.
-local function broken_car(player)
+-- Waits. What they sit in and where, if there is something to repair; else they are told. `outside`: or the empty vehicle
+-- they stand beside.
+local function broken_car(player, outside: boolean?)
 	if not able(player) then
 		player:notify(say("unable"), "error")
 		return nil
@@ -180,6 +157,21 @@ local function broken_car(player)
 		return nil
 	end
 	local said = their_game(player, "look")
+	if said == "noCar" and object == 0 and outside then
+		local body, parts, beside
+		said, body, parts, beside = player:ask("beside", 6)
+		if type(said) ~= "string" or not WORDS[said] then
+			said = "cant"
+		elseif said == "ok" then
+			if not stands_beside(player, beside) then
+				said = "noCar"
+			elseif type(body) == "number" and body >= 0.999 and broken(beside, parts) == 0 then
+				said = "whole"
+			else
+				return { object = beside, at = at, beside = true }
+			end
+		end
+	end
 	if said ~= "ok" then
 		player:notify(say(said), "warning")
 		return nil
@@ -192,6 +184,11 @@ local function moved(player, car): string?
 	local object, at = seat(player)
 	if not able(player) then
 		return "unable"
+	elseif car.beside then
+		if XEL.distance(at, car.at) > 2 then
+			return "walkedAway"
+		end
+		return if stands_beside(player, car.object) then nil else "changed"
 	elseif object ~= car.object then
 		return "changed"
 	elseif XEL.distance(at, car.at) > 2 then
@@ -206,11 +203,25 @@ end
 
 XEL.registerUsableItem("repairkit", function(player)
 	once(player, function()
-		local car = broken_car(player)
+		local car = broken_car(player, true)
 		if not car then
 			return
 		end
-		if not player:progress({ label = say("repairing"), ms = Config.kit.ms }) then
+		local gesture = car.beside and Config.kit.anim
+		if gesture then
+			net.emit(player.source, "xel_repair:work", gesture.dict, gesture.clip)
+		end
+		local done = player:progress({
+			label = say("repairing"),
+			ms = Config.kit.ms,
+			stop = car.beside and function()
+				return moved(player, car) ~= nil
+			end or nil,
+		})
+		if gesture and player.source then
+			net.emit(player.source, "xel_repair:work")
+		end
+		if not done then
 			return player:notify(say("stopped"), "warning")
 		end
 		local no = moved(player, car)
@@ -222,7 +233,13 @@ XEL.registerUsableItem("repairkit", function(player)
 		if not ok then
 			return player:notify(why(reason), "error")
 		end
-		local said = their_game(player, "repair")
+		local said
+		if car.beside then
+			said = player:ask("beside", 8, car.object)
+			said = if type(said) == "string" and WORDS[said] then said else "cant"
+		else
+			said = their_game(player, "repair")
+		end
 		if said == "ok" then
 			return player:notify(say("repaired"), "success")
 		end
@@ -244,7 +261,7 @@ local shop = Config.shop
 -- Still at the workshop, in the same car, standing still; else they are told.
 local function ready(player, place, car): boolean
 	local no = moved(player, car)
-	if not no and not player:isNear(place, math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)) then
+	if not no and not player:isStillAt(place, Config.reach) then
 		no = "walkedAway"
 	end
 	if no then
@@ -300,9 +317,9 @@ local function quote(player, title: string, subtitle: string, price: number): st
 	local ways = {}
 	for _, account in Config.accounts do
 		local have = player:getMoney(account)
-		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account })
+		table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < price, value = account, short = `{say(account)} ({XEL.money(price)})` })
 	end
-	return (player:menu({ title = title, subtitle = subtitle, items = ways, timeout = shop.wait }))
+	return (player:menu({ title = title, subtitle = subtitle, items = ways, timeout = shop.wait, game = true }))
 end
 
 local offering = {} -- citizen id -> true: a mechanic with a repair in front of them

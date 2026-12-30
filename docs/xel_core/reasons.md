@@ -105,6 +105,17 @@ end)
 | `in_config` | That place comes from `config/places.luau`: change it there |
 | `unknown_pose` | [`XEL.placePose`](places.md#placepose) takes `"hands_up"`, `"cower"`, `"stand"` or nil |
 
+## Zones
+
+| Reason | Meaning |
+|---|---|
+| `invalid_zone` | Not a shape: fewer than 3 corners or more than 64, a corner or a height missing, a top under the bottom, no radius |
+| `crossing_sides` | Its sides cross, touch or turn back on themselves: the corners aren't in order, or it has no width |
+| `zone_unfinished` | `/zone`: more corners are needed |
+| `invalid_zone_name` | `/zone`: a name is 1 to 40 plain letters, digits, `_` or `-` |
+| `zone_name_taken` | `/zone`: another zone has that name |
+| `too_many_zones` | `/zone`: there are 500 already |
+
 ## Weapons
 
 These are told to the player by the core itself, when they use a weapon item.

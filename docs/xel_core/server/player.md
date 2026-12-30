@@ -53,10 +53,11 @@ end
 | Job, gang, staff | [`setJob`](#setjob), [`setDuty`](#setduty), [`hasJob`](#hasjob), [`setGang`](#setgang), [`hasGang`](#hasgang), [`setGroup`](#setgroup), [`can`](#can), [`isAtLeast`](#isatleast) |
 | Look | [`setModel`](#setmodel) |
 | Data | [`getMeta`](#getmeta), [`setMeta`](#setmeta), [`addMeta`](#addmeta) |
-| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`exchange`](#exchange), [`openStash`](#openstash) |
+| Items | [`itemCount`](#itemcount), [`hasItem`](#hasitem), [`addItem`](#additem), [`removeItem`](#removeitem), [`giveItem`](#giveitem), [`canCarry`](#cancarry), [`getInventory`](#getinventory), [`buy`](#buy), [`stow`](#stow), [`getBag`](#getbag), [`exchange`](#exchange), [`openStash`](#openstash) |
 | Vehicles | [`getVehicles`](#getvehicles), [`giveVehicle`](#givevehicle), [`buyVehicle`](#buyvehicle) |
-| Body | [`position`](#position), [`isNear`](#isnear), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
+| Body | [`position`](#position), [`isNear`](#isnear), [`isStillHere`](#isstillhere), [`isStillAt`](#isstillat), [`revive`](#revive), [`heal`](#heal), [`teleport`](#teleport), [`kick`](#kick) |
 | Screen | [`notify`](../interface.md#notify), [`menu`](../interface.md#menu), [`input`](../interface.md#input), [`confirm`](../interface.md#confirm), [`progress`](../interface.md#progress) |
+| Their game | [`ask`](#ask) |
 
 `XEL.Player` is the table behind every player object of your resource. A function you add to it becomes a
 method:
@@ -866,6 +867,33 @@ XEL.registerCommand("lunch", { playersOnly = true }, function(ctx)
 end)
 ```
 
+### stow
+
+```luau
+player:stow(name: string, count: number?): (number?, string?)
+```
+
+Waits. As many of an item as fit, into the [bag](../inventory.md#bags) they carry first, then the pockets. What doesn't fit isn't given:
+compare what comes back with what you asked for.
+
+**Returns**
+
+- how many went in, from 0 to `count` (1 when left out), or `nil` and a reason
+
+**Reasons:** `offline`, `not_found`, `unknown_item`, `invalid_amount`
+
+### getBag
+
+```luau
+player:getBag(): (table?, string?)
+```
+
+Waits. What is in the bag they carry, in the form of [`getInventory`](#getinventory).
+
+**Returns**
+
+- the bag's content, or `nil` and a reason: `not_found` without a bag, `offline`
+
 ### exchange
 
 ```luau
@@ -890,6 +918,7 @@ The prices are yours. Never use one that a player's game sent.
 | `account` | string | `"cash"` (the default), `"bank"` or `"dirty"` |
 | `society` | table | `{name, amount}`: paid to that shared account, on top. Nothing is taken from them for it |
 | `meta` | table | `{key = value}`: kept with the character, as [`setMeta`](#setmeta) does |
+| `bag` | boolean | `true`: the [bag](../inventory.md#bags) they carry counts too. Things leave it first and go into it first, then the pockets. A `slot` is always one of the pockets. Without a bag, as without `bag` |
 
 - `reason`: `string?`. What for, in the journals
 
@@ -927,7 +956,9 @@ Who may open it is your business: anyone you call this for can.
 
 - `id`: `string`. The stash, 1 to 80 characters. `"player:<citizen id>"` is someone's pockets
 - `options`: `table?`. `label` (the name shown; the id without it), `slots` (1 to 200), `maxWeight` (grams).
-  Without the last two, those of the `inventory` settings. They don't apply to someone's pockets
+  Without the last two, those of the `inventory` settings. They don't apply to someone's pockets. `object`: the number of
+  the shared vehicle or object the stash is in. It goes where that goes and closes when it is gone; without it, the stash
+  stays where the player opened it
 
 **Returns**
 
@@ -935,7 +966,8 @@ Who may open it is your business: anyone you call this for can.
 
 **Reasons:** `offline`, `not_found`, `same_person`, `too_far`
 
-`offline` also for the pockets of someone who isn't there, `too_far` for those of someone more than 8 metres away.
+`offline` also for the pockets of someone who isn't there, `too_far` for those of someone, or an `object`, more
+than 8 metres away.
 
 **Example**
 
@@ -1089,6 +1121,60 @@ XEL.registerPlaceType("fountain", { label = "Fountain", prompt = "Make a wish" }
 end)
 ```
 
+### isStillHere
+
+```luau
+player:isStillHere(): boolean
+```
+
+Whether they are still connected, and still play this character. A player object you kept over a wait may be of someone who
+left, or who chose another character since.
+
+**Returns**
+
+- `true` or `false`. Always `false` for a character who is away
+
+**Example**
+
+```lua
+XEL.registerCommand("lateword", { playersOnly = true }, function(ctx)
+	XEL.wait(60000)
+	if ctx.player:isStillHere() then
+		ctx.player:notify("A minute has passed.")
+	end
+end)
+```
+
+### isStillAt
+
+```luau
+player:isStillAt(place: Place | Point | Player, reach: number?): boolean
+```
+
+The same, and whether they are still there: at a place, at a point, or beside another player. Ask it after each wait at a
+place. What else matters (are they down, in handcuffs, on duty?) is yours to ask.
+
+**Parameters**
+
+- `place`: `Place, point or player`. What they were at
+- `reach`: `number?`. How many metres away they may be. A place that an admin made bigger (`radius`, with `/place set`) lets them be
+  further: 3 metres past its circle. Without it: as far as a menu of that place stays open, which is 3 metres past its circle,
+  or 5 metres for a point
+
+**Returns**
+
+- `true` or `false`
+
+**Example**
+
+```lua
+XEL.registerPlaceType("well", { label = "Well", prompt = "Drink" }, function(player, place)
+	if player:confirm("Well", "Is it clean? Drink anyway?") and player:isStillAt(place) then
+		player:addMeta("thirst", 30)
+	end
+end)
+```
+
 ### revive
 
 ```luau
@@ -1194,6 +1280,36 @@ Disconnects them.
 ```lua
 XEL.registerCommand("bye", { playersOnly = true }, function(ctx)
 	ctx.player:kick("See you soon.")
+end)
+```
+
+## Their game
+
+### ask
+
+```luau
+player:ask(name: string, seconds: number?, data: any?): ...any
+```
+
+Waits. Asks their game something, as [`XEL.ask`](functions.md#ask) does: the same answers, the same reasons, and the same
+warning. A player's game can answer anything.
+
+**Parameters**
+
+- `name`: `string`. The question's name, in your resource
+- `seconds`: `number?`. How long to wait (15)
+- `data`: `any?`. One value to send with it
+
+**Returns**
+
+- What the function in their game returned, or `nil` and a reason
+
+**Example**
+
+```lua
+XEL.registerUsableItem("compass", function(player)
+	local heading = XEL.int(player:ask("heading", 5), 0, 359)
+	player:notify(heading and `{heading} degrees` or "The needle turns and turns.")
 end)
 ```
 

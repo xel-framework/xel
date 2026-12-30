@@ -20,6 +20,15 @@ set_interval(100, function()
 	end
 end)
 
+-- How high the ground is at `at`, for what is being put down there.
+XEL.registerCallback("ground", function(at)
+	if type(at) ~= "table" or type(world) ~= "table" or type(world.ground) ~= "function" then
+		return nil
+	end
+	local ok, z = pcall(world.ground, at.x, at.y, at.z + 1)
+	return ok and z or nil
+end)
+
 net.on("xel_grow:act", function(dict, clip)
 	if not able then
 		return

@@ -14,9 +14,16 @@ Config = {
 		share = 10,
 		society = "cardealer",
 		-- true: the vehicle stands there once it is paid, for its owner to drive away. Where:
-		-- a `vehiclespawn` place with the dealership's name; without one it waits in the garage. Its papers name a
+		-- a `vehiclespawn` place with the dealership's name, else one of a garage within `spotReach` metres; without
+		-- any free one it waits in the garage, and the buyer is told why. Its papers name a
 		-- garage all the same: the dealership's `garage` setting, else the nearest. false: it is stored there.
 		handOver = true,
+		-- Who picks a vehicle sees it before they pay: at the `showroom` place with the dealership's name, with
+		-- nobody else there. Without such a place, or with false: the price at once.
+		showroom = true,
+		showroomReach = 120, -- metres from the dealership to its showroom, at most
+		showroomTime = 180, -- seconds a list may stay open there without a choice
+		spotReach = 80,
 		-- A car dealer on duty sells to the person nearest him with a bill, at a price he sets. The buyer
 		-- pays it all; the company gets what is above the price of vehicles.luau, plus `share` of that
 		-- price; the seller gets `sellerShare` of what the company got. To himself, he sells at the list price.
@@ -41,20 +48,25 @@ Config = {
 Config.stock = {
 	general = {
 		items = {
-			{ name = "water", price = 4 },
-			{ name = "cola", price = 5 },
-			{ name = "coffee", price = 6 },
-			{ name = "bread", price = 5 },
-			{ name = "orange", price = 3 },
-			{ name = "sandwich", price = 14 },
-			{ name = "burger", price = 12 },
+			{ name = "water", price = 4, group = "food" },
+			{ name = "cola", price = 5, group = "food" },
+			{ name = "coffee", price = 6, group = "food" },
+			{ name = "energydrink", price = 6, group = "food" },
+			{ name = "apple", price = 3, group = "food" },
+			{ name = "proteinbar", price = 6, group = "food" },
+			{ name = "chocolate", price = 4, group = "food" },
+			{ name = "chips", price = 4, group = "food" },
+			{ name = "bread", price = 5, group = "food" },
+			{ name = "orange", price = 3, group = "food" },
+			{ name = "sandwich", price = 14, group = "food" },
+			{ name = "burger", price = 12, group = "food" },
 			{ name = "lighter", price = 8 },
-			{ name = "phone", price = 350, max = 1 },
-			{ name = "phone_classic", price = 300, max = 1 },
-			{ name = "phone_blue", price = 400, max = 1 },
-			{ name = "phone_slim", price = 550, max = 1 },
-			{ name = "phone_edge", price = 700, max = 1 },
-			{ name = "phone_pro", price = 950, max = 1 },
+			{ name = "phone", price = 350, max = 1, group = "phones" },
+			{ name = "phone_classic", price = 300, max = 1, group = "phones" },
+			{ name = "phone_blue", price = 400, max = 1, group = "phones" },
+			{ name = "phone_slim", price = 550, max = 1, group = "phones" },
+			{ name = "phone_edge", price = 700, max = 1, group = "phones" },
+			{ name = "phone_pro", price = 950, max = 1, group = "phones" },
 			{ name = "radio", price = 180, max = 1 },
 			{ name = "duffelbag", price = 120, max = 1 },
 		},
@@ -75,6 +87,38 @@ Config.stock = {
 			{ name = "bandage", price = 25 },
 			{ name = "medkit", price = 400, max = 3 },
 			{ name = "water", price = 4 },
+		},
+	},
+	electronics = {
+		items = {
+			{ name = "phone_classic", price = 280, max = 1 },
+			{ name = "phone", price = 330, max = 1 },
+			{ name = "phone_blue", price = 380, max = 1 },
+			{ name = "phone_slim", price = 520, max = 1 },
+			{ name = "phone_edge", price = 660, max = 1 },
+			{ name = "phone_pro", price = 900, max = 1 },
+			{ name = "radio", price = 170, max = 1 },
+			{ name = "flashlight", price = 45, max = 1 },
+		},
+	},
+	-- Second hand. A gold watch costs more anywhere than a fence of xel_robbery pays for it.
+	pawn = {
+		items = {
+			{ name = "goldwatch", price = 600, max = 1 },
+			{ name = "phone_classic", price = 220, max = 1 },
+			{ name = "binoculars", price = 90, max = 1 },
+			{ name = "fishingrod", price = 70, max = 1 },
+			{ name = "golfclub", price = 60, max = 1 },
+			{ name = "duffelbag", price = 90, max = 1 },
+			{ name = "crowbar", price = 45, max = 1 },
+		},
+	},
+	jewellery = {
+		items = {
+			{ name = "goldwatch", price = 950, max = 2 },
+			{ name = "earrings", price = 450, max = 2 },
+			{ name = "goldchain", price = 1400, max = 2 },
+			{ name = "diamondring", price = 4800, max = 1 },
 		},
 	},
 	guns = {
@@ -138,6 +182,12 @@ Config.stock = {
 			{ name = "launcher_hat", price = 65000, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "speargun_bullhead", price = 900, max = 1, licence = "weapon", group = "launchers" },
 			{ name = "stungun_shocker", price = 1200, max = 1, licence = "weapon", group = "other" },
+			-- Parts that go on a gun, of xel_gunparts: without that resource they aren't shown.
+			{ name = "suppressor", price = 1800, max = 2, licence = "weapon", group = "other" },
+			{ name = "gunlight", price = 350, max = 2, licence = "weapon", group = "other" },
+			{ name = "reddot", price = 600, max = 2, licence = "weapon", group = "other" },
+			{ name = "holosight", price = 900, max = 2, licence = "weapon", group = "other" },
+			{ name = "bulletproof_vest", price = 250, max = 1, group = "other" }, -- of xel_character: not shown without it
 			{ name = "ammo_pistol", price = 3, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_revolver", price = 4, max = 250, licence = "weapon", group = "rounds" },
 			{ name = "ammo_smg", price = 4, max = 250, licence = "weapon", group = "rounds" },
@@ -157,7 +207,7 @@ Config.stock = {
 -- What players read. {words in braces} are filled in: keep them as they are.
 Config.text = {
 	en = {
-		groups = { pistols = "Pistols", revolvers = "Revolvers", smgs = "Submachine guns", rifles = "Assault rifles", tactical = "Tactical rifles", shotguns = "Shotguns", snipers = "Sniper rifles", heavy = "Machine guns", launchers = "Launchers", other = "Others", rounds = "Rounds" },
+		groups = { food = "Food and drink", phones = "Phones", pistols = "Pistols", revolvers = "Revolvers", smgs = "Submachine guns", rifles = "Assault rifles", tactical = "Tactical rifles", shotguns = "Shotguns", snipers = "Sniper rifles", heavy = "Machine guns", launchers = "Launchers", other = "Others", rounds = "Rounds" },
 		shop = "Shop",
 		shopPrompt = "See what they sell",
 		dealership = "Dealership",
@@ -170,6 +220,7 @@ Config.text = {
 		bank = "Bank",
 		payCash = "Pay in cash",
 		payBank = "Pay by bank",
+		several = "Take several",
 		bought = "{count} x {item} for {price}.",
 		needsLicence = "Needs a licence: {licence}",
 		closed = "This shop has nothing to sell yet.",
@@ -181,7 +232,11 @@ Config.text = {
 		shareReason = "Sale: {label}",
 		boughtHere = "The {label} is yours. Its garage: {garage}. Store it there or at any other.",
 		boughtVehicle = "The {label} is yours. It is stored at: {garage}",
+		noRoomHere = "Every parking spot here is taken, so it went to the garage.",
+		anotherOut = "Another vehicle of yours is in use, so it went to the garage.",
 		noGarage = "There is no garage to deliver to yet. Tell the staff.",
+		showroomSpot = "Where vehicles are shown",
+		notShown = "The {label} can't be shown right now.",
 		-- Sales by a car dealer.
 		sell = "Sell a vehicle",
 		sellHelp = "The vehicles of the dealership you stand at, for you or for the person nearest you",
@@ -217,10 +272,11 @@ Config.text = {
 		saleReason = "Sale: {label} to {name}",
 		sellerReason = "Share of a sale: {label}",
 		-- Names of what is in Config.stock and vehicles.luau, and of the licences.
-		stock = { general = "General store", hardware = "Hardware store", clinic = "Clinic supplies", guns = "Gun shop" },
+		stock = { general = "General store", hardware = "Hardware store", clinic = "Clinic supplies", guns = "Gun shop", electronics = "Electronics shop", pawn = "Pawn shop", jewellery = "Jeweller" },
 		categories = {
 			sedans = "Coupes & sedans",
 			suvs = "SUVs & pickups",
+			super = "Supercars",
 			sports = "Sports",
 			classics = "Sports classics",
 			muscle = "Muscle",
@@ -243,7 +299,7 @@ Config.text = {
 		},
 	},
 	fr = {
-		groups = { pistols = "Pistolets", revolvers = "Revolvers", smgs = "Pistolets-mitrailleurs", rifles = "Fusils d'assaut", tactical = "Fusils tactiques", shotguns = "Fusils à pompe", snipers = "Fusils de précision", heavy = "Mitrailleuses", launchers = "Lanceurs", other = "Autres", rounds = "Munitions" },
+		groups = { food = "À manger et à boire", phones = "Téléphones", pistols = "Pistolets", revolvers = "Revolvers", smgs = "Pistolets-mitrailleurs", rifles = "Fusils d'assaut", tactical = "Fusils tactiques", shotguns = "Fusils à pompe", snipers = "Fusils de précision", heavy = "Mitrailleuses", launchers = "Lanceurs", other = "Autres", rounds = "Munitions" },
 		shop = "Magasin",
 		shopPrompt = "Voir ce qui est en vente",
 		dealership = "Concession",
@@ -256,6 +312,7 @@ Config.text = {
 		bank = "Banque",
 		payCash = "Payer en liquide",
 		payBank = "Payer par la banque",
+		several = "En prendre plusieurs",
 		bought = "{count} x {item} pour {price}.",
 		needsLicence = "Permis nécessaire : {licence}",
 		closed = "Ce magasin n'a encore rien à vendre.",
@@ -267,7 +324,11 @@ Config.text = {
 		shareReason = "Vente : {label}",
 		boughtHere = "Le véhicule {label} est à vous. Son garage : {garage}. Rangez-le là ou dans un autre.",
 		boughtVehicle = "Le véhicule {label} est à vous. Il est rangé ici : {garage}",
+		noRoomHere = "Toutes les places d'ici sont prises : il est parti au garage.",
+		anotherOut = "Un autre de vos véhicules est utilisé : il est parti au garage.",
 		noGarage = "Aucun garage où livrer pour l'instant. Prévenez l'équipe.",
+		showroomSpot = "Où les véhicules sont exposés",
+		notShown = "Impossible de montrer : {label}.",
 		sell = "Vendre un véhicule",
 		sellHelp = "Les véhicules de la concession où vous êtes, pour vous ou pour la personne la plus proche",
 		sellTitle = "Vendre : {label}",
@@ -301,10 +362,11 @@ Config.text = {
 		busy = "{name} a déjà une autre facture sous les yeux.",
 		saleReason = "Vente : {label} à {name}",
 		sellerReason = "Part d'une vente : {label}",
-		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie" },
+		stock = { general = "Épicerie", hardware = "Quincaillerie", clinic = "Fournitures médicales", guns = "Armurerie", electronics = "Électronique", pawn = "Prêteur sur gages", jewellery = "Bijouterie" },
 		categories = {
 			sedans = "Coupés et berlines",
 			suvs = "SUV et pick-up",
+			super = "Supersportives",
 			sports = "Sportives",
 			classics = "Sportives anciennes",
 			muscle = "Grosses cylindrées",

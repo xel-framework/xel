@@ -2,7 +2,7 @@
 -- The character in the game: putting them where they were, as who they were, and
 -- what happens when they go down.
 
-Body = { down = false, placed = false, gen = 0 }
+Body = { down = false, native = false, placed = false, gen = 0 } -- native: the platform keeps them down
 
 local has_health = type(health) == "table" and type(health.revive) == "function"
 local respawn_at = nil -- when they may give up waiting
@@ -33,6 +33,13 @@ local function trace(text: string)
 	end)
 end
 
+-- The game's own food and drink: the server decides what it gives (`needs.game`). Older platform build: it never comes.
+on("item_consumed", function(kind, times)
+	for _ = 1, math.clamp(tonumber(times) or 1, 1, 5) do
+		net.emit("xel:body:consumed", kind)
+	end
+end)
+
 local function here()
 	local self = me()
 	local p = self and player(self.id)
@@ -44,9 +51,24 @@ end
 -- `tries`: right after joining, the game refuses moves for a while (the character is
 -- still held, the ground under it not loaded yet), so the first scene tries longer.
 -- `still`: false once the move is no longer wanted (they pressed Play meanwhile).
--- Whether they sit in a car (`car.health` is nil on foot, and for a wrecked car).
-local function in_car(): boolean
+local function sound(): boolean
 	return type(car) == "table" and type(car.health) == "function" and car.health() ~= nil
+end
+
+-- Whether they sit in a car. `car.health` is nil on foot and in a wrecked one: a later platform says where they sit.
+local can_sit = type(seat) == "table" and type(seat.current) == "function"
+local function in_car(): boolean
+	if can_sit then
+		return seat.current() ~= nil
+	end
+	return sound()
+end
+
+-- Whether a move takes the car they sit in along. The platform cancels it without a word with a wreck, or with a car it
+-- doesn't share (one of the street).
+local function car_comes(): boolean
+	local at = can_sit and seat.current()
+	return not at or at.object ~= nil and sound()
 end
 
 -- Out of the car they sit in, first: the platform cancels a move with a car it doesn't
@@ -122,6 +144,11 @@ local function go_to(at, tries: number?, still: (() -> boolean)?, soon: boolean?
 	local from = here()
 	local room = from and math.clamp(math.max(math.abs(from.x - at.x), math.abs(from.y - at.y)) * 0.4, 1, 6) or 6
 	for try = 1, most do
+		-- The platform refuses a move while it still holds the one before, as from the characters' screen to the town: asked
+		-- too soon, the next asking was a second and a half later.
+		wait_for(function()
+			return not teleport.busy() or (still ~= nil and not still())
+		end, 10)
 		if still and not still() then
 			return false
 		end
@@ -220,14 +247,30 @@ local function become(model: string, preset: string?)
 	Look.want(nil)
 end
 
+-- Whether the platform brings who has a piece by itself (`donors`). No build takes this list: one that knows them says so.
+local function can_bring(): boolean
+	if type(peds) ~= "table" or type(peds.place) ~= "function" then
+		return false
+	end
+	local ok, why = pcall(peds.place, { { x = 0, y = 0, z = 0, model = "0", preset = "00000000", pieces = { "00000001" }, donors = "?" } })
+	return not ok and string.find(tostring(why), "donors", 1, true) ~= nil
+end
+local brings = can_bring()
+
 -- Becomes `model` made of `pieces` (a character from the creator). False where that can't be done.
-local function become_made(model: string, pieces, still: () -> boolean): boolean
+-- `donors`: who in the game has some of the pieces, when the model itself hasn't.
+local function become_made(model: string, pieces, still: () -> boolean, donors: { string }?): boolean
 	if type(skin.make) ~= "function" or type(skin.made) ~= "function" then
 		return false
 	end
 	local started = false
 	wait_for(function()
-		local called, ok, why = pcall(skin.make, model, pieces)
+		local called, ok, why
+		if donors then
+			called, ok, why = pcall(skin.make, model, pieces, donors)
+		else
+			called, ok, why = pcall(skin.make, model, pieces)
+		end
 		started = called and ok == true
 		-- Asked again only when it was too soon after the last change.
 		return started or not still() or not called or (why ~= "too soon" and why ~= "changing already")
@@ -237,7 +280,7 @@ local function become_made(model: string, pieces, still: () -> boolean): boolean
 	end
 	wait_for(function()
 		return skin.made() ~= "making"
-	end, 20)
+	end, 20 + 5 * (donors and #donors or 0))
 	local state, why = skin.made()
 	if state ~= "made" then
 		trace("their own look: " .. tostring(why))
@@ -269,6 +312,65 @@ local function scene_camera(sc)
 	local look = { x = sc.at.x + sx, y = sc.at.y + sy, z = sc.at.z + 0.3 }
 	return at, look, c.fov
 end
+
+-- Someone's last place may be by a wall, with the camera behind it. The same scene with nothing between them and the
+-- camera, turned as little as that takes; where they are shut in all round, the longest way, with the camera nearer and
+-- its view as much wider. `ray`: the platform's world.raycast. `standing`: somebody is shown there already, whom each
+-- line meets first.
+local OUT_OF_THEM = 0.45 -- metres from their middle
+local function clear_scene(sc, ray, standing: boolean?)
+	local function room(heading: number): number
+		local turned = table.clone(sc)
+		turned.heading = heading
+		local to, least = scene_camera(turned), 1
+		for _, up in { 0.6, -0.5 } do -- head and knees
+			local from = { x = sc.at.x, y = sc.at.y, z = sc.at.z + up }
+			local dx, dy, dz = to.x - from.x, to.y - from.y, to.z - from.z
+			local far = math.sqrt(dx * dx + dy * dy + dz * dz)
+			local k = (far + 0.4) / far -- a little further: the camera isn't to stand in the wall itself
+			local till = { x = from.x + dx * k, y = from.y + dy * k, z = from.z + dz * k }
+			local function free(start): number?
+				local ok, hit = pcall(ray, start, till)
+				if not ok or not hit then
+					return nil
+				end
+				local hx, hy, hz = hit.x - from.x, hit.y - from.y, hit.z - from.z
+				return math.sqrt(hx * hx + hy * hy + hz * hz)
+			end
+			local met = free(from)
+			if met and standing and met < OUT_OF_THEM then
+				local out = OUT_OF_THEM / far
+				met = free({ x = from.x + dx * out, y = from.y + dy * out, z = from.z + dz * out })
+			end
+			if met then
+				least = math.min(least, met / (far + 0.4))
+			end
+		end
+		return least
+	end
+	local first = tonumber(sc.heading) or 0
+	local best, most = first, -1
+	for _, by in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
+		local r = room(first + by)
+		if r > most then
+			best, most = first + by, r
+		end
+		if r >= 1 then
+			break
+		end
+	end
+	local out = table.clone(sc)
+	out.heading = best
+	if most < 1 then
+		local c = table.clone(sc.camera)
+		local k = math.clamp((c.distance * most - 0.3) / c.distance, math.min(1, 1.2 / c.distance), 1)
+		c.distance, c.side, c.height = c.distance * k, c.side * k, c.height * k
+		c.fov = math.min(100, math.deg(2 * math.atan(math.tan(math.rad(c.fov / 2)) / k)))
+		out.camera = c
+	end
+	return out
+end
+Body.clearScene = clear_scene -- for the tests
 
 -- Until when the scene's camera may still be on its way (an ease): not checked till then.
 local steady_at = 0
@@ -422,7 +524,7 @@ local placed_before, placed_made = nil, false
 Preview.read = nil
 
 local function key_of(w): string
-	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.pieces and table.concat(w.pieces, " ") or "")) or ""
+	return w and (w.model .. ":" .. (w.preset or "") .. ":" .. (w.roll or "") .. ":" .. (w.whole and table.concat(w.whole.pieces, " ") or w.pieces and table.concat(w.pieces, " ") or "")) or ""
 end
 
 -- Whether the person pointed at stands there now: asked for, and made by the game
@@ -433,7 +535,10 @@ function Preview.ready(): boolean
 	end
 	if preview_wanted.pieces then
 		local states = peds.states()
-		if states[1] == "failed" then
+		if states[1] == "failed" and preview_wanted.whole then
+			trace("preview: who has their clothes didn't come")
+			preview_wanted.whole = nil
+		elseif states[1] == "failed" then
 			-- A piece the game doesn't have: the body they have without them.
 			trace("preview: not all their pieces are there")
 			preview_wanted.pieces = nil
@@ -477,10 +582,13 @@ function Preview.on(): boolean
 end
 
 -- `roll`: a person in a look at random, a new one for each roll (with no preset).
--- `pieces`: a character from the creator, made of these instead.
+-- `pieces`: a character from the creator, made of these instead. `whole`: {pieces, donors}, with what only others have.
 local can_make = can_preview and type(peds.states) == "function"
-function Preview.want(model: string?, preset: string?, roll: number?, pieces: { string }?)
+function Preview.want(model: string?, preset: string?, roll: number?, pieces: { string }?, whole: any)
 	preview_wanted = model and { model = full(model), preset = preset_of(preset), roll = roll, pieces = can_make and pieces or nil } or nil
+	if preview_wanted and preview_wanted.pieces and brings and whole and type(whole.pieces) == "table" and type(whole.donors) == "table" then
+		preview_wanted.whole = whole
+	end
 end
 
 -- Whether a new character's outfit can be picked at random and kept.
@@ -491,10 +599,10 @@ end
 -- The character pointed at in the list: shown as a person while the scene shows people,
 -- put on their own player otherwise. Kept until the scene is ready, which decides.
 local pointed = nil
-function Body.point(model: string, preset: string?, roll: number?, pieces: { string }?)
-	pointed = { model = model, preset = preset, roll = roll, pieces = pieces }
+function Body.point(model: string, preset: string?, roll: number?, pieces: { string }?, whole: any)
+	pointed = { model = model, preset = preset, roll = roll, pieces = pieces, whole = whole }
 	if Preview.on() then
-		Preview.want(model, preset, roll, pieces)
+		Preview.want(model, preset, roll, pieces, whole)
 	elseif not Look.paused then
 		Look.want(model, preset)
 	end
@@ -527,7 +635,9 @@ set_interval(250, function()
 		-- thousandth of a degree), which nobody sees, so the game picks a look again.
 		local heading = (tonumber(sc.heading) or 0) + (w.preset and 0 or (w.roll or 0) % 100 * 0.001)
 		local person = { x = sc.at.x, y = sc.at.y, z = sc.at.z, heading = heading, model = w.model }
-		if w.pieces then
+		if w.whole then
+			person.pieces, person.donors = w.whole.pieces, w.whole.donors
+		elseif w.pieces then
 			person.pieces = w.pieces
 		elseif w.preset then
 			person.preset = w.preset
@@ -597,6 +707,22 @@ function Body.scene(sc)
 		if gen ~= scene_gen then
 			return
 		end
+		local given = sc
+		local can_look = there and given.turn and type(world) == "table" and type(world.raycast) == "function"
+		-- The scene as it has to be with what stands there now, or nil: it is right as it is.
+		local function better(standing: boolean?)
+			local new = can_look and clear_scene(given, world.raycast, standing) or sc
+			local same = new.heading == sc.heading and math.abs(new.camera.distance - sc.camera.distance) < 0.2
+			return if same then nil else new
+		end
+		local function turn_to(new)
+			sc = new
+			trace(string.format("scene: something in the way, turned by %d, the camera at %.1f m", sc.heading - given.heading, sc.camera.distance))
+		end
+		local first = better()
+		if first then
+			turn_to(first)
+		end
 		if not previewing and type(ped) == "table" and type(ped.face) == "function" then
 			local ok, why = ped.face(tonumber(sc.heading) or 0)
 			if not ok then
@@ -612,7 +738,7 @@ function Body.scene(sc)
 		scene_on, scene_now = there, there and sc or nil
 		hide_self(previewing and there)
 		if pointed and Preview.on() then
-			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces)
+			Preview.want(pointed.model, pointed.preset, pointed.roll, pointed.pieces, pointed.whole)
 		elseif pointed then
 			Look.want(pointed.model, pointed.preset)
 		end
@@ -641,14 +767,55 @@ function Body.scene(sc)
 		else
 			trace(`scene: {who}, but the camera isn't on them yet`)
 		end
-		if Preview.on() and pointed then
-			wait_for(Preview.ready, 4)
+		local function settled()
+			if Preview.on() and pointed then
+				wait_for(Preview.ready, 4)
+			end
+			XEL.wait(400) -- a person just made settles on their feet
 		end
-		XEL.wait(400) -- a person just made settles on their feet
-		if gen == scene_gen then
-			Look.paused = false
-			Page.loading(false)
-			fade(0, 700)
+		settled()
+		-- Right after joining, the walls may be there only some time after the move: before that every side looks free. So it
+		-- is looked at again before the screen opens, and for a while after.
+		local function again(): boolean
+			local new = gen == scene_gen and scene_on and better(previewing) or nil
+			if not new then
+				return false
+			end
+			turn_to(new)
+			scene_now = sc
+			place_camera(sc)
+			if previewing then
+				preview_shown = "" -- turned to the camera: placed again
+			elseif type(ped) == "table" and type(ped.face) == "function" then
+				ped.face(tonumber(sc.heading) or 0)
+			end
+			XEL.wait(300)
+			settled()
+			return true
+		end
+		again()
+		if gen ~= scene_gen then
+			return
+		end
+		Look.paused = false
+		Page.loading(false)
+		fade(0, 700)
+		for _ = 1, can_look and 10 or 0 do
+			XEL.wait(1000)
+			if gen ~= scene_gen or not scene_on then
+				return
+			end
+			-- Not under a camera of somebody else's (the editor's), nor while ours is on its way.
+			local ours = now() >= steady_at and (type(camera.held) ~= "function" or camera.held())
+			if ours and better(previewing) then
+				fade(1, 250)
+				XEL.wait(300)
+				again()
+				if gen == scene_gen then
+					fade(0, 400)
+				end
+				return
+			end
 		end
 	end)
 end
@@ -725,9 +892,13 @@ net.on("xel:client:spawn", function(where)
 	XEL.thread(function()
 		Body.placed = false
 		local dark = not sky and (scene_on or where.position ~= nil)
-		local made = false
+		local made: any = false -- "whole": in the clothes of the street people too
 		local function dress()
-			made = type(where.pieces) == "table" and become_made(where.model, where.pieces, current)
+			local w = where.whole
+			made = brings and type(w) == "table" and become_made(where.model, w.pieces, current, w.donors) and "whole"
+			if not made and current() then
+				made = type(where.pieces) == "table" and become_made(where.model, where.pieces, current)
+			end
 			if not made and current() then
 				become(where.model, preset_of(where.preset))
 			end
@@ -780,7 +951,7 @@ net.on("xel:client:spawn", function(where)
 		local now_preset = not made and where.model and has_preset and skin.current() == full(where.model) and skin.preset() or nil
 		net.emit("xel:spawned", where.id, now_preset, made)
 		trace(`spawn {where.id} done`)
-		if where.dead and has_health then
+		if where.dead and has_health and not where.native then
 			health.set(0)
 		end
 		Page.loading(false)
@@ -809,7 +980,11 @@ end)
 
 -- The game's own controls, kept from it (the platform after build 192). Unlike HoldKeys, the
 -- chat, menus and the rest of the keyboard go on working.
-local FIGHT = { "attack", "aim", "punch", "grapple", "wheel", "jump", "enter" }
+-- Right beside someone the button of a blow takes hold of them instead, by a control of its own: neither "punch" nor
+-- "grapple" keeps that one from the game.
+local HANDS = { "attack", "aim", "punch", "grapple", "INPUT_MELEE_GRAPPLE_HOLD_ON", "wheel", "enter" }
+local FIGHT = table.clone(HANDS)
+table.insert(FIGHT, "jump")
 local WALK = { "INPUT_MOVE_UD", "INPUT_MOVE_LR", "INPUT_MOVE_UP_ONLY" }
 local reasons = {} -- control -> {why = true}
 
@@ -830,7 +1005,7 @@ end
 
 -- What hands do, and nothing else: they go on walking, running and jumping.
 function Body.hands(why: string, on_: boolean)
-	Body.block(why, { "attack", "aim", "punch", "grapple", "wheel", "enter" }, on_)
+	Body.block(why, HANDS, on_)
 end
 
 -- Whether the platform flies them now (/noclip). Read from the platform, not from what we asked: it is the truth.
@@ -968,12 +1143,15 @@ set_interval(500, function()
 	end
 end)
 
--- Keeps them on the ground: they can't move, and lie down if a pose for it is known.
+-- Keeps them on the ground: they can't move, and lie down if a pose for it is known. Where the platform does it, a pose of
+-- ours would take them out of the arms of whoever carries them.
 local function lie()
 	HoldKeys("down", true)
 	Body.block("down", WALK, true)
 	Body.block("down", FIGHT, true)
-	Anim.play("down")
+	if not Body.native then
+		Anim.play("down")
+	end
 end
 
 local function stand()
@@ -983,11 +1161,26 @@ local function stand()
 	Anim.stop()
 end
 
--- Frozen by the staff (/freeze): no walking, no fighting; the chat, voice and phone work.
+-- Frozen by the staff (/freeze): no walking, no fighting; the chat, voice and phone work. At the wheel the engine is off:
+-- blocked controls, and the platform's own `ped.freeze`, leave them driving (both seen in the game). Asked for on every
+-- frame, as xel_keys does: the platform has one hold for all resources, and whoever lets go frees it.
+local can_stop = type(car) == "table" and type(car.engine) == "function"
+local frozen, stopped = false, false
 net.on("xel:body:freeze", function(on_)
 	on_ = on_ == true
+	frozen = on_
 	Body.block("frozen", WALK, on_)
 	Body.block("frozen", FIGHT, on_)
+end)
+on("tick", function()
+	if not can_stop then
+		return
+	elseif frozen then
+		stopped = car.engine(false) == true -- false: not at the wheel
+	elseif stopped then
+		stopped = false
+		car.engine() -- our own hold only: it stays off, but they may start it
+	end
 end)
 
 -- In handcuffs, or tied up (`cuffed` is then "rope"): held as /freeze holds, by the mark the
@@ -1024,6 +1217,132 @@ end)
 -- over. Only a platform build after build 196 has `interaction.block`; elsewhere the server takes such a weapon off once it is in
 -- the hand. A name this platform build doesn't know raises: it is left out, said once in the F9 console.
 local game_blocked = {}
+-- One action of those given back for a while, by a script that needs it: its id -> {[resource] = true}. "pickup" is five
+-- actions, and two of them also take what a robbed shop has (xel_robbery).
+local freed = {}
+local function free(id: string, on_: boolean)
+	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(interaction.list) ~= "function" then
+		return
+	end
+	local ok, presets = pcall(interaction.list)
+	for name in game_blocked do
+		if name == id or (ok and type(presets) == "table" and type(presets[name]) == "table" and table.find(presets[name], id)) then
+			pcall(interaction.block, id, not on_, { claim = "xel" })
+			return
+		end
+	end
+end
+local function give_back(owner: string, id: string, on_: boolean)
+	local had = freed[id] ~= nil
+	local by = freed[id] or {}
+	by[owner] = on_ and true or nil
+	freed[id] = next(by) and by or nil
+	if had ~= (freed[id] ~= nil) then
+		free(id, not had)
+	end
+end
+-- call("xel_core", "freeAction", "my_resource", "cbea2bf0", true), and false when it is done.
+if type(provide) == "function" then
+	provide("freeAction", function(owner, id, on_)
+		if type(owner) ~= "string" or type(id) ~= "string" or not string.match(id, "^%x%x%x%x%x%x%x%x$") then
+			return false
+		end
+		give_back(owner, id, on_ and true or false)
+		return true
+	end)
+end
+-- A melee weapon somebody threw lies near, or one of theirs does: the game's own way to pick a weapon up, the one of the
+-- five that does it (seen in the game, 2026-12-27).
+net.on("xel:body:pickup", function(on_)
+	give_back("xel_core", "35bf351f", on_ == true)
+end)
+-- The melee weapon somebody throws or drops is an object of their own game alone. Theirs says where it came to rest, the
+-- server lays an XEL pile there for everyone, and the game's one is put out of sight, with its button.
+local MOST_HIDDEN = 40 -- the platform hides 100 at most
+local STILL = 0.03 -- metres it may move and count as lying there
+local LIES = 3 -- looks, half a second apart, it must have lain there: it rolls on for a good while
+local TRIES = 60 -- looks at most: then it is laid where it left the hand
+local SAME = 0.3 -- metres around its place in which the platform hides what looks like it
+local looks = {} -- weapon -> the model of the object it was in the hand
+local hidden, lying, done = {}, {}, {} -- what is out of sight; what was told to the server and waits for its word; what has it
+local function apart(a, b): number
+	return math.max(math.abs(a.x - b.x), math.abs(a.y - b.y), math.abs(a.z - b.z))
+end
+local function out_of_sight(o): boolean
+	for _, h in hidden do
+		if h.model == o.model and apart(o, h) < SAME then
+			return true
+		end
+	end
+	return false
+end
+local function finds(): boolean
+	return type(objects) == "table" and type(objects.nearest) == "function" and type(objects.hide) == "function"
+		and type(ped) == "table" and type(ped.weapon_model) == "function"
+end
+set_interval(500, function()
+	if finds() then
+		local weapon, model = ped.weapon(), ped.weapon_model()
+		if weapon and model then
+			looks[weapon] = model
+		end
+	end
+end)
+net.on("xel:body:slipped", function(id, weapon)
+	local model = looks[weapon]
+	if not finds() or not model then
+		return
+	end
+	local before, still, tries = nil, 0, 0
+	local timer
+	timer = set_interval(500, function()
+		tries += 1
+		local over = done[id] or ped.weapon_model() == model -- it is dealt with, or in the hand again
+		if over or tries > TRIES then
+			done[id] = nil
+			clear_timer(timer)
+			if not over then -- it never lay still, or lies right where one thrown before does
+				net.emit("xel:body:lies", id)
+			end
+			return
+		end
+		local x, y, z = objects.nearest({ model }, 60)
+		local o = x and { model = model, x = x, y = y, z = z } or nil
+		if o and out_of_sight(o) then
+			o = nil -- one thrown before: the new one is further off. They may still walk up to it
+		end
+		still = if o and before and apart(o, before) < STILL then still + 1 else 0
+		if still == 0 then
+			before = o -- the place it is measured from: a bat that rolls slowly is not one that lies there
+		elseif still % LIES == 0 then
+			lying[id] = o
+			net.emit("xel:body:lies", id, x, y, z)
+		end
+	end)
+end)
+net.on("xel:body:hidden", function(id)
+	local o = lying[id]
+	lying[id] = nil
+	if o then
+		done[id] = true
+		table.insert(hidden, o)
+		if #hidden > MOST_HIDDEN then
+			table.remove(hidden, 1)
+		end
+		objects.hide(hidden)
+	end
+end)
+on("resource_stopped", function(name)
+	for id, by in table.clone(freed) do
+		if by[name] then
+			by[name] = nil
+			if not next(by) then
+				freed[id] = nil
+				free(id, false)
+			end
+		end
+	end
+end)
 net.on("xel:client:init", function(message)
 	local list = type(message) == "table" and message.gameActions
 	if type(interaction) ~= "table" or type(interaction.block) ~= "function" or type(list) ~= "table" then
@@ -1049,6 +1368,26 @@ net.on("xel:client:init", function(message)
 			else
 				print(`XEL: the game's own "{name}" can't be switched off here: {why}`)
 			end
+		end
+	end
+	for id in freed do
+		free(id, true)
+	end
+end)
+
+-- The game's own buttons nobody sees here (`hidePrompts`), where the platform can hide them.
+net.on("xel:client:init", function(message)
+	local list = type(message) == "table" and message.hidePrompts
+	if type(list) == "table" and type(interaction) == "table" and type(interaction.hide_prompts) == "function" then
+		if not pcall(interaction.hide_prompts, list) then
+			-- A build that knows no kinds of hints refuses the whole list: the buttons at least.
+			local buttons = {}
+			for _, one in list do
+				if type(one) ~= "string" or string.sub(one, 1, 5) ~= "type:" then
+					table.insert(buttons, one)
+				end
+			end
+			pcall(interaction.hide_prompts, buttons)
 		end
 	end
 end)
@@ -1116,7 +1455,10 @@ local death_shown = nil
 
 net.on("xel:client:death", function(d)
 	if d.visible then
-		Body.down = true
+		Body.down, Body.native = true, d.native == true
+		if Body.native then
+			lie()
+		end
 		respawn_at = now() + d.seconds
 		d.key = Page.keyLabel("interact")
 		death_shown = d
@@ -1126,7 +1468,7 @@ net.on("xel:client:death", function(d)
 			ui.notify("You are down. Wait for help.", 8000)
 		end
 	else
-		Body.down, respawn_at, death_shown = false, nil, nil
+		Body.down, Body.native, respawn_at, death_shown = false, false, nil, nil
 		stand()
 		Page.hide("death", { visible = false })
 	end
@@ -1223,11 +1565,23 @@ net.on("xel:body:heal", function()
 	end
 end)
 
--- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. Only a resource of
--- another kind can read how much they have: xel_vitals does it. Without that resource nothing hurts.
+-- Hunger or thirst at zero: `percent` of their most health, gone, and never below `least` percent. On an older platform only
+-- a resource of another kind can read how much they have: xel_vitals does it there, and without it nothing hurts.
 net.on("xel:body:hurt", function(percent, least)
-	if not Body.down and type(call) == "function" then
-		call("xel_vitals", "hurt", tonumber(percent) or 5, tonumber(least) or 0)
+	percent, least = tonumber(percent) or 5, tonumber(least) or 0
+	if Body.down then
+		return
+	elseif has_health and type(health.get) == "function" then
+		local has, most = health.get()
+		if not has or not most or has <= 0 then
+			return
+		end
+		local left = math.max(math.floor(has - most * percent / 100), math.ceil(most * least / 100), 0)
+		if left < has then
+			health.set(left)
+		end
+	elseif type(call) == "function" then
+		call("xel_vitals", "hurt", percent, least)
 	end
 end)
 
@@ -1238,9 +1592,16 @@ net.on("xel:body:kill", function()
 end)
 
 net.on("xel:body:teleport", function(at)
-	if teleport and type(at) == "table" then
-		jump(at.x, at.y, at.z)
+	if not teleport or type(at) ~= "table" then
+		return
+	elseif car_comes() then
+		return jump(at.x, at.y, at.z)
 	end
+	XEL.thread(function()
+		if out_of_car() then
+			jump(at.x, at.y, at.z)
+		end
+	end)
 end)
 
 -- The car they sit in is being taken away. Out of it at once where the platform can;
@@ -1267,7 +1628,7 @@ XEL.on("playerUnloaded", function()
 	Look.want(nil)
 	Preview.want(nil)
 	pointed = nil
-	Body.down, Body.placed, respawn_at = false, false, nil
+	Body.down, Body.native, Body.placed, respawn_at = false, false, false, nil
 	stand()
 	Body.block("cuffs", CUFFS, false)
 	hold(false)

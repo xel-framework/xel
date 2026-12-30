@@ -137,10 +137,11 @@ local function transfer(player, place)
 	end
 end
 
-local function history(player)
-	local list, reason = player:getTransactions("bank", Config.history)
+-- Their last movements as they read them, newest first: {label, description, right}. Or nil and why.
+local function movements(player, most: number)
+	local list, reason = player:getTransactions("bank", most)
 	if not list then
-		return player:notify(why(reason), "error")
+		return nil, reason
 	end
 	local words = mine.movements or {}
 	local items = {}
@@ -149,7 +150,42 @@ local function history(player)
 			label = words[m.reason] or m.reason,
 			description = os.date(Config.dateFormat, m.at),
 			right = (m.delta > 0 and "+" or "") .. XEL.money(m.delta),
+			amount = m.delta,
 		})
+	end
+	return items
+end
+
+-- For the app in the game's phone (phone.luau): as many as its list has rows. Their own only, and nothing they send is read.
+local ROWS = 11
+XEL.registerCallback("movements", function(player)
+	if not Config.phoneApp or not XEL.cooldown(player.source, "phone", 1) then
+		return nil
+	end
+	return (movements(player, math.min(ROWS, Config.history)))
+end)
+
+-- For the game's own cash machine (machine.luau): as many as its page takes. Their own only, as above.
+local MACHINE_ROWS = 32
+XEL.registerCallback("statement", function(player)
+	if not XEL.cooldown(player.source, "statement", 1) then
+		return nil
+	end
+	local list = movements(player, math.min(MACHINE_ROWS, Config.history))
+	if not list then
+		return nil
+	end
+	local rows = {}
+	for _, m in list do
+		table.insert(rows, { label = m.label, date = m.description, amount = m.amount })
+	end
+	return rows
+end)
+
+local function history(player)
+	local items, reason = movements(player, Config.history)
+	if not items then
+		return player:notify(why(reason), "error")
 	end
 	if #items == 0 then
 		items[1] = { label = say("noMovements"), disabled = true }
@@ -169,8 +205,12 @@ local function open(player, place, atm: boolean)
 	end
 	-- Back to this menu after each operation, until they close it or leave.
 	while near(player, place) do
+		-- The game's list shows no balance above the rows: each says what there is to move.
+		items[1].short = `{say("deposit")} ({XEL.money(player:getMoney("cash"))})`
+		items[2].short = `{say("withdraw")} ({XEL.money(player:getMoney("bank"))})`
 		local choice = player:menu({
 			title = place.label,
+			game = true,
 			subtitle = say("balances", {
 				bank = XEL.money(player:getMoney("bank")),
 				cash = XEL.money(player:getMoney("cash")),

@@ -202,6 +202,72 @@ try {
     console.log(`FAIL its own files measured: ${e.message}`);
   }
   cases.push([]);
+  // The outfit line: what is dragged there is put on, what is dragged from there is taken off.
+  try {
+    const start = async (screen) => {
+      await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=${screen}&clean` });
+      for (let i = 0; i < 50 && !(await page(`!!document.querySelector('.tray[data-side="player"] .tile')`).catch(() => false)); i++) await sleep(100);
+    };
+    const middle = (selector) => page(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? undefined : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    const drag = async (from, to) => {
+      const a = await middle(from);
+      const b = await middle(to);
+      await mouse('mousePressed', ...a);
+      for (const k of [0.3, 0.7, 1]) await mouse('mouseMoved', a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k);
+      await mouse('mouseReleased', ...b);
+      await sleep(120);
+    };
+    const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    const posts = () => page(`window.demo.posts.filter(([route]) => /^inventory(Use|Fold|Move|Drop)$/.test(route))`);
+    const mine = (slot) => `.tile[data-side="player"][data-slot="${slot}"]`;
+    const place = (slot) => `.worn [data-slot="${slot}"]`;
+    const click = async (selector) => { const [x, y] = await middle(selector); await mouse('mousePressed', x, y); await mouse('mouseReleased', x, y); await sleep(120); };
+    const shown = () => page(`!!document.querySelector('.worn') && document.querySelector('.worn').getClientRects().length > 0`);
+    const full = () => page(`[...document.querySelectorAll('.worn .tile:not(.empty)')].map((e) => Number(e.dataset.slot))`);
+    await start('outfit');
+    same(await shown(), false, 'closed until asked for');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-0.png`, data, 'base64'); }
+    await click('.shirt');
+    same(await shown(), true, 'opened by the shirt');
+    same(await full(), [1, 6, 11], 'a hat, a watch and their clothes');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-1.png`, data, 'base64'); }
+    await drag(mine(16), place(5));
+    same(await posts(), [['inventoryUse', { slot: 16 }]], 'glasses put on, wherever they are let go of');
+    same(await full(), [1, 2, 6, 11], 'in their own place');
+    await drag(place(1), mine(25));
+    same((await posts()).at(-1), ['inventoryUse', { slot: 14 }], 'the hat taken off');
+    same(await full(), [2, 6, 11], 'its place is empty');
+    await drag(mine(3), place(1));
+    same((await posts()).length, 2, 'water is not worn');
+    same(await page(`!!document.querySelector('.details .error')`), true, 'and it says so');
+    await drag(place(11), mine(25));
+    same((await posts()).at(-1), ['inventoryFold', {}], 'the clothes folded');
+    await click('.shirt');
+    same(await shown(), false, 'closed by the shirt');
+    await start('inventory&wear');
+    await click('.shirt');
+    same(await page(`[!!document.querySelector('.tray[data-side="player"] .worn'), !!document.querySelector('.tray[data-side="other"] .worn')]`), [true, false], 'with the pockets, whatever else is open');
+    if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(`${process.env.SHOT}-2.png`, data, 'base64'); }
+    same(await full(), [1, 6, 11], 'a hat, a watch and their clothes there too');
+    // Without the mouse: up from the pockets into the line, page down closes it.
+    const key = async (name) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: name, code: name }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name }); await sleep(80); };
+    await page(`document.querySelector('.tile[data-side="player"][data-slot="1"]').focus()`);
+    await key('ArrowUp');
+    same(await page(`[document.activeElement.dataset.side, document.activeElement.dataset.slot]`), ['worn', '1'], 'up from the first row');
+    await key('ArrowDown');
+    same(await page(`document.activeElement.dataset.side`), 'player', 'and down again');
+    await key('PageUp');
+    await key('PageDown');
+    same(await shown(), false, 'closed by page down');
+    await start('inventory');
+    same(await page(`document.querySelectorAll('.shirt, .worn').length`), 0, 'no shirt where nothing is worn');
+    console.log('ok   the outfit line: put on, taken off, folded, refused');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the outfit line: ${e.message}`);
+  }
+  cases.push([]);
   // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
   try {
     await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });
@@ -245,6 +311,257 @@ try {
     console.log(`FAIL the Map tab: ${e.message}`);
   }
   cases.push([]);
+  // A tab of another resource in /ui (client/options.luau): its fields, told at once, reset, saved, or taken back.
+  try {
+    const click = async (selector) => {
+      await page(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: 'nearest' }), 0`);
+      await pointAt(selector);
+      const [x, y] = await page(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      await sleep(80);
+    };
+    const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    const told = () => page(`window.demo.posts.filter(([route]) => route === 'editOptions').at(-1)?.[1].options`);
+    const saved = () => page(`window.demo.posts.filter(([route]) => route === 'editSave').at(-1)?.[1].ui?.options`);
+    const fields = [{ id: 'size', label: 'Text size', kind: 'range', min: 70, max: 150, step: 10, now: 100, unit: '%' }, { id: 'tags', label: 'Staff tags', kind: 'check', now: true }];
+    const openWith = async () => {
+      await page(`window.postMessage({ action: 'edit', open: false }, '*'), 0`); // the case before may have left it open
+      await sleep(150);
+      await page(`window.postMessage({ action: 'edit', open: true, scene: 'inventory', map: [], options: [{ owner: 'xel_chat', title: 'Chat', fields: ${JSON.stringify(fields)} }] }, '*'), 0`);
+      await sleep(150);
+      await click('[data-key="tab:xel_chat"]');
+    };
+    await openWith();
+    same(await page(`document.querySelector('#edit .options-tab output').textContent`), '100%', 'as the resource has it');
+    await click('[data-key="xel_chat.size+"]');
+    same(await told(), { xel_chat: { size: 110 } }, 'one step up');
+    await click('[data-key="Staff tags"]');
+    same(await told(), { xel_chat: { size: 110, tags: false } }, 'a switch off');
+    await click('[data-key="reset"]');
+    same(await told(), {}, 'reset');
+    await click('[data-key="xel_chat.size−"]'); // the minus sign, as on the button
+    await click('[data-key="done"]');
+    same(await saved(), { xel_chat: { size: 90 } }, 'saved');
+    await openWith();
+    await click('[data-key="xel_chat.size+"]');
+    same(await told(), {}, 'back to as the resource has it');
+    await click('[data-key="cancel"]');
+    same(await told(), { xel_chat: { size: 90 } }, 'taken back');
+    console.log('ok   a tab of another resource: told at once, reset, saved or taken back');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL a tab of another resource: ${e.message}`);
+  }
+  cases.push([]);
+  // The character screen: choices that come in several messages, those without a picture, and Random, which leaves them out.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href });
+    await sleep(700);
+    const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    await says({ action: 'stock', parts: { top: 'aaaaaaa1|aaaaaaa2 aaaaaaa3' } });
+    await says({ action: 'stock', parts: { top: 'bbbbbbb1 bbbbbbb2|bbbbbbb3' } });
+    await says({ action: 'open', look: { top: 'aaaaaaa1' }, catalogue: [{ id: 'outfit', label: 'Outfit', icon: 'outfit', parts: [
+      { id: 'top', label: 'Top', kind: 'tiles', common: 2, sheet: { src: 'sheets/m_top.webp', cols: 10, rows: 11, count: 2 } }] }] });
+    await sleep(200);
+    const tiles = await page(`[...document.querySelectorAll('#scroll .tile')].map((b) => [b.title, Boolean(b.querySelector('.thumb')), Boolean(b.querySelector('svg'))])`);
+    const want = [['1', true, false], ['2', true, false], ['3', false, true], ['4', false, true]];
+    if (JSON.stringify(tiles) !== JSON.stringify(want)) throw new Error(JSON.stringify(tiles));
+    // What takes long to show is said as soon as it is on the page, what is under the mouse first.
+    const seen = () => page(`window.told.filter((t) => t.name === 'seen').at(-1)?.body`);
+    await sleep(200);
+    if (JSON.stringify(await seen()) !== '{"part":"top","ids":["bbbbbbb1","bbbbbbb3"]}') throw new Error(`seen: ${JSON.stringify(await seen())}`);
+    await page(`document.querySelectorAll('#scroll .tile')[3].dispatchEvent(new PointerEvent('pointerenter')), 0`);
+    await sleep(300);
+    if (JSON.stringify((await seen()).ids) !== '["bbbbbbb3","bbbbbbb1"]') throw new Error(`under the mouse: ${JSON.stringify(await seen())}`);
+    for (let i = 0; i < 40; i++) await page(`document.getElementById('random').click(), 0`);
+    const picked = await page(`window.told.filter((t) => t.name === 'change').map((t) => t.body.look.top)`);
+    if (!picked.length || picked.some((id) => !/^a/.test(id))) throw new Error(`random: ${picked}`);
+    await page(`document.querySelectorAll('#scroll .tile')[2].click(), 0`);
+    if (await page(`window.told.at(-1).body.look.top`) !== 'bbbbbbb1') throw new Error('the third is not chosen');
+    console.log('ok   the character screen: choices in several messages, an icon without a picture, random among the usual ones');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen: ${e.message}`);
+  }
+  cases.push([]);
+  // The character screen with a controller: the arrows go to the nearest button, A chooses, a row of steps is put on along the way.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href + '?demo' });
+    await sleep(900);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    const pad = async (...names) => { for (const name of names) await page(`window.postMessage({ action: 'pad', name: '${name}' }, '*'), 0`), await sleep(40); };
+    const at = () => page(`(() => { const e = document.querySelector('.under'); return e.closest('#rail') ? 'rail ' + e.dataset.id : e.closest('.steps') ? 'step ' + e.closest('.measure').firstChild.textContent + ' ' + e.dataset.id : e.closest('#scroll') ? 'tile ' + e.title : e.closest('#sheet') ? 'sheet ' + (e.id || e.textContent) : e.tagName; })()`);
+    const look = () => page(`window.told.filter((t) => t.name === 'change').at(-1)?.body.look`);
+    const is = async (want, what) => { const now = await at(); if (now !== want) throw new Error(`${what}: ${now} instead of ${want}`); };
+    const before = await page(`getComputedStyle(document.querySelector('#scroll .tile')).outlineStyle`);
+    if (before !== 'none') throw new Error('a mark without a controller');
+    await pad('right'); await is('tile 5', 'the first press shows the one that is worn');
+    await pad('right'); await is('tile 6', 'right');
+    if (await page(`getComputedStyle(document.querySelector('.under')).outlineStyle`) !== 'solid') throw new Error('it is not seen');
+    await pad('a'); if ((await look()).face !== 'o5') throw new Error(`A: ${JSON.stringify(await look())}`);
+    await pad('x'); if ((await look()).face !== 'o4') throw new Error('X does not undo');
+    await pad('b'); await is('rail face', 'B');
+    await pad('down', 'down'); await is('rail hair', 'down in the categories');
+    await pad('a'); await is('tile 3', 'into a category');
+    await pad('rb', 'rb'); await is('step Weight o3', 'RB twice: the body');
+    await pad('right'); await is('step Weight o4', 'along a row');
+    if ((await look()).weight !== 'o4') throw new Error('not put on');
+    await pad('down'); await is('step Muscle o4', 'the next row, where it is');
+    await pad('lb'); await is('tile 6', 'LB: the beard');
+    for (let i = 0; i < 14; i++) await pad('right');
+    if (!(await at()).startsWith('sheet')) throw new Error(`the sheet can't be reached: ${await at()}`);
+    for (let i = 0; i < 40; i++) await pad('down');
+    await is('sheet done', 'the last button');
+    await page(`window.dispatchEvent(new PointerEvent('pointermove')), 0`);
+    if (await page(`'pad' in document.documentElement.dataset`)) throw new Error('the mouse leaves the mark');
+    console.log('ok   the character screen with a controller: arrows, A, B, X, the shoulder buttons, rows of steps, down to Done');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen with a controller: ${e.message}`);
+  }
+  cases.push([]);
+  // Badges: all of them belong to street people (common 0), and a server that keeps the police's for itself sends blanks.
+  try {
+    await send('Page.navigate', { url: pathToFileURL(join(root, 'resources/xel_character/ui/index.html')).href });
+    await sleep(700);
+    const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);
+    await page(`window.told = [], window.addEventListener('told', (e) => window.told.push(e.detail)), 0`);
+    const gear = [{ id: 'vest', label: 'Vest', kind: 'tiles', none: true, side: 0, common: 2 }, { id: 'badge', label: 'Badge', kind: 'tiles', none: true, common: 0 }];
+    const open = async (stock) => {
+      await says({ action: 'stock', parts: stock });
+      await says({ action: 'open', look: {}, catalogue: [{ id: 'gear', label: 'Gear', icon: 'gear', focus: 'body', random: false, parts: gear }] });
+      await sleep(300);
+      return page(`[...document.querySelectorAll('#tabs .chip')].map((b) => b.textContent)`);
+    };
+    const both = await open({ vest: 'aaaaaaa1|aaaaaaa2', badge: 'bbbbbbb1 bbbbbbb2|bbbbbbb3' });
+    if (both.length !== 2) throw new Error(`the parts: ${both}`);
+    await page(`document.querySelectorAll('#tabs .chip')[1].click(), 0`);
+    await sleep(400);
+    const seen = await page(`window.told.filter((t) => t.name === 'seen').at(-1)?.body`);
+    if (JSON.stringify(seen) !== '{"part":"badge","ids":["bbbbbbb1","bbbbbbb3"]}') throw new Error(`nobody is brought: ${JSON.stringify(seen)}`);
+    for (let i = 0; i < 20; i++) await page(`document.getElementById('random').click(), 0`);
+    if (await page(`window.told.some((t) => t.name === 'change' && (t.body.look.vest || t.body.look.badge))`)) throw new Error('Random gives a vest or a badge');
+    const drawn = await page(`['gear', 'mouth'].map((n) => typeof ICONS[n])`);
+    if (drawn.some((x) => x !== 'string')) throw new Error(`icons: ${drawn}`);
+    const left = await open({ vest: 'aaaaaaa1|', badge: '|' });
+    if (left.length > 1 || await page(`document.querySelectorAll('#scroll .tile').length`) !== 2) throw new Error(`blanks are offered: ${left}`);
+    console.log('ok   the character screen: a tab of street people\'s pieces only, left alone by Random, and what is not offered');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen's gear: ${e.message}`);
+  }
+  cases.push([]);
+  // Its pictures are purple. Gray ones are the same with the colour taken out of the wall: where the sheet says it is, or what is purple.
+  try {
+    const says = (m) => page(`window.postMessage(${JSON.stringify(m)}, '*'), 0`);
+    const opened = async (background) => {
+      await says({ action: 'stock', parts: { top: 'aaaaaaa1|aaaaaaa2', tattooneck: 'ccccccc1' } });
+      await says({ action: 'open', background, look: { top: 'aaaaaaa2', tattooneck: 'ccccccc1' }, catalogue: [{ id: 'outfit', label: 'Outfit', icon: 'outfit', parts: [
+        { id: 'top', label: 'Top', kind: 'tiles', sheet: { src: 'sheets/m_top.webp', wall: 'sheets/walls/m_top.webp', cols: 10, rows: 14 } },
+        { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8 } }] }] });
+      await sleep(200);
+      const of = () => page(`[...document.querySelectorAll('#scroll .thumb')].map((x) => [x.querySelector('.wall')?.style.maskImage ?? '', x.querySelector('.wall')?.style.maskPosition === x.style.backgroundPosition, x.classList.contains('keyed')])`);
+      const top = await of(), count = await page(`document.getElementById('count').textContent`), shots = await page(`document.querySelectorAll('#chosen .shot .thumb').length`);
+      await page(`document.querySelectorAll('#tabs .chip')[1].click(), 0`);
+      return JSON.stringify([top, await of(), count, shots]);
+    };
+    const wall = 'url("sheets/walls/m_top.webp")', purple = await opened(), gray = await opened('gray');
+    if (purple !== JSON.stringify([[['', false, false], ['', false, false]], [['', false, false]], '2 / 2', 2])) throw new Error(`purple: ${purple}`);
+    if (gray !== JSON.stringify([[[wall, true, false], [wall, true, false]], [['', false, true]], '2 / 2', 2])) throw new Error(`gray: ${gray}`);
+    // A second sheet goes on where the first one ends, up to what it has. '#part' is none of the page's files: it asks for it, once.
+    await page(`window.asked = [], window.addEventListener('told', (e) => e.detail.name === 'picture' && window.asked.push(e.detail.body.part)), 0`);
+    await says({ action: 'stock', parts: { tattooneck: 'ccccccc1|ccccccc2|ccccccc3|ccccccc4' } });
+    await says({ action: 'open', look: { tattooneck: 'ccccccc3' }, catalogue: [{ id: 'tattoos', label: 'Tattoos', icon: 'tattoo', parts: [
+      { id: 'tattooneck', label: 'Neck', kind: 'tiles', sheet: { src: 'sheets/m_tattooneck.webp', cols: 10, rows: 8, count: 2, more: { src: '#m_tattooneck', cols: 10, rows: 2, count: 1, from: 2 } } }] }] });
+    await sleep(200);
+    const four = () => page(`JSON.stringify([...document.querySelectorAll('#scroll .tile')].map((x) => x.querySelector('.thumb')).map((x) => x && [getComputedStyle(x).backgroundImage.replace(/^.*?(\\w+)\\.webp.*$/, '$1'), x.style.backgroundPosition]))`);
+    const own = [['m_tattooneck', '0% 0%'], ['m_tattooneck', '11.1111% 0%']], before = await four();
+    if (before !== JSON.stringify([...own, null, null])) throw new Error(`before the second sheet: ${before}`);
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' }); // out of turn: left aside
+    await says({ action: 'picture', part: 'm_tattooneck', from: 1, size: 8, piece: 'AAAA' });
+    if (await four() !== before) throw new Error('half a sheet is shown');
+    await says({ action: 'picture', part: 'm_tattooneck', from: 5, size: 8, piece: 'BBBB' });
+    await sleep(50);
+    const both = await four(), asked = await page(`JSON.stringify(window.asked)`);
+    if (both !== JSON.stringify([...own, ['url("data:image/avif;base64,AAAABBBB")', '0% 0%'], null])) throw new Error(`two sheets: ${both}`);
+    if (asked !== '["m_tattooneck"]') throw new Error(`asked for: ${asked}`);
+    console.log('ok   the character screen: purple and gray pictures, which one of how many, and a picture of what is chosen');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL the character screen's pictures: ${e.message}`);
+  }
+  cases.push([]);
+  try {
+    await open('characters');
+    const left = async () => { await sleep(80); return page('document.getElementById("notes").getBoundingClientRect().left'); };
+    const say = (m) => page(`(postMessage(${JSON.stringify(m)}, '*'), 0)`);
+    const menu = (on) => page(`(document.getElementById('menu').hidden = ${!on}, 0)`);
+    const home = await left();
+    await say({ action: 'notify', text: 'One', ms: 1000 });
+    await menu(true);
+    const moved = await left();
+    if (!(moved > home)) throw new Error('not out of the way of the menu');
+    await menu(false);
+    if (await left() !== moved) throw new Error('jumped back while it could still be read');
+    await sleep(1400);
+    if (await left() !== home) throw new Error('not back once it was gone');
+    console.log('ok    a notice beside a menu stays where it is when the menu closes');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL  a notice beside a menu: ${e.message}`);
+  }
+  cases.push([]);
+  // The pages of other resources with a controller: the platform says which button, client.luau hands it on as { pad }.
+  const other = async (path) => {
+    await send('Page.enable');
+    await send('Page.navigate', { url: String(pathToFileURL(join(root, 'resources', path))) });
+    for (let i = 0; i < 50 && !(await page(`document.readyState === 'complete' && location.href.includes(${JSON.stringify(path)})`).catch(() => false)); i++) await sleep(100);
+    await page(`(window.posts = [], window.GetParentResourceName = () => 'x', window.fetch = (url, o) => { posts.push([url.split('/').pop(), JSON.parse(o?.body || '{}')]); return Promise.resolve({ json: () => ({}) }); }, 0)`);
+  };
+  const say = async (m) => { await page(`(postMessage(${JSON.stringify(m)}, '*'), 0)`); await sleep(60); };
+  const eq = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
+  for (const [name, run] of [
+    ['the theory test: down twice and A gives the second answer, B at the end leaves', async () => {
+      await other('xel_school/ui/index.html');
+      await say({ question: { id: 9, n: 1, count: 3, text: 'What now?', answers: ['Stop', 'Go', 'Wait'], words: {} } });
+      await say({ pad: 'a' });
+      eq(await page('document.querySelectorAll(".answer:disabled").length'), 0, 'A with nothing chosen');
+      await say({ pad: 'down' }); await say({ pad: 'down' }); await say({ pad: 'a' });
+      eq(await page('posts'), [['answer', { id: 9, at: 2 }]], 'answered');
+      await say({ result: { right: 3, count: 3, passed: true, wrong: [], words: {} } }); await say({ pad: 'b' });
+      eq(await page('posts.at(-1)[0]'), 'leave', 'B at the end');
+    }],
+    ['the papers: left and right turn them, B puts them back; those someone holds out take no button', async () => {
+      await other('xel_id/ui/index.html');
+      const card = { name: 'Ann Lee', fields: [], papers: [{ title: 'Driving' }, { title: 'Weapons' }] };
+      await say({ card, mine: false }); await say({ pad: 'b' });
+      eq(await page('posts'), [], 'held out by someone');
+      await say({ card, mine: true });
+      const first = await page('document.getElementById("cards").textContent');
+      await say({ pad: 'right' });
+      if (await page('document.getElementById("cards").textContent') === first) throw new Error('not turned');
+      await say({ pad: 'left' });
+      eq(await page('document.getElementById("cards").textContent'), first, 'and back');
+      await say({ pad: 'b' });
+      eq(await page('posts.map(p => p[0])'), ['close'], 'B');
+    }],
+    ['the casino: the caps on the buttons are those of what they hold', async () => {
+      await other('xel_casino/ui/index.html');
+      await say({ open: { game: 'slots', id: 1, title: 'Slots', words: {}, rows: [], setup: { bets: [1, 5], symbols: [], reels: [] } } });
+      const caps = () => page('[...document.querySelectorAll(".act kbd")].filter(k => !k.hidden).map(k => k.textContent)');
+      const before = await caps();
+      if (!before.length) throw new Error('no caps at all');
+      await say({ pad: 'left' });
+      const now = await caps();
+      if (now.some((c) => before.includes(c))) throw new Error(`${JSON.stringify(before)} then ${JSON.stringify(now)}`);
+      await key('ArrowDown');
+      eq(await caps(), before, 'back on the keyboard');
+    }],
+  ]) {
+    try { await run(); console.log(`ok    with a controller, ${name}`); } catch (e) { failed++; console.log(`FAIL  with a controller, ${name}: ${e.message}`); }
+    cases.push([]);
+  }
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {

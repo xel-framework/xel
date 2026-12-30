@@ -42,6 +42,10 @@ database?); its page never loaded (a file of `resources/xel_core/ui` missing or 
 same console, any file that reached the game short); or the list of characters never came. The same goes if the screen
 went before that, by **Enter** after `most` seconds or a page that broke: they are still told when `giveUp` comes.
 
+When `xel_core` never says a word in their game, they are told after 30 seconds: **XEL didn't start in your game. Leave
+the server and join again.** A computer that is very busy while the game loads can cause it, and joining again is then
+enough.
+
 ## Your clip and song
 
 The platform sends players at most 6 MiB for a resource, and counts a video or a song a third more than its file: the clip
@@ -137,7 +141,7 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 | `countdown` | number | `0` | With a clip or a song. `0`: the screen stays until they press Enter. More: it goes by itself that many seconds after the game is ready, unless they keep watching |
 | `most` | number | `120` | Seconds at most before **Enter** shows, even if the game hasn't said it is ready |
 | `giveUp` | number | `90` | Seconds at most before the screen goes by itself while the game still isn't ready, and the player and the server's console are told why. `0`: never |
-| `Config.text` | table | | The words in the corner, the buttons' tooltips and `gaveUp`, what the player reads when the screen gives up, by language |
+| `Config.text` | table | | The words in the corner, the buttons' tooltips and what the player reads when the screen gives up (`gaveUp`, and `rejoin` when `xel_core` doesn't run in their game), by language |
 
 ## Your own loading screen
 

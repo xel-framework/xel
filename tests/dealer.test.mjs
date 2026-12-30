@@ -1,6 +1,7 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // Sales by a car dealer (xel_shops): to the nearest person by a bill at a price he sets, or to himself at the
 // list price; and the ways round it. `node tests/dealer.test.mjs [part of a name]`
+import { readFileSync } from 'node:fs';
 import { test, finish, until, sleep } from './harness.mjs';
 import { boot, play, usePlace } from './cars.mjs';
 
@@ -12,6 +13,9 @@ go("t_place", function(w) return XEL.addPlace({ type = w[1], name = w[2], x = to
 go("t_cars", function(w) local list = XEL.getPlayer(tonumber(w[1])):getVehicles() local out = {} for _, v in list do table.insert(out, v.label .. "@" .. v.garage) end return #out .. " " .. table.concat(out, ",") end)
 go("t_states", function(w) local out = {} for _, v in XEL.getPlayer(tonumber(w[1])):getVehicles() do table.insert(out, v.state) end table.sort(out) return table.concat(out, ",") end)
 go("t_spots", function(w) local n = 0 for _, p in XEL.getPlaces("vehiclespawn") or {} do if p.name == w[1] or p.name == w[1] .. "-2" then n += 1 end end return n end)
+go("t_world", function(w) local out = {} for _, c in objects() do if c.zone == tonumber(w[1]) then local near = math.abs(c.pos.x - 20) < 3 and math.abs(c.pos.y - 900) < 3 table.insert(out, c.model .. "@" .. (near and "there" or "elsewhere") .. "/" .. tostring(car_locked(c.id))) end end return #out .. " " .. table.concat(out, " ") end)
+go("t_zone", function(w) return player(tonumber(w[1])).zone end)
+go("t_jail", function(w) return set_zone(tonumber(w[1]), 5) end)
 go("t_offduty", function(w) return XEL.getPlayer(tonumber(w[1])):setDuty(false) end)
 `,
 });
@@ -21,12 +25,12 @@ const cars = async p => (await s.run(`t_cars ${p.id}`, /t_cars: (.*)/))[1];
 const states = async p => (await s.run(`t_states ${p.id}`, /t_states: (.*)/))[1];
 const money = p => [p.data.money.cash, p.data.money.bank];
 const menu = (p, title) => until(`${p.name} to see ${title}`, () => p.ui.kind === 'menu' && new RegExp(title).test(p.ui.def.title) && p.ui);
-// The dealership's catalogue, to the Emperor ($6,500, the first of the sedans).
-const emperor = async p => {
+// The dealership's catalogue, to the Emperor ($6,500).
+const emperor = async (p, at) => {
   // A sale done, the catalogue is in front of them again: closed first.
   await sleep(300);
   if (p.ui.kind === 'menu') await p.shut();
-  await usePlace(p, 'dealership');
+  await usePlace(p, 'dealership', at);
   await p.choose('sedans'); await p.choose('^Emperor');
 };
 // The dealer sells the Emperor to the nearest person; what that person then has in front of them.
@@ -44,6 +48,24 @@ await s.run('t_place dealership north 0 2 central', /t_place: true/);
 const dan = await play(s, 'dan', [0, 0, 10]), bea = await play(s, 'bea', [2, 0, 10]), tom = await play(s, 'tom', [200, 0, 10]);
 await s.run(`setmoney ${bea.id} bank 100000`);
 await until('her money', () => bea.data.money.bank === 100000);
+
+await test('what is for sale: known models, each once, cheapest first, in a category with a name in each language', async () => {
+  const read = f => readFileSync(new URL('../resources/' + f, import.meta.url), 'utf8');
+  const known = new Set([...read('xel_core/config/vehicles.luau').matchAll(/model = "([0-9a-f]{16})"/g)].map(m => m[1]));
+  const list = read('xel_shops/vehicles.luau'), text = read('xel_shops/config.luau'), seen = new Set();
+  const parts = list.split(/\n\t\tid = "/).slice(1);
+  if (parts.length < 9) throw new Error(`${parts.length} categories`);
+  for (const part of parts) {
+    const id = part.match(/^\w+/)[0], names = text.match(new RegExp(`\\n\\t\\t\\t${id} = "`, 'g')) ?? [];
+    if (names.length < 2) throw new Error(`${id} has no name in each language`);
+    let last = 0;
+    for (const [, label, model, price] of part.matchAll(/label = "([^"]+)", model = "([^"]+)", price = (\d+)/g)) {
+      if (!known.has(model) || seen.has(model) || Number(price) < last || Number(price) <= 0) throw new Error(`${id}: ${label} ${model} ${price}`);
+      seen.add(model); last = Number(price);
+    }
+  }
+  if (seen.size !== (list.match(/label = /g) ?? []).length || seen.size < 180) throw new Error(`${seen.size} vehicles read`);
+});
 
 await test('a customer at the counter: the list price, the share to the company, as before', async () => {
   await emperor(bea);
@@ -248,6 +270,85 @@ await test('two spots by command: the second when the first is taken, the garage
   same(await out(bea), before + 1, 'bea, on the second spot');
   await buy(eve);
   same(await states(eve), 'stored', 'eve, both spots taken');
+});
+
+await test('no spot of its own: one of a garage close by, and why when it goes to the garage', async () => {
+  await s.run('t_place garage pier 300 0', /t_place: true/);
+  await s.run('t_place dealership quay 320 0 pier', /t_place: true/);
+  const fay = await play(s, 'fay', [320, 2, 10]), gus = await play(s, 'gus', [320, 3, 10]);
+  for (const p of [fay, gus]) await s.run(`setmoney ${p.id} bank 100000`);
+  const buy = async p => { await sleep(900); p.ui = {}; const from = p.events.length; await emperor(p, [320, 0]); await p.choose('Pay by bank'); await p.told(/The Emperor is yours/, from); return from; };
+  // A garage far away numbered like the dealership: its spot isn't the dealership's.
+  await s.run('t_place vehiclespawn quay 900 0', /t_place: true/);
+  // A garage with no spot: the log names the dealership.
+  const mark = s.lines.length;
+  await buy(fay);
+  same(await states(fay), 'stored', 'fay, no spot anywhere');
+  await s.line(/dealership "quay": what is bought there goes to the garage/, 3000, mark);
+  await s.run('t_place vehiclespawn pier 340 0', /t_place: true/);
+  await s.run('t_place vehiclespawn pier-2 350 0', /t_place: true/);
+  await buy(fay);
+  same(await states(fay), 'out,stored', 'fay, on the spot of the garage');
+  await buy(gus);
+  same(await states(gus), 'out', 'gus, on its second spot');
+  const hal = await play(s, 'hal', [320, 1, 10]);
+  await s.run(`setmoney ${hal.id} bank 100000`);
+  const from = await buy(hal);
+  same(await states(hal), 'stored', 'hal, both taken');
+  await hal.told(/Every parking spot here is taken/, from);
+});
+
+await test('the showroom: from the first list on, the vehicle of the row they are on; nothing of it stays', async () => {
+  await s.run('t_place garage hall 50 900', /t_place: true/);
+  await s.run('t_place dealership hall 0 900 hall', /t_place: true/);
+  const gus = await play(s, 'ivy', [0, 900, 10]);
+  await s.run(`setmoney ${gus.id} bank 100000`);
+  await until('money', () => gus.data.money.bank === 100000);
+  const world = async zone => (await s.run(`t_world ${zone}`, /t_world: (.*)/))[1];
+  const zone = async p => Number((await s.run(`t_zone ${p.id}`, /t_zone: (\d+)/))[1]);
+  const open = async () => { await sleep(300); if (gus.ui.kind === 'menu') await gus.shut(); await usePlace(gus, 'dealership', [0, 900]); };
+  const row = label => gus.ui.def.items.findIndex(i => i.label === label);
+  const on = i => gus.emit('xel:ui:at', gus.ui.id, i + 1);
+  // No place for it: the list alone, as before.
+  await open(); await gus.choose('sedans'); await menu(gus, 'sedans');
+  if (gus.ui.def.tells) throw new Error('it asks for the row');
+  await gus.choose('^Emperor'); await menu(gus, 'Emperor');
+  same(await zone(gus), 0, 'no showroom, no world of their own');
+  await s.run('t_place showroom hall 20 900', /t_place: true/);
+
+  await open();
+  const mine = 800000 + gus.id;
+  const seen = async (what, not) => until(what, async () => { const w = await world(mine); const m = /^1 ([0-9a-f]{16})@there\/true$/.exec(w); return m && m[1] !== not && m[1]; });
+  const first = await seen('a vehicle with the first list');
+  same(await zone(gus), mine, 'their own world');
+  same(Math.abs(gus.events.filter(e => e.name === 'xel_shops:showroom').at(-1).args[0].x - 20) < 3, true, 'the camera');
+  on(1); const second = await seen('that of the next category', first);
+  // Down the list fast: the last one asked, and one at a time. What isn't a row changes nothing.
+  for (let i = 0; i < gus.ui.def.items.length; i += 1) on(i);
+  on(1); await sleep(1500); same(await seen('the last one asked'), second, 'the last one asked');
+  on('x');
+  await sleep(500); same(await seen('the same'), second, 'after what is no row');
+  await gus.choose('sedans'); await menu(gus, 'sedans');
+  const sedan = await seen('the first sedan', second);
+  const i = row('Emperor'); on(i); await seen('the Emperor', i ? sedan : undefined);
+  // Chosen: how to pay, with it still in front of them. Back: the list, on its row.
+  await gus.choose('^Emperor'); await menu(gus, 'Emperor');
+  same(await zone(gus), mine, 'still there to pay');
+  gus.emit('xel:ui:result', gus.ui.id, 'back'); await menu(gus, 'sedans'); same(gus.ui.def.at, i + 1, 'the row they were on');
+  await gus.choose('^Emperor'); await menu(gus, 'Emperor'); await gus.choose('Pay by bank');
+  await until('paid', () => gus.data.money.bank < 100000);
+  await until('the papers', async () => /^1 /.test(await cars(gus)));
+  const none = async what => until(what, async () => await zone(gus) === 0 && await world(mine) === '0 ');
+  const leave = async () => { for (let n = 0; n < 4 && gus.ui.kind === 'menu'; n += 1) { await gus.shut(); await sleep(400); } };
+  await leave(); await none('back among the others');
+  same(gus.events.filter(e => e.name === 'xel_shops:showroom').at(-1).args.length, 0, 'the camera is theirs again');
+
+  // Closed, walked off, sent elsewhere: the vehicle goes, and a zone that isn't ours is left alone.
+  await open(); await seen('again'); await leave(); await none('closed');
+  await open(); await seen('again'); gus.move([30, 900, 10]); await sleep(900); await gus.choose('sedans'); await none('walked off');
+  gus.move([0, 900, 10]); await sleep(900);
+  await open(); await seen('again'); await s.run(`t_jail ${gus.id}`, /t_jail: true/); await sleep(1500);
+  same([await zone(gus), await world(mine)], [5, '0 '], 'sent elsewhere');
 });
 
 await test('no script error', async () => {

@@ -16,7 +16,8 @@ Reports from the real game are worth a lot: XEL was written with scripted player
 ## Changing something
 
 1. Read [how the core is built](docs/dev/architecture.md).
-2. Make one change per pull request, and say what it is for.
+2. Open the pull request against `dev-server`: `main` only receives releases. Make one change per pull request, and say what
+   it is for. Small ones are reviewed faster.
 3. Run the [tests](docs/dev/testing.md). Add one for what you fixed or added, with the refusals. A hole that lets someone
    gain something gets one in `tests/attacks.test.mjs`.
 4. If you touched `xel_core/sdk/xel.luau`, run `node tools/sdk.mjs`.

@@ -28,6 +28,7 @@ const postgres = process.env.XEL_TEST_POSTGRES;
 const psql = (base, sql) => execFileSync(process.env.PSQL || 'psql', [`${postgres}/${base}`, '-AtqX', '-v', 'ON_ERROR_STOP=1', '-c', sql], { encoding: 'utf8' });
 let bases = 0;
 
+export const quoted = v => `'${String(v).replaceAll("'", "''")}'`;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export async function until(what, check, ms = 8000) {
@@ -40,9 +41,14 @@ export async function until(what, check, ms = 8000) {
   }
 }
 
+// Put before the config of xel_jobs by the suites whose test players answer XEL's own way into and out of a seat: a server
+// that seats people itself (`seat_put`) doesn't then. tests/cuffs.test.mjs has that way.
+export const OWN_SEATS = 'seat_put, seat_leave = false, false\n';
+
 export class Server {
-  constructor({ ours, stocks = ['chat', 'weapons'], config = '', files = {} } = {}) {
+  constructor({ ours, stocks = ['chat', 'weapons'], config = '', files = {}, ambient = false } = {}) {
     this.dir = mkdtempSync(join(tmpdir(), 'xeltest-'));
+    this.ambient = ambient; // the game's people and traffic: the platform follows the game's shop robberies only with them
     this.lines = [];
     this.players = [];
     const to = join(this.dir, 'resources');
@@ -62,7 +68,7 @@ export class Server {
   }
   async start() {
     this.lines.length = 0;
-    this.process = spawn(serverExe, ['--who', 'home', '--no-open-port', '--no-ambient', '--bind', '127.0.0.1:0'], { cwd: this.dir, stdio: ['pipe', 'pipe', 'pipe'] });
+    this.process = spawn(serverExe, ['--who', 'home', '--no-open-port', ...(this.ambient ? [] : ['--no-ambient']), '--bind', '127.0.0.1:0'], { cwd: this.dir, stdio: ['pipe', 'pipe', 'pipe'] });
     this.process.stdin.on('error', () => {}); // an order to a server that was just killed
     const read = stream => createInterface({ input: stream }).on('line', l => {
       this.lines.push(l);
@@ -99,15 +105,16 @@ export class Server {
     p.move(at);
     return p;
   }
-  // What is saved, read without the server: {get(sql), all(sql)}.
-  async disk() {
+  // What a resource saved, without the server: {get(sql), all(sql), run(sql)}. `run` changes it, only while the server is
+  // off or the resource doesn't look. Values go in the SQL with quoted().
+  async disk(resource = 'xel_core') {
     if (this.base) {
-      const all = sql => JSON.parse(psql(this.base, `SET search_path TO res_xel_core; SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
-      return { all, get: sql => all(sql)[0], close() {} };
+      const all = sql => JSON.parse(psql(this.base, `SET search_path TO res_${resource}; SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
+      return { all, get: sql => all(sql)[0], run: sql => psql(this.base, `SET search_path TO res_${resource}; ${sql}`), close() {} };
     }
     const { DatabaseSync } = await import('node:sqlite');
-    const db = new DatabaseSync(this.dir + '/data/db/xel_core.db', { readOnly: true });
-    return { all: sql => db.prepare(sql).all(), get: sql => db.prepare(sql).get(), close: () => db.close() };
+    const db = new DatabaseSync(`${this.dir}/data/db/${resource}.db`, { readOnly: true });
+    return { all: sql => db.prepare(sql).all(), get: sql => db.prepare(sql).get(), run: sql => { const own = new DatabaseSync(`${this.dir}/data/db/${resource}.db`); try { own.exec(sql); } finally { own.close(); } }, close: () => db.close() };
   }
   // Stops the framework as a server shutting down does, then the server.
   async stop() {
@@ -180,6 +187,8 @@ export class Player {
     // What a game does; `stays` is one that doesn't.
     else if (e.name === 'xel:body:getOut' && !this.stays) this.order({ do: 'seat', object: 0 });
     else if (e.name === 'xel:body:lift') setTimeout(() => this.order({ do: 'respawned' }), 200);
+    // Let up: the game has them on their feet. Until then the platform tells the server of no new death.
+    else if (e.name === 'xel:body:revive') setTimeout(() => this.order({ do: 'respawned' }), 50);
   }
   // An event that came after this call (or after `from`).
   next(name, check = () => true, ms = 8000, from = this.events.length) {

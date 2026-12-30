@@ -42,13 +42,19 @@ stays open: walk to the next pump or ATM and choose it again. A type that leads 
 vehicles appear) asks for that one after each copy.
 
 Some points come in pairs, and the menu leads you through: after a garage or an impound, where its vehicles appear; after a jail, its exit; after a driving school, where the test vehicles
-wait, then each point of the way, one after another until you choose **Later**. Walk there, face the way, choose
+wait, then each point of the way, one after another until you choose **Later**. A garage asks for one parking spot after
+another: walk to each, **One more here**, and **That's all** at the last. Later, the garage's own menu has a line that
+says how many it has and adds some. Walk there, face the way, choose
 **Here**.
 
 **Map icon**: as its type, none (the place isn't on the map), or one you type: a name such as `blip_marker_star`, or a
 code such as `0x6BFA7A8B`. Find them on the [blips page](blips.md): click one to copy its name. Anything else is refused,
 and the place keeps its icon. Then its [colour](blips.md#colours). In the form of **Put one here**, the same field:
-empty for its type's, `none`, a name or a code.
+empty for its type's, `none`, a name or a code. With [`xel_decor`](../addons/xel_decor.md), **Pick it from the pictures**
+begins with **Your own pictures**, and their names can be typed too.
+
+**Decor**, with [`xel_decor`](../addons/xel_decor.md): objects that stand around the place, from a map file, such as a shop
+counter or a market stall. They move, turn and go with the place, and a duplicate has them too.
 
 **Who sees its map icon**: as usual (everyone, or its job only when it has a `job`), everyone, this job only, or nobody
 but staff. Using the place still follows its `job`: a company's showroom can show to everyone, an armoury stays the
@@ -68,6 +74,37 @@ red, blue, green, yellow and white haven't been seen in the game yet: the menu s
 All of it is kept in the place's settings: it stays after a restart, and goes with the place.
 
 **All places, nearest first**, at the bottom, lists every place.
+
+### The city's shops
+
+**The city's shops**, in the same menu, puts down all the shops of a kind at once, where the city itself has them: stores, banks,
+clothes shops, barbers, tattoo parlours, gun shops, jewellers, pawn shops, electronics shops, petrol stations and garages for repairs.
+
+- Pick a kind, then **Put down the missing**. A shop with a place of the same sort within 30 metres is left as it is, so
+  what you put down by hand stays, and choosing it again only fills what is missing.
+- They are places like any other: move one to its counter, change what it sells, remove it.
+- Banks, jewellers and pawn shops are few: the city marks the middle of the building, at times its roof. Only those where a
+  player was seen to stand well are in the list, and they reach 5 metres around. Put the others down by hand.
+- Stores, barbers, tattoo parlours and gun shops are where a customer stands, inside, with the city's own people behind the counter.
+  So nobody of XEL's stands there: that person would be in the way. **Change its settings** gives a place someone.
+- Clothes shops are in the middle of the clothes, and reach all around the shop: the button is in front of the player, wherever they
+  stand in it. The game's own buttons on the clothes there are hidden (`hidePrompts` in the config), so put these shops down: until
+  then nobody can change clothes in them. The console says so when `xel_core` starts.
+- **Remove those put down from here** takes away that kind again, those you moved or changed too, and never the ones put down by hand.
+- A kind only shows while its resource runs (`xel_banking` for banks).
+
+From the console: `place city` says how many there are, `place city store` puts the stores down, `place city store remove`
+takes them away.
+
+Where they are is in `xel_core/config/cityshops.luau`: remove a line for a shop you never want, or add a kind of your own.
+Its settings are read when `xel_core` starts.
+
+| In a kind of `Config.cityShops` | Type | What it does |
+|---|---|---|
+| `id` | string | What the command calls it |
+| `type` | string | The [type](#types) of place each becomes |
+| `data` | table | The settings each gets, as with `/place set` |
+| `at` | list | `{ x, y, z }` for each, where a player stands |
 
 ## Putting one down with commands
 
@@ -90,6 +127,7 @@ It works at once, for everyone, and stays after a restart.
 | `/place goto <number>` | Takes you there |
 | `/place set <number> <setting>` | Without a value: removes the setting |
 | `/place remove <number>` | Removes the place |
+| `/place city [kind] [remove]` | [The city's own shops](#the-citys-shops) of a kind, all at once |
 | `/place` | [The menu](#the-menu); from the console, the types that exist on this server |
 
 To move or rename a place, use [the menu](#the-menu). Two places of the same type can't have the same
@@ -104,13 +142,16 @@ name.
 | [`garage`](../addons/xel_garage.md#places) | `xel_garage` | Store their vehicle, take one out |
 | [`impound`](../addons/xel_garage.md#places) | `xel_garage` | Pay to get a vehicle back |
 | [`vehiclespawn`](../addons/xel_garage.md#places) | `xel_garage` | Nothing: it says where vehicles appear |
+| [`showroom`](../addons/xel_shops.md#the-showroom) | `xel_shops` | Nothing: it says where a dealership shows its vehicles |
 | [`driving_school`](../addons/xel_school.md#opening-a-school) | `xel_school` | Pass the theory test, then a driving test |
 | [`driving_check`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: a point on the way of the driving test |
 | [`driving_start`](../addons/xel_school.md#opening-a-school) | `xel_school` | No key: where the test vehicles wait |
-| [`fuel`](../addons/xel_fuel.md#pumps) | `xel_fuel` | Fill their tank, buy a jerrycan |
+| [`fuel`](../addons/xel_fuel.md#pumps-of-your-own) | `xel_fuel` | Fill their tank, buy a jerrycan |
 | [`repair_shop`](../addons/xel_repair.md#the-workshop) | `xel_repair` | Have their vehicle repaired, by a mechanic if there is one. Mechanics open their [job sheet](../addons/xel_mechanic.md) there |
 | [`shop`](../addons/xel_shops.md#places) | `xel_shops` | Buy items |
 | [`clothing`](../addons/xel_clothing.md) | `xel_clothing` | Try clothes on and buy them |
+| [`barber`](../addons/xel_character.md#barbers-and-tattoo-parlours) | `xel_character` | Hair, beard, make-up and nails, for a price |
+| [`tattoo`](../addons/xel_character.md#barbers-and-tattoo-parlours) | `xel_character` | Tattoos, for a price |
 | [`dealership`](../addons/xel_shops.md#places) | `xel_shops` | Buy vehicles. In `/place`, under the car dealer too |
 | [`office`](../addons/xel_society.md#places) | `xel_society` | Run their company |
 | [`duty`](../addons/xel_jobs.md#places) | `xel_jobs` | Go on or off duty |
@@ -151,14 +192,15 @@ wake up where they lie. Put one in front of each hospital: `/place add hospital 
 | `job` | Only people with this job see it and can use it | `/place set 4 job police` |
 | `gang` | The same for a gang | `/place set 9 gang causeway` |
 | `radius` | How close one must be, in metres. Give a number | `/place set 4 radius 5` |
-| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`. Needs platform build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
+| `ped` | Who stands there: a name of [`config/peds.luau`](./configuration/peds.md), a hash, `random` (one of [`people`](configuration/main.md#people), always the same at that place) or `none`. Shops and dealerships have someone unless you write `none`; where the game has its own clerk, that one is there instead. Needs platform build 193 | `/place set 4 ped s_m_x_aa_shopkeeperbodega_00` |
 | `pedAt` | Where they stand, when not on the point: `{x, y, z, heading}`, 30 metres from the point at most. Set with **Where they stand** in [the menu](#the-menu) | |
-| `icon` | Its icon on the map, instead of its type's: a [name](blips.md) | `/place set 4 icon blip_store_gun` |
+| `icon` | Its icon on the map, instead of its type's: a [name](blips.md), or that of [a picture of your own](../addons/xel_decor.md#your-own-pictures) | `/place set 4 icon blip_store_gun` |
 | `colour` | The [colour](blips.md#colours) of that icon | `/place set 4 colour red` |
 | `blip` | `none`: not on the map | `/place set 4 blip none` |
 | `seen` | Who sees its icon: `everyone`, `job` (its job only: the usual when it has a `job`) or `staff`. Who may use it doesn't change | `/place set 4 seen everyone` |
 | `marker` | Its mark on the ground: `none`, `cylinder`, `chevron` or `pink_cylinder` | `/place set 4 marker none` |
 | `markerColour` | The colour of that mark: `red`, `blue`, `green`, `yellow`, `white`, or another colour name of the game | `/place set 4 markerColour red` |
+| `decor` | What stands around it: the name of one of [`xel_decor`](../addons/xel_decor.md#objects-around-a-place) | `/place set 4 decor stall` |
 | `markerSize` | `small`, `normal` or `large`, times [`markers.scale`](configuration/main.md#markers) | `/place set 4 markerSize small` |
 
 The settings that belong to one type (`stock`, `category`, `grade`, ...) are on the page of its resource.
@@ -183,7 +225,7 @@ Config.places = {
 | `name` | string | A name of your own, different from the others of the same type |
 | `label` | string | The name on the map. Without it, the type's |
 | `x`, `y`, `z` | number | Needed. Stand there and type [`/coords`](commands.md#coords) |
-| `heading` | number | For a `vehiclespawn`: the way vehicles face, in degrees |
+| `heading` | number | For a `vehiclespawn` or a `showroom`: the way vehicles face, in degrees |
 | `data` | table | The settings that `/place set` would give |
 
 ## For scripts
@@ -215,6 +257,7 @@ name nobody else uses.
 | `prompt` | string | What the player reads next to the key |
 | `radius` | number | Metres, 0.5 to 50. 2 unless you say otherwise |
 | `ped` | string | Who stands at such a place, unless the place has its own. Nobody if you leave it out |
+| `counter` | boolean | `true`: where the game has a person of its own behind that counter, within 1.6 metres of yours, theirs stays and yours isn't shown while the player is near. The place's button is on theirs. For shops: the game's robberies need its own clerk. After platform build 198; before it both stand there |
 | `icon` | string | The game's own [icon](blips.md) on the map. One place can have another: `/place set <number> icon <name>` |
 | `colour` | string | The [colour](blips.md#colours) of that icon. One place can have another: `/place set <number> colour <name>` |
 | `blip` | boolean | `false`: not on the map |
@@ -224,6 +267,8 @@ name nobody else uses.
 | `fields` | table | `{name = "what it does"}`: settings to tell admins about when they put one down. Ending with a list, as in `"what it sells: general, hardware"`, makes it a choice in the menu. Ending with a type in brackets, as in `"where they go: <garage>"`, makes it a choice of the places of that type, by name |
 | `description` | string | What players do there, in one line, for the menu of `/place` |
 | `next` | string | A type the menu offers right after one of these, with the same name. `xel_garage`'s garages have `"vehiclespawn"`. In the menu it is needed once there is one of these |
+| `optional` | boolean | `true`: as the `next` of another type, it is offered in the menu but never shown as missing. `xel_shops`' `showroom` has it |
+| `series` | boolean | For a type that comes after another (its `next`): several go with one place, called `north`, `north-2`, `north-3`. The menu asks for one more until they are done. `xel_garage`'s `"vehiclespawn"` has it |
 | `group` | string | The service the menu shows it under: `banks`, `garages`, `fuel`, `repair`, `shops`, `clothes`, `hospital`, `prison`, `school`, `fishing`, `delivery`, `casino`, `jobcenter`, `farm`, or a name of your own. Without it and without `jobs`: under Other |
 | `need` | boolean | `true`: a server needs at least one, and the menu says when there is none. Else: as many as they like |
 | `jobs` | boolean, string or table | Tied to jobs: the menu shows it in each job, and one put down there gets that `job`. `true`: every job needs one. A list of job names: those need one. `"optional"`: every job may have some |

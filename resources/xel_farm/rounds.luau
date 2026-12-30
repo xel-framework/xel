@@ -664,7 +664,7 @@ local function sell(round, member, step, index: number, still): boolean
 	if #offers > 0 then -- even for one: the same line to look for every time
 		table.insert(items, 1, { label = Say("sellAll"), right = XEL.money(shown["*"]), icon = "cash", value = "*" })
 	end
-	local choice = player:menu({ title = StepName(step), subtitle = Say("sellHelp"), items = items, near = point(round.spots[index]), reach = Config.reach + 2 })
+	local choice = player:menu({ title = StepName(step), subtitle = Say("sellHelp"), items = items, game = true, near = point(round.spots[index]), reach = Config.reach + 2 })
 	if not choice or not still() then
 		return false
 	end

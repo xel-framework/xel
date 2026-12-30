@@ -11,10 +11,13 @@ local function hello()
 	local session = type(roster_session) == "function" and roster_session() or {}
 	-- Whether this game gives a weapon without putting it in the hand, and empties a hand (the platform after p11.201).
 	local ways = type(weapon_ways) == "table" and table.find(weapon_ways, "give") ~= nil and table.find(weapon_ways, "select") ~= nil
-	net.emit("xel:hello:player", session.mode == "story", ways)
+	net.emit("xel:hello:player", session.mode == "story", ways, Platform.missing())
 end
 
-on("resource_started", hello)
+on("resource_started", function()
+	Banner(XEL.version, false) -- a file, on the player's PC
+	hello()
+end)
 set_interval(3000, hello)
 net.on("xel:client:characters", function(message)
 	settled = settled or message.open == true
@@ -25,8 +28,10 @@ end)
 net.on("xel:client:unload", function()
 	settled = false
 end)
--- The server side started again, and knows nobody yet.
+-- The server side started again, and knows nobody yet. This side didn't when its files are the same: what was asked before
+-- would stay on screen, with nobody to hear the answer.
 net.on("xel:client:again", function()
+	Page.dismiss()
 	settled = false
 	hello()
 end)
@@ -74,9 +79,16 @@ XEL.on("playerUnloaded", function()
 	Page.hud({ visible = false })
 end)
 
--- Their health in percent, for a bar of our own (/ui). The platform tells it only to resources of another kind: the
--- resource xel_vitals asks, and says it here. Without that resource there is no such bar.
-if type(provide) == "function" then
+-- Their health in percent, for a bar of our own (/ui), as the platform reads it (`health.get`). An older one tells it only to
+-- resources of another kind: there, the resource xel_vitals asks, and says it here. Without either there is no such bar.
+if type(health) == "table" and type(health.get) == "function" then
+	set_interval(250, function()
+		if XEL.player then
+			local has, most = health.get()
+			Page.hud({ health = has and most and most > 0 and math.clamp(math.floor(has / most * 100 + 0.5), 0, 100) or nil })
+		end
+	end)
+elseif type(provide) == "function" then
 	provide("vitals", function(values)
 		local n = type(values) == "table" and tonumber(values.health)
 		Page.hud({ health = n and n == n and math.clamp(math.floor(n + 0.5), 0, 100) or nil })
@@ -101,8 +113,8 @@ end)
 -- The job menu and the actions menu. Only that a key went down is sent: the server knows the job and whether there is
 -- anything to show. One key for both (an older config): only the job menu's press, which then has both.
 on("tick", function()
-	if not (XEL.player and Page.settings and not Body.down) then
-		return
+	if not (XEL.player and Page.settings and not Body.down) or People.on() then
+		return -- the game's button on a person does it
 	end
 	local job, actions = Page.pressed("jobmenu"), Page.pressed("actions")
 	if (job or actions) and not Page.isOpen() and not Page.clear() and not overlay() then
@@ -114,7 +126,9 @@ end)
 on("tick", function()
 	if Page.settings then
 		local key = Page.settings.keys.hud
-		Page.hud({ peek = XEL.player ~= nil and key ~= nil and key ~= "" and input.down(key) })
+		-- Theirs is up: the player asked for a look, or the game had something to show.
+		local theirs = Page.settings.hudWithGame ~= false and type(hud) == "table" and type(hud.visible) == "function" and hud.visible() == true
+		Page.hud({ peek = XEL.player ~= nil and key ~= nil and key ~= "" and input.down(key), along = XEL.player ~= nil and theirs })
 	end
 end)
 
@@ -126,7 +140,8 @@ on("tick", function()
 		end
 		return
 	end
-	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and not Page.isOpen() and not Page.clear()
+	-- Once clicked, the page hears the key too, and closes by it first: the same press doesn't open it again.
+	if XEL.player and Page.settings and not Body.down and Page.pressed("inventory") and now() - Page.shutAt > 0.25 and not Page.isOpen() and not Page.clear()
 		and not overlay()
 	then
 		net.emit("xel:inv:open")

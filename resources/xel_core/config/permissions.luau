@@ -10,7 +10,7 @@ Config.groups = {
 	{
 		name = "helper",
 		label = "Helper",
-		permissions = { "command.playerinfo", "command.revive", "command.heal", "command.tpto", "command.admin" },
+		permissions = { "command.playerinfo", "command.revive", "command.heal", "command.tpto", "command.goto", "command.admin" },
 	},
 	{
 		name = "mod",

@@ -2,11 +2,11 @@
 // Every way in that was once found open, kept shut. `node tests/attacks.test.mjs [part of a name]`
 // Each of these worked against an earlier version.
 import { mkdirSync, writeFileSync, copyFileSync, readFileSync } from 'node:fs';
-import { Server, test, finish, until, sleep, root } from './harness.mjs';
+import { Server, test, finish, until, sleep, root, quoted } from './harness.mjs';
 
 // A server, with a resource of the test's own beside the framework's if `probe` is given.
-async function boot({ config = '', ours = ['xel_core'], probe, files } = {}) {
-  const s = new Server({ ours, files, config: 'Config.debug = true\n' + config });
+async function boot({ config = '', ours = ['xel_core'], stocks, probe, files } = {}) {
+  const s = new Server({ ours, stocks, files, config: 'Config.debug = true\n' + config });
   if (probe) {
     const d = s.dir + '/resources/zz_probe';
     mkdirSync(d);
@@ -111,20 +111,18 @@ await test('cuffed with the pockets open', on({ probe: 'XEL.registerCommand("tie
 }));
 
 await test('a copy of a weapon in the database is found, and the real one stays', on({ probe: STASH }, async s => {
-  if (s.base) return; // it writes in the file itself
   let ann = await play(s, 'ann');
   await s.run(`giveitem ${ann.id} pistol 1`, /\+1 pistol/);
   const id = ann.data.citizenid;
   await until('it is saved', async () => { const d = await s.disk(); try { return d.get(`SELECT items FROM xel_inventories WHERE id = 'player:${id}'`)?.items.includes('pistol'); } finally { d.close(); } });
   await s.stop();
-  const { DatabaseSync } = await import('node:sqlite');
-  const db = new DatabaseSync(s.dir + '/data/db/xel_core.db');
-  const gun = JSON.parse(db.prepare('SELECT items FROM xel_inventories WHERE id = ?').get('player:' + id).items).find(i => i.name === 'pistol');
+  const db = await s.disk();
+  const gun = JSON.parse(db.get(`SELECT items FROM xel_inventories WHERE id = ${quoted('player:' + id)}`).items).find(i => i.name === 'pistol');
   if (!gun.uid) {
     db.close();
     throw new Error('it has no number');
   }
-  db.prepare('INSERT INTO xel_inventories(id, items, updated_at) VALUES(?, ?, 1)').run('locker', JSON.stringify([{ ...gun, slot: 1 }, { name: 'rope', count: 2, slot: 2 }]));
+  db.run(`INSERT INTO xel_inventories(id, items, updated_at) VALUES('locker', ${quoted(JSON.stringify([{ ...gun, slot: 1 }, { name: 'rope', count: 2, slot: 2 }]))}, 1)`);
   db.close();
   await s.start();
   await s.line(/XEL .* ready/);
@@ -308,17 +306,28 @@ await test('the armoury: so much in some hours, whoever leaves, restarts or chan
     ann.ui = {};
     await sleep(1200); // one thing a second at most
     ann.emit('xel:place:use', (await until('the armoury', () => ann.places.find(p => p.type === 'armoury'))).id);
+    // The police's list is long: which sort first.
+    await until('a menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => /Radio|^Equipment$/i.test(i.label)));
+    if (ann.ui.def.items.some(i => i.label === 'Equipment')) await ann.choose('^Equipment$');
     return until('its menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => /Radio/i.test(i.label)));
   };
   const line = () => ann.ui.def.items.find(i => /^Radio/i.test(i.label));
   const shut = () => { ann.emit('xel:ui:result', ann.ui.id, false); ann.ui = {}; };
+  // Out of the police's: one step back to the sorts, then out.
+  const out = async () => {
+    if (ann.ui.def.title === 'Equipment') {
+      const sorts = (await ann.back('Equipment')).def.items.map(i => i.label).join();
+      if (sorts !== 'Equipment,Weapons,Rounds') throw new Error('the sorts: ' + sorts);
+    }
+    shut();
+  };
   const take = async () => {
     await open();
     if (line().disabled) throw new Error('no more: ' + line().description);
     await ann.choose('^Radio');
     await until('a radio', () => ann.data.items.radio === 1);
     await until('the menu again', () => ann.ui.kind === 'menu');
-    shut();
+    await out();
     await s.run(`removeitem ${ann.id} radio 1`, /radio/i); // put away
     await until('none', () => !ann.data.items.radio);
   };
@@ -326,7 +335,7 @@ await test('the armoury: so much in some hours, whoever leaves, restarts or chan
   await take();
   const first = Date.now();
   await take();
-  const none = async what => { await open(); if (!line().disabled || !/share/.test(line().description)) throw new Error(`${what}: ${JSON.stringify(line())}`); shut(); };
+  const none = async what => { await open(); if (!line().disabled || !/share/.test(line().description)) throw new Error(`${what}: ${JSON.stringify(line())}`); await out(); };
   await none('a third');
   await s.run('restart xel_jobs', /xel_jobs/); await sleep(1500);
   await duty('police', 0);
@@ -458,8 +467,12 @@ await test('getting up without help isn\'t free', on({}, async s => {
   await until('down', () => bob.data.metadata.isDead);
   await sleep(2500); // their game says they stand again: not our word
   if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up for free');
-  bob.order({ do: 'died', weapon: '0' }); await sleep(120);
-  bob.move([900, 900, 10]); // the game was faster, and took them to its own hospital
+  bob.emit('xel:respawn'); await sleep(400);
+  bob.move([900, 900, 10]); await sleep(2000); // nor does walking away do it
+  if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up by walking away');
+  bob.order({ do: 'respawned' }); await sleep(2000);
+  if (!bob.data.metadata.isDead || bob.data.money.bank !== 2500) throw new Error('up while kept down');
+  bob.order({ do: 'down', on: false }); bob.order({ do: 'respawned' }); // a game that no longer keeps them down, far from there
   await until('the bill', () => bob.data.money.bank === 2000, 6000);
 }));
 
@@ -498,7 +511,7 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
   await s.run(`t_duty ${ann.id}`, /t_duty/);
   ann.emit('xel:jobAction', ann.id, 'zz_probe', 't_tip', eve.id);
   await sleep(800);
-  if (eve.ui.kind) throw new Error('a menu for eve');
+  if (eve.ui.def?.items?.some(i => i.label !== 'Give money')) throw new Error('more than what anyone may do, for eve');
   same(cash(), before, 'cash after the lies');
   // The officer's key, with eve's number beside it: the nearest gets it all the same.
   ann.emit('xel:jobmenu', eve.id);
@@ -506,6 +519,46 @@ register_command("t_duty", function(_, w) XEL.thread(function() print("t_duty", 
   await until('bob tipped', () => bob.data.money.cash === before[1] + 100);
   await sleep(300);
   same(cash(), [before[0], before[1] + 100, before[2]], 'cash');
+}));
+
+await test('/zone: nothing for who may not use it, and a game can\'t say where its player is', on({ stocks: ['weapons'], probe: `
+XEL.zones.box({ name = "vault", from = { x = 100, y = 0, z = 10 }, to = { x = 110, y = 10, z = 10 }, onEnter = function(p) print("IN " .. p.firstname) end })
+register_command("t_x", function(_, w) print("t_x", math.round(XEL.getPlayer(tonumber(w[1])):position().x)) end)
+` }, async s => {
+  const ann = await play(s, 'ann'), eve = await play(s, 'eve');
+  const shown = p => p.events.filter(e => e.name === 'xel:client:zone').at(-1)?.args[0];
+  let from = eve.events.length;
+  eve.say('/zone'); await eve.told(/not allowed to use \/zone/, from);
+  for (const line of ['/zone list', '/zone show yard', '/zone remove yard']) {
+    from = eve.events.length; eve.say(line); await eve.told(/not allowed/, from);
+  }
+  if (eve.ui.def?.items?.some(i => i.label !== 'Give money')) throw new Error('more than what anyone may do, for eve');
+  // Whoever may use /place may use it, until they no longer may: with the menu open, nothing is drawn or kept.
+  await s.run(`setgroup ${ann.id} admin`, /group admin/);
+  ann.say('/zone'); await ann.choose('^Draw a new zone'); await ann.choose('^Rectangle');
+  await ann.choose('^Put a corner here');
+  // The server reads where they stand: the first corner is in before they walk, and they are there before the second.
+  await until('the first corner', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Put a corner here' && i.right === '1'));
+  ann.move([10, 10, 10]);
+  await until('ann at the second', async () => { await s.run(`t_x ${ann.id}`, /t_x/); return /t_x\s+10$/.test(s.lines.findLast(l => /t_x/.test(l)).trim()); });
+  await ann.choose('^Put a corner here');
+  await until('the shape', () => shown(ann)?.points?.length === 4);
+  if (eve.events.some(e => e.name === 'xel:client:zone')) throw new Error('eve sees it');
+  const ui = await until('the menu', () => ann.ui.kind === 'menu' && ann.ui.def.items.some(i => i.label === 'Save it' && !i.disabled) && ann.ui);
+  await ann.choose('^Save it'); await until('the form', () => ann.ui.kind === 'dialog');
+  await s.run(`setgroup ${ann.id} user`, /group user/);
+  await until('the marks gone', () => shown(ann) === false);
+  await ann.fill({ name: 'yard' }); await sleep(500);
+  await s.run('zone list', /0 zones/);
+  if (shown(ann) !== false) throw new Error('drawn again');
+  // The events between resources and those to a game, sent by a game; an answer to a menu that is gone.
+  for (const name of ['xel:zoneChanged', 'xel:client:zone', 'xel:rpc']) eve.emit(name, 'vault', { kind: 'sphere', x: 0, y: 0, z: 10, radius: 50 });
+  eve.emit('xel:ui:result', ui.id, 1);
+  await sleep(1200);
+  same(s.lines.filter(l => /IN /.test(l)).length, 0, 'people in the vault');
+  eve.move([105, 5, 10]);
+  await s.line(/IN Eve/);
+  same(s.errors(), [], 'errors');
 }));
 
 await test('a game that says its player aims at a clerk: nobody there, from afar, bare hands, cuffed', on({ probe: `

@@ -4,45 +4,13 @@
 -- may ask for which one, and where.
 
 local record = player -- the platform's player(id): below, `player` is a character
-local english = Config.text.en
--- The server's language, unless this config names another. Known once the core has
--- answered, so it is looked up each time.
-local mine = setmetatable({}, {
-	__index = function(_, key)
-		return (Config.text[XEL.language(Config.locale)] or english)[key]
-	end,
-})
-
--- A line of Config.text, English where the translation lacks it.
-local function say(key: string, values): string
-	local text = mine[key] or english[key] or key
-	if values then
-		text = text:gsub("{(%w+)}", values)
-	end
-	return text
-end
-
--- The core's short reason, in words.
-local function why(reason): string
-	local code = tostring(reason)
-	local list = mine.reasons or english.reasons
-	local text = list[code] or english.reasons[code]
-	if not text then
-		print("refused: " .. code) -- one config.luau has no words for: the owner should see it
-		text = list.other or english.reasons.other
-	end
-	return text
-end
-
--- How far one may be: further when the place itself was made bigger.
-local function reach(place): number
-	return math.max(Config.reach, (tonumber(place.data.radius) or 0) + 3)
-end
+-- The lines of Config.text, in the server's language unless this config names another. `why`: the core's short reason.
+local words = XEL.texts(Config.text, Config.locale)
+local say, why = words.say, words.why
 
 -- Still connected, still this character, up and with their hands free, still at the place.
 local function near(player, place): boolean
-	return player.source ~= nil and XEL.getPlayer(player.source) == player and not player.metadata.isDead
-		and not player.metadata.cuffed and player:isNear(place, reach(place))
+	return not player.metadata.isDead and not player.metadata.cuffed and player:isStillAt(place, Config.reach)
 end
 
 -- The same, and tells them. Asked again after every wait.
@@ -113,21 +81,11 @@ local function find(player, id)
 	return nil
 end
 
--- Where vehicles appear: the place of type "vehiclespawn" with the same name. Without
--- one the core puts them in front of the player.
-local function spot(place)
-	for _, p in XEL.getPlaces("vehiclespawn") or {} do
-		if p.name == place.name then
-			return { at = { x = p.x, y = p.y, z = p.z }, heading = tonumber(p.data.heading) or p.heading }
-		end
-	end
-	return nil
-end
-
--- Where the vehicles of the impound appear: the "vehiclespawn" places with its name, or with its name,
--- a dash and a number ("city", "city-2", "city-3"). Several: the player picks one.
+-- Where the vehicles of a garage or of an impound appear: the "vehiclespawn" places with its name, or with its name,
+-- a dash and a number ("city", "city-2", "city-3"). Several: a garage takes the nearest free one, at an impound the
+-- player picks.
 local function spots(place)
-	local list, start = {}, place.name .. "-"
+	local list, start, close = {}, place.name .. "-", false
 	for _, p in XEL.getPlaces("vehiclespawn") or {} do
 		if p.name == place.name or (p.name:sub(1, #start) == start and p.name:sub(#start + 1):match("^%d+$")) then
 			table.insert(list, {
@@ -135,7 +93,16 @@ local function spots(place)
 				label = p.ownLabel ~= nil and p.ownLabel ~= "" and p.ownLabel or nil,
 				at = { x = p.x, y = p.y, z = p.z },
 				heading = tonumber(p.data.heading) or p.heading,
+				far = XEL.distance(p, place) > 150,
 			})
+			close = close or not list[#list].far
+		end
+	end
+	-- A dealership elsewhere can have the same number: its spots are too far to be this garage's. One that far counts only
+	-- with a name somebody gave it, and where there is none beside the place.
+	for i = #list, 1, -1 do
+		if list[i].far and (close or not list[i].label) then
+			table.remove(list, i)
 		end
 	end
 	table.sort(list, function(a, b)
@@ -170,7 +137,7 @@ local function take_out(player, place, id): boolean
 	if not here(player, place) or not allowed(player, place) or not ready(player) then
 		return false
 	end
-	local known, where = garages(), spot(place)
+	local known = garages()
 	local v = find(player, id)
 	if not here(player, place) then
 		return false
@@ -179,7 +146,14 @@ local function take_out(player, place, id): boolean
 		player:notify(say("moved"), "error")
 		return false
 	end
-	local car, reason = XEL.vehicles.takeOut(player, id, where)
+	local list, me = spots(place), player:position()
+	table.sort(list, function(a, b)
+		return XEL.distance(a.at, me) < XEL.distance(b.at, me)
+	end)
+	local car, reason = XEL.vehicles.takeOut(player, id, #list > 0 and { spots = list } or nil)
+	if not car and reason == "no_space" and #list > 0 and Config.whenFull == "front" then
+		car, reason = XEL.vehicles.takeOut(player, id) -- in front of them, as at a garage with no spot
+	end
 	if not car then
 		player:notify(why(reason), "error")
 		return false
@@ -267,7 +241,7 @@ local function open_garage(player, place)
 			elseif waits_at(player, v, place, known) then
 				table.insert(items, { label = v.label, right = v.plate, value = v.id })
 			else
-				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known) })
+				table.insert(others, { label = v.label, right = v.plate, description = whereabouts(v, known), short = `{v.label} {v.plate}, {whereabouts(v, known)}` })
 			end
 		end
 		if #items == 0 then
@@ -276,13 +250,13 @@ local function open_garage(player, place)
 		if #others > 0 then
 			table.insert(items, { label = say("elsewhere"), right = tostring(#others), value = "others" })
 		end
-		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items })
+		local choice = player:menu({ title = place.label, subtitle = say("pickOne"), items = items, game = true })
 		if not choice then
 			return
 		elseif type(choice) == "table" then
 			return store_empty(player, place, choice.store, choice.label)
 		elseif choice == "others" then
-			player:menu({ title = say("elsewhere"), items = others })
+			player:menu({ title = say("elsewhere"), items = others, game = true })
 		elseif take_out(player, place, choice) then
 			return
 		end
@@ -305,14 +279,9 @@ end
 
 -- The closest garage anyone may use: where a released vehicle waits.
 local function nearest(place, known)
-	local best, least = nil, math.huge
-	for _, p in known or {} do
-		local d = XEL.distance(p, place)
-		if d < least and not p.data.job then
-			best, least = p, d
-		end
-	end
-	return best
+	return (XEL.nearest(known, place, nil, function(p)
+		return not p.data.job
+	end))
 end
 
 -- Which spot first: the one they pick when there are several, then the free ones nearest them.
@@ -342,12 +311,13 @@ local function order_of(player, place, list, home: string)
 			label = spot.label or say("spot", { n = i }),
 			right = `{math.floor(far(spot))} m`,
 			description = not free[spot] and say("spotTaken") or nil,
+			short = not free[spot] and `{spot.label or say("spot", { n = i })} ({say("spotTakenShort")})` or nil,
 			value = i,
 		}
 	end
 	table.insert(items, { label = say("leaveIt", { garage = home }), value = "garage" })
 	-- Closed: the nearest free one, as with a single spot.
-	local choice = player:menu({ title = say("whereTitle"), subtitle = say("whereHelp"), items = items })
+	local choice = player:menu({ title = say("whereTitle"), subtitle = say("whereHelp"), items = items, game = true })
 	if choice == "garage" then
 		return "garage"
 	end
@@ -457,6 +427,7 @@ local function open_impound(player, place)
 				label = `{v.label} ({v.plate})`,
 				description = v.state == "out" and say("tow") or v.note,
 				right = fee > 0 and XEL.money(fee) or say("free"),
+				short = `{v.label} {v.plate} ({fee > 0 and XEL.money(fee) or say("free")})`,
 				value = v.id,
 				fee = fee,
 				name = v.label,
@@ -467,7 +438,7 @@ local function open_impound(player, place)
 		items[1] = { label = say("nothingImpounded"), disabled = true }
 	end
 	while true do
-		local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items })
+		local id, item = player:menu({ title = place.label, subtitle = say("impoundHelp"), items = items, game = true })
 		if not id or not here(player, place) then
 			return
 		end
@@ -477,15 +448,66 @@ local function open_impound(player, place)
 		else
 			for _, account in Config.accounts do
 				local have = player:getMoney(account)
-				table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account })
+				table.insert(ways, { label = say(account), right = XEL.money(have), disabled = have < item.fee, value = account, short = `{say(account)} ({item.right})` })
 			end
 		end
 		local title = say("payTitle", { label = item.name, fee = item.right })
-		local account = player:menu({ title = title, items = ways })
+		local account = player:menu({ title = title, items = ways, game = true })
 		if account then
 			return pay(player, place, id, item.fee, account)
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- Their own vehicles that are out, on their map
+---------------------------------------------------------------------------
+
+if Config.onMap then
+	local told = {} -- player number -> what their map has, as text
+	local function by(me, at): boolean
+		return me ~= nil and me.pos ~= nil and XEL.distance(me.pos, at) < 15
+	end
+	local function show(player)
+		local list, lines = {}, {}
+		local me = record(player.source)
+		local sat = me and type(me.car) == "table" and me.car.object or nil
+		for _, v in player:getVehicles() or {} do
+			-- Not the one they sit in or stand at, nor one somebody else has driven off: nothing says where that went.
+			if v.state == "out" and v.position and v.object ~= sat and not by(me, v.position) and not in_use(v) and #list < 10 then
+				table.insert(list, { label = v.label, x = v.position.x, y = v.position.y, z = v.position.z })
+				table.insert(lines, string.format("%d %.0f %.0f", v.id, v.position.x, v.position.y))
+			end
+		end
+		local source, text = player.source, table.concat(lines, "|")
+		if source and told[source] ~= text then
+			told[source] = text
+			net.emit(source, "xel_garage:mine", list)
+		end
+	end
+	set_interval(3000, function()
+		for _, player in XEL.getPlayers() do
+			XEL.thread(show, player)
+		end
+	end)
+	-- Their game has just started this resource's script.
+	net.on("xel_garage:hello", function(source)
+		told[source] = nil
+	end)
+	XEL.on("playerUnloaded", function(_, _, source)
+		told[source] = nil
+		net.emit(source, "xel_garage:mine", {})
+	end)
+	XEL.on("playerLoaded", function(player)
+		for _, v in player:getVehicles() or {} do
+			if v.state == "out" and v.street then
+				player:notify(say("stillThere", { label = v.label }), "info", 8000)
+			end
+		end
+	end)
+	on("player_left", function(p)
+		told[p.id] = nil
+	end)
 end
 
 -- `fields`: the settings /place tells admins about when they put one down.
@@ -509,6 +531,7 @@ XEL.registerPlaceType(
 XEL.registerPlaceType("vehiclespawn", {
 	label = function() return say("vehiclespawn") end,
 	hidden = true,
+	series = true, -- /place asks for one more after each
 	group = "garages",
 	fields = { heading = "the way vehicles face, in degrees: 0 north, 90 west" },
 	-- The name of its garage or impound; an impound's others add -2, -3...
@@ -521,4 +544,50 @@ XEL.thread(function()
 	if old and #old > 0 then
 		print(`{#old} place(s) of type "dealerdelivery" in config/places.luau: write "garage" instead`)
 	end
+end)
+
+---------------------------------------------------------------------------
+-- The app in the game's phone (xel_phone): their vehicles, and the way to the garage each one is in
+---------------------------------------------------------------------------
+
+-- Nothing of where one that is out stands: it may have been stolen.
+local function phone_home(player)
+	local list, known = player:getVehicles() or {}, garages() or {}
+	local rows = {}
+	for _, v in list do
+		table.insert(rows, { text = `{v.label} {v.plate}: {whereabouts(v, known)}`, go = if v.state == "out" then nil else tostring(v.id) })
+	end
+	return {
+		name = say("phoneApp"),
+		head = say("phoneApp"),
+		under = if #list == 0 then say("phoneNone") else say("phoneCount", { count = #list }),
+		first = { text = say("phoneNearest"), go = "nearest" },
+		list = say("phoneList"),
+		rows = #rows > 0 and rows or { say("phoneNone") },
+	}
+end
+
+XEL.registerCallback("phone", function(player, go)
+	local to
+	if type(go) == "string" and XEL.cooldown(player.source, "phone", 0.5) then
+		local at, known = player:position(), garages() or {}
+		if go == "nearest" then
+			to = at and nearest(at, known)
+		else
+			local v = find(player, tonumber(go))
+			if v and v.state == "impound" then
+				to = at and (XEL.nearest(XEL.getPlaces("impound") or {}, at))
+			elseif v and v.state == "stored" then
+				to = known[v.garage]
+			end
+		end
+		if not to and player.source then
+			player:notify(say("phoneNowhere"), "warning") -- its place was taken away, or there is none at all
+		end
+	end
+	local screen = if player.source then phone_home(player) else nil
+	if screen and to then
+		screen.route = { x = to.x, y = to.y, z = to.z }
+	end
+	return screen
 end)

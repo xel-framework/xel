@@ -1,6 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Jobs. Grades start at 0. `isBoss` opens the company menu (xel_society).
--- society: the job has a shared account. offDutyPay: paid off duty too.
+-- society: the job has a shared account. offDutyPay: paid off duty too. duty = false: no duty, always at work.
 -- Another resource can add one with XEL.registerJob(name, {...}) in the same shape.
 
 Config.jobs = {
@@ -52,20 +52,23 @@ Config.jobs = {
 		},
 	},
 	-- Anyone takes these two at the job center (xel_jobcenter). Their work fills the company account,
-	-- which waits for an owner.
+	-- which waits for an owner. There is no duty to go on: what they catch or deliver pays, and the salary is that of
+	-- someone without a job.
 	fisher = {
 		label = "Fisher",
+		duty = false,
 		society = true,
 		grades = {
-			{ name = "deckhand", label = "Deckhand", salary = 250 },
+			{ name = "deckhand", label = "Deckhand", salary = 50 },
 			{ name = "owner", label = "Owner", salary = 500, isBoss = true },
 		},
 	},
 	courier = {
 		label = "Courier",
+		duty = false,
 		society = true,
 		grades = {
-			{ name = "courier", label = "Courier", salary = 250 },
+			{ name = "courier", label = "Courier", salary = 50 },
 			{ name = "owner", label = "Owner", salary = 500, isBoss = true },
 		},
 	},

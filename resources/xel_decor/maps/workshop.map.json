@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "objects": [
+    {"model": "0x40764742e8a06839", "pos": [90000, 89997.8, 100], "rotation": [0, 0, 180], "solid": true, "frozen": true, "distance": 100},
+    {"model": "0x2466f99dc4a79874", "pos": [89997.6, 89997.8, 100], "rotation": [0, 0, 180], "solid": true, "frozen": true, "distance": 100},
+    {"model": "0x1a1caf49822bbc99", "pos": [90001.6, 89998, 100], "rotation": [0, 0, 180], "solid": true, "frozen": true, "distance": 100},
+    {"model": "0xdc3bb4db9d6f35b7", "pos": [90002.8, 89997.8, 100], "rotation": [0, 0, 0], "solid": true, "frozen": true, "distance": 100},
+    {"model": "0x3505fbfe0f42198f", "pos": [89997, 89999.2, 100], "rotation": [0, 0, 0], "solid": true, "frozen": true, "distance": 100},
+    {"model": "0x084267254367d7ae", "pos": [90003, 89999.2, 100], "rotation": [0, 0, 0], "solid": true, "frozen": true, "distance": 100}
+  ]
+}

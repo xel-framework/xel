@@ -36,7 +36,7 @@ await test('what there is: public jobs, companies, and no more than that', async
 
 await test('a public job is taken at once, at its lowest grade; not two in a row, and not from afar', async () => {
   await open(ann, 'Fisher');
-  await told(ann, /You work as Fisher now/, () => ann.choose('Take this job'));
+  await told(ann, /You work as Fisher now\. You can start right away/, () => ann.choose('Take this job'));
   if (ann.data.job.name !== 'fisher' || ann.data.job.grade.level !== 0) throw new Error(JSON.stringify(ann.data.job));
   await shut(ann);
   await open(ann, 'Taxi');
@@ -48,13 +48,10 @@ await test('a public job is taken at once, at its lowest grade; not two in a row
   await shut(bob);
 });
 
-await test('its work fills the company account, on top of the pay, on duty only', async () => {
+await test('its work fills the company account, on top of the pay, with no duty to go on', async () => {
   const sell = async p => { await s.run(`giveitem ${p.id} fish 10`, /fish/); p.move([50, 0, 10]); await sleep(1100); p.ui = {}; p.emit('xel:place:use', (await place('fish_market')).id); return told(p, /Sold for/, () => p.choose('Sell everything')); };
   const before = await company('fisher');
-  await sell(ann);
-  await sleep(300);
-  if (await company('fisher') !== before) throw new Error('off duty too');
-  await told(ann, /on duty/i, () => ann.say('/duty'));
+  if (!ann.data.job.onDuty) throw new Error('not at work');
   const cash = ann.data.money.cash, text = await sell(ann), paid = Number(text.match(/\$([\d,]+)/)[1].replace(',', ''));
   await until('the money', () => ann.data.money.cash === cash + paid);
   const part = await until('the part', async () => await company('fisher') || null);

@@ -83,13 +83,81 @@ local function marker_of(p)
 	return { kind = kind, colour = colour, size = size }
 end
 
--- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know.
+-- What other resources bring for places (xel_decor does): map icons made from pictures of their own, and decors, the
+-- objects of a map file that stand at any place that asks for them. owner -> {icons, decors, till}, both
+-- name -> {name, label}. Said again every few seconds, gone after 10.
+local offers = {}
+local MOST_OFFERED = 64
+
+-- A picture of somebody's own, by the name a place has for its icon: not one of the game's. In small letters.
+function Places.ownIcon(icon: any): string?
+	if type(icon) ~= "string" or #icon > 32 then
+		return nil
+	end
+	icon = icon:lower()
+	if icon == "none" or icon == "default" or icon:match("^blip_") or icon:match("^0x") or Core.blips.byName[icon] then
+		return nil
+	end
+	return icon:match("^[%w_%-]+$")
+end
+
+-- The game's map icons (server/blips.luau): whether one stands on a pin, nil for a name it doesn't know. A picture of
+-- somebody's own has no pin.
 function Places.onPin(icon: any): boolean?
 	local b = type(icon) == "string" and Core.blips.byName[icon]
 	if b then
 		return b[3]
 	end
-	return nil
+	return if Places.ownIcon(icon) then false else nil
+end
+
+local function offered(list: any)
+	local out, count = {}, 0
+	for _, o in type(list) == "table" and list or {} do
+		local name = type(o) == "table" and type(o.name) == "string" and #o.name <= 32 and o.name:match("^[%l%d_%-]+$")
+		if name and count < MOST_OFFERED and not out[name] then
+			count += 1
+			out[name] = { name = name, label = Core.cleanText(o.label, 1, 40) or name }
+		end
+	end
+	return out
+end
+
+-- What there is to choose from, by its label: kind is "icons" or "decors".
+function Places.offered(kind: string)
+	local list, seen = {}, {}
+	for _, offer in offers do
+		for name, o in now() < offer.till and offer[kind] or {} do
+			if not seen[name] and (kind ~= "icons" or Places.ownIcon(name)) then
+				seen[name] = true
+				table.insert(list, o)
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.label:lower() < b.label:lower()
+	end)
+	return list
+end
+
+-- A resource says what it brings, and hears which places have one of its decors, the oldest place first. A place whose
+-- type isn't there (its resource is stopped) is on nobody's map, and has none.
+function Places.offer(owner: any, icons: any, decors: any)
+	if type(owner) ~= "string" or not owner:match("^[%w_%-]+$") or #owner > 48 then
+		return nil
+	end
+	offers[owner] = { icons = offered(icons), decors = offered(decors), till = now() + 10 }
+	local list = {}
+	for _, p in all do
+		local t, name = Places.types[p.type], p.data.decor
+		if t and not t.mapOnly and name ~= nil and offers[owner].decors[tostring(name)] then
+			table.insert(list, { id = p.id, decor = tostring(name), x = p.x, y = p.y, z = p.z, heading = tonumber(p.heading) or 0 })
+		end
+	end
+	table.sort(list, function(a, b)
+		return math.abs(a.id) < math.abs(b.id)
+	end)
+	return list
 end
 
 -- What players' games need: nothing a script keeps in `data` but who may use it.
@@ -112,7 +180,10 @@ local function for_clients(staff: boolean)
 	for _, p in all do
 		local t = Places.types[p.type]
 		if t and not t.hidden then
-			local icon = type(p.data.icon) == "string" and p.data.icon or t.icon
+			-- A picture of somebody's own is drawn by who brings it; the game's icon is for where nobody does.
+			local wanted = type(p.data.icon) == "string" and p.data.icon or t.icon
+			local own = Places.ownIcon(wanted)
+			local icon = if not own then wanted elseif Places.ownIcon(t.icon) then nil else t.icon
 			table.insert(list, {
 				id = p.id,
 				type = p.type,
@@ -124,6 +195,7 @@ local function for_clients(staff: boolean)
 				radius = radius_of(p, t),
 				heading = p.heading,
 				ped = ped_of(p, t),
+				counter = t.counter or nil,
 				pedAt = stand_of(p), -- nil: on the point, facing its way
 				pose = poses[p.id],
 				blip = t.blip and p.data.blip ~= "none" and p.data.blip ~= false and (p.data.seen ~= "staff" or staff), -- one place may be off the map
@@ -131,6 +203,8 @@ local function for_clients(staff: boolean)
 				marker = if t.quiet and p.data.marker == nil then false else marker_of(p), -- a quiet one is unmarked unless asked
 				mapOnly = t.mapOnly or nil,
 				icon = icon,
+				own = own,
+				ownColour = if own and type(p.data.colour) == "string" then p.data.colour:lower() else nil,
 				pin = Places.onPin(icon), -- which colours it takes; the game can say it only by its name
 				colour = type(p.data.colour) == "string" and p.data.colour:lower() or t.colour,
 				job = p.data.job,
@@ -226,6 +300,7 @@ function Places.register(type_: any, def: any, resource: string?)
 		radius = math.clamp(tonumber(def.radius) or 2, 0.5, 50),
 		blip = def.blip ~= false,
 		ped = type(def.ped) == "string" and def.ped or nil, -- who stands there, unless the place says otherwise
+		counter = def.counter == true, -- a shop's: where the game has its own person there, that one stays and ours isn't shown
 		icon = type(def.icon) == "string" and def.icon or nil, -- the game's own icon on the map
 		colour = type(def.colour) == "string" and def.colour or nil, -- and its colour
 		hidden = def.hidden == true, -- no prompt: a point other scripts look up
@@ -234,6 +309,8 @@ function Places.register(type_: any, def: any, resource: string?)
 		fields = type(def.fields) == "table" and def.fields or nil, -- settings /place shows for it
 		description = type(def.description) == "string" and def.description or nil, -- what players do there, in /place
 		next = type(def.next) == "string" and def.next or nil, -- the type /place offers right after one, with its name
+		optional = def.optional == true, -- as the next of another: offered, never missing
+		series = def.series == true, -- several go with the place before it: its name, then its name-2, name-3
 		group = type(def.group) == "string" and def.group or nil, -- the activity /place shows it under
 		need = def.need == true, -- at least one is needed: /place says when there is none
 		jobs = jobs_of(def.jobs), -- tied to jobs: /place shows it in each of them

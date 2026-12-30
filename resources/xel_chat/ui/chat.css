@@ -20,7 +20,7 @@
 
   --on-accent: #23232c; /* worked out by chat.js */
 
-  --u: calc(100vh / 1080);
+  --u: calc(100vh / 1080 * var(--scale, 1)); /* --scale: the player's text size, from /ui */
   --safe: 0px;          /* init.safeZone */
 
   --backing: rgb(18 16 26 / .6);
@@ -60,7 +60,7 @@ html, body { height: 100%; overflow: hidden; background: transparent; pointer-ev
   left: calc(var(--u) * 33 + var(--safe));
   top: calc(var(--u) * 196 + var(--safe));
   width: calc(var(--u) * 470);
-  max-height: calc(var(--u) * 584 - 2 * var(--safe));
+  max-height: calc(var(--u) * 584 * var(--tall, 1) - 2 * var(--safe)); /* --tall: the player's height, from /ui */
   display: flex;
   flex-direction: column;
   color: #fff;
@@ -184,3 +184,6 @@ small { font-size: .84em; opacity: .85; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* The player hid the staff's tags (/ui). */
+:root[data-no-tags] .tag.staff { display: none; }

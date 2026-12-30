@@ -4,13 +4,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Server, test, finish, until, sleep, root } from './harness.mjs';
+import { Server, test, finish, until, sleep, root, OWN_SEATS } from './harness.mjs';
 
 const s = await new Server({
   ours: ['xel_core', 'xel_jobs'],
   config: 'Config.debug = true\nConfig.death.seconds = 60',
   files: {
-    'xel_jobs/config.luau': t => t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
+    'xel_jobs/config.luau': t => OWN_SEATS + t + '\nConfig.seat.ms, Config.seat.seconds, Config.cuffs.ms, Config.reach = 300, 2, 300, 3\n',
     // A platform after build 196, that hangs one player on another: a stand-in that says what it was asked.
     'xel_jobs/escort.luau': t => 'attach_player = function(id, to, o) print(`t_attach {id} {to} {o.mode}`) return true end\n'
       + 'detach_player = function(id) print(`t_detach {id}`) return true end\n'
@@ -90,7 +90,7 @@ await test('the police need handcuffs on them', async () => {
 await test('in, and out again', async () => {
   const from = bob.events.length;
   await act(cop, `/putin ${bob.id}`, /Bob Dale is in the vehicle/);
-  same(bob.asked.length, 1, 'asked'); same(bob.asked[0].args.slice(1), [2, car.id, [1, 2, 3, 0]], 'what');
+  same(bob.asked.length, 1, 'asked'); same(bob.asked[0].args.slice(1), [2, car.id, [1, 2, 3, 0], false], 'what');
   await bob.told(/Cop Dale put you into/, from);
   await refused(cop, `/putin ${bob.id}`, /in a vehicle already/);
   const mark = cop.events.length;
@@ -256,13 +256,14 @@ if (process.env.LUAU) await test('the game\'s half: a free seat, an old version,
   const file = join(s.dir, 'seats_client.luau');
   writeFileSync(file, `
 local clock, inside, sent, calls, handlers, listeners = 0, false, {}, {}, {}, {}
-local free, works = { [2] = true, [0] = true }, true
+local works = true
 function now() return clock end
 local seated = {} -- where it says it sat, for the server's console
 local asked = 0 -- the handcuff settings, asked of the server at each start
 net = { on = function(n, f) handlers[n] = f end, emit = function(n, ...) if n == "xel_jobs:cuffsAsk" then asked += 1 return end table.insert(n == "xel_jobs:seated" and seated or sent, { ... }) end }
 function set_interval() end
-XEL = { on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
+local answers = {}
+XEL = { registerCallback = function(n, f) answers[n] = f end, on = function(n, f) local before = listeners[n] listeners[n] = function(...) if before then before(...) end f(...) end end, thread = function(f) f() end, wait = function(ms) clock += ms / 1000 end }
 car = { health = function() return inside and {} or nil end }
 input = { block = function(n, on) table.insert(calls, n .. tostring(on)) end }
 seat = {
@@ -271,23 +272,25 @@ seat = {
 }
 local ticks = {}
 function on(n, f) if n == "tick" then table.insert(ticks, f) end end
-function NetToVeh(object) return object == 7 and 99 or 0 end
-function IsVehicleSeatFree(_, n) return free[n] == true end
 local function load_it()
 ${readFileSync(root + '/resources/xel_jobs/client.luau', 'utf8')}
 end
 local function is(wanted) local got = table.concat(calls, " ") assert(got == wanted, got) calls = {} end
 load_it()
-handlers["xel_jobs:putIn"](1, 12, 7, { 1, 2, 3, 0 })
+handlers["xel_jobs:putIn"](1, 12, 7, { 2, 0 })
 is("put72 putnilnil") assert(inside and #sent == 0 and #seated == 1 and seated[1][1] == 1)
 works = false
 handlers["xel_jobs:takeOut"](2, 12)
 is("putnilnil leave leave") assert(not inside and #sent == 0)
 works = false
-handlers["xel_jobs:putIn"](3, 12, 7, { 1, 2, 3, 0 })
+handlers["xel_jobs:putIn"](3, 12, 7, { 2, 0 })
 is("put72 put70 put7nil putnilnil") assert(sent[1][1] == 3 and sent[1][2] == "not seated in time")
-free = {}
-handlers["xel_jobs:putIn"](4, 12, 7, { 1, 2 }) assert(sent[2][2] == "full")
+-- Every seat is known: none but those.
+handlers["xel_jobs:putIn"](4, 12, 7, { 0 }, true)
+is("put70 putnilnil") assert(table.remove(sent)[1] == 4)
+assert(answers.seats(7) == nil, "a platform that can't tell")
+seat.passengers = function(object) return object, 5 end
+assert(answers.seats(1) == 1 and select("#", answers.seats(1)) == 1 and answers.seats("1") == nil)
 XEL.player = { metadata = { cuffed = true } }
 listeners.playerUpdated() listeners.playerUpdated()
 XEL.player = nil
@@ -304,7 +307,7 @@ is(table.concat(held, " ") .. " " .. table.concat(freed, " "))
 assert(asked == 1, "settings asked " .. asked)
 seat = nil
 load_it()
-handlers["xel_jobs:putIn"](5, 12, 7, { 1 }) assert(sent[3][2] == "missing")
+handlers["xel_jobs:putIn"](5, 12, 7, { 1 }) assert(sent[2][2] == "missing")
 -- Led on build 196: a step from the officer, by exact moves, never in a car; an old game says so.
 seat = { put = function() return true end, leave = function() return true end }
 local moves, faced = {}, nil

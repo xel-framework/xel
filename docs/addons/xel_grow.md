@@ -106,7 +106,7 @@ Then the item is gone and the dose acts:
 
 | | What it does |
 |---|---|
-| At once | Health and armour (`heal`, `armour`). Armour only goes on armour they wear, and never above `use.maxArmour` |
+| At once | Health and armour (`heal`, `armour`). Armour only goes on armour they wear, and never above `use.maxArmour`. With [`xel_character`](xel_character.md#the-bulletproof-vest): on their bulletproof vest, for a while |
 | While it lasts | Health back each second (`regen`), the screen's colour (`filter`), how fast they tire (`stamina`), their walking pace |
 | After | Meth has a crash: it takes health back for a minute |
 | Toxicity | Each dose leaves some. It goes down with time. Another product soon after counts half as much again. They are told when it gets high; higher, it takes health; at `lethal`, an overdose: they go down as from any death, and the core's going down, the ambulance and `/revive` work as usual. Down, it starts again from nothing |
@@ -208,7 +208,7 @@ the new numbers from then on.
 | `pause` | number | `1` | Seconds between two actions of the same player |
 | `tick` | number | `15` | Seconds between two looks at every plant: its stage, its prompt |
 | `ahead` | number | `0.7` | Metres in front of the player where something is put down |
-| `down` | number | `0.92` | Metres from where the server measures a player (the waist) to the ground |
+| `down` | number | `0.92` | Metres from where the server measures a player (the waist) to the ground. Used where the player's game can't say how high the ground is, or says something further than 0.8 m from this |
 | `perPlayer.plants`, `perPlayer.stations` | number | `6`, `4` | Plants and stations one character may own |
 | `area.radius`, `area.most` | number | `25`, `15` | No more than `most` plants within `radius` metres of a new one, whoever owns them |
 | `spacing` | number | `2` | Metres between two objects. The platform mixes up two objects of one model nearer than 2 m |

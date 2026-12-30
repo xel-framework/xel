@@ -408,7 +408,7 @@ local function person(p, them)
 				act("givevehicle", { model = model })()
 			end
 		end })
-		add("kill", { label = L("admin.kill"), icon = "alert", run = act("kill") })
+		add("suicide", { label = L("admin.kill"), icon = "alert", run = act("suicide") })
 		add("playerinfo", { label = L("admin.playerinfo"), icon = "info", run = act("playerinfo") })
 		if allowed(p, "kick") and them.source ~= p.source then
 			table.insert(lines, { label = L("admin.kick"), icon = "cross", run = kick_them })
@@ -749,6 +749,31 @@ local function free_name(type_: string): string
 	return tostring(n)
 end
 
+-- The places of a type that belong to one of another type by its name: "north", then "north-2", "north-3".
+local function series_of(type_: string, base: string)
+	local list, start = {}, base .. "-"
+	for _, place in Core.places.list(type_) do
+		if place.name == base or (place.name:sub(1, #start) == start and place.name:sub(#start + 1):match("^%d+$")) then
+			table.insert(list, place)
+		end
+	end
+	return list
+end
+
+-- The name of one more of them.
+local function series_name(type_: string, base: string): string
+	local taken = {}
+	for _, place in series_of(type_, base) do
+		taken[place.name] = true
+	end
+	local name, n = base, 1
+	while taken[name] do
+		n += 1
+		name = `{base}-{n}`
+	end
+	return name
+end
+
 -- Which way they look: only their own game knows. Waits; 0 without an answer.
 local waiting = {}
 local function heading_of(p): number
@@ -789,7 +814,12 @@ local function icon_of(text: any): string?
 	if Core.blips.byName[text] then
 		return text
 	end
-	-- A name typed without its "blip_" in front
+	-- A picture of the owner's own (xel_decor), before a name typed without its "blip_" in front
+	for _, o in Core.places.offered("icons") do
+		if o.name == text then
+			return text
+		end
+	end
 	return if Core.blips.byName["blip_" .. text] then "blip_" .. text else nil
 end
 local MAP_COLOURS = { "white", "black", "grey", "blue", "green", "pink", "purple", "red", "teal", "yellow" }
@@ -855,6 +885,16 @@ local function set_icon(id: number, icon: string)
 	return Core.places.setData(id, "icon", if own then icon else nil)
 end
 
+-- What an icon or a decor of another resource is called, or its name when nobody brings it any more.
+local function offered_label(kind: string, name: string): string
+	for _, o in Core.places.offered(kind) do
+		if o.name == name then
+			return o.label
+		end
+	end
+	return name
+end
+
 local function icon_now(place): string
 	if not place then
 		return ""
@@ -862,7 +902,32 @@ local function icon_now(place): string
 		return L("admin.place_icon_off")
 	end
 	local icon = type(place.data.icon) == "string" and place.data.icon
-	return icon or L("admin.place_default")
+	return icon and offered_label("icons", icon) or L("admin.place_default")
+end
+
+-- What stands around a place: the objects of a map file, by the name of the decor. "": nothing.
+local function decor_options()
+	local options = { { value = "", label = L("admin.place_decor_none") } }
+	for _, o in Core.places.offered("decors") do
+		table.insert(options, { value = o.name, label = o.label })
+	end
+	return options
+end
+
+local function decor_field()
+	return { name = "decor", label = L("admin.place_decor"), type = "select", options = decor_options(), default = "" }
+end
+
+local function place_decor(p, id: number, tell)
+	local items = {}
+	for _, o in decor_options() do
+		table.insert(items, { label = o.label, value = o.value == "" and "-" or o.value })
+	end
+	local choice = pick(p, L("admin.place_decor"), items)
+	if choice and may(p, "place") then
+		local ok, why = Core.places.setData(id, "decor", if choice == "-" then nil else choice)
+		tell(ok, why, "decor")
+	end
 end
 
 local function marker_now(place): string
@@ -946,7 +1011,7 @@ local function copy_here(p, place)
 	end
 	local made, why = Core.places.add({
 		type = place.type,
-		name = free_name(place.type),
+		name = if t and t.series then series_name(place.type, place.name:match("^(.+)%-%d+$") or place.name) else free_name(place.type),
 		label = place.ownLabel ~= "" and place.ownLabel or nil,
 		x = at.x,
 		y = at.y,
@@ -984,12 +1049,23 @@ local function one_place(p, id: number)
 		p:notify(L("error." .. tostring(why)), "error")
 	end
 	loop(p, first.label, function()
+		local mine = Core.places.types[first.type]
+		local after = mine and mine.next and Core.places.types[mine.next]
 		local lines = { { label = L("admin.place_goto"), run = function()
 			local place = find()
 			if place and may(p, "place") then
 				Core.life.teleport(p.source, place)
 			end
 		end } }
+		-- The parking spots of a garage: how many it has, and more of them.
+		if after and after.series then
+			table.insert(lines, { label = type_label(mine.next), right = tostring(#series_of(mine.next, first.name)), description = L("admin.place_series_about"), icon = "plus", run = function()
+				local place = find()
+				if place and may(p, "place") then
+					then_next(p, place, { job = place.data.job })
+				end
+			end })
+		end
 		-- Many of the same (fuel pumps, ATMs): walk on with the menu open, and choose again at each.
 		table.insert(lines, { label = L("admin.place_copy"), description = L("admin.place_copy_about"), icon = "plus", run = function()
 			local place = find()
@@ -1099,6 +1175,14 @@ local function one_place(p, id: number)
 					return nil
 				end })
 			end
+			-- Only where somebody brings decors, or for a place that has one.
+			local decor = now_ and now_.data.decor
+			if not (Core.places.types[first.type] or {}).mapOnly and (decor ~= nil or #Core.places.offered("decors") > 0) then
+				local right = if decor ~= nil then offered_label("decors", tostring(decor)) else L("admin.place_decor_none")
+				table.insert(lines, { label = L("admin.place_decor"), description = L("admin.place_decor_about"), right = right, run = function()
+					place_decor(p, id, tell)
+				end })
+			end
 			table.insert(lines, { label = L("admin.place_remove"), run = function()
 				if p:confirm(L("admin.place_remove"), `{first.label} ({first.type} {first.name})`) and may(p, "place") then
 					local ok, why = Core.places.remove(id)
@@ -1206,7 +1290,7 @@ local function places_in(type_: string, scope, all, depth: number?)
 			end
 		end
 		for _, place in all do
-			if place.type == type_ and names[place.name] then
+			if place.type == type_ and (names[place.name] or t.series and names[place.name:match("^(.+)%-%d+$") or ""]) then
 				table.insert(out, place)
 			end
 		end
@@ -1270,7 +1354,7 @@ local function entries(scope, all)
 					need_it = need_it or #places_in(parent, scope, all) > 0
 				end
 			end
-			add(next_, need_it)
+			add(next_, need_it and not Core.places.types[next_].optional)
 		end
 	end
 	for _, type_ in roots do
@@ -1359,27 +1443,36 @@ end
 -- After a place, the one its type says comes next: they walk there with the menu open, then choose.
 -- Then the one after that, and so on (each point on the way of a driving test).
 function then_next(p, place, scope)
+	local more, count = nil, 0 -- of a series: the place they all belong to, and how many were put down
 	for _ = 1, 50 do
 		local t = Core.places.types[place.type]
-		local next_ = t and t.next
+		local next_ = if more then more.next else t and t.next
 		local nt = next_ and Core.places.types[next_]
 		if not nt then
 			return
 		end
 		local choice = p:menu({
 			title = type_label(next_),
-			subtitle = L("admin.place_next", { label = place.label, next = type_label(next_), about = type_about(next_) }),
-			items = { { label = L("admin.place_next_here"), icon = "plus", value = "here" }, { label = L("admin.place_next_later"), value = "later" } },
+			subtitle = more and L("admin.place_series", { label = more.place.label, count = count })
+				or L("admin.place_next", { label = place.label, next = type_label(next_), about = type_about(next_) }),
+			items = {
+				{ label = L(more and "admin.place_series_here" or "admin.place_next_here"), icon = "plus", value = "here" },
+				{ label = L(more and "admin.place_series_done" or "admin.place_next_later"), icon = more and "check" or nil, value = "later" },
+			},
 		})
 		local at = choice == "here" and may(p, "place") and p:position()
 		if not at then
 			return
 		end
-		local name = place.name
-		for _, other in Core.places.list(next_) do
-			if other.name == name then
-				name = free_name(next_)
-				break
+		local name = more and more.place.name or place.name
+		if nt.series then
+			name = series_name(next_, name)
+		else
+			for _, other in Core.places.list(next_) do
+				if other.name == name then
+					name = free_name(next_)
+					break
+				end
 			end
 		end
 		local made, why = Core.places.add({ type = next_, name = name, x = at.x, y = at.y, z = at.z, heading = heading_of(p) })
@@ -1394,7 +1487,11 @@ function then_next(p, place, scope)
 		end
 		said(p, L("done.place", { id = made.id, type = next_, label = made.name }))
 		p:notify(L("admin.place_made", { label = made.label }), "success")
-		place = made
+		if nt.series then -- they walk to the next spot, the menu still open
+			more, count = more or { place = place, next = next_ }, count + 1
+		else
+			place = made
+		end
 	end
 end
 
@@ -1419,6 +1516,9 @@ local function put_here(p, type_: string, scope)
 		for _, list in { people_fields({}), map_fields(type_), marker_fields({}) } do
 			table.move(list, 1, #list, #fields + 1, fields)
 		end
+	end
+	if not (t and t.mapOnly) and #Core.places.offered("decors") > 0 then
+		table.insert(fields, decor_field())
 	end
 	local text = scope.job and L("admin.place_here_for", { job = scope_label(scope) }) or L("admin.place_here")
 	local form = p:input({ title = type_label(type_), text = text, fields = fields, confirm = L("admin.place_create") })
@@ -1525,6 +1625,47 @@ local function missing_lines(p)
 	return lines
 end
 
+-- The world's own shops, all of a kind at once (server/cityshops.luau).
+local function city_kind(p, kind)
+	loop(p, Core.cityShops.label(kind), function()
+		local missing, put = Core.cityShops.look(kind)
+		return {
+			{ label = L("admin.city_put", { count = #missing }), icon = "plus", disabled = #missing == 0, run = function()
+				if may(p, "place") and sure(p, Core.cityShops.label(kind), L("admin.city_put_sure", { count = #missing })) and may(p, "place") then
+					local n = Core.cityShops.put(kind)
+					said(p, L("done.city_put", { count = n, kind = kind.id }))
+					p:notify(L("admin.city_done", { count = n }), "success")
+				end
+			end },
+			{ label = L("admin.city_remove", { count = put }), icon = "trash", disabled = put == 0, run = function()
+				if may(p, "place") and sure(p, Core.cityShops.label(kind), L("admin.city_remove_sure", { count = put })) and may(p, "place") then
+					local n = Core.cityShops.remove(kind)
+					said(p, L("done.city_removed", { count = n, kind = kind.id }))
+					p:notify(L("admin.city_gone", { count = n }), "success")
+				end
+			end },
+		}
+	end, L("admin.city_kind_sub"))
+end
+
+local function city(p)
+	loop(p, L("admin.city"), function()
+		local lines = {}
+		for _, kind in Core.cityShops.kinds() do
+			local missing = Core.cityShops.look(kind)
+			table.insert(lines, {
+				label = Core.cityShops.label(kind),
+				right = `{#kind.at - #missing}/{#kind.at}`,
+				icon = #missing == 0 and "check" or nil,
+				run = function()
+					city_kind(p, kind)
+				end,
+			})
+		end
+		return lines
+	end, L("admin.city_sub"))
+end
+
 function Admin.places(p)
 	if not may(p, "place") then
 		return
@@ -1571,6 +1712,11 @@ function Admin.places(p)
 				end)
 			end,
 		})
+		if #Core.cityShops.kinds() > 0 then
+			table.insert(lines, { label = L("admin.city"), description = L("admin.city_about"), icon = "shop", run = function()
+				city(p)
+			end })
+		end
 		table.insert(lines, { label = L("admin.place_near"), right = tostring(#all - #Core.places.list("blip")), run = function()
 			loop(p, L("admin.place_near"), function()
 				local list = {}
@@ -1623,18 +1769,26 @@ function pick_icon(p): string?
 	for _, family in families do
 		family.right = tostring(family.n)
 	end
+	-- The pictures of the owner's own (xel_decor), before the game's.
+	local own = Core.places.offered("icons")
+	if #own > 0 then
+		table.insert(families, 1, { label = L("admin.own_icons"), value = "own", right = tostring(#own) })
+	end
 	while p.source do
 		local family = pick(p, L("admin.blip_icon"), families)
 		if not family then
 			return nil
 		end
 		local items = {}
+		for _, o in family == "own" and own or {} do
+			table.insert(items, { label = o.label, description = o.name, value = o.name })
+		end
 		for _, b in Core.blips.list do
 			if b[2] == family then
 				table.insert(items, { label = icon_label(b), description = b[1], blip = b[1], value = b[1] })
 			end
 		end
-		local icon = pick(p, L("blip.family_" .. family), items)
+		local icon = pick(p, family == "own" and L("admin.own_icons") or L("blip.family_" .. family), items)
 		if icon then
 			return icon
 		end
@@ -1737,7 +1891,7 @@ local function one_blip(p, id: number)
 				tell(ok, why, L("done.blip_about", { id = id, label = form.label, who = if form.job ~= "" then form.job else L("admin.everyone") }))
 			end
 		end })
-		table.insert(lines, { label = L("admin.blip_icon"), blip = place.data.icon, right = place.data.icon and "" or "-", run = function()
+		table.insert(lines, { label = L("admin.blip_icon"), blip = place.data.icon, right = if Core.places.ownIcon(place.data.icon) then offered_label("icons", place.data.icon) else (place.data.icon and "" or "-"), run = function()
 			local icon = pick_icon(p)
 			if icon and find() and may(p, "place") then
 				local ok, why = Core.places.setData(id, "icon", icon)
@@ -1808,7 +1962,298 @@ function Admin.blips(p)
 end
 
 ---------------------------------------------------------------------------
--- Map: places, blips, and where people start
+-- Zones: areas drawn by walking round them, with this menu open. Kept by server/zones.luau, used by scripts
+-- (XEL.zones.named). Who may use /place may use this.
+---------------------------------------------------------------------------
+
+-- What someone is drawing: {kind, points, radius?, below, above, redo?}, kept when the menu closes by accident.
+-- `points`: where they stood, two at most for a box, the centre alone for a sphere. `redo`: the zone it is for.
+local drafts = {}
+on("xel:playerUnloaded", function(source)
+	drafts[source] = nil
+end)
+
+local ZONE_KINDS = { "poly", "box", "sphere" }
+local ZONE_CORNERS = { poly = 64, box = 2, sphere = 1 }
+
+-- What is drawn so far as a zone, or nil and why it isn't one yet.
+local function zone_of(d)
+	if #d.points < (if d.kind == "poly" then 3 else ZONE_CORNERS[d.kind]) then
+		return nil, "zone_unfinished"
+	end
+	local first = d.points[1]
+	if d.kind == "sphere" then
+		return XEL.zones.sphere({ x = first.x, y = first.y, z = first.z, radius = d.radius })
+	end
+	local low, high = math.huge, -math.huge
+	for _, at in d.points do
+		low, high = math.min(low, at.z), math.max(high, at.z)
+	end
+	return XEL.zones[d.kind]({ points = d.points, from = first, to = d.points[2], bottom = low - d.below, top = high + d.above })
+end
+
+local function zone_about(zone): string
+	if zone.kind == "sphere" then
+		return L("admin.zone_sphere_is", { radius = string.format("%.0f", zone.radius) })
+	end
+	local box = zone._box
+	return L("admin.zone_poly_is", {
+		count = #zone.points,
+		size = string.format("%.0f × %.0f", box[2] - box[1], box[4] - box[3]),
+		height = string.format("%.0f", zone.top - zone.bottom),
+	})
+end
+
+local function ask_height(p, below: number, above: number)
+	return p:input({ title = L("admin.zone_height"), text = L("admin.zone_height_about"), fields = {
+		{ name = "below", label = L("admin.zone_below"), type = "number", decimals = true, min = 0, max = 500, default = below, required = true },
+		{ name = "above", label = L("admin.zone_above"), type = "number", decimals = true, min = 0, max = 500, default = above, required = true },
+	} })
+end
+
+local function ask_radius(p, radius: number)
+	return ask(p, L("admin.zone_radius"), { name = "radius", label = L("admin.zone_radius"), type = "number", decimals = true, min = 1, max = 1000, default = radius, required = true })
+end
+
+local function ask_zone_name(p, name: string?)
+	return ask(p, L("admin.zone_name"), { name = "name", label = L("admin.zone_name_field"), type = "text", min = 1, max = 40, default = name or "", required = true })
+end
+
+local function zone_said(p, ok, why, done: string)
+	if ok then
+		said(p, done)
+		return p:notify(L("admin.place_saved"), "success")
+	end
+	p:notify(L("error." .. tostring(why)), "error")
+end
+
+local function draw_zone(p, d)
+	local source = p.source
+	local sphere = d.kind == "sphere"
+	-- Still theirs to change, after a wait?
+	local function mine(): boolean
+		return drafts[source] == d and may(p, "place")
+	end
+	loop(p, L("admin.zone_" .. d.kind), function()
+		if not mine() then
+			return {}
+		end
+		local zone, why = zone_of(d)
+		Core.zones.show(source, "draft", zone and { points = zone.points, bottom = zone.bottom, top = zone.top, x = zone.x, y = zone.y, z = zone.z, radius = zone.radius } or { points = d.points })
+		local lines = {}
+		table.insert(lines, {
+			label = L(if sphere then "admin.zone_centre" else "admin.zone_corner"), icon = "plus", right = not sphere and tostring(#d.points) or nil,
+			disabled = not sphere and #d.points >= ZONE_CORNERS[d.kind],
+			run = function()
+				local at = mine() and p:position()
+				if not at then
+					return
+				end
+				if sphere then
+					d.points = { at }
+					return
+				end
+				local points = table.clone(d.points)
+				table.insert(points, at)
+				if XEL.zones.crosses(points, true) then
+					return p:notify(L("error.crossing_sides"), "error")
+				end
+				d.points = points
+			end,
+		})
+		if sphere then
+			table.insert(lines, { label = L("admin.zone_edge"), disabled = #d.points == 0, run = function()
+				local at = mine() and p:position()
+				if at then
+					d.radius = math.clamp(XEL.distance(at, d.points[1]), 1, 1000)
+				end
+			end })
+			table.insert(lines, { label = L("admin.zone_radius"), right = string.format("%.0f m", d.radius), run = function()
+				d.radius = ask_radius(p, d.radius) or d.radius
+			end })
+		else
+			table.insert(lines, { label = L("admin.zone_undo"), icon = "left", disabled = #d.points == 0, run = function()
+				table.remove(d.points)
+			end })
+			table.insert(lines, { label = L("admin.zone_height"), right = string.format("-%g / +%g m", d.below, d.above), run = function()
+				local form = ask_height(p, d.below, d.above)
+				if form then
+					d.below, d.above = form.below, form.above
+				end
+			end })
+		end
+		table.insert(lines, {
+			label = L("admin.zone_save"), icon = "check", disabled = zone == nil,
+			description = if zone then zone_about(zone) else L("error." .. tostring(why)),
+			run = function()
+				local old = d.redo and Core.zones.get(d.redo)
+				local name = d.redo == nil and ask_zone_name(p)
+				if not mine() or (d.redo == nil and not name) then
+					return nil
+				end
+				local ready, no = zone_of(d)
+				local ok = ready
+				if ready and d.redo then
+					ok, no = Core.zones.change(d.redo, ready)
+				elseif ready then
+					ok, no = Core.zones.add(name, ready)
+				end
+				local kept = if d.redo then old else ok
+				zone_said(p, ok, no, L("done.zone", { name = kept and kept.name }))
+				if not ok then
+					return nil
+				end
+				drafts[source] = nil
+				return "close"
+			end,
+		})
+		table.insert(lines, { label = L("admin.zone_give_up"), icon = "cross", run = function()
+			if drafts[source] == d then
+				drafts[source] = nil
+			end
+			return "close"
+		end })
+		return lines
+	end, L(if sphere then "admin.zone_sphere_sub" else "admin.zone_sub"))
+	-- Out of the menu: nothing stays on the ground.
+	if p.source and not Core.zones.shown(source) then
+		Core.zones.show(source, nil)
+	end
+end
+
+local function new_zone(p, redo: number?)
+	local items = {}
+	for i, kind in ZONE_KINDS do
+		items[i] = { label = L("admin.zone_" .. kind), description = L("admin.zone_" .. kind .. "_about"), value = kind }
+	end
+	local kind = pick(p, L("admin.zone_new"), items)
+	if kind and may(p, "place") then
+		local d = { kind = kind, points = {}, radius = 10, below = 2, above = 4, redo = redo }
+		drafts[p.source] = d
+		draw_zone(p, d)
+	end
+end
+
+local function one_zone(p, id: number)
+	local first = Core.zones.get(id)
+	if not first then
+		return
+	end
+	local function change(zone, why, done: string)
+		local ok = zone
+		if zone then
+			ok, why = Core.zones.change(id, zone)
+		end
+		zone_said(p, ok, why, L(done, { name = first.name }))
+	end
+	loop(p, first.name, function()
+		local z = Core.zones.get(id)
+		if not z or not may(p, "place") then
+			return {}
+		end
+		local zone = z.zone
+		local looking = Core.zones.shown(p.source) == z
+		local lines = {
+			{ label = L(if looking then "admin.zone_hide" else "admin.zone_show"), description = zone_about(zone), icon = "search", run = function()
+				Core.zones.show(p.source, if looking then nil else Core.zones.get(id))
+			end },
+			{ label = L("admin.place_goto"), run = function()
+				if may(p, "place") then
+					-- A corner is where someone stood: the middle may be inside a wall.
+					Core.life.teleport(p.source, if zone.kind == "sphere" then Core.zones.middle(zone) else zone.points[1])
+				end
+			end },
+			{ label = L("admin.zone_rename"), description = L("admin.zone_rename_about"), run = function()
+				local name = ask_zone_name(p, z.name)
+				if name and may(p, "place") then
+					local old = z.name
+					local ok, why = Core.zones.rename(id, name)
+					zone_said(p, ok, why, L("done.zone_renamed", { old = old, name = z.name }))
+				end
+			end },
+			{ label = L("admin.place_move"), description = L("admin.zone_move_about"), run = function()
+				local at = may(p, "place") and p:position()
+				if at then
+					local moved, why = Core.zones.moved(zone, at)
+					change(moved, why, "done.zone_changed")
+				end
+			end },
+		}
+		if zone.kind == "sphere" then
+			table.insert(lines, { label = L("admin.zone_radius"), right = string.format("%.0f m", zone.radius), run = function()
+				local radius = ask_radius(p, zone.radius)
+				if radius and may(p, "place") then
+					local new, why = XEL.zones.sphere({ x = zone.x, y = zone.y, z = zone.z, radius = radius })
+					change(new, why, "done.zone_changed")
+				end
+			end })
+		else
+			local low, high = math.huge, -math.huge
+			for _, at in zone.points do
+				low, high = math.min(low, at.z), math.max(high, at.z)
+			end
+			local below, above = math.round((low - zone.bottom) * 10) / 10, math.round((zone.top - high) * 10) / 10
+			table.insert(lines, { label = L("admin.zone_height"), right = string.format("-%g / +%g m", below, above), run = function()
+				local form = ask_height(p, below, above)
+				if form and may(p, "place") then
+					local new, why = XEL.zones.poly({ points = zone.points, bottom = low - form.below, top = high + form.above })
+					change(new, why, "done.zone_changed")
+				end
+			end })
+		end
+		table.insert(lines, { label = L("admin.zone_redo"), description = L("admin.zone_redo_about"), run = function()
+			new_zone(p, id)
+		end })
+		table.insert(lines, { label = L("admin.place_remove"), run = function()
+			if p:confirm(L("admin.place_remove"), z.name) and may(p, "place") then
+				local ok, why = Core.zones.remove(id)
+				zone_said(p, ok, why, L("done.zone_removed", { name = z.name }))
+				return "close"
+			end
+			return nil
+		end })
+		return lines
+	end)
+end
+
+function Admin.zones(p)
+	if not may(p, "place") then
+		return
+	end
+	loop(p, L("admin.zones"), function()
+		local at, lines = p:position(), {}
+		for _, z in Core.zones.list() do
+			local far = at and XEL.distance(Core.zones.middle(z.zone), at) or 0
+			table.insert(lines, { far = far, label = z.name, description = zone_about(z.zone), right = far < 10000 and string.format("%d m", far) or "", run = function()
+				one_zone(p, z.id)
+			end })
+		end
+		table.sort(lines, function(a, b)
+			return a.far < b.far
+		end)
+		local looking = p.source and Core.zones.shown(p.source)
+		if looking then
+			table.insert(lines, 1, { label = L("admin.zone_hide_name", { name = looking.name }), icon = "search", run = function()
+				Core.zones.show(p.source, nil)
+			end })
+		end
+		table.insert(lines, 1, { label = L("admin.zone_new"), description = L("admin.zone_new_about"), icon = "plus", run = function()
+			new_zone(p)
+		end })
+		local d = drafts[p.source]
+		if d then
+			table.insert(lines, 1, { label = L("admin.zone_go_on"), description = L("admin.zone_" .. d.kind), icon = "move", run = function()
+				if drafts[p.source] == d then
+					draw_zone(p, d)
+				end
+			end })
+		end
+		return lines
+	end)
+end
+
+---------------------------------------------------------------------------
+-- Map: places, blips, zones, and where people start
 ---------------------------------------------------------------------------
 
 local MAP = { "place", "setspawn", "startspot", "startwait" }
@@ -1823,6 +2268,9 @@ local function map(p)
 			end })
 			table.insert(lines, { label = L("admin.blips"), icon = "pin", right = tostring(blips), run = function()
 				Admin.blips(p)
+			end })
+			table.insert(lines, { label = L("admin.zones"), icon = "move", right = tostring(#Core.zones.list()), run = function()
+				Admin.zones(p)
 			end })
 		end
 		if may(p, "setspawn") then
@@ -2099,7 +2547,7 @@ local function any(p, names): boolean
 	return false
 end
 
-local PEOPLE = { "playerinfo", "tpto", "tphere", "revive", "heal", "kill", "freeze", "dm", "openinv", "giveitem", "removeitem",
+local PEOPLE = { "playerinfo", "tpto", "tphere", "revive", "heal", "suicide", "freeze", "dm", "openinv", "giveitem", "removeitem",
 	"clearinventory", "addmoney", "removemoney", "setmoney", "setjob", "setgang", "setgroup", "givevehicle" }
 local VEHICLES = { "car", "repair", "dv", "vehicleinfo", "impound", "deletevehicle" }
 

@@ -48,7 +48,7 @@ function commands()
 end
 
 function me() return { id = 7, name = "Ann" } end
-function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = 0 } or nil end
+function player(id) return id == 7 and { id = 7, name = "Ann", pos = HOST.pos, heading = HOST.heading or 0 } or nil end
 function roster_session() return { mode = HOST.story and "story" or "free" } end
 function IsTitleOverlayOpen() return HOST.map_open == true end
 
@@ -83,7 +83,8 @@ anim = {
 if not NO_PAGE then
 	HOST.blocked, HOST.hidden, HOST.marker, HOST.removed, HOST.people_asked = {}, {}, {}, {}, 0
 	input.hide_pad = function(button, v) HOST.hidden[button] = v or nil end
-	input.block = function(control, v) HOST.blocked[control] = v or nil end
+	-- As the platform does, each claim apart: that of client/passers.luau has its own cases.
+	input.block = function(control, v, claim) if claim ~= "passers" then HOST.blocked[control] = v or nil end end
 	marker = {
 		set = function(id, spot) assert(spot.x and spot.y and spot.z) HOST.marker[id] = spot return true end,
 		clear = function(id) HOST.marker[id] = nil return true end,
@@ -104,10 +105,20 @@ if not NO_PAGE then
 			return true
 		end
 		peds.aimed = function() return HOST.aimed end
+		HOST.passers = {} -- the game's own people: {model, x, y, z, heading, dead}
+		peds.near = function(radius, at)
+			assert(radius > 0 and radius <= 50 and at.x and at.y and at.z)
+			local list = {}
+			for _, p in HOST.passers do
+				if vector.magnitude(vector.create(p.x - at.x, p.y - at.y, p.z - at.z)) <= radius then table.insert(list, p) end
+			end
+			return list
+		end
 	end
 	HOST.street = 40
 	-- HOST.car: the vehicle they sit in, {model, body, lights (the driver's only), locked}.
-	car = { clear_street = function(radius, at)
+	-- `engine`: what was asked of it, in HOST.engine; true while HOST.wheel (at the wheel).
+	car = { engine = function(v) table.insert(HOST.engine, tostring(v)) return HOST.wheel end, clear_street = function(radius, at)
 		assert(radius >= 1 and radius <= 100 and at.x and at.y and at.z)
 		local n = math.min(HOST.street, 32)
 		HOST.street -= n
@@ -115,6 +126,7 @@ if not NO_PAGE then
 	end,
 		model = function() return HOST.car and HOST.car.model end,
 		health = function() return HOST.car and { body = HOST.car.body or 1, parts = 0 } end,
+		fuel = function() return HOST.car and HOST.car.fuel end,
 		lights = function() return HOST.car and HOST.car.lights end,
 		key_locked = function() if HOST.car then return HOST.car.locked == true end return nil end,
 	}
@@ -152,6 +164,8 @@ function HOST.route(name, data)
 	assert(routes[name], "no route " .. name)(data, function(v) reply = v end)
 	return reply
 end
+HOST.engine, HOST.wheel, HOST.left, HOST.leaves = {}, false, 0, true
+seat = { put = function() return true end, leave = function() HOST.left += 1 return HOST.leaves end }
 function HOST.frame() emit("tick") end
 function HOST.press(key) HOST.keys[key] = true HOST.frame() HOST.keys[key] = nil end
 function HOST.action(id) HOST.actions[id] = true HOST.frame() HOST.actions[id] = nil end

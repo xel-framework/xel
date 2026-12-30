@@ -40,6 +40,8 @@ jobs:
           exit $status
       - name: SDK copies are up to date
         run: node tools/sdk.mjs --check
+      - name: The list of versions is up to date
+        run: node tools/versions.mjs --check
       - name: Defaults follow the config
         run: node tools/defaults.mjs --check
       - name: The table of vehicles is up to date

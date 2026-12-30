@@ -5,13 +5,55 @@
 import { appendFileSync } from 'node:fs';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
+// The platform's props.attach, written down: who has what on them. And its props.carry, once `t_carry` is said: a later platform.
+const PROPS = `
+local hung, last = {}, 0
+props = {
+	attach = function(id, model, bone, offset)
+		last += 1
+		hung[last] = \`{id}:{model}:{bone}:{offset.x},{offset.y},{offset.z}\`
+		return last
+	end,
+	detach = function(prop)
+		hung[prop] = nil
+	end,
+}
+-- As the platform does: who leaves has nothing on them any more.
+on("player_left", function(p)
+	for prop, what in table.clone(hung) do
+		if what:match("^(%d+):") == tostring(p.id) then
+			hung[prop] = nil
+		end
+	end
+end)
+register_command("t_carry", function()
+	props.carry = function(id, model)
+		last += 1
+		hung[last] = \`{id}:{model}:carried\`
+		return last
+	end
+end)
+-- Another platform calls it wear; its carry is about something else.
+register_command("t_wear", function()
+	props.wear = props.carry
+	props.carry = function() error("not this one") end
+end)
+register_command("t_hung", function()
+	local all = {}
+	for prop, what in hung do
+		table.insert(all, \`{prop}={what}\`)
+	end
+	print("t_hung: " .. #all .. " " .. table.concat(all, " "))
+end)
+`;
+
 const s = await new Server({
   ours: ['xel_core', 'xel_emotes', 'xel_bag'],
   config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.inventory.drop.minutes = 15\nConfig.weapons.thrownMinutes = 0.5',
   files: {
     // A platform build after p11.201: its server has select_weapon. Only a game that says so in its hello (`weapon_ways`) is
     // given weapons the new way.
-    'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
+    'xel_core/server/weapons.luau': t => 'select_weapon = function() end\n' + t, 'xel_bag/config.luau': t => PROPS + t.replace('helplessMs = 3000', 'helplessMs = 400').replace('snatchMs = 4000', 'snatchMs = 1200').replace('pause = 15', 'pause = 0.2').replace('spared = 60', 'spared = 1') },
 }).start();
 await s.line(/XEL .* ready/);
 const BARE = '5595784f';
@@ -100,6 +142,60 @@ await test('on the ground: anyone can look into it or take it, and who has it op
   if (items(a.other).orange !== 3 || items(b.player).orange !== 1 || b.other) throw new Error(JSON.stringify([items(a.other), items(b.player)]));
 });
 
+// Whose bags are seen on them: {player: prop}.
+const hung = async () => Object.fromEntries([...(await s.run('t_hung', /t_hung: (.*)/))[1].matchAll(/(\d+)=(\d+):cc8b2ec5037e818d:(61625:0,0\.12,0\.1|carried)/g)].map(m => [m[2], +m[1]]));
+const lies = (p, from) => p.events.slice(from).findLast(e => e.name === 'xel:client:drops' && e.args[0][0])?.args[0][0];
+
+await test('the bag is seen on who has it, and changes places when the hand of the gesture reaches it', async () => {
+  await until('one bag, on ann', async () => { const h = await hung(); return h[ann.id] && Object.keys(h).length === 1; });
+  const inv = await open(ann, 'Duffel bag'), from = ann.events.length, at = Date.now();
+  ann.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  await until('the gesture', () => ann.events.slice(from).some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_down'));
+  if (!(await hung())[ann.id] || lies(ann, from)) throw new Error('before the hand is there');
+  const pile = await until('the bag on the ground', () => lies(ann, from));
+  if (Date.now() - at < 550) throw new Error(`after ${Date.now() - at} ms`);
+  await until('and not on her', async () => !(await hung())[ann.id]);
+  // In front of her feet, not under them.
+  const far = Math.hypot(pile.x - 0, pile.y - 0); if (far < 0.3 || far > 0.5) throw new Error(JSON.stringify(pile));
+  const up = ann.events.length; ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  await until('the gesture again', () => ann.events.slice(up).some(e => e.name === 'xel:body:anim' && e.args[0] === 'bag_up'));
+  if ((await hung())[ann.id]) throw new Error('on her before the hand is there');
+  await until('on her again', async () => (await hung())[ann.id]);
+});
+
+await test('where the platform has the game carry it, the game does', async () => {
+  const has = async () => (await s.run('t_hung', /t_hung: (.*)/))[1];
+  if (/carried/.test(await has())) throw new Error('before it can');
+  const prop = (await hung())[ann.id]; await s.run('t_carry'); await sleep(300);
+  if ((await hung())[ann.id] !== prop) throw new Error('hung again for nothing');
+  const inv = await open(ann, 'Duffel bag'), from = ann.events.length; ann.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  const pile = await until('on the ground', () => lies(ann, from)); await until('off her', async () => !(await hung())[ann.id]);
+  ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  await until('carried', async () => /:carried/.test(await has()) && (await hung())[ann.id]);
+  await s.run('t_wear'); const again = await open(ann, 'Duffel bag'), then = ann.events.length; ann.emit('xel:inv:drop', slot(again.player, 'duffelbag'), 1);
+  const other = await until('on the ground again', () => lies(ann, then)); await until('off her again', async () => !(await hung())[ann.id]);
+  ann.emit('xel:drop:take', other.id); await ann.choose('Take the bag');
+  await until('worn', async () => /:carried/.test(await has()) && (await hung())[ann.id]);
+});
+
+await test('put down with the game\'s own wheel: it lies where the game says, without a gesture; not on another\'s word', async () => {
+  const prop = (await hung())[ann.id], from = ann.events.length;
+  bob.emit('xel_bag:down', prop, 1, 0, 10); ann.emit('xel_bag:down', prop + 50, 0, 0.6, 10); ann.emit('xel_bag:down', 'x', {}, null); await sleep(900);
+  if (lies(ann, from) || (await hung())[ann.id] !== prop) throw new Error('put down by a lie');
+  // Told of a place far away, it lies at their own feet.
+  ann.emit('xel_bag:down', prop, 300, 300, 10);
+  let pile = await until('at her feet', () => lies(ann, from)); if (Math.hypot(pile.x, pile.y) > 0.6) throw new Error(JSON.stringify(pile));
+  await until('off her', async () => !(await hung())[ann.id]);
+  ann.emit('xel_bag:down', prop, 0, 0.6, 10); await sleep(300); // a bag she no longer has
+  let up = ann.events.length; ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag');
+  const again = await until('on her again', async () => (await hung())[ann.id]); up = ann.events.length;
+  ann.emit('xel_bag:down', again, 0.2, -0.6, 10);
+  pile = await until('where the game says', () => lies(ann, up)); if (Math.abs(pile.x - 0.2) > 0.01 || Math.abs(pile.y + 0.6) > 0.01) throw new Error(JSON.stringify(pile));
+  if (ann.events.slice(up).some(e => e.name === 'xel:body:anim')) throw new Error('a gesture on top of the game\'s own');
+  ann.emit('xel:drop:take', pile.id); await ann.choose('Take the bag'); await sleep(800);
+  if (items((await open(ann, 'Duffel bag')).other).orange !== 3) throw new Error('not whole');
+});
+
 await test('a bag on the ground is still there after a restart, with what is in it', async () => {
   const inv = await open(ann, 'Duffel bag'); ann.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1); await sleep(700);
   const from = bob.events.length; await restart();
@@ -112,7 +208,7 @@ const key = async (p) => { p.emit('xel_bag:take'); };
 await test('from who has their hands up: bob loses the bag with all that is in it', async () => {
   stand(bob, 0, 0, 0); stand(ann, 0, 1, 180); // face to face
   await sleep(900); if (ann.events.findLast(e => e.name === 'xel_bag:offer')?.args[0]) throw new Error('offered though bob looks at her');
-  bob.say('/e handsup');
+  bob.emit('xel_emotes:hands'); // the key, as /e handsup
   await shows(ann, 'Take the bag'); await key(ann);
   await ann.told(/You have the bag/, 0); await bob.told(/Ann Moss took your bag/, 0);
   if (items((await open(ann, 'Duffel bag')).other).orange !== 3 || slot((await open(bob)).player, 'duffelbag')) throw new Error('not whole');
@@ -140,15 +236,15 @@ await test('a game that lies: no bag from afar, from the front, or without being
 await test('two hands in one bag, hundreds of moves: never one thing more or less', async () => {
   for (const [p, what] of [[ann, 'bread 9'], [bob, 'cola 7'], [bob, 'lockpick 11']]) await s.run(`giveitem ${p.id} ${what}`, /./);
   stand(ann, 0, 0, 0); stand(bob, 1, 0, 0); await sleep(300);
-  const inv = await open(bob, 'Duffel bag'); bob.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1); await sleep(600);
-  const pile = ann.events.findLast(e => e.name === 'xel:client:drops').args[0][0];
+  const inv = await open(bob, 'Duffel bag'); bob.emit('xel:inv:drop', slot(inv.player, 'duffelbag'), 1);
+  const pile = await until('the bag on the ground, once the hand is there', () => ann.events.findLast(e => e.name === 'xel:client:drops')?.args[0][0]);
   for (const p of [ann, bob]) { p.emit('xel:drop:take', pile.id); await p.choose('Open it'); await until('open', () => p.inventory?.other); }
   const all = () => { const t = {}; for (const box of [ann.inventory.player, bob.inventory.player, ann.inventory.other]) for (const [k, v] of Object.entries(items(box))) t[k] = (t[k] ?? 0) + v; return t; };
   await sleep(300); const sum = {}; const add = box => { for (const i of list(box)) sum[i.name] = (sum[i.name] ?? 0) + i.count; }; add(ann.inventory.player); add(bob.inventory.player); add(ann.inventory.other);
   for (let r = 0; r < 60; r++) { for (const p of [ann, bob]) { const [f, t] = Math.random() < 0.5 ? ['player', 'other'] : ['other', 'player']; p.emit('xel:inv:move', f, 1 + Math.floor(Math.random() * 6), t, Math.floor(Math.random() * 7), 1 + Math.floor(Math.random() * 4)); } await sleep(60); }
   await sleep(900); const after = {}; for (const box of [ann.inventory.player, bob.inventory.player, ann.inventory.other]) for (const i of list(box)) after[i.name] = (after[i.name] ?? 0) + i.count;
   const same = JSON.stringify(Object.entries(sum).sort()) === JSON.stringify(Object.entries(after).sort()); if (!same) throw new Error(JSON.stringify([sum, after]));
-  ann.emit('xel:drop:take', pile.id); bob.emit('xel:drop:take', pile.id); await Promise.all([ann.choose('Take the bag'), bob.choose('Take the bag')]); await sleep(800);
+  ann.emit('xel:drop:take', pile.id); bob.emit('xel:drop:take', pile.id); await Promise.all([ann.choose('Take the bag'), bob.choose('Take the bag')]); await sleep(1500);
   const who = [ann, bob].filter(p => p.events && true); let n = 0; for (const p of who) if (slot((await open(p)).player, 'duffelbag')) n++; if (n !== 1) throw new Error(n + ' bags');
 });
 
@@ -350,6 +446,31 @@ await test('a bat thrown with the game\'s own throw is never had twice: whoever 
   await q.told(/left your hands/, from);
   const pile = await until('the bat on the ground at last', () => piles(q, from).at(-1)?.args[0].find(x => /Baseball bat/.test(x.prompt)), 45000);
   q.emit('xel:drop:take', pile.id); await until('the bat back', async () => (await has(q)).length === 1, 8000);
+  // A game that can tell where it came to rest: an XEL pile there for everyone, once. Not further than a throw, not somebody else's.
+  await sleep(1200); inv = await open(q); q.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => q.holds === BAT); await sleep(1700);
+  from = q.events.length; const seen = p.events.length; toss(q);
+  const said = await until('asked where it lies', () => q.events.slice(from).find(e => e.name === 'xel:body:slipped'));
+  if (said.args[1] !== BAT) throw new Error('not the bat: ' + JSON.stringify(said.args));
+  const at = q.at ?? [505, 0, 10]; const id = said.args[0];
+  p.emit('xel:body:lies', id, at[0] + 3, at[1], 9); q.emit('xel:body:lies', id, at[0] + 400, at[1], 9); q.emit('xel:body:lies', id, 'x', 0, 9); await sleep(1200);
+  if (piles(p, seen).length || piles(q, from).length) throw new Error('a pile by a wrong word');
+  q.emit('xel:body:lies', id, at[0] + 3, at[1], 9); q.emit('xel:body:lies', id, at[0] + 3, at[1], 9);
+  await until('out of sight in their game', () => q.events.slice(from).some(e => e.name === 'xel:body:hidden' && e.args[0] === id));
+  const there = await until('the other sees it', () => piles(p, seen).at(-1)?.args[0].find(x => /Baseball bat/.test(x.prompt)));
+  // Some steps aside: the platform shows nothing within two metres of the game's own one.
+  const off = Math.hypot(there.x - at[0] - 3, there.y - at[1]);
+  if (!(off > 2.1 && off < 2.3)) throw new Error('not some steps aside: ' + off);
+  if (/×/.test(there.prompt)) throw new Error('two bats: ' + there.prompt);
+  p.move([at[0] + 3, at[1], 10]); await sleep(700);
+  p.emit('xel:drop:take', there.id); await until('the other has it', async () => (await has(p)).length === 1, 8000);
+  if ((await has(q)).length) throw new Error('the thrower has one too');
+  // Their game didn't find it: it lies near where it left the hand.
+  await sleep(1200); inv = await open(p); p.emit('xel:inv:use', slot(inv.player, 'bat')); await until('the bat in the hand', () => p.holds === BAT); await sleep(1700);
+  from = p.events.length; toss(p);
+  const gone = await until('asked where it lies', () => p.events.slice(from).find(e => e.name === 'xel:body:slipped'));
+  p.emit('xel:body:lies', gone.args[0]);
+  const back = await until('the bat near them', () => piles(p, from).at(-1)?.args[0].find(x => /Baseball bat/.test(x.prompt)));
+  p.emit('xel:drop:take', back.id); await until('the bat back again', async () => (await has(p)).length === 1, 8000);
   await p.leave(); await q.leave();
 });
 
@@ -443,6 +564,128 @@ await test('weapons.worldPickup: "xel" takes a bat of the world off; "melee" mak
   pick(p, GRENADE); await until('the grenade taken off', () => p.holds === BARE); await sleep(500);
   if ((await mine(p, 'grenade')).length) throw new Error('a throwable made an item');
   await p.leave();
+});
+
+await test('a throwable: its rounds first, then the hand; one the game had not yet, once they are in; an old request gives nothing', async () => {
+  const GRENADE = 'c24e18bf', PISTOL = '362c337e';
+  const p = await arrive('gil', 'Gil', [860, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const mine = async (who, name) => list((await open(who)).player).filter(i => i.name === name);
+  const use = async () => { p.given.length = 0; const slot = (await mine(p, 'grenade'))[0].slot; const from = p.events.length; p.emit('xel:inv:use', slot); return (await p.next('xel:rounds:stock', () => true, 4000, from)).args; };
+  let [hash, n] = await use(); if (hash !== GRENADE || n !== 2) throw new Error(`${hash} ${n}`);
+  if (p.given.includes(GRENADE)) throw new Error('in the hand before its rounds');
+  p.emit('xel:rounds:stocked', GRENADE); await until('in the hand', () => p.holds === GRENADE, 700);
+  // Used again, it goes, and stays in the pockets.
+  await sleep(600); p.emit('xel:inv:use', (await mine(p, 'grenade'))[0].slot); await until('away', () => p.holds !== GRENADE, 5000);
+  if ((await mine(p, 'grenade'))[0].count !== 2) throw new Error('one is missing');
+  // Never confirmed by the game the first time: asked for again, once.
+  await sleep(1000); p.mute = new Set([GRENADE]); p.order({ do: 'hold', weapon: BARE }); p.holds = BARE; await sleep(600);
+  await use(); for (let i = 0; i < 4; i++) { p.emit('xel:rounds:stocked', GRENADE); await sleep(150); }
+  const asked = p.given.filter(g => g === GRENADE || g === 's' + GRENADE); if (asked.join() !== `${GRENADE},s${GRENADE}`) throw new Error(asked.join());
+  p.emit('xel:rounds:stocked', PISTOL); await sleep(300); if (p.given.some(g => g.includes(PISTOL))) throw new Error('a pistol out of nowhere');
+  await p.leave();
+});
+
+// Seen in the game once, the first time of a session: 4 grenades in the hand for 2 in the pockets, and two throws for nothing.
+await test('more throwables in the game than in the pockets: their game is told the right count again, and each throw takes one', async () => {
+  const GRENADE = 'c24e18bf';
+  const p = await arrive('zoe', 'Zoe', [920, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const mine = async () => list((await open(p)).player).filter(i => i.name === 'grenade').reduce((n, i) => n + i.count, 0);
+  p.emit('xel:inv:use', list((await open(p)).player).find(i => i.name === 'grenade').slot);
+  p.order({ do: 'hold', weapon: GRENADE }); p.holds = GRENADE;
+  await p.next('xel:rounds:count', a => a[0] === GRENADE && a[1] === 2, 6000);
+  await sleep(700); const from = p.events.length;
+  p.emit('xel:rounds:left', GRENADE, 4);
+  await p.next('xel:rounds:count', a => a[0] === GRENADE && a[1] === 2, 3000, from);
+  if (await mine() !== 2) throw new Error('the pockets changed');
+  await sleep(700); p.emit('xel:rounds:left', GRENADE, 1); await sleep(700);
+  if (await mine() !== 1) throw new Error('a throw that takes none');
+  // A game that holds 5 at most: with 8 in the pockets, the other three are still there, not thrown.
+  let at = p.events.length;
+  await s.run(`giveitem ${p.id} grenade 7`, /./); await p.next('xel:rounds:count', a => a[1] === 8, 4000, at);
+  await sleep(700); p.emit('xel:rounds:left', GRENADE, 5, 5); await sleep(700);
+  if (await mine() !== 8) throw new Error(`${await mine()} left of 8, none thrown`);
+  at = p.events.length; p.emit('xel:rounds:left', GRENADE, 4, 5); await sleep(700);
+  if (await mine() !== 7) throw new Error(`${await mine()} left of 8, one thrown`);
+  await p.next('xel:rounds:count', a => a[1] === 7, 4000, at); // filled up from the pockets
+  await p.leave();
+});
+
+await test('a throwable that left the pockets while their game puts its rounds in: not in the hand', async () => {
+  const GRENADE = 'c24e18bf';
+  const p = await arrive('vic', 'Vic', [880, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 1`, /./); await sleep(1500);
+  const slot = list((await open(p)).player).find(i => i.name === 'grenade').slot, from = p.events.length;
+  // Their game never says that the rounds are in: after a second it is given all the same, if it is still theirs.
+  p.given.length = 0; p.emit('xel:inv:use', slot); await p.next('xel:rounds:stock', () => true, 4000, from);
+  await s.run(`removeitem ${p.id} grenade 1`, /-1 grenade/); await sleep(2000);
+  if (p.given.includes(GRENADE)) throw new Error('a grenade out of nowhere');
+  await p.leave();
+});
+
+await test('two of the same weapon: only the one taken out is marked as out', async () => {
+  const p = await arrive('max', 'Max', [900, 0, 10]); await sleep(1500);
+  await s.run(`giveitem ${p.id} pistol 2`, /./); await sleep(800);
+  let inv = await open(p);
+  const pistols = () => list(inv.player).filter(i => i.name === 'pistol').sort((a, b) => a.slot - b.slot);
+  if (pistols().length !== 2) throw new Error('not two pistols: ' + JSON.stringify(pistols()));
+  const second = pistols()[1].slot;
+  p.emit('xel:inv:use', second); await sleep(1500);
+  inv = await open(p);
+  const out = pistols().filter(i => i.drawn);
+  if (out.length !== 1 || out[0].slot !== second) throw new Error('not only the second one out: ' + JSON.stringify(pistols()));
+  await p.leave();
+});
+
+await test('weapons.loose: a thing without an item stays in the hand and hits; bullets of one never do; a listed one still goes', async () => {
+  const BOTTLE = '0b0771e5', RIFLE_ = '13a8dc79'; // the first: a number no list has
+  appendFileSync(s.dir + '/resources/xel_core/config/config.luau', '\nConfig.weapons.worldPickup = "xel"\nConfig.weapons.loose = true\n'); await restart();
+  const p = await arrive('mia', 'Mia', [900, 0, 10]), q = await arrive('ned', 'Ned', [901, 0, 10]); await sleep(1500);
+  const at = s.lines.length, from = p.events.length;
+  p.holds = BOTTLE; p.order({ do: 'hold', weapon: BOTTLE }); await s.line(/holds a thing without an item.*0b0771e5/, 5000, at); await sleep(2000);
+  if (p.holds !== BOTTLE) throw new Error('taken off the hand');
+  if (p.events.slice(from).some(e => /pockets/.test(JSON.stringify(e.args)))) throw new Error('told that it is gone');
+  let hits = q.events.length; const landed = () => q.events.slice(hits).some(e => e.event === 'impact');
+  p.order({ do: 'hit', target: q.id, weapon: BOTTLE, kind: 'melee' }); await until('the bottle to land', landed);
+  // It could be a gun nobody listed: its bullets do nothing, though `blockUnknown` is off.
+  await sleep(300); hits = q.events.length; p.order({ do: 'hit', target: q.id, weapon: BOTTLE }); await sleep(700);
+  if (landed()) throw new Error('a bullet of a gun without an item');
+  hits = q.events.length; p.order({ do: 'hit', target: q.id, weapon: BOTTLE, kind: 'explosion' }); await sleep(700);
+  if (landed()) throw new Error('an explosion of a thing without an item');
+  // A weapon the server has an item for is as before: off the hand.
+  p.holds = RIFLE_; p.order({ do: 'hold', weapon: RIFLE_ }); await until('the rifle taken off', () => p.holds === BARE);
+  if (s.lines.slice(at).filter(l => /without an item/.test(l)).length !== 1) throw new Error('said more than once');
+  await p.leave(); await q.leave();
+});
+
+await test('without the wheel, the default: a bat thrown leaves the pockets too, and only who may pick it up has the game\'s own key', async () => {
+  appendFileSync(s.dir + '/resources/xel_core/config/config.luau', '\nConfig.weapons.wheel = false\nConfig.weapons.loose = false\n'); await restart();
+  const p = await arrive('oda', 'Oda', [1100, 0, 10]), far = await arrive('pia', 'Pia', [1400, 0, 10]); const came = Date.now();
+  await s.run(`giveitem ${p.id} bat 1`, /./); await s.run(`giveitem ${p.id} pistol 1`, /./);
+  await sleep(Math.max(0, came + 16000 - Date.now())); // after the sweeps of a new character
+  const bats = async () => list((await open(p)).player).filter(i => i.name === 'bat');
+  const use = async (name) => p.emit('xel:inv:use', slot((await open(p)).player, name));
+  const hand = (w) => { p.holds = w; p.order({ do: 'hold', weapon: w }); };
+  const may = (who) => who.events.findLast(e => e.name === 'xel:body:pickup')?.args[0] === true;
+  await use('bat'); await until('the bat in the hand', () => p.holds === BAT); await sleep(700);
+  if (may(p)) throw new Error('may pick weapons up before any was thrown');
+  let from = p.events.length; p.given.length = 0; hand(BARE);
+  await p.told(/left your hands. Pick it up again/, from);
+  if ((await bats()).length) throw new Error('the bat is still in the pockets');
+  await until('the key given back to the thrower', () => may(p)); if (may(far)) throw new Error('given to who is far away');
+  // A pistol out meanwhile: the bat picked up is the one out, and the pistol goes back to the pockets.
+  await use('pistol'); await until('the pistol in the hand', () => p.holds === PISTOL); await sleep(700);
+  from = p.events.length; hand(BAT); await p.told(/Picked up/, from);
+  let mine = list((await open(p)).player).filter(i => i.drawn).map(i => i.name).join();
+  if (mine !== 'bat' || (await bats()).length !== 1) throw new Error('not one bat, alone out: ' + mine);
+  await until('the key taken away again', () => !may(p)); if (p.given.includes(BAT)) throw new Error('a second bat was given');
+  await sleep(700); if (p.holds !== BAT) throw new Error('taken off the hand');
+  // Put away by XEL: it stays in the pockets.
+  await use('bat'); await until('put away', () => p.holds === BARE); await sleep(1500); if ((await bats()).length !== 1) throw new Error('put away, and gone');
+  // Thrown, and another weapon used before the server looked: it doesn't come back.
+  const pistol = slot((await open(p)).player, 'pistol');
+  await use('bat'); await until('the bat again', () => p.holds === BAT); await sleep(700);
+  hand(BARE); await sleep(120); p.emit('xel:inv:use', pistol); await until('the pistol', () => p.holds === PISTOL); await sleep(1500);
+  if ((await bats()).length) throw new Error('back in the pockets as another weapon came');
+  await p.leave(); await far.leave();
 });
 
 await test('no script error in all of this', async () => {
