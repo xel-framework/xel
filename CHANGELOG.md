@@ -4,6 +4,7 @@
 
 - A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
   With more of them in the pockets than the game lets them carry, the rest stays there: it left the pockets as if thrown.
+  Should the game ever show more than the pockets hold, it is brought back to their number.
 - The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
@@ -223,8 +224,9 @@
 - New: [`xel_carry`](docs/addons/xel_carry.md): `/carry`, the actions menu or the game's targeting carries someone who is **awake** over the shoulder.
   They are asked first, unless their hands are up, tied up or in handcuffs. **X** puts them down.
 - `money.game` (`true`): with platform build 198 and later, the game's own shops and pumps use the character's cash. A gun bought at
-  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence; else it is taken off, and the staff's
-  log says what was paid: nothing comes back by itself, as only the player's game says the gun is gone ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
+  a counter of the city's gun shops becomes the item in the pockets, for whoever has the licence and room for it; else it is taken off,
+  and **the money doesn't come back by itself**, as only the player's game says the gun is gone. The staff's log has each such payment of $100 or more,
+  the player is told to ask, and `/addmoney` gives it back ([`weapons.counter`](docs/xel_core/configuration/main.md#weapons)). Rounds bought there stay in the gun. With a
   platform that has `shop.hide`, those counters only show what `xel_shops` sells and the player has the licence for
   ([The game's gun shops](docs/xel_core/configuration/main.md#the-games-gun-shops)).
   The server keeps the balance; what the game gives by itself is never added

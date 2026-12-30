@@ -418,7 +418,7 @@ with the character's cash, at the price the game shows. **A gun bought at a coun
 ([`weapons.counter`](#weapons)), for whoever has the licence that `xel_shops` asks for it, and when the game took a price worth
 it. Else it is taken off, and **the money doesn't come back by itself**: only the player's game says what was bought and that the gun is
 gone, and a changed game could keep both. The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
-paid how much, for which gun and why it was refused, for each payment. `/addmoney` gives it back.
+paid how much, for which gun and why it was refused, for each payment of $100 or more. `/addmoney` gives it back.
 
 #### The game's gun shops
 
