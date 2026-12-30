@@ -8,7 +8,7 @@ Which object an item is, and how it lies there, is in `config.lua`.
 ## With a platform build after p11.201
 
 The platform makes the objects itself (`prop.place`), each in the world (zone) where it lies, and puts the game's own prompt
-on them with the words xel_core gives ("Pick up: Water"). A press there reaches xel_core, which takes the pile into the
+on them with the words xel_core gives ("Pick up: Water"), in its own colour (`Config.tints`). A press there reaches xel_core, which takes the pile into the
 player's bag and pockets. Nothing below is needed then: the six links can stay, and any of them still running is stopped.
 With `interaction = "menus"` in xel_core the objects carry no words, and XEL's prompt is there instead.
 

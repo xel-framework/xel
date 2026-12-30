@@ -14,6 +14,10 @@ Config = {
 		{ resource = "xel_ads", picture = "ads" },
 	},
 
+	-- Where the added tiles stand on the home screen, after the game's own: ours by these names, others by their resource. Those
+	-- left out come next: the apps above in their order, then any other.
+	order = { "photos", "network" },
+
 	network = true, -- the players' network, on the phone's own feed. To post: its first entry, or a photo of the gallery
 	-- Stock apps taken off the phone, by id, so that yours fit: its home screen shows 16 tiles. Those here do nothing on a server,
 	-- or crash the game: contacts, fitness, scooters, rides, houses for sale, calls to strangers. The stock gallery and feed go by

@@ -79,12 +79,13 @@ local function show(again: boolean?)
 		local kinds, one = 0, nil
 		for _, item in pile.inv.items do
 			kinds += 1
-			one = item.name
+			one = item
 		end
-		local item = kinds == 1 and one or nil
+		local item = kinds == 1 and one.name or nil
+		local tint = item and type(one.metadata) == "table" and tonumber(one.metadata.tint) or nil -- its colour, where it has one
 		local prompt = own and words(prompt_of(pile)) or nil
-		table.insert(list, { id = pile.id, x = pile.x, y = pile.y, z = pile.z, zone = pile.zone, item = item, prompt = prompt })
-		table.insert(key, `{pile.id}{item or ""}{prompt or ""}`)
+		table.insert(list, { id = pile.id, x = pile.x, y = pile.y, z = pile.z, zone = pile.zone, item = item, tint = tint, prompt = prompt })
+		table.insert(key, `{pile.id}{item or ""}{tint or ""}{prompt or ""}`)
 	end
 	table.sort(key)
 	local now_ = table.concat(key, "|")

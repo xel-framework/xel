@@ -76,7 +76,7 @@ local function add()
 	if id or not ok or not there or not XEL.isLoaded() then
 		return
 	end
-	local fine, tile = pcall(phone.app_add, APP, say("phoneApp"), SCREEN, SCREEN) -- its icon too, until ours is in
+	local fine, tile = pcall(phone.app_add, APP, say("phoneApp"), SCREEN, SCREEN, 1000) -- its icon too, until ours is in; after those of xel_phone
 	if not fine or type(tile) ~= "string" then
 		return
 	end

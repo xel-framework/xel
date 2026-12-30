@@ -12,15 +12,20 @@ Config.phones = {
 	phone_edge = "edge",
 	phone_pro = "pro",
 }
--- The five phones the game has. The model is the shape alone; the tint, a whole number from 0 to 23, is the colour. The
--- same number is another colour on another model. On the large one: 0 blue, 1 light green, 2 orange, 3 pale yellow, 4 beige,
--- 6 black, 7 amber, 9 grey, 10 white, 11 cream, 12 bronze, 13 turquoise, 14 royal blue, 15 navy, 16 apple green, 17 dark
--- green, 18 yellow, 19 red-orange, 20 dusty pink, 21 lilac, 22 pale pink, 23 magenta.
+-- The five phones the game has. The model is the shape alone; the tint, a whole number from 0 to 23, is the colour: of the
+-- whole body on the large one, of the back and a thin edge around the glass on the others. From 5 on they are the same on all five: 5 black with
+-- a gold edge, 6 black, 7 amber, 8 black, 9 silver, 10 white, 11 cream, 12 bronze, 13 turquoise, 14 royal blue, 15 navy, 16 apple
+-- green, 17 dark green, 18 yellow, 19 red-orange, 20 dusty pink, 21 lilac, 22 pale pink, 23 magenta (darker on the pro: 13
+-- teal, 23 plum). From 0 to 4:
+--   large, classic  0 blue   1 light green  2 orange  3 pale yellow  4 beige
+--   edge            0 black  1 royal blue   2 green   3 silver       4 cream
+--   pro             0 blue   1 light green  2 copper  3 olive        4 taupe
+--   slim            0 black  1 indigo       2 khaki   3 pink         4 dark grey
 Config.looks = {
 	large = { model = "27ff07a669b198f4", tint = 0 },
-	classic = { model = "63dcbe3a4dd2be9c", tint = 0 }, -- with a home button
+	classic = { model = "63dcbe3a4dd2be9c", tint = 6 }, -- with a home button
 	edge = { model = "e9ff829ea8026027", tint = 0 }, -- all screen, a camera hole in the glass
-	pro = { model = "a2690c9f7f092251", tint = 0 },
+	pro = { model = "a2690c9f7f092251", tint = 9 },
 	slim = { model = "327045f4eaa2af0a", tint = 0 }, -- long and thin
 }
 

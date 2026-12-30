@@ -21,7 +21,7 @@ local ids = { network = "0badfeed", photos = "0badf070" }
 phone = {
 	available = function() return true end,
 	state = function() return state_now, "home" end,
-	app_add = function(name) apps[name] = true return ids[name] or "00000001" end,
+	app_add = function(name, _, _, _, place) apps[name] = place or "last" return ids[name] or "00000001" end,
 	app_remove = function(name) apps[name] = nil return true end,
 	app_icon = function() end, capture = function() return true end, screen_rows = function() end, screen_texts = function() end, screen_list = function() end,
 	picture = function(name) return string.format("%016x", #name * 100 + name:byte(-1)) end,
@@ -107,6 +107,7 @@ case("their photos, in two albums", function()
 	answer("photos.list", { photos = { { id = "aa" }, { id = "bb" } } })
 	answer("photos.get", { data = "AAAA", parts = 1 })
 	answer("photos.get", nil)
+	eq(apps.photos, 1, "its place, whoever answers first") eq(PHONE_PLACE("network"), 2) eq(PHONE_PLACE("xel_taxi"), 102) eq(PHONE_PLACE("xel_other"), nil)
 	eq(#albums, 2) eq(#albums[1].photos, 1, "one that can't be had is left out") eq(albums[2].title, "Delete a photo") eq(hidden["1a7e17bc"], true)
 end)
 

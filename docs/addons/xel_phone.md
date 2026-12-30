@@ -85,22 +85,32 @@ end)
 
 A tint that isn't a whole number from 0 to 23 is ignored: the look's own is used. Without `label` the item keeps its usual name.
 
-The same number is another colour on another model. Known so far, on the large phone (`phone_blue`, blue unless it carries a tint):
+The large phone (`phone_blue`) has its colour all over; the other four on the back, which is what the others see, and in a thin edge around the
+glass. From 5 on the numbers are the same colours on all five phones, darker on the pro one (13 teal, 23 plum):
 
 | Tint | Colour | Tint | Colour | Tint | Colour |
 |---|---|---|---|---|---|
-| 0 | Blue | 9 | Grey | 17 | Dark green |
-| 1 | Light green | 10 | White | 18 | Yellow |
-| 2 | Orange | 11 | Cream | 19 | Red-orange |
-| 3 | Pale yellow | 12 | Bronze | 20 | Dusty pink |
-| 4 | Beige | 13 | Turquoise | 21 | Lilac |
-| 6 | Black | 14 | Royal blue | 22 | Pale pink |
-| 7 | Amber | 15 | Navy | 23 | Magenta |
-| | | 16 | Apple green | | |
+| 5 | Black, gold edge | 12 | Bronze | 18 | Yellow |
+| 6, 8 | Black | 13 | Turquoise | 19 | Red-orange |
+| 7 | Amber | 14 | Royal blue | 20 | Dusty pink |
+| 9 | Silver | 15 | Navy | 21 | Lilac |
+| 10 | White | 16 | Apple green | 22 | Pale pink |
+| 11 | Cream | 17 | Dark green | 23 | Magenta |
 
-Shops sell the large phone in twelve of them: `colours` of a line of [`Config.stock`](xel_shops.md#configstock).
+From 0 to 4 each has its own:
 
-On the ground, a dropped phone shows its shape without its colour, which is back in the hand of whoever picks it up.
+| Look | 0 | 1 | 2 | 3 | 4 | Without a tint |
+|---|---|---|---|---|---|---|
+| `large`, `classic` | Blue | Light green | Orange | Pale yellow | Beige | `large` blue, `classic` black |
+| `edge` | Black | Royal blue | Green | Silver | Cream | Black |
+| `pro` | Blue | Light green | Copper | Olive | Taupe | Silver |
+| `slim` | Black | Indigo | Khaki | Pink | Dark grey | Black |
+
+Shops sell the large and the classic phone in twelve colours and the three others in eight: `colours` of a line of
+[`Config.stock`](xel_shops.md#configstock). The plain `phone` is the classic one in black, with nothing to choose.
+
+On the ground, a dropped phone lies there in its own colour, the same for everyone, where the platform's `prop.place` takes a `tint`. The
+colour of a phone that carries no tint of its own is in `Config.tints` of `xel_ground`: change it there too when you change a look.
 
 ## /phonereports
 
@@ -192,6 +202,7 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `locale` | `nil` | The language: that of `xel_core` |
 | `apps` | the four above | The apps, in this order: `{ resource = "xel_taxi", picture = "taxi" }`. The phone takes 12 in all |
 | `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
+| `order` | `{ "photos", "network" }` | Where the added tiles stand on the home screen, after the game's own: `photos`, `network`, or the resource of an app. Those left out come next: `apps` in their order, then the tiles of other resources. On a platform that takes no place for a tile, they stand as they arrive |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |

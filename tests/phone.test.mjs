@@ -124,7 +124,7 @@ await test('a phone brings a first SIM card, once, with a number of its own', as
 
 await test('the look goes with the item, and one chooses among several phones and cards', async () => {
   const st = await state(ann);
-  same([st.item, st.look, st.model, st.tint], ['phone', 'classic', '63dcbe3a4dd2be9c', 0], 'the plain phone');
+  same([st.item, st.look, st.model, st.tint], ['phone', 'classic', '63dcbe3a4dd2be9c', 6], 'the plain phone');
   await run(`t_item ${ann.id} phone_blue`);
   same((await state(ann)).item, 'phone', 'still the first');
   const from = ann.events.length;
