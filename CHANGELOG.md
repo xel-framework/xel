@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 - DATE TO FILL IN
 
 - A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
 - The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
