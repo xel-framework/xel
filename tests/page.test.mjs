@@ -622,6 +622,95 @@ try {
     try { await run(); console.log(`ok    with a controller, ${name}`); } catch (e) { failed++; console.log(`FAIL  with a controller, ${name}: ${e.message}`); }
     cases.push([]);
   }
+  // The grid of xel_wheel: pockets, weapons and what they wear on the left, the bag they carry on the right.
+  const thing = (slot, name, more) => ({ slot, name, label: name, count: 1, weight: 100, usable: true, ...more });
+  const gun = (slot, name, weapon, weaponKind, more) => thing(slot, name, { weapon, weaponKind, ...more });
+  const carried = [thing(1, 'water'), thing(1001, 'gloves', { wear: 'gloves', worn: true }), thing(1002, 'duffelbag'),
+    gun(2001, 'pistol', 'aa', 'handguns', { held: true, drawn: true }), gun(2002, 'grenade', 'bb', 'thrown', { count: 4 })];
+  const rooms = [{ name: 'wear', first: 1001, slots: 24 }, { name: 'weapons', first: 2001, slots: 14 }];
+  const bagged = { label: 'Bag', slots: 24, weight: 100, maxWeight: 30000, items: [gun(1, 'rifle', 'cc', 'longGuns'), thing(2, 'bread')] };
+  const words = { arms: 'Weapons', on: 'On me', all: 'All', pockets: 'Pockets', bag: 'Bag', wear: 'Clothes', food: 'Food', gear: 'Gear', care: 'Care', other: 'Other', stats: [], slots: [],
+    use: 'Use', away: 'Put away', store: 'Put in', take: 'Take', drop: 'Drop', give: 'Give', kg: 'kg', weapons: 'Weapons', items: 'Items' };
+  const wheel = async (more = {}, items = carried, places = rooms) => {
+    await other('xel_wheel/ui/index.html');
+    const view = { player: { label: 'Pockets', slots: 6, weight: 100, maxWeight: 5000, rooms: places, items }, other: bagged, carried: true, nearby: [], drop: true, ...more };
+    await say({ open: true, tab: 2, view: JSON.stringify(view), first: true, last: true, text: words, keys: {}, rounds: { aa: { all: 18, clip: 6 }, bb: { all: 4 } } });
+    await page('(posts.length = 0)');
+  };
+  const spot = (side, slot) => `.tile[data-side="${side}"][data-slot="${slot}"]`;
+  const mouse = async (type, selector, more = {}) => {
+    const [x, y] = await page(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...more });
+  };
+  const click = async (selector, more) => { await mouse('mousePressed', selector, more); await mouse('mouseReleased', selector, more); await sleep(40); };
+  const dragTo = async (from, to) => {
+    await mouse('mouseMoved', from); await mouse('mousePressed', from); await mouse('mouseMoved', to, { buttons: 1 }); await mouse('mouseMoved', to, { buttons: 1 }); await mouse('mouseReleased', to); await sleep(40);
+  };
+  const doing = async (label) => { await page(`([...document.querySelectorAll('.acts span')].find((s) => s.textContent === ${JSON.stringify(label)}).click(), 0)`); await sleep(40); };
+  const asked = () => page('posts.splice(0)');
+  const kinds = () => page('Object.fromEntries([...document.querySelectorAll(".kinds span")].map((s) => [s.childNodes[1].textContent, Number(s.querySelector("i").textContent)]))');
+  const heads = () => page('[...document.querySelectorAll(".box")].map((b) => b.firstChild.textContent.trim())');
+  for (const [name, run] of [
+    ['the weapons they carry have a place of their own, with their rounds, and are counted', async () => {
+      await wheel();
+      eq(await heads(), ['Pockets', 'Weapons', 'On me', 'Bag'], 'the places');
+      const all = await kinds(); eq([all.All, all.Weapons], [7, 3], 'how many');
+      eq(await page(`[2001, 2002].map((n) => document.querySelector('.tile[data-side="player"][data-slot="' + n + '"] b').textContent)`), ['6 12', '4'], 'rounds and count');
+      eq(await page('document.querySelectorAll(".tile.held").length'), 1, 'one in the hand');
+      eq(await page(`document.querySelectorAll('${spot('other', 1)} .shot, ${spot('other', 1)} svg').length`), 1, 'the one in the bag');
+    }],
+    ['a weapon is used, put in the bag, taken out of it and dropped as anything else', async () => {
+      await wheel();
+      await click(spot('player', 2001)); await doing('Put away');
+      eq(await asked(), [['act', { what: 'use', slot: 2001 }]], 'put away');
+      await doing('Put in'); eq(await asked(), [['act', { what: 'move', from: 'player', fromSlot: 2001, to: 'other', toSlot: 0, count: 1 }]], 'into the bag');
+      await click(spot('player', 2002)); await doing('−'); await doing('Drop');
+      eq(await asked(), [['act', { what: 'drop', slot: 2002, count: 3 }]], 'three of four');
+      await click(spot('other', 1)); await doing('Take');
+      eq(await asked(), [['act', { what: 'move', from: 'other', fromSlot: 1, to: 'player', toSlot: 0, count: 1 }]], 'out of the bag');
+      await dragTo(spot('player', 2002), spot('other', 9));
+      eq(await asked(), [['act', { what: 'move', from: 'player', fromSlot: 2002, to: 'other', toSlot: 9, count: 4 }]], 'dragged there');
+      await dragTo(spot('other', 1), spot('player', 1));
+      eq(await asked(), [['act', { what: 'move', from: 'other', fromSlot: 1, to: 'player', toSlot: 0, count: 1 }]], 'dragged back, wherever it is let go');
+    }],
+    ['a drag between the pockets, the weapons and the clothes asks nothing', async () => {
+      await wheel();
+      await dragTo(spot('player', 2001), spot('player', 3)); await dragTo(spot('player', 1), spot('player', 2003)); await dragTo(spot('player', 2001), spot('player', 1001));
+      eq(await asked(), [], 'nothing asked');
+      await dragTo(spot('player', 1), spot('player', 3)); eq((await asked()).length, 1, 'within the pockets');
+    }],
+    ['with a boot open the weapons have the same place, and go there', async () => {
+      await wheel({ other: { label: 'Boot', slots: 40, weight: 0, maxWeight: 9000, items: [] }, carried: undefined, bag: bagged });
+      eq(await heads(), ['Pockets', 'Weapons', 'On me', 'Bag', 'Boot'], 'the places');
+      await click(spot('player', 2001), { button: 'right' });
+      eq(await asked(), [['act', { what: 'move', from: 'player', fromSlot: 2001, to: 'other', toSlot: 0, count: 1 }]], 'into the boot');
+    }],
+    ['many weapons and clothes: all of them there, further down, and it stays where it was scrolled', async () => {
+      const many = [...carried, ...Array.from({ length: 12 }, (_, i) => gun(2003 + i, 'knife', 'dd', 'melee')), ...Array.from({ length: 9 }, (_, i) => thing(1003 + i, 'hat', { wear: `w${i}` }))];
+      await wheel({}, many);
+      eq(await page('document.querySelectorAll(\'.scroll[data-of="player"] > .tile:not(.none)\').length'), 25, 'all of them');
+      await page('(document.querySelector(\'.scroll[data-of="player"]\').scrollTop = 60, 0)'); await sleep(60);
+      await click(spot('player', 1));
+      eq(await page('document.querySelector(\'.scroll[data-of="player"]\').scrollTop'), 60, 'after a click');
+    }],
+    ['no place for weapons on this server: none is shown', async () => {
+      await wheel({}, carried.filter((i) => !i.weapon), rooms.slice(0, 1));
+      eq(await heads(), ['Pockets', 'On me', 'Bag'], 'the places');
+    }],
+    ['a narrow window: the grid is there from end to end', async () => {
+      await wheel();
+      try {
+        for (const [width, height] of [[1024, 768], [1280, 800], [1280, 720]]) {
+          await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }); await sleep(100);
+          const out = await page(`[...document.querySelectorAll('.tile, .acts')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight; }).length`);
+          eq(out, 0, `${width} x ${height}`);
+        }
+      } finally { await send('Emulation.clearDeviceMetricsOverride'); }
+    }],
+  ]) {
+    try { await run(); console.log(`ok    the wheel's grid: ${name}`); } catch (e) { failed++; console.log(`FAIL  the wheel's grid: ${name}: ${e.message}`); }
+    cases.push([]);
+  }
   console.log(`${cases.length - failed} passed, ${failed} failed`);
   process.exitCode = failed ? 1 : 0;
 } finally {

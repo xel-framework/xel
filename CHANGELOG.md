@@ -49,6 +49,8 @@
 - `xel_wheel`, new: the weapons on a wheel that looks like the game's own, on its key, with the game behind it out of focus, two things at hand
   (something to eat, something to drink) and a card with the gun's figures. The other half is a grid with the pockets, the bag and categories. Boots, storages and
   every other container open in it too, with the bag beside them. The wheel can be used with a controller.
+  The weapons and grenades one carries are in the grid as well, under the pockets, with their rounds or how many there are: they can be taken in
+  the hand, put in the bag, a boot or a locker, given and dropped there. In a narrow window the grid is made smaller, so that none of it is cut off.
 - The trunk of a vehicle opens with the game's own button, in its open boot, and no longer by aiming at the vehicle. The game's own actions there
   (stow the long guns, put the bag down) are off: they know nothing of XEL's items.
   Look at the lid and the button is the game's, to shut it; look into the boot and it opens the trunk.
@@ -56,7 +58,7 @@
   other builds still, it is a few pictures a second.
 - Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.
 - Throwables: more of them picked up while they are put away are no longer lost now and then, and the last one leaves the pockets once
-  thrown. It stayed there, to be thrown again and again.
+  thrown. It stayed there, to be thrown again and again. Putting the rest away, dropping or giving it right after a throw no longer brings the thrown one back.
 - With a controller, A on an amount of the inventory goes on to the button, and X opens the platform's board to write it. A opened that board each time.
 - With a controller, the inventory offers all that can be done with an item: to take it from a bag or a boot, give, drop and destroy it were missing.
 - Weapon lockers: `player:openStash(id, { only = "weapons" })` takes weapons, their rounds and their parts, and nothing else. Items of yours go

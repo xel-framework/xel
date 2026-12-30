@@ -126,6 +126,36 @@ await test('throwables: one item is one throw, as many in the hand as in the poc
   ann.emit('xel:rounds:left', FRAG, 9000); await sleep(700);
   if (count(await open(ann), 'grenade') !== 1) throw new Error('a game that says it has more changed something');
 });
+await test('a gun and grenades in the hand, moved to the bag and back, dropped and picked up: each in one place only, the gun with its number', async () => {
+  const FRAG = 'c24e18bf', p = ann;
+  // How many on them, in the bag they carry, and at their feet.
+  const where = name => [count(p.inventory.player, name), count(p.inventory.other, name)].join();
+  const all = async (name, want, what) => { try { await until(what, () => where(name) === want); } catch { throw new Error(`${what}: ${where(name)} instead of ${want}`); } };
+  const move = async (from, to, name, n) => { await sleep(300); p.emit('xel:inv:move', from, slot(p.inventory[from], name), to, 0, n); };
+  const number = side => list(p.inventory[side]).find(i => i.name === 'pistol_k17')?.metadata?.serial;
+  await s.run(`giveitem ${p.id} duffelbag 1`, /./); await s.run(`giveitem ${p.id} grenade 2`, /./); // and the one of before
+  await use(p, 'pistol_k17'); await until('the gun in the hand', () => p.holds === K17); await sleep(700);
+  await open(p); await until('the bag', () => p.inventory.other); const serial = number('player'), rounds = left(p).pistol; if (!serial) throw new Error('no number');
+  await move('player', 'other', 'pistol_k17', 1); await all('pistol_k17', '0,1', 'in the bag'); await until('out of the hand', () => p.holds === BARE, 5000); if (number('other') !== serial) throw new Error('another gun');
+  await move('other', 'player', 'pistol_k17', 1); await all('pistol_k17', '1,0', 'on them again'); if (number('player') !== serial) throw new Error('another gun came back');
+  await use(p, 'pistol_k17'); await until('in the hand again', () => p.holds === K17); await sleep(700); if (p.rounds() !== rounds) throw new Error(`${p.rounds()} rounds, not ${rounds}`);
+  // Dropped out of the hand, and picked up.
+  await open(p); await until('the bag', () => p.inventory.other); p.emit('xel:inv:drop', slot(p.inventory.player, 'pistol_k17'), 1); await all('pistol_k17', '0,0', 'on the ground'); await until('the hand empty', () => p.holds === BARE, 5000);
+  const pile = await until('at their feet', () => p.events.findLast(e => e.name === 'xel:client:drops')?.args[0][0]); p.emit('xel:drop:take', pile.id); await sleep(700);
+  await open(p); await until('the bag', () => p.inventory.other); await all('pistol_k17', '1,0', 'picked up'); if (number('player') !== serial) throw new Error('another gun picked up');
+  // Grenades: the hand holds as many as are on them, whatever is moved.
+  await use(p, 'grenade'); await until('three in the hand', () => p.holds === FRAG && p.rounds() === 3); await sleep(700);
+  await open(p); await until('the bag', () => p.inventory.other);
+  await move('player', 'other', 'grenade', 2); await all('grenade', '1,2', 'two in the bag'); await until('one in the hand', () => p.rounds() === 1);
+  await sleep(1300); p.shoot(1); await all('grenade', '0,2', 'thrown: those of the bag stay');
+  await move('other', 'player', 'grenade', 2); await all('grenade', '2,0', 'back'); await until('two in the hand', () => p.holds !== FRAG || p.rounds() === 2);
+  await use(p, 'grenade'); await until('two in the hand', () => p.holds === FRAG && p.rounds() === 2); await sleep(700); await open(p); await until('the bag', () => p.inventory.other);
+  await move('player', 'other', 'grenade', 2); await all('grenade', '0,2', 'all in the bag'); await until('none in the hand', () => p.holds !== FRAG || p.rounds() === 0);
+  // A game that still says it threw one: it had none.
+  await sleep(1300); p.emit('xel:rounds:left', FRAG, 0); await sleep(700); await all('grenade', '0,2', 'as many as before');
+  // The one with nothing in it goes out of the hand, and they are there for what comes next as they were.
+  await move('other', 'player', 'grenade', 2); await all('grenade', '2,0', 'and back'); await s.run(`removeitem ${p.id} grenade 2`, /./); await s.run(`removeitem ${p.id} duffelbag 1`, /./);
+});
 // The same rounds here, by someone whose only gun is the pistol.
 const first = ann;
 ann = await join(s, 'zoe', true); await ann.create('Zoe', 'Moss'); await s.run(`giveitem ${ann.id} pistol 1`, /./); await until('in the wheel', () => ann.given.includes(ES9));
