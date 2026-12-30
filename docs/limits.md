@@ -64,9 +64,8 @@ What build 215 does without:
 
 | In the players' games | On the server |
 |---|---|
-| The game's own button and lists: prompts and menus are XEL's | Parts of a gun seen by the others |
-| Knowing at once who sits where | Handcuffs put on by the server |
-| Hiding buttons of the game | |
+| Knowing at once who sits where | Parts of a gun seen by the others |
+| Hiding buttons of the game | Handcuffs put on by the server |
 | Seeing at once what others throw | |
 | One's own movements in the cash machines | |
 
