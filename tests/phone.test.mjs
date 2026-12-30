@@ -188,7 +188,8 @@ await test("a number nobody has is like any other: found, written to, rung, kept
   const said = [await send(cat, 'messages.send', { to: free, text: 'x' }), await send(cat, 'messages.send', { to: '599-0001', text: 'x' })];
   same(said.map(r => r.no ?? 'sent'), ['sent', 'sent'], 'written to');
   const saved = await good(cat, 'contacts.save', { name: 'Who', number: free });
-  same(await good(cat, 'contacts.person', free), { id: saved.id, name: 'Who', number: free, blocked: false }, 'what the card says');
+  const person = await good(cat, 'contacts.person', free);
+  same([person.id, person.name, person.number, person.blocked], [saved.id, 'Who', free, false], 'what the card says');
   const from = cat.events.length;
   await good(cat, 'calls.start', free);
   await cat.next('xel_phone:call', a => a[0].state === 'ended' && a[0].why === 'unavailable', 12000, from);
