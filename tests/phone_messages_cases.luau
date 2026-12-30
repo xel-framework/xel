@@ -12,6 +12,7 @@ local LEA_ = "512-3456"
 local BOOK_ = "0badf0df"
 local apps, queue, hidden, shown, book = {}, {}, {}, nil, nil -- shown: what the messages have; book: the contacts
 local skin, playing = nil, nil
+HELD = 9
 function call(who, what, name, which, volume)
 	if what ~= "sound" then return nil end
 	assert(who == "xel_core" and name == "xel_phone", "whose") assert(which == false or volume > 0 and volume <= 1, "how it plays")
@@ -36,7 +37,7 @@ local function people(list, most)
 	end
 end
 phone = {
-	available = function() return true end, state = function() return 9, "home" end,
+	available = function() return true end, state = function() return HELD, "home" end,
 	app_add = function(name, _, _, _, place) apps[name] = place or true return ({ messages = "0badf0de", contacts = BOOK_ })[name] or "00000001" end,
 	app_remove = function(name) apps[name] = nil return true end,
 	app_icon = function() end, capture = function() return true end, screen_rows = function() end, screen_texts = function() end, screen_list = function() end,
@@ -108,7 +109,7 @@ case("one opens: its bubbles, the oldest first, on the right sides, a line with 
 	say({ kind = "row", thread = LEA, action = "person" })
 	eq(shown.conversation, nil, "only looked at")
 	say({ kind = "select", thread = LEA, action = "open" })
-	eq(shown.conversation.id, LEA) eq(shown.conversation.name, "Lea") eq(table.concat(shown.conversation.buttons, ","), "Write a message,Call,Options") eq(#shown.conversation.messages, 0)
+	eq(shown.conversation.id, LEA) eq(shown.conversation.name, "Lea") eq(table.concat(shown.conversation.buttons, ","), "Write a message,Call,Options,Contact page") eq(#shown.conversation.messages, 0)
 	talks({ { number = LEA, text = "On my way", at = 9, unread = 2 } })
 	eq(asked("messages.read")[3], LEA)
 	bubbles({ { at = 9 * HOUR, text = "On my way" }, { at = 9 * HOUR - 5, text = "Where are you?", mine = true }, { at = HOUR, text = "Hi" } })
@@ -156,11 +157,11 @@ case("writing: the button, the server's answer, and a refusal in its words", fun
 	type_in("Hel") HOST.wait(0.4) eq(buttons(), "Hel|", "as they type")
 	type_in("lo") HOST.wait(0.4) eq(buttons(), "Hello|")
 	press("a")
-	eq(buttons(), "Write a message,Call,Options") m = shown.conversation.messages
+	eq(buttons(), "Write a message,Call,Options,Contact page") m = shown.conversation.messages
 	eq(m[#m - 1].text, "Hello") eq(m[#m - 1].mine, true) eq(m[#m].line, "Sending...", "not sent before the server says so")
 	eq(times("messages.send"), 1) eq(asked("messages.send")[3].to, LEA) eq(asked("messages.send")[3].text, "Hello")
 	refuse("messages.send", "unknown_number")
-	eq(buttons(), "Not sent: Hello,Call,Options", "nor written twice")
+	eq(buttons(), "Not sent: Hello,Call,Options,Contact page", "nor written twice")
 end)
 
 case("given up: the words are there the next time; the end of a long one shows; the keys are the ones in use", function()
@@ -179,16 +180,16 @@ case("given up: the words are there the next time; the end of a long one shows; 
 	eq(PHONE_WRITING(), false) eq(times("messages.send"), 1) assert(shown.conversation.buttons[1]:find("^Not sent: Hello"), "lost")
 	HOST.wait(1.1) say({ kind = "select", thread = LEA, action = "write" })
 	type_in(string.rep("\b", 250)) HOST.wait(0.4) eq(buttons(), "| Type here") press("b")
-	eq(buttons(), "Write a message,Call,Options") eq(PHONE_WRITING(), false)
+	eq(buttons(), "Write a message,Call,Options,Contact page") eq(PHONE_WRITING(), false)
 	HOST.wait(1.1) say({ kind = "select", thread = LEA, action = "write" }) type_in("x")
 	say({ kind = "back", thread = LEA, action = "close" })
 	eq(PHONE_WRITING(), false, "the page it was written on has gone") eq(HOST.captured, false)
 	say({ kind = "select", thread = LEA, action = "open" })
-	eq(buttons(), "Not sent: x,Call,Options") HOST.wait(1.1)
+	eq(buttons(), "Not sent: x,Call,Options,Contact page") HOST.wait(1.1)
 	say({ kind = "select", thread = LEA, action = "write" }) type_in("\bYes") press("a")
 	eq(asked("messages.send")[3].text, "Yes") answer("messages.send", { at = 9 * HOUR })
 	m = shown.conversation.messages
-	eq(m[#m].text, "Yes") eq(m[#m].mine, true, "there at once") eq(buttons(), "Write a message,Call,Options")
+	eq(m[#m].text, "Yes") eq(m[#m].mine, true, "there at once") eq(buttons(), "Write a message,Call,Options,Contact page")
 end)
 
 case("a new message: the server says who is meant; several: they are shown; nobody: it is said", function()
@@ -206,10 +207,10 @@ case("a new message: the server says who is meant; several: they are shown; nobo
 	eq(asked("messages.send")[3].to, "512-7777") eq(asked("messages.send")[3].text, "Hey") refuse("messages.send", "unknown_number")
 	local before = times("messages.send")
 	new("nobody") answer("contacts.find", { people = {}, more = false })
-	eq(PHONE_WRITING(), false) eq(shown.suggested[1].id, "back") eq(shown.suggested[3].name, "Nobody found") eq(shown.suggested[4].id, "add", "what to do then")
+	eq(PHONE_WRITING(), false) eq(shown.suggested[1].name, "Nobody found") eq(shown.suggested[2].id, "add", "what to do then")
 	say({ kind = "select", thread = "back", action = "pick" }) eq(shown.suggested[1].id, "new")
 	new("le") answer("contacts.find", { people = PEOPLE, more = false })
-	eq(PHONE_WRITING(), false) eq(#shown.threads, 2) eq(shown.threads[2].name, "Leon") eq(shown.threads[2].text, "512-7777") eq(shown.suggested[1].id, "back") eq(shown.suggested[2].text, "le")
+	eq(PHONE_WRITING(), false) eq(#shown.threads, 2) eq(shown.threads[2].name, "Leon") eq(shown.threads[2].text, "512-7777") eq(shown.suggested[2].id, "back") eq(shown.suggested[1].text, "le")
 	say({ kind = "select", thread = "back", action = "pick" }) eq(shown.suggested[1].id, "new")
 	new("Lea") answer("contacts.find", { people = { PEOPLE[1] }, more = false, exact = LEA }) HOST.wait(0.5) press("b")
 	eq(times("messages.send"), before, "given up")
@@ -224,15 +225,15 @@ case("the buttons: call, and more behind options, where nothing that can't be un
 	button(2)
 	eq(asked("calls.start")[3], LEA) answer("calls.start", { id = "c1", number = LEA })
 	ring("calling")
-	eq(heard(), "tone") eq(buttons(), "Write a message,Hang up,Options") eq(skin, nil, "the phone is out already")
+	eq(heard(), "tone") eq(buttons(), "Write a message,Hang up,Options,Contact page") eq(skin, nil, "the phone is out already")
 	button(2)
 	eq(times("calls.hangup"), 1) answer("calls.hangup", true)
 	ring("ended", { why = "hung_up" })
-	eq(heard(), "", "quiet") eq(buttons(), "Write a message,Call,Options")
+	eq(heard(), "", "quiet") eq(buttons(), "Write a message,Call,Options,Contact page")
 	button(3)
 	eq(#shown.conversation.buttons, 5) eq(shown.conversation.buttons[1], "\u{2039} Back")
 	button(1)
-	eq(buttons(), "Write a message,Call,Options")
+	eq(buttons(), "Write a message,Call,Options,Contact page")
 end)
 
 case("a photo of the gallery: looked at, another, sent; nothing sent without one", function()
@@ -248,7 +249,7 @@ case("a photo of the gallery: looked at, another, sent; nothing sent without one
 	button(2)
 	eq(times("messages.send"), before + 1) eq(asked("messages.send")[3].photo, "p2") eq(asked("messages.send")[3].to, LEA)
 	answer("messages.send", { at = 1 })
-	eq(buttons(), "Write a message,Call,Options")
+	eq(buttons(), "Write a message,Call,Options,Contact page")
 	button(3) button(3) answer("photos.list", { photos = {} })
 	button(2)
 	eq(times("messages.send"), before + 1, "no photo")
@@ -368,7 +369,7 @@ local function touch(id, action, n) HOST.wait(1.1) event({ app = BOOK_, kind = "
 local function settle(name, value) local n repeat n = times(name) pcall(answer, name, value) HOST.wait(1.7) until n == times(name) end
 local function rows(given) local out = {} for _, one in given.suggested do table.insert(out, one.id) end return table.concat(out, ",") end
 local function card() return table.concat(book.conversation.buttons, ",") end
-local KNOWN = "Write a message,Call,Change the name,Change the number,Block,Delete the contact"
+local KNOWN = "Write a message,Call,Change the name,Delete the contact,Change the number,Block"
 
 case("the contacts are an app of their own: everybody, and what one does first at the top", function()
 	eq(apps.contacts, 2, "its place") eq(rows(book), "add,find,calls,mine,blocked")
@@ -388,13 +389,14 @@ case("a contact's own page: the number, and what can be done with it; what waits
 	eq(times("messages.read"), reads, "nothing was read")
 	eq(times("contacts.list"), lists, "nor the list") touch(LEA, "write", 3) type_in("h") press("a")
 	eq(asked("contacts.save")[3].id, "l") eq(asked("contacts.save")[3].name, "Leah") eq(asked("contacts.save")[3].number, LEA) answer("contacts.save", { id = "l", name = "Leah", number = LEA })
-	touch(LEA, "write", 4) type_in(string.rep("\b", 8) .. "512-7777") press("a") refuse("contacts.save", "exists") HOST.wait(0.7)
-	eq(card(), "512-7777|", "said, and still there") type_in("\b8") press("a")
+	touch(LEA, "write", 5) type_in(string.rep("\b", 8) .. "512-7777") press("a") refuse("contacts.save", "exists") HOST.wait(0.7)
+	eq(book.conversation.buttons[5], "512-7777|", "said, and still there") type_in("\b8") press("a")
 	answer("contacts.save", { id = "l", name = "Lea", number = "512-7778" })
 	eq(book.conversation.id, LEA, "the page that is open") eq(book.conversation.messages[1].line, "512-7778") eq(card(), KNOWN)
 	touch(LEA, "write", 2) eq(asked("calls.start")[3], "512-7778") refuse("calls.start", "busy")
-	touch(LEA, "write", 6) eq(card(), "Delete the contact,\u{2039} Back", "asked twice")
-	touch(LEA, "write", 2) eq(card(), KNOWN)
+	touch(LEA, "write", 4) eq(card(), "Write a message,Call,Change the name,Sure? Press again,Change the number,Block", "asked twice")
+	local gone = times("contacts.remove") HOST.wait(0.7) event({ app = BOOK_, kind = "select", thread = LEA, action = "write", button = 4 }) eq(times("contacts.remove"), gone, "a press too many")
+	touch(LEA, "write", 5) HOST.wait(0.7) eq(card(), "Write a message,Call,Change the name,Delete the contact,512-7778|,Block", "in the button's place") press("b") eq(card(), KNOWN)
 end)
 
 case("writing to a contact from their page: the conversation, and back to the page", function()
@@ -411,28 +413,35 @@ case("a search never ends on an empty page: a number is written to, called or sa
 	settle("contacts.list", { people = PEOPLE, more = false })
 	local function find(words) touch("find") type_in(words) press("a") eq(asked("contacts.find")[3], words) end
 	find("512 9999") answer("contacts.find", { people = {}, more = false, exact = "512-9999" })
-	eq(rows(book), "back,find,say,ring,keep") eq(book.suggested[3].text, "512-9999")
+	eq(rows(book), "say,ring,keep,find,back") eq(book.suggested[1].text, "512-9999")
 	touch("ring") eq(asked("calls.start")[3], "512-9999") refuse("calls.start", "busy")
 	touch("say") type_in("Yo") press("a") eq(asked("messages.send")[3].to, "512-9999") answer("messages.send", { at = 1 })
 	HOST.wait(1.1) answer("contacts.find", { people = {}, more = false, exact = "512-9999" })
 	touch("keep") type_in("Kim") press("a") eq(asked("contacts.save")[3].number, "512-9999") eq(asked("contacts.save")[3].name, "Kim") answer("contacts.save", { id = "k" })
 	HOST.wait(1.1) answer("contacts.find", { people = { { id = "k", name = "Kim", number = "512-9999" } }, more = false, exact = "512-9999" })
-	eq(rows(book), "back,find") eq(book.threads[1].name, "Kim", "a contact now")
-	find("Zed") answer("contacts.find", { people = {}, more = false }) eq(rows(book), "back,find,nobody,add")
+	eq(rows(book), "find,back") eq(book.threads[1].name, "Kim", "a contact now")
+	find("Zed") answer("contacts.find", { people = {}, more = false }) eq(rows(book), "nobody,add,find,back")
 	touch("add") HOST.wait(0.7) eq(book.suggested[1].text, "Zed|", "the name is written already") press("b")
-	find("512") answer("contacts.find", { people = {}, more = false }) eq(book.suggested[3].text, "Not a whole number")
-	find("512-0001") answer("contacts.find", { people = {}, more = false, exact = "512-0001" }) eq(rows(book), "back,find,nobody,add", "one's own")
+	find("512") answer("contacts.find", { people = {}, more = false }) eq(book.suggested[1].text, "Not a whole number")
+	find("512-0001") answer("contacts.find", { people = {}, more = false, exact = "512-0001" }) eq(rows(book), "nobody,add,find,back", "one's own")
 end)
 
 case("a missed call: it is counted, and whoever it was from can be saved", function()
 	HOST.server("xel_phone:state", state({ unread = { calls = 2 } }))
 	touch("back") eq(book.suggested[3].text, "Missed: 2") eq(book.suggested[3].unread, true)
 	touch("calls") answer("calls.log", { calls = { { number = "530-4444", at = 9 * HOUR, mine = false, answered = false }, { number = LEA, name = "Lea", at = 8 * HOUR, mine = true }, { number = "530-4444", at = 7 * HOUR, answered = true } }, more = false })
-	eq(#book.threads, 2, "each once") eq(book.threads[1].name, "530-4444") assert(book.threads[1].text:find("^Missed, "), book.threads[1].text)
-	touch("530-4444", "open") answer("contacts.person", { number = "530-4444", blocked = false })
+	eq(#book.threads, 2, "each once") eq(book.threads[1].id, "c:530-4444") eq(book.threads[1].name, "530-4444") assert(book.threads[1].text:find("^Missed, "), book.threads[1].text)
+	touch("c:530-4444", "open") answer("contacts.person", { number = "530-4444", blocked = false })
 	eq(card(), "Write a message,Call,Save the number,Block") eq(book.conversation.messages[1].line, "Not in your contacts")
-	touch("530-4444", "write", 3) type_in("Cab") press("a") eq(asked("contacts.save")[3].number, "530-4444") answer("contacts.save", { id = "c" })
+	touch("c:530-4444", "write", 3) type_in("Cab") press("a") eq(asked("contacts.save")[3].number, "530-4444") answer("contacts.save", { id = "c" })
 	event({ app = BOOK_, kind = "back", action = "close" })
+end)
+
+case("writing goes on when the game says there is no phone, though they use one; and ends when it is put away", function()
+	touch("back") HELD = -1
+	touch("find") type_in("Le") eq(PHONE_WRITING(), true) HOST.wait(0.5) eq(book.suggested[1].text, "Le|")
+	HELD = 9 HOST.wait(0.2) eq(PHONE_WRITING(), true) HELD = -1 HOST.wait(0.2) eq(PHONE_WRITING(), false) HELD = 9
+	touch("calls") answer("calls.log", { calls = {}, more = false })
 end)
 
 case("my number, given to somebody close by", function()

@@ -38,6 +38,7 @@ local LISTS = { -- what the server is asked for each, where its rows are, and wh
 local function list_of(kind: string, words: string?)
 	return { kind = kind, words = words, rows = {}, page = 1, from = {}, more = false } -- from: page -> what it begins after
 end
+local HEADS = { "ef8ca568", "f32d9425" } -- the labels of the two titles of that screen: above what one can do, and above the list
 local function app_of(name: string, icon: string, home: string)
 	return {
 		name = name, icon = icon, -- the stock app whose picture it has
@@ -191,7 +192,7 @@ local function buttons_of(a, mine)
 		return { { "readOnly", say("readOnly") } } -- says why, and does nothing else
 	elseif mine.menu == "photo" then
 		return { { "less", say("back") }, { "sendPhoto", say("sendThis") }, { "nextPhoto", say("nextPhoto") } }
-	elseif mine.menu == "noContact" or mine.menu == "noTalk" then
+	elseif mine.menu == "noTalk" or (mine.menu == "noContact" and not mine.card) then
 		return { { mine.menu .. "Yes", say(mine.menu) }, { "less", say("back") } }
 	elseif mine.menu == "more" then
 		return {
@@ -207,16 +208,22 @@ local function buttons_of(a, mine)
 	local ring = if call then { "hangup", say("hangUp") } else { "call", say("call") }
 	if mine.card then
 		local block = if is_blocked(mine.id) then { "unblock", say("unblock") } else { "block", say("block") }
-		if contact then
-			return { { "message", say("writeMessage") }, ring, { "rename", say("rename") }, { "renumber", say("renumber") }, block, { "noContact", say("noContact") } }
+		local message = { "message", say("writeMessage") }
+		if not contact then
+			return { message, ring, { "addContact", say("addContact") }, block } -- the finger was seen to come to the third after "Delete the contact"
 		end
-		return { { "message", say("writeMessage") }, ring, { "addContact", say("addContact") }, block }
+		return {
+			message, ring, { "rename", say("rename") },
+			-- Asked in its own place: with two buttons that changed at once, the phone showed the finger on none.
+			if mine.menu == "noContact" then { "noContactYes", say("sure") } else { "noContact", say("noContact") },
+			{ "renumber", say("renumber") }, block,
+		}
 	end
 	local out = { { "write", write_words(mine.id) }, ring, { "more", say("options") } }
 	if not contact then
 		table.insert(out, { "addContact", say("addContact") }) -- in sight, not behind the options
-	elseif a.home == "book" then
-		table.insert(out, { "card", say("card") })
+	else
+		table.insert(out, { "card", say("card") }) -- in the same place: the finger is on it after "Save the number"
 	end
 	return out
 end
@@ -225,7 +232,13 @@ local function talk_of(a, mine)
 	local call, words = PHONE_CALL(), {}
 	local field = mine.field
 	a.shown = {}
-	for i, button in if field then { { "field", field.text } } else buttons_of(a, mine) do
+	-- A field takes the place of the button that was pressed, and the others stay: a button that goes takes the finger with it,
+	-- and it was seen to be lost on a line of words. In the place of the lowest, it can be alone.
+	local under = if not field then buttons_of(a, mine) elseif mine.under then mine.under else { {} }
+	for i, button in under do
+		if field and i == (mine.place or 1) then
+			button = { "field", field.text }
+		end
 		a.shown[i], words[i] = button[1], PHONE_CLEAN(button[2])
 	end
 	local name = name_of(mine.id)
@@ -290,28 +303,7 @@ local function draw(a)
 		local function row(id: string, name: string, under: string?)
 			table.insert(above, { id = id, name = name, text = PHONE_CLEAN(under), opens = false })
 		end
-		if kind ~= a.home then
-			row("back", say(if a == BOOK then "allContacts" else "allMessages"))
-		elseif not own then
-			row("none", say("readOnly"), say("readOnlyHint"))
-		elseif a == TALKS then
-			row("new", say("newMessage"), say("newMessageHint"))
-		end
-		if kind == "book" and own then
-			row("add", say("newContact"))
-		end
-		if kind ~= "blocked" and kind ~= "calls" and kind ~= "near" then
-			row("find", say("find"), list_.words or say("findHint"))
-		end
-		if kind == "talks" then
-			row("book", say("contacts"), `{say(if own then "myNumber" else "itsNumber")} {number}`)
-		elseif kind == "book" then
-			if a == BOOK then
-				table.insert(above, { id = "calls", name = say("calls"), text = if missed > 0 then `{say("missedCalls")} {missed}` else nil, unread = missed > 0, opens = false })
-				row("mine", `{say(if own then "myNumber" else "itsNumber")} {number}`, if own then say("giveHint") else nil)
-			end
-			row("blocked", say("blockedNumbers"))
-		elseif kind == "found" then
+		if kind == "found" then -- what can be done with it first: the finger comes back to the top
 			local other = stranger(list_)
 			if other and own then
 				row("say", say("writeMessage"), other)
@@ -323,6 +315,30 @@ local function draw(a)
 					row("add", say("newContact"), say("askNumber"))
 				end
 			end
+		elseif kind ~= a.home then
+			row("back", say(if a == BOOK then "allContacts" else "allMessages"))
+		elseif not own then
+			row("none", say("readOnly"), say("readOnlyHint"))
+		elseif a == TALKS then
+			row("new", say("newMessage"), say("newMessageHint"))
+		end
+		if kind == "book" and own then
+			row("add", say("newContact"))
+		end
+		if kind == "talks" or kind == "book" then
+			row("find", say("find"), say("findHint"))
+		end
+		if kind == "talks" then
+			row("book", say("contacts"), `{say(if own then "myNumber" else "itsNumber")} {number}`)
+		elseif kind == "book" then
+			if a == BOOK then
+				table.insert(above, { id = "calls", name = say("calls"), text = if missed > 0 then `{say("missedCalls")} {missed}` else nil, unread = missed > 0, opens = false })
+				row("mine", `{say(if own then "myNumber" else "itsNumber")} {number}`, if own then say("giveHint") else nil)
+			end
+			row("blocked", say("blockedNumbers"))
+		elseif kind == "found" then
+			row("find", say("find"), list_.words)
+			row("back", say(if a == BOOK then "allContacts" else "allMessages"))
 		elseif #list_.rows == 0 and kind ~= "talks" then
 			row("empty", say(if kind == "near" then "nobodyNear" else "nothing"))
 		end
@@ -338,7 +354,8 @@ local function draw(a)
 				continue -- their last call only
 			end
 			there[one.number] = true
-			local row = { id = one.number, name = name_of(one.number), avatar = face(one.number) }
+			-- A call has an id of its own: with that of the contact in the list before, two rows had the finger at once.
+			local row = { id = if kind == "calls" then "c:" .. one.number else one.number, name = name_of(one.number), avatar = face(one.number) }
 			if kind == "talks" then
 				local text = PHONE_CLEAN(one.text) or say(one.photo and "photo" or "nothing")
 				row.unread, row.text = (tonumber(one.unread) or 0) > 0, PHONE_CLEAN(if one.mine then say("you") .. " " .. text else text)
@@ -925,14 +942,23 @@ local BUTTONS = {
 }
 local PAGES = { more = "more", photo = "photo", nextPhoto = "photo", noContact = "noContact", noTalk = "noTalk" } -- what is under the conversation after one; the rest: the first buttons
 
-local function press(a, id: string?)
-	local mine = a.talk
+local IN_PLACE = { rename = true, renumber = true, addContact = true } -- followed by a field, in the place of the button
+
+local function press(a, n: number)
+	local mine, id = a.talk, a.shown[n]
 	if not mine or not id or mine.busy or now() - (mine.pressed or 0) < 0.5 then -- the press that sent a text is no other one
 		return
 	end
 	if id ~= "sendPhoto" then
 		mine.menu = PAGES[id]
+		mine.place, mine.under = nil, nil
+		if IN_PLACE[id] then
+			mine.place, mine.under = n, buttons_of(a, mine)
+		end
 		draw(a)
+	end
+	if id == "noContact" and mine.card then
+		mine.pressed = now() + 0.5 -- the next one is for good: not by a press too many
 	end
 	if BUTTONS[id] then
 		mine.busy = true -- one at a time: an answer can take a while
@@ -945,7 +971,7 @@ local function press(a, id: string?)
 end
 
 local function open_talk(a, id: string)
-	a.talk = { id = id, thread = id, card = a.home == "book", messages = {} }
+	a.talk = { id = id:match("^c:(.+)") or id, thread = id, card = a.home == "book", messages = {} }
 	reading()
 	draw(a) -- its page and the way to write, before what is in it
 	refresh(a)
@@ -984,7 +1010,7 @@ table.insert(PHONE_HEARS, function(e): boolean
 	elseif e.action == "pick" then
 		XEL.thread(choose, a, e.thread)
 	elseif e.action == "write" and a.talk then
-		XEL.thread(press, a, a.shown[tonumber(e.button) or 1])
+		XEL.thread(press, a, tonumber(e.button) or 1)
 	end
 	return true
 end)
@@ -1014,6 +1040,9 @@ local function open()
 			local fine, id = pcall(phone.app_add, a.name, say(a.name), a.icon, SCREEN, PHONE_PLACE(a.name))
 			if fine and type(id) == "string" then
 				a.tile = id
+				if type(phone.screen_texts) == "function" then
+					pcall(phone.screen_texts, a.name, { [HEADS[1]] = say(a.name), [HEADS[2]] = say(if a == BOOK then "people" else "talks") })
+				end
 				draw(a)
 				refresh(a)
 			end
@@ -1093,7 +1122,7 @@ end)
 
 set_interval(500, function()
 	for _, a in APPS do
-		if a.talk and type(phone.state) == "function" and phone.state() == -1 then
+		if a.talk and PHONE_AWAY() then
 			left(a) -- the phone went without a word
 		end
 		if a.stale and not a.busy then
@@ -1114,7 +1143,7 @@ end)
 -- How long it has lasted, while they look.
 set_interval(1000, function()
 	local call = PHONE_CALL()
-	if call and call.state == "talking" and (type(phone.state) ~= "function" or phone.state() ~= -1) then
+	if call and call.state == "talking" and not PHONE_AWAY() then
 		draw_all()
 	end
 end)

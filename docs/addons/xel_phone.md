@@ -32,14 +32,14 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 In the game's phone, on its own screens:
 
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
-  the bubbles and photos of both, and three buttons at the bottom: **Write a message**, **Call** and **Options**. One that comes in shows at once, without a
+  the bubbles and photos of both, and four buttons at the bottom: **Write a message**, **Call**, **Options** and **Contact page**. One that comes in shows at once, without a
   line on the screen for the conversation one is reading. **New message** asks for a part of a contact's name, or a number; when it can be
   several people, they are shown, to choose. **Contacts** above the conversations is the same list as in the app: there, choosing somebody opens the
-  conversation with them. With a number that isn't in the contacts, **Save the number** is one of the buttons of the conversation.
+  conversation with them. With a number that isn't in the contacts, **Save the number** is there instead of **Contact page**.
 - **Contacts** is an app of its own: **New contact** at the top (the name, then the number: one that is refused stays there to be put right), a search,
   **Recent calls** with how many were missed, the player's own number, which can be given to somebody close by, **Blocked numbers**, and everybody by the alphabet.
-  Choosing somebody opens their page: the number, and **Write a message**, **Call**, **Change the name**, **Change the number**, **Block** and **Delete the
-  contact**. For a number that isn't saved: write, call, save, block.
+  Choosing somebody opens their page: the number, and **Write a message**, **Call**, **Change the name**, **Delete the contact** (it asks for a second press), **Change the
+  number** and **Block**. A name or a number is written in the place of its button. For a number that isn't saved: write, call, save, block.
 - **Recent calls** has each number once a page, with its last call. A missed one from a stranger is saved from there.
 - **A search never ends on an empty page.** A whole number that isn't a contact can be written to, called or saved at once. For a name
   nobody has in the contacts, it says so, and to ask for the number or have it given from close by. **Whether somebody has a number is never told**: one
