@@ -719,6 +719,16 @@ await test('rubbish to every question: a refusal, never an error', async () => {
   }
 });
 
+await test('the core restarts while it rings: both are told it ended, or their games would ring on', async () => {
+  const ready = p => until('the phone', async () => { const r = await send(p, 'state').catch(() => ({ no: 1 })); return !r.no && r; }, 20000);
+  await ready(ann2); const { number } = await ready(bobby);
+  const from = ann2.events.length, b0 = bobby.events.length;
+  await good(ann2, 'calls.start', number);
+  await until('it rings', () => calls(bobby, b0).at(-1)?.[0] === 'incoming');
+  await s.run('restart xel_core');
+  for (const [p, at] of [[ann2, from], [bobby, b0]]) await until('the end', () => calls(p, at).at(-1)?.[0] === 'ended', 10000);
+});
+
 await test('no error in the log', async () => same(s.errors().filter(l => !/player .*left/.test(l)), [], 'errors'));
 await s.remove();
 finish();

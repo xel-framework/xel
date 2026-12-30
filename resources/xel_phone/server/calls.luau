@@ -201,7 +201,14 @@ local function lost(player)
 		finish(call, "lost")
 	end
 end
-XEL.on("playerUnloaded", lost)
+-- They have no `source` any more, and their game is still there when it is the core that restarts: it is told by hand.
+XEL.on("playerUnloaded", function(player, _, source)
+	local call = busy[player.citizenid]
+	if call and source then
+		net.emit(source, "xel_phone:call", { id = call.id, state = "ended", why = "lost" })
+	end
+	lost(player)
+end)
 XEL.on("playerDown", lost)
 XEL.on("playerUpdated", function(player, key)
 	if key == "metadata" and busy[player.citizenid] and not Phone.able(player) then
