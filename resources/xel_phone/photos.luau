@@ -162,7 +162,7 @@ local function fill()
 	-- Two albums of the same photos: the phone's viewer has one button for us, and what it does is the album's.
 	local albums = { { title = PHONE_SAY("myPhotos"), photos = keys }, { title = PHONE_SAY("deletePhotos"), photos = keys } }
 	if #keys == 0 then
-		-- Never an album without a picture: its page has nothing on it, and the screen is all white.
+		-- Never an album without a picture: an empty gallery was seen all white, without even its words.
 		albums = { { title = PHONE_SAY(if late then "wait" else "noPhotos"), photos = { PHONE_ICON("photos") } } }
 	end
 	return pcall(phone.screen_gallery, NAME, albums)
@@ -289,8 +289,8 @@ table.insert(PHONE_HEARS, function(e): boolean
 	return true
 end)
 
--- The camera's own shutter, the trigger or the left mouse button: the same press takes the game's photo and theirs. For
--- somebody without a controller `input.pad` gives nothing, though the mouse stands in for its trigger in the game.
+-- The camera's own shutter, the trigger or the left mouse button: the same press takes the game's photo and theirs. `input.pad`
+-- is for controllers: it isn't sure to know the mouse, which stands in for the trigger in the game.
 local trigger = false
 local function shutter(): boolean
 	local pad = type(input.pad) == "function" and input.pad() or nil
