@@ -993,6 +993,7 @@ await test('/zone: drawn by walking, followed by scripts, in and out once each, 
       onEnter = function(p, z) print("ENTER " .. z.name .. " " .. p.firstname) end,
       onLeave = function(p, z, why) print("LEAVE " .. z.name .. " " .. p.firstname .. " " .. why) end,
     })
+    register_command("z_at", function(_, w) local at = XEL.getPlayer(tonumber(w[1])):position() print(string.format("AT %.0f %.0f %.0f", at.x, at.y, at.z)) end)
     register_command("z_now", function() XEL.thread(function()
       local names = {}
       for _, p in zone:players() do table.insert(names, p.firstname) end
@@ -1007,7 +1008,17 @@ await test('/zone: drawn by walking, followed by scripts, in and out once each, 
     const menu = (title, check = () => true) => until(`the menu ${title}`, () => a.ui.kind === 'menu' && a.ui.def.title === title && check(a.ui.def) && a.ui.def);
     const row = (def, label) => def.items.find(i => i.label === label);
     const zone = () => a.events.filter(e => e.name === 'xel:client:zone').at(-1)?.args[0];
-    const walk = async at => { a.move(at); await sleep(300); };
+    // Until the server has them there: a busy machine takes longer than any fixed wait.
+    const walk = async at => {
+      a.move(at);
+      for (let i = 0; i < 40; i++) {
+        const from = t.lines.length;
+        await t.run(`z_at ${a.id}`, /^.*AT -?\d+/);
+        if (t.lines.slice(from).some(l => l.includes(`AT ${at.join(' ')}`))) return;
+        await sleep(100);
+      }
+      throw new Error('never there: ' + at);
+    };
     const count = pattern => t.lines.filter(l => pattern.test(l)).length;
     // An L, a corner at a time. What would cross is refused, and the last corner can be taken back.
     a.say('/zone');
@@ -1060,14 +1071,14 @@ await test('/zone: drawn by walking, followed by scripts, in and out once each, 
     await until('Ann in it again', () => count(/ENTER harbour Ann/) === 2);
     await until('the marks moved', () => zone().points.some(p => Math.abs(p.x - 100) < 0.01 && Math.abs(p.y - 100) < 0.01));
     await a.choose('^Draw it again'); await a.choose('^Sphere');
-    await a.choose('^The centre is here'); await walk([110, 130, 10]); await a.choose('^The edge is here');
+    await a.choose('^The centre is here'); await menu('Sphere'); await walk([110, 130, 10]); await a.choose('^The edge is here');
     await menu('Sphere', d => row(d, 'Radius in metres').right === '20 m');
     await a.choose('^Save it');
     await menu('harbour', d => /^Sphere, 20 m/.test(d.items[0].description));
     await t.run('z_now', /NOW sphere \[Ann\]/);
     // A box beside it, whose name is taken, then not.
     await a.back('harbour'); await a.choose('^Draw a new zone'); await a.choose('^Rectangle');
-    await a.choose('^Put a corner here'); await walk([140, 150, 10]); await a.choose('^Put a corner here');
+    await a.choose('^Put a corner here'); await menu('Rectangle'); await walk([140, 150, 10]); await a.choose('^Put a corner here');
     def = await menu('Rectangle', d => row(d, 'Put a corner here').right === '2');
     if (!row(def, 'Put a corner here').disabled || zone().points.length !== 4) throw new Error(JSON.stringify(def.items));
     await a.choose('^Save it'); await a.fill({ name: 'HARBOUR' }); await a.told(/Another zone has that name/);
