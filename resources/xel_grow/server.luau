@@ -542,7 +542,7 @@ local function gesture(player, name: string)
 end
 
 -- Waits. A bar while they work at `t`; false when they stopped, walked away or it went.
-local function work(player, t, label: string, ms: number, move: string?): boolean
+local function work(player, t, label: string, ms: number, move: string?, halt: (() -> boolean)?): boolean
 	if t and t.busy and t.busy ~= player.source then
 		player:notify(say("busy"), "warning")
 		return false
@@ -557,7 +557,7 @@ local function work(player, t, label: string, ms: number, move: string?): boolea
 		label = say(label),
 		ms = ms,
 		stop = function()
-			return not able(player) or (t ~= nil and (things[t.id] ~= t or not near(player, t)))
+			return not able(player) or (halt ~= nil and halt()) or (t ~= nil and (things[t.id] ~= t or not near(player, t)))
 		end,
 	})
 	if move and player.source then
@@ -569,6 +569,8 @@ local function work(player, t, label: string, ms: number, move: string?): boolea
 	if t and things[t.id] ~= t then
 		player:notify(say("gone"), "warning")
 		return false
+	elseif not done and halt and halt() then
+		return false -- the caller says why
 	elseif not done then
 		player:notify(say(t and not near(player, t) and "walkedAway" or "stopped"))
 		return false

@@ -117,6 +117,17 @@ await test('enough in this hour, wherever; the next hour is a new one', async ()
   await ann.told(/sold for/, await ask(ann));
   same(await num('t_asked', ann), 1, 'asked');
 });
+await test('they get into a vehicle during the bar: it stops, nothing taken, nobody counted', async () => {
+  const had = await num('t_count', ann, 'weed'), money = await num('t_dirty', ann), asked = await num('t_asked', ann);
+  const from = ann.events.length;
+  ann.emit('xel_grow:sell', { x: ann.at[0] + 1, y: ann.at[1], z: 10 });
+  await ann.next('xel:ui:progress', () => true, 3000, from);
+  ann.emit('xel_grow:rides');
+  await ann.told(/walked away/, from); await sleep(500);
+  same(await num('t_count', ann, 'weed'), had, 'weed'); same(await num('t_dirty', ann), money, 'dirty money');
+  same(await num('t_asked', ann), asked, 'asked');
+  await ann.told(/sold for/, await ask(ann));
+});
 await test('police on duty can\'t', async () => {
   cop = await person('cop', [800, 0, 10]);
   await give(cop);
