@@ -1,5 +1,4 @@
 description = "XEL phone: numbers, contacts, messages, calls, photos, a players' network and apps in the game's own phone"
 version = "1.1.2"
 server_scripts = ["xel.luau", "config.luau", "server_config.luau", "server/store.luau", "server/lines.luau", "server/sim.luau", "server/contacts.luau", "server/messages.luau", "server/notices.luau", "server/calls.luau", "server/photos.luau", "server/social.luau", "server/theft.luau", "server/main.luau"]
-stream = true
 client_scripts = ["xel.luau", "config.luau", "icons.luau", "screens.luau", "compose.luau", "calls.luau", "home.luau", "photos.luau", "messages.luau", "client.luau", "handset.luau", "network.luau", "demo.luau"]

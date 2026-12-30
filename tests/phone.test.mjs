@@ -101,10 +101,13 @@ const download = async (p, id) => {
 const ann = await play(s, 'ann', [0, 0, 10]), bob = await play(s, 'bob', [2, 0, 10]), cat = await play(s, 'cat', [500, 0, 10]);
 let A, B, C;
 
-await test('its sounds are sent: a stream folder alone sends nothing', () => {
-  const dir = new URL('../resources/xel_phone/', import.meta.url);
-  for (const one of ['ring', 'tone']) if (!existsSync(new URL(`stream/${one}.opus`, dir))) throw new Error(`no ${one}.opus`);
-  if (!/^stream = true\r?$/m.test(readFileSync(new URL('resource.toml', dir), 'utf8'))) throw new Error('stream = true is missing');
+await test('its sounds are files of the page: nobody is asked to download anything as they join', () => {
+  const of = (name) => readFileSync(new URL(`../resources/${name}/resource.toml`, import.meta.url), 'utf8');
+  for (const one of ['ring', 'tone']) {
+    if (!existsSync(new URL(`../resources/xel_core/ui/sounds/${one}.ogg`, import.meta.url))) throw new Error(`no ${one}.ogg`);
+    if (!of('xel_core').includes(`"ui/sounds/${one}.ogg"`)) throw new Error(`${one}.ogg is not sent`);
+  }
+  if (/^stream\s*=\s*true/m.test(of('xel_phone'))) throw new Error('stream = true asks every player');
 });
 
 await test('no phone: nothing answers but the state, and nobody has a card yet', async () => {

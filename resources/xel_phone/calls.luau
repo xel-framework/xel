@@ -15,8 +15,9 @@ local SCREEN = "messages" -- our app that shows it
 local ENDS = { hung_up = "callEnded", refused = "callRefused", no_answer = "callNoAnswer", unavailable = "callUnavailable", lost = "callLost" }
 local LONG = 60 -- seconds a call can ring here, whatever is heard or not: the server ends it well before
 
+local ask = call -- the platform's, whose name is the call's below
 local call = nil
-local sound_id, sound_of = nil, nil -- the one playing, and the state it is for
+local sounding = false
 local skin = false
 
 PHONE_CALL_HEARS = {}
@@ -39,22 +40,18 @@ local function tell(why)
 	XEL.notify(PHONE_WORDS and PHONE_WORDS[why] or say("failed"))
 end
 
--- The phone rings for whoever is called, and gives the tone to whoever calls. Asked again until it plays: the file may still be
--- on its way, or other sounds in its place.
+-- The phone rings for whoever is called, and gives the tone to whoever calls. XEL's page plays it, as long as it is asked again
+-- every moment: it stops by itself if this script does.
 local function sounds()
 	local state = call and call.state
-	if sound_id and sound_of ~= state then
-		pcall(sound.stop, sound_id)
-		sound_id = nil
-	end
 	local volume = if state == "incoming" then Config.sounds.ring elseif state == "calling" then Config.sounds.tone else 0
-	if sound_id or not volume or volume <= 0 or type(sound) ~= "table" or type(sound.play) ~= "function" then
-		return
+	local wanted = type(volume) == "number" and volume > 0
+	if wanted then
+		pcall(ask, "xel_core", "sound", "xel_phone", if state == "incoming" then "ring" else "tone", volume)
+	elseif sounding then
+		pcall(ask, "xel_core", "sound", "xel_phone", false)
 	end
-	local ok, id = pcall(sound.play, if state == "incoming" then "ring.opus" else "tone.opus", { loop = true, volume = math.min(volume, 1) })
-	if ok and id then
-		sound_id, sound_of = id, state
-	end
+	sounding = wanted
 end
 
 local function straight()

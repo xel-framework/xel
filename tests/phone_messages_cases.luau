@@ -8,21 +8,22 @@ end
 local function eq(a, b, what)
 	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
 end
-function call() return nil end
 local LEA_ = "512-3456"
 local apps, queue, hidden, shown, notes = {}, {}, {}, nil, {}
-local skin, playing, started = nil, {}, {}
+local skin, playing = nil, nil
+function call(who, what, name, which, volume)
+	if what ~= "sound" then return nil end
+	assert(who == "xel_core" and name == "xel_phone", "whose") assert(which == false or volume > 0 and volume <= 1, "how it plays")
+	playing = which or nil
+	return true
+end
 me = function() return { id = 7 } end
 players = function() return {} end
 ui.prompt = function() end
 ui.prompt_pressed = function() return false end
 ui.game_notice = function(_, title) table.insert(notes, title) end
 text = { set = function() return true end }
-sound = {
-	play = function(file, how) assert(how.loop == true and how.volume > 0 and how.volume <= 1, "how it plays") table.insert(started, file) playing[#started] = file return #started end,
-	stop = function(id) playing[id] = nil end,
-}
-local function heard() local out = {} for _, file in playing do table.insert(out, file) end return table.concat(out, " ") end
+local function heard() return playing or "" end
 -- As the platform checks them.
 local function words(value, empty) assert(value == nil and empty or type(value) == "string" and #value > 0 and #value <= 255 and not value:find("%c"), "words: " .. tostring(value)) end
 local function people(list, most)
@@ -178,7 +179,7 @@ case("the buttons: call, and more behind options, where nothing that can't be un
 	button(2)
 	eq(asked("calls.start")[3], LEA) answer("calls.start", { id = "c1", number = LEA })
 	ring("calling")
-	eq(heard(), "tone.opus") eq(buttons(), "Write,Hang up,Options") eq(skin, nil, "the phone is out already")
+	eq(heard(), "tone") eq(buttons(), "Write,Hang up,Options") eq(skin, nil, "the phone is out already")
 	button(2)
 	eq(times("calls.hangup"), 1) answer("calls.hangup", true)
 	ring("ended", { why = "hung_up" })
@@ -237,7 +238,7 @@ end)
 case("a call comes in: the first row takes it, then ends it, and the same press never does both", function()
 	say({ kind = "back", thread = LEA, action = "close" })
 	ring("incoming", { name = "Lea" })
-	eq(heard(), "ring.opus") eq(skin, "messages", "the phone comes out on it")
+	eq(heard(), "ring") eq(skin, "messages", "the phone comes out on it")
 	eq(shown.suggested[1].id, "call") eq(shown.suggested[1].name, "Answer") eq(shown.suggested[1].text, "Lea is calling you") eq(shown.suggested[2].id, "refuse")
 	say({ kind = "select", thread = "call", action = "pick" })
 	eq(asked("calls.answer")[3], "c1") eq(asked("calls.answer")[4], true) answer("calls.answer", true)

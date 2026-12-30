@@ -21,7 +21,7 @@ Config = {
 	network = true, -- the players' network, on the phone's own feed. To post: its first entry, or a photo of the gallery
 	messages = true, -- conversations, contacts and calls, on the phone's own messages screen
 	-- How loud, from 0 (none) to 1: the phone ringing, heard by its owner alone, and the tone for whoever calls. Yours: put another
-	-- ring.opus or tone.opus in the folder stream/ (Ogg Opus; it is played over and over).
+	-- ring.ogg or tone.ogg in the folder ui/sounds/ of xel_core (Ogg; it is played over and over).
 	sounds = { ring = 0.6, tone = 0.25 },
 	-- Stock apps taken off the phone, by id, so that yours fit: its home screen shows 16 tiles. Those here do nothing on a server,
 	-- or crash the game: contacts, fitness, scooters, rides, houses for sale, calls to strangers. The stock gallery, feed and

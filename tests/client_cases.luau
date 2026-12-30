@@ -1360,6 +1360,20 @@ case("a screen of another resource: the HUD and the prompts go, and come back by
 	HOST.server("xel:client:places", {}) HOST.wait(0.5)
 end)
 
+case("a sound that goes on: one resource at a time, and it stops by itself", function()
+	local sound = HOST.provided.sound
+	local function plays() for i = #HOST.page, 1, -1 do local m = HOST.page[i] if m.action == "sound" then return m.name, m.volume end end return nil end
+	eq(sound(7, "ring", 1), false) eq(sound("", "ring", 1), false)
+	eq(sound("a", "ring", 4), true) eq(plays(), "ring") eq(select(2, plays()), 1, "how loud")
+	eq(sound("b", "tone", 0.2), false, "a has it") eq(sound("b", false), false, "b can't stop a's") eq(plays(), "ring")
+	-- Said again it stays, and turns into the other at once.
+	HOST.wait(2) eq(sound("a", "tone", 0.2), true) eq(plays(), "tone") HOST.wait(2) eq(plays(), "tone", "said again")
+	-- a was stopped: nobody says it any more. Then b's turn.
+	HOST.wait(2) eq(plays(), nil, "quiet by itself")
+	eq(sound("b", "ring", 0.5), true) eq(plays(), "ring") eq(sound("b", false), true) eq(plays(), nil, "at once")
+	eq(sound("b", "../x", 1), true) eq(plays(), nil, "only ours")
+end)
+
 case("at the wheel: a bicycle has a speed and nothing else; an aircraft its height", function()
 	HOST.server("xel:client:vehicle", { fuel = 62 })
 	HOST.car = { model = "70d54e4d43616bcb", lights = {} }

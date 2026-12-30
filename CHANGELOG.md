@@ -11,6 +11,8 @@
   first given to. The old card is blocked for good. A line can also be handed over for good, when both say yes ([Lines](docs/addons/xel_phone.md#lines)).
 - Phones and SIM cards can be taken from someone with their hands up, tied up, cuffed or down, and nothing else of their pockets. On by default:
   `Config.theft` of `xel_phone`.
+- The phone rings through XEL's own page: players are asked nothing as they join. Any script can use it: `call("xel_core", "sound", ...)`
+  ([A sound that goes on](docs/xel_core/client/functions.md#a-sound-that-goes-on)).
 - A phone on the ground lies flat, in its own colour (`Config.tints` of `xel_ground`).
 - The phone's added apps keep their places on the home screen: `Config.order` of `xel_phone`.
 - A line of `Config.stock` in `xel_shops` can be a `service` of another resource instead of a thing.

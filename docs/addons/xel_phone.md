@@ -38,8 +38,7 @@ In the game's phone, on its own screens:
 - **A call**: the phone rings, and a line on the screen says who calls. The first press of the phone's key takes it out, with the call on the card of
   the home screen; the second opens **Messages**, where the first row answers and the second refuses. During the call that first
   row shows its length and hangs up; so do the card and the button in a conversation. Whoever calls hears a tone until there is an answer.
-  The two sounds are files the server sends: **each player is asked, as they join, whether to download them** (18 KB). Whoever says no
-  plays as before, without the ringing. To ask nobody, take `stream = true` out of `resource.toml`: nobody hears it then.
+  XEL's own page plays both sounds, with nothing on the screen: players are asked nothing as they join.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. With none, there is no card.
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
@@ -222,8 +221,8 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `order` | `{ "messages", "photos", "network" }` | Where the added tiles stand on the home screen, after the game's own: `messages`, `photos`, `network`, or the resource of an app. Those left out come next: `apps` in their order, then the tiles of other resources. On a platform that takes no place for a tile, they stand as they arrive |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
 | `messages` | `true` | Conversations, contacts and calls as an app, on the phone's own messages screen |
-| `sounds.ring` | `0.6` | How loud the phone rings: 0 for not at all, 1 the most. The file is `stream/ring.opus`, made for XEL: put yours in its place |
-| `sounds.tone` | `0.25` | The same for the tone while calling someone, `stream/tone.opus` |
+| `sounds.ring` | `0.6` | How loud the phone rings: 0 for not at all, 1 the most. The file is `ui/sounds/ring.ogg` of `xel_core`, made for XEL: put yours in its place |
+| `sounds.tone` | `0.25` | The same for the tone while calling someone, `ui/sounds/tone.ogg` of `xel_core` |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 
