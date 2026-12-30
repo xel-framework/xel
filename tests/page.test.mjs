@@ -697,6 +697,17 @@ try {
       await wheel({}, carried.filter((i) => !i.weapon), rooms.slice(0, 1));
       eq(await heads(), ['Pockets', 'On me', 'Bag'], 'the places');
     }],
+    ['a weapon that is gone leaves no empty place chosen, and the buttons keep clear of what the game writes for a grenade in the hand', async () => {
+      const lit = () => page("document.querySelectorAll('.tile.on').length");
+      const low = () => page("Math.round(document.querySelector('.acts').getBoundingClientRect().bottom)");
+      await wheel();
+      await click(spot('player', 2001)); eq(await lit(), 1, 'chosen');
+      const usual = await low();
+      await wheel({}, carried.filter((i) => i.slot !== 2001)); await click(spot('player', 2001)); eq(await lit(), 0, 'an empty place of the weapons');
+      await click(spot('player', 5)); eq(await lit(), 1, 'an empty pocket');
+      await wheel({}, carried.map((i) => ({ ...i, held: i.weaponKind === 'thrown' }))); await click(spot('player', 2001));
+      if (!(await low() < usual - 25)) throw new Error(`the buttons: ${await low()}, ${usual} without a grenade`);
+    }],
     ['a narrow window: the grid is there from end to end', async () => {
       await wheel();
       try {

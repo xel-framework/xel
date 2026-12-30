@@ -180,7 +180,8 @@ function tiles(side, slots, x, y, w, h, cols) {
   const by = new Map(S.view[side].items.map((item) => [item.slot, item]));
   return slots.map((slot, i) => {
     const item = by.get(slot);
-    const on = at?.side === side && at.slot === slot;
+    // The weapons and clothes close up when one goes: its free place is then somewhere else, and isn't what was chosen.
+    const on = at?.side === side && at.slot === slot && (item || side !== 'player' || !roomOf(slot));
     const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}${item && kind !== 'all' && kindOf(item) !== kind ? ' faded' : ''}`, undefined,
       { left: x + (i % cols) * (w + GAP), top: y + Math.floor(i / cols) * (h + GAP), width: w, height: h });
     t.style.setProperty('--art', `${Math.min(52, h - 16)}px`);
@@ -334,7 +335,8 @@ function grid() {
     const name = el('name', item.label, { left: x1, top: 622, maxWidth: 560 });
     const more = [`${kilos(item.weight)} ${T.kg}`, item.count > 1 ? `x${item.count}` : '', item.description].filter(Boolean).join(' · ');
     name.append(Object.assign(document.createElement('small'), { textContent: more }));
-    const acts = el('acts');
+    // With something to throw in the hand, the game writes how to let go of it down there.
+    const acts = el(player.items.some((i) => i.held && i.weaponKind === 'thrown') ? 'acts higher' : 'acts');
     const add = (label, run, cls = '') => { const s = Object.assign(document.createElement('span'), { textContent: label, className: cls }); s.onclick = run; acts.append(s); };
     const set = (by) => () => { amount = Math.max(1, Math.min(item.count, many(item) + by)); draw(); };
     if (item.count > 1) { add('−', set(-1), 'step'); add(String(many(item)), () => { amount = 0; draw(); }, 'step'); add('+', set(1), 'step'); }
