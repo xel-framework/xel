@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A grenade or another thing to throw comes into the hand each time. The game refuses one it has no round for, so its rounds go in first.
+- The view no longer moves with the mouse while the inventory is open and one walks, and the pointer no longer stays in the middle in some games.
 - `/dev anim <dictionary> <clip>`, new in `xel_dev`, plays any animation of the game on oneself. The docs link to
   a [site with all of them](https://xel-anims.37-27-148-191.sslip.io/) and a search.
 - A player whose game was too busy to start XEL is told after 30 seconds to join again, rather than after 90 to tell the staff (`xel_loading`).
