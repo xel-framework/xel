@@ -327,9 +327,9 @@ local function hidden(c, stock: string, fresh: { any }): ({ string }, { [string]
 			table.insert(off, w.hash)
 		else
 			prices[w.hash] = line.price
-			if LOOK[w.hash] then
-				prices[LOOK[w.hash]] = line.price
-			end
+		end
+		if line and LOOK[w.hash] then
+			prices[LOOK[w.hash]] = line.price -- also for one that is refused: a page that is open goes on showing it
 		end
 	end
 	table.sort(off)
