@@ -1,6 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- Messages between players, on the phone's own conversations: the list with each last line, one open with its bubbles and photos,
--- and the contacts, since the stock app for them crashes the game. The server keeps them all, and decides what is sent.
+-- and the contacts, since the stock app for them crashes the game. What else can be done with somebody is in the buttons under
+-- their conversation: calling them, a photo of the gallery, their contact, blocking. A call shows here too: at the top of the
+-- list, and in the buttons. The server keeps it all, and decides what is sent.
 
 local NAME, SCREEN = "messages", "de4c1007" -- the stock screen it borrows, which goes from the phone while ours is there
 
@@ -21,9 +23,11 @@ local tile = nil -- our app's id
 local limits, number = {}, nil
 local without = nil -- why there is no number, in the server's words
 local threads, contacts, names = {}, {}, {} -- names: number -> contact
-local talk = nil -- the open conversation: {id, messages}
+local blocked = {} -- number -> true
+local talk = nil -- the open conversation: {id, messages, menu?, photos?, photo?}
+local shown = {} -- the ids of the buttons under it, the lowest first, as the phone has them
 local book = false -- the list is of the contacts, not of the conversations
-local stale, reading, last = false, false, -AGAIN
+local stale, busy, last = false, false, -AGAIN
 
 local function tell(why)
 	XEL.notify(PHONE_WORDS and PHONE_WORDS[why] or say("failed"))
@@ -103,24 +107,97 @@ local function rows_of(messages)
 	return out
 end
 
+-- The call there is, in the rows that take, refuse or end it: the first on the screen, so the first press is for it. Taking and
+-- ending it is one row, which the finger stays on.
+local function call_rows(above)
+	local call = PHONE_CALL()
+	if not call then
+		return
+	end
+	local who = names[call.number] and name_of(call.number) or call.name or call.number
+	if call.state == "incoming" then
+		table.insert(above, { id = "call", name = say("answer"), text = PHONE_CLEAN(PHONE_CALL_WORDS(who)), avatar = face(call.number), opens = false })
+		table.insert(above, { id = "refuse", name = say("refuse"), opens = false })
+	else
+		table.insert(above, { id = "call", name = say("hangUp"), text = PHONE_CLEAN(PHONE_CALL_WORDS(who)), avatar = face(call.number), opens = false })
+	end
+end
+
+-- The buttons under a conversation, the lowest first: {id, words}. The finger stays on the same place when they change: what
+-- comes under it, the press before, is never what can't be undone.
+local function buttons_of(mine)
+	local call, contact = PHONE_CALL(), names[mine.id]
+	if mine.menu == "photo" then
+		return { { "less", say("back") }, { "sendPhoto", say("sendThis") }, { "nextPhoto", say("nextPhoto") } }
+	elseif mine.menu == "noContact" or mine.menu == "noTalk" then
+		return { { mine.menu .. "Yes", say(mine.menu) }, { "less", say("back") } }
+	elseif mine.menu == "more" then
+		return {
+			{ "less", say("back") },
+			if contact then { "noContact", say("noContact") } else { "addContact", say("addContact") },
+			{ "photo", say("sendPhoto") },
+			if blocked[mine.id] then { "unblock", say("unblock") } else { "block", say("block") },
+			{ "noTalk", say("noTalk") },
+		}
+	elseif call and call.state == "incoming" then
+		return { { "answer", say("answer") .. (if call.number == mine.id then "" else ": " .. (call.name or call.number)) }, { "refuse", say("refuse") } }
+	elseif call then
+		return { { "write", say("write") }, { "hangup", say("hangUp") }, { "more", say("options") } }
+	end
+	return { { "write", say("write") }, { "call", say("call") }, { "more", say("options") } }
+end
+
+local function talk_of(mine)
+	local call, words = PHONE_CALL(), {}
+	shown = {}
+	for i, button in buttons_of(mine) do
+		shown[i], words[i] = button[1], PHONE_CLEAN(button[2])
+	end
+	local name = name_of(mine.id)
+	if call and call.number == mine.id then
+		name = PHONE_CLEAN(PHONE_CALL_WORDS(name))
+	elseif blocked[mine.id] then
+		name = PHONE_CLEAN(`{name} ({say("blocked")})`)
+	end
+	local rows
+	if mine.menu == "photo" then
+		local one = mine.photos and mine.photos[mine.photo]
+		local line = if not mine.photos then say("wait") elseif one then `{mine.photo}/{#mine.photos}` else say("noPhotos")
+		rows = { { line = line } }
+		if one and one.key then
+			table.insert(rows, { picture = one.key, mine = true })
+		end
+	else
+		rows = rows_of(mine.messages)
+	end
+	return { id = mine.id, name = name, avatar = face(mine.id), write = words[1], buttons = words, messages = rows }
+end
+
 local function draw()
 	if not tile then
 		return
 	end
 	local list, above = {}, {}
+	call_rows(above)
 	if not number then
-		above[1] = { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false }
+		table.insert(above, { id = "none", name = PHONE_CLEAN(without) or say("noNumber"), opens = false })
 	elseif book then
-		above[1] = { id = "back", name = say("allMessages"), opens = false }
-		above[2] = { id = "add", name = say("newContact"), opens = false }
+		table.insert(above, { id = "back", name = say("allMessages"), opens = false })
+		table.insert(above, { id = "add", name = say("newContact"), opens = false })
 		for _, one in contacts do
 			if #list < THREADS then
-				table.insert(list, { id = one.number, name = name_of(one.number), text = PHONE_CLEAN(one.number), avatar = one.key })
+				local text = if blocked[one.number] then `{one.number} ({say("blocked")})` else one.number
+				table.insert(list, { id = one.number, name = name_of(one.number), text = PHONE_CLEAN(text), avatar = one.key })
+			end
+		end
+		for other in blocked do -- nobody's name, but to be found again
+			if not names[other] and #list < THREADS then
+				table.insert(list, { id = other, name = other, text = say("blocked") })
 			end
 		end
 	else
-		above[1] = { id = "new", name = say("newMessage"), text = say("newMessageHint"), opens = false }
-		above[2] = { id = "book", name = say("contacts"), text = say("myNumber") .. " " .. number, opens = false }
+		table.insert(above, { id = "new", name = say("newMessage"), text = say("newMessageHint"), opens = false })
+		table.insert(above, { id = "book", name = say("contacts"), text = say("myNumber") .. " " .. number, opens = false })
 		for _, one in threads do
 			if #list < THREADS then
 				local text = PHONE_CLEAN(one.text) or say(one.photo and "photo" or "nothing")
@@ -131,8 +208,7 @@ local function draw()
 			end
 		end
 	end
-	local open = talk and { id = talk.id, name = name_of(talk.id), avatar = face(talk.id), write = say("write"), messages = rows_of(talk.messages) }
-	local ok, why = pcall(phone.screen_messages, NAME, { threads = list, suggested = above, conversation = open or nil })
+	local ok, why = pcall(phone.screen_messages, NAME, { threads = list, suggested = above, conversation = talk and talk_of(talk) or nil })
 	if not ok then
 		print("xel_phone: " .. tostring(why))
 	end
@@ -195,9 +271,12 @@ local function read(who: number)
 	if who ~= loaded then
 		return
 	elseif type(got) == "table" and type(got.contacts) == "table" then
-		contacts, names = got.contacts, {}
+		contacts, names, blocked = got.contacts, {}, {}
 		for _, one in contacts do
 			names[one.number] = one
+		end
+		for _, other in type(got.blocked) == "table" and got.blocked or {} do
+			blocked[other] = true
 		end
 	end
 	draw()
@@ -216,18 +295,18 @@ end
 local function refresh()
 	if not tile then
 		return
-	elseif reading or now() - last < AGAIN then
+	elseif busy or now() - last < AGAIN then
 		stale = true
 		return
 	end
-	reading, stale, last = true, false, now()
+	busy, stale, last = true, false, now()
 	local who = loaded
 	XEL.thread(function()
 		local ok, why = pcall(read, who)
 		if not ok then
 			print("xel_phone: " .. tostring(why))
 		end
-		reading = false
+		busy = false
 	end)
 end
 
@@ -263,8 +342,23 @@ local function someone(text: string): string
 	return found or text
 end
 
+local CALLS = {
+	answer = function() PHONE_CALL_ANSWER(true) end,
+	refuse = function() PHONE_CALL_ANSWER(false) end,
+	hangup = function() PHONE_CALL_END() end,
+}
+
 local function choose(id: string)
-	if id == "book" or id == "back" then
+	if id == "call" then
+		local call = PHONE_CALL()
+		if call and call.state == "incoming" then
+			CALLS.answer()
+		elseif call and now() - call.since > 1 then -- not with the press that answered
+			CALLS.hangup()
+		end
+	elseif id == "refuse" then
+		CALLS.refuse()
+	elseif id == "book" or id == "back" then
 		book = id == "book"
 		draw()
 	elseif id == "new" then
@@ -287,8 +381,110 @@ local function choose(id: string)
 	end
 end
 
+-- What the server answered to a change of one's own: it says itself what is to be read again.
+local function done_(words: string, done, why)
+	if done then
+		XEL.notify(say(words))
+		refresh()
+	else
+		tell(why)
+	end
+end
+
+-- The next photo of theirs to send, the first one the first time.
+local function next_photo(mine)
+	if not mine.photos then
+		local got, why = XEL.callback("photos.list")
+		if talk ~= mine or mine.menu ~= "photo" then
+			return
+		elseif type(got) ~= "table" or type(got.photos) ~= "table" then
+			mine.menu = nil
+			draw()
+			return tell(why)
+		end
+		mine.photos, mine.photo = got.photos, 0
+	end
+	mine.photo = if mine.photo >= #mine.photos then 1 else mine.photo + 1
+	local one = mine.photos[mine.photo]
+	draw()
+	if one and not one.key then
+		one.key = PHONE_PICTURE(one.id)
+		if talk == mine then
+			draw()
+		end
+	end
+end
+
+local BUTTONS = {
+	write = function(mine) send(mine.id) end,
+	call = function(mine) PHONE_CALL_TO(mine.id) end,
+	photo = function(mine)
+		mine.photos = nil
+		next_photo(mine)
+	end,
+	nextPhoto = next_photo,
+	sendPhoto = function(mine)
+		local one = mine.photos and mine.photos[mine.photo]
+		if not one then
+			return
+		end
+		mine.menu = nil
+		draw()
+		done_("photoSent", XEL.callback("messages.send", { to = mine.id, photo = one.id }))
+	end,
+	addContact = function(mine)
+		local name = PHONE_WRITE(say("contactName"), limits.name or NAME_LETTERS)
+		if name and name ~= "" then
+			done_("contactKept", XEL.callback("contacts.save", { name = name, number = mine.id }))
+		end
+	end,
+	noContactYes = function(mine)
+		local contact = names[mine.id]
+		if contact then
+			done_("contactGone", XEL.callback("contacts.remove", contact.id))
+		end
+	end,
+	noTalkYes = function(mine) done_("talkGone", XEL.callback("messages.delete", mine.id)) end,
+	block = function(mine) done_("blockDone", XEL.callback("contacts.block", mine.id, true)) end,
+	unblock = function(mine) done_("unblockDone", XEL.callback("contacts.block", mine.id, false)) end,
+	answer = CALLS.answer,
+	refuse = CALLS.refuse,
+	hangup = CALLS.hangup,
+}
+local PAGES = { more = "more", photo = "photo", nextPhoto = "photo", noContact = "noContact", noTalk = "noTalk" } -- what is under the conversation after one; the rest: the first buttons
+
+local function press(id: string?)
+	local mine = talk
+	if not mine or not id or mine.busy or now() - (mine.pressed or 0) < 0.5 then -- the press that sent a text is no other one
+		return
+	end
+	if id ~= "sendPhoto" then
+		mine.menu = PAGES[id]
+		draw()
+	end
+	if BUTTONS[id] then
+		mine.busy = true -- one at a time: an answer can take a while
+		local ok, why = pcall(BUTTONS[id], mine)
+		mine.busy, mine.pressed = nil, now()
+		if not ok then
+			print("xel_phone: " .. tostring(why))
+		end
+	end
+end
+
+-- The server shows no words on the screen for a message they have before their eyes.
+local told = nil
+local function reading()
+	local id = talk and talk.id or nil
+	if id ~= told then
+		told = id
+		net.emit("xel_phone:reading", id or false)
+	end
+end
+
 local function open_talk(id: string)
 	talk = { id = id, messages = {} }
+	reading()
 	draw() -- its page and the way to write, before what is in it
 	refresh()
 end
@@ -298,20 +494,23 @@ table.insert(PHONE_HEARS, function(e): boolean
 		return false
 	elseif e.kind == "exit" then
 		talk, book = nil, false
+		reading()
 		draw()
 		return false -- the others' too
 	elseif e.kind == "focus" and e.action == nil then
 		talk, book = nil, false
+		reading()
 		refresh() -- on the tile: there when it opens
 	elseif e.action == "open" then
 		open_talk(e.thread)
 	elseif e.action == "close" then
 		talk = nil
+		reading()
 		draw()
 	elseif e.action == "pick" then
 		XEL.thread(choose, e.thread)
 	elseif e.action == "write" and talk then
-		XEL.thread(send, talk.id)
+		XEL.thread(press, shown[tonumber(e.button) or 1])
 	end
 	return true
 end)
@@ -323,6 +522,7 @@ end)
 local function close()
 	if tile then
 		tile, talk, book = nil, nil, false
+		reading()
 		pcall(phone.app_remove, NAME)
 		pcall(phone.hide, SCREEN, false)
 	end
@@ -346,16 +546,17 @@ end
 table.insert(PHONE_STATES, function(got)
 	if not got then
 		loaded += 1
-		threads, contacts, names, number, stale, reading = {}, {}, {}, nil, false, false
+		threads, contacts, names, blocked, number, stale, busy = {}, {}, {}, {}, nil, false, false
 		return close()
 	end
 	limits = type(got.limits) == "table" and got.limits or limits
 	local words = PHONE_WORDS or {}
-	local why = if (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
+	local why = if got.inBag then words.sim_in_bag or words.no_sim elseif (tonumber(got.blocked) or 0) > 0 then words.sim_blocked or words.no_sim else words.no_sim
 	local changed = got.number ~= number or not number and why ~= without
 	number, without = got.number, why
 	if changed then
-		threads, contacts, names, talk, book = {}, {}, {}, nil, false -- another card: none of the last one's
+		threads, contacts, names, blocked, talk, book = {}, {}, {}, {}, nil, false -- another card: none of the last one's
+		reading()
 	end
 	if not got.phone then
 		close()
@@ -376,7 +577,26 @@ end)
 net.on("xel_phone:message", refresh)
 
 set_interval(500, function()
-	if stale and not reading then
+	if talk and type(phone.state) == "function" and phone.state() == -1 then
+		talk = nil -- the phone went without a word
+		reading()
+	end
+	if stale and not busy then
 		refresh()
+	end
+end)
+
+table.insert(PHONE_CALL_HEARS, function()
+	if PHONE_CALL() and talk and talk.menu then
+		talk.menu = nil -- its own buttons first
+	end
+	draw()
+end)
+
+-- How long it has lasted, while they look.
+set_interval(1000, function()
+	local call = PHONE_CALL()
+	if call and call.state == "talking" and (type(phone.state) ~= "function" or phone.state() ~= -1) then
+		draw()
 	end
 end)

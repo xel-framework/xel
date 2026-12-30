@@ -103,6 +103,21 @@ case("notices: the newest first, a row to clear them, opened by the server", fun
 	eq(#notices, 12)
 end)
 
+case("a call: the first row, which answers, then hangs up; the notices stay under it", function()
+	local function ring(state, why) HOST.server("xel_phone:call", { id = "c1", number = "512-3456", name = "Lea", state = state, why = why }) end
+	ring("incoming")
+	eq(#notices, 12) eq(notices[1].title, "Lea is calling you") eq(notices[2].title, "Line 1") eq(notices[12].title, "Clear all")
+	event({ kind = "notice", app = "00000000", index = 1, id = "x" })
+	eq(asked("notices.open")[3], "m1", "the one under it")
+	event({ kind = "notice", app = "00000000", index = 0, id = "x" })
+	eq(asked("calls.answer")[3], "c1") eq(asked("calls.answer")[4], true) answer("calls.answer", true)
+	ring("talking")
+	event({ kind = "notice", app = "00000000", index = 0, id = "x" })
+	eq(times("calls.hangup"), 1) answer("calls.hangup", true)
+	ring("ended", "hung_up")
+	eq(notices[1].title, "Line 1")
+end)
+
 case("their photos, in two albums", function()
 	answer("photos.list", { photos = { { id = "aa" }, { id = "bb" } } })
 	answer("photos.get", { data = "AAAA", parts = 1 })

@@ -18,8 +18,10 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
   several, using one makes it theirs for now. A number is never given twice.
 - **Giving a number**: **Give my number**, in the list of what one can do with a player. The other says yes or no.
 - **Messages** to someone away, or whose phone is off, wait on the number. Someone who is blocked isn't told.
-- **Calls** go by voice, on a channel of the platform's `voice` resource. They hold their usual key to talk. A call ends when one of them
-  goes down, is handcuffed, or loses the phone or the card.
+- **Calls** go by voice, on a channel of the platform's `voice` resource, one for each call. They hold their usual key to talk. A call ends when one
+  of them hangs up, goes down, is handcuffed, leaves, turns the phone off, or loses the phone or the card.
+- **A SIM card in the bag** is no use to the phone: with full pockets, a new card goes there. The player is told once, and the phone says it
+  instead of the number, until the card is moved to the pockets.
 - Down or in handcuffs, nobody uses a phone.
 - **A lost card is replaced in a shop**, with the same number: see [Lines](#lines). Dropped and left, thrown away, stolen, or lost in the hospital
   with [`death.loseItems`](../xel_core/configuration/main.md), it is the same. The first card isn't given twice.
@@ -27,9 +29,15 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 In the game's phone, on its own screens:
 
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
-  the bubbles and photos of both, and **Write** at the bottom. One that comes in shows at once. **New message** asks for a contact's name, or the
+  the bubbles and photos of both, and three buttons at the bottom: **Write**, **Call** and **Options**. One that comes in shows at once, without a
+  line on the screen for the conversation one is reading. **New message** asks for a contact's name, or the
   start of it, or a number. **Contacts** is above the conversations, with the player's own number: their list, and **New contact**. Choosing a
   contact opens the conversation with them.
+- **Options**, in a conversation: send a photo of their gallery (looked at first, one after the other), add or delete the contact, block or
+  unblock, delete the conversation. What can't be undone is asked twice. A blocked number shows as such, and stays in the list of contacts.
+- **A call**: the phone rings, and a line on the screen says who calls. The first press of the phone's key takes it out, with the call on the card of
+  the home screen; the second opens **Messages**, where the first row answers and the second refuses. During the call that first
+  row shows its length and hangs up; so do the card and the button in a conversation. Whoever calls hears a tone until there is an answer.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. With none, there is no card.
 - **The network** is the phone's feed. Its first entry, **New post**, writes one; a photo taken in the last five minutes goes with it. On the
@@ -40,8 +48,8 @@ In the game's phone, on its own screens:
 
 What a player writes shows in a box on the left as they type. Enter sends it, Escape gives up.
 
-The phone shows the last 24 conversations, 24 contacts, and up to 40 bubbles of a conversation. Sending a photo, blocking someone and removing a
-contact have no screen yet; the server does all three. Calls have none either: they show as a line on the screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+The phone shows the last 24 conversations, 24 contacts, and up to 40 bubbles of a conversation. The game has no call screen a script can open:
+that is why calls are on the messages screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
 
 ## Lines
 
@@ -199,6 +207,7 @@ The apps, in `resources/xel_phone/config.luau`; `restart xel_phone` after a chan
 | `network` | `true` | The players' network as an app: the ten last posts, their pictures and comments on the game's own feed, to read, like, comment and post |
 | `hide` | six stock apps | Stock apps taken off the phone, by id. Its home screen shows 16 tiles: without this, yours don't all fit. An empty list keeps them all |
 | `messages` | `true` | Conversations and contacts as an app, on the phone's own messages screen |
+| `sounds` | `ring = 0.6, tone = 0.25` | How loud the phone rings, and the tone while calling someone: 0 for none, 1 the most. The files are `stream/ring.opus` and `stream/tone.opus`, made for XEL: put yours in their place |
 | `demo` | `false` | A feed with made-up posts, to see that screen. Not for players |
 | `Config.text` | `en`, `fr` | What players read |
 

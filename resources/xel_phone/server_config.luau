@@ -170,7 +170,7 @@ Config.serverText = {
 
 		messageFrom = "Message from {name}: {text}",
 		photoFrom = "{name} sent you a photo",
-		callFrom = "{name} is calling you",
+		callFrom = "{name} is calling you. Take out your phone to answer",
 		missedCall = "You missed a call from {name}",
 
 		liked = "@{handle} likes your post",
@@ -201,6 +201,7 @@ Config.serverText = {
 			no_phone = "You don't have a phone.",
 			no_sim = "You don't have a SIM card.",
 			sim_blocked = "Your SIM card is blocked: its number was moved to a new card.",
+			sim_in_bag = "Your SIM card is in your bag. Put it in your pockets: the phone needs it there.",
 			not_holder = "This line isn't in your name.",
 			have_card = "You have this line's card on you, and it works.",
 			no_card = "One of you needs the line's card. A lost one has to be replaced first.",
@@ -285,7 +286,7 @@ Config.serverText = {
 
 		messageFrom = "Message de {name} : {text}",
 		photoFrom = "{name} vous a envoyé une photo",
-		callFrom = "{name} vous appelle",
+		callFrom = "{name} vous appelle. Sortez votre téléphone pour répondre",
 		missedCall = "Appel manqué de {name}",
 
 		liked = "@{handle} aime votre publication",
@@ -316,6 +317,7 @@ Config.serverText = {
 			no_phone = "Vous n'avez pas de téléphone.",
 			no_sim = "Vous n'avez pas de carte SIM.",
 			sim_blocked = "Votre carte SIM est bloquée : son numéro est passé sur une nouvelle carte.",
+			sim_in_bag = "Votre carte SIM est dans votre sac. Mettez-la dans vos poches : le téléphone en a besoin là.",
 			not_holder = "Cette ligne n'est pas à votre nom.",
 			have_card = "Vous avez sur vous la carte de cette ligne, et elle marche.",
 			no_card = "L'un de vous doit avoir la carte de la ligne. Perdue, il faut d'abord la remplacer.",

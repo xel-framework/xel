@@ -155,6 +155,9 @@ Phone.answer("messages.send", { sim = true, rate = RULES.rate }, function(player
 			local name = Phone.nameFor(other, line.number)
 			Phone.push(to, "message", { number = line.number, name = name, text = body, photo = form.photo, at = at })
 			Phone.changed(to, "messages")
+			if Phone.reads(to, line.number) then
+				return -- it comes in before their eyes
+			end
 			local short = if utf8.len(body) > 80 then body:sub(1, utf8.offset(body, 81) - 1) .. "…" else body
 			Phone.toast(to, if body == "" then say("photoFrom", { name = name or line.number }) else say("messageFrom", { name = name or line.number, text = short }))
 		end)

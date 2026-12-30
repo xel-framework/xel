@@ -29,6 +29,7 @@ go("t_shared", function(w) return tostring(player_data.get(tonumber(w[1]), "xel_
 go("t_shop", function() local ok, why = XEL.addPlace({ type = "shop", name = "corner", x = 500, y = 0, z = 10, data = { stock = "general" } }) return tostring(ok ~= nil) .. " " .. tostring(why) end)
 go("t_give", function(w) return XEL.getPlayer(tonumber(w[1])):giveItem(XEL.getPlayer(tonumber(w[2])), w[3], 1) end)
 go("t_take", function(w) return XEL.getPlayer(tonumber(w[1])):removeItem(w[2], 1) end)
+go("t_up", function(w) return XEL.getPlayer(tonumber(w[1])):revive() end)
 go("t_cuff", function(w) return XEL.getPlayer(tonumber(w[1])):setMeta("cuffed", w[2] == "true") end)
 go("t_notify", function(w)
 	local ok, why = call("xel_phone", "notify", tonumber(w[1]) or w[1], { title = w[2], text = w[3], app = "garage", action = { plate = "ABC" } })
@@ -346,6 +347,44 @@ await test('a call nobody answers, one refused, one to a blocked number, one tha
   await run(`t_cuff ${ann.id} false`);
 });
 
+await test('every way out of a call takes both off the channel', async () => {
+  const ways = {
+    hung_up: [() => good(ann, 'calls.hangup')],
+    lost: [() => run(`t_take ${bobby.id} phone`), async () => { await run(`t_item ${bobby.id} phone`); await until('a phone', async () => (await state(bobby)).phone); }],
+    cuffed: [() => run(`t_cuff ${bobby.id} true`), () => run(`t_cuff ${bobby.id} false`)],
+    down: [() => bobby.order({ do: 'died', weapon: '362c337e' }), async () => { await run(`t_up ${bobby.id}`); await until('up', async () => !(await send(bobby, 'messages.threads')).no, 8000); }],
+    off: [() => good(bobby, 'settings.set', { off: true }), () => good(bobby, 'settings.set', { off: false })],
+  };
+  for (const [way, [out, back]] of Object.entries(ways)) {
+    const lines = s.lines.length, from = ann.events.length;
+    const call = await good(ann, 'calls.start', B);
+    await good(bobby, 'calls.answer', call.id, true);
+    await s.line(new RegExp(`t_voice: join ${bobby.id} `), 3000, lines);
+    await out();
+    for (const p of [ann, bobby]) await s.line(new RegExp(`t_voice: leave ${p.id} 740000`), 5000, lines);
+    await until(way, () => calls(ann, from).at(-1)?.[0] === 'ended', 5000);
+    if (back) await back();
+  }
+});
+
+await test('no words on the screen for a message in the conversation they have open', async () => {
+  const told = async text => {
+    const from = bobby.events.length;
+    await good(ann, 'messages.send', { to: B, text });
+    await pushed(bobby, 'message', from);
+    await sleep(300);
+    return bobby.events.slice(from).some(e => e.name !== 'xel_phone:message' && JSON.stringify(e.args).includes(text));
+  };
+  same(await told('closed one'), true, 'not open');
+  bobby.emit('xel_phone:reading', A); await sleep(200);
+  same(await told('open one'), false, 'before their eyes');
+  bobby.emit('xel_phone:reading', C); await sleep(200);
+  same(await told('other open'), true, "another's");
+  for (const junk of [null, {}, 5, 'x'.repeat(4000), '']) bobby.emit('xel_phone:reading', junk);
+  await sleep(200);
+  same(await told('rubbish said'), true, 'rubbish opens none');
+});
+
 let photo;
 await test('a photo goes up in parts and comes back the same, as large as a real one', async () => {
   const data = png(480, 200, { noise: true }).toString('base64'); // about 512 KB of text
@@ -643,7 +682,10 @@ await test('everything is there after a restart of the resource', async () => {
   const old = 90 * 86400000, count = () => Number(d.get('SELECT count(*) AS n FROM xel_phone_messages').n);
   if (!count()) throw new Error('no message to grow old');
   d.run(`UPDATE xel_phone_messages SET at = at - ${old}; UPDATE xel_phone_threads SET at = at - ${old};`);
+  const lines = s.lines.length, call = await good(ann2, 'calls.start', (await state(bobby)).number);
+  await good(bobby, 'calls.answer', call.id, true);
   await s.run('restart xel_phone'); await sleep(1500);
+  for (const p of [ann2, bobby]) await s.line(new RegExp(`t_voice: leave ${p.id} 740000`), 3000, lines); // not left on a channel nobody ends
   same(count(), 0, 'messages of 90 days ago'); d.close();
   const st = await until('the phone', async () => { const r = await send(ann2, 'state').catch(() => ({ no: 1 })); return !r.no && r; }, 20000);
   same([st.number, list((await good(ann2, 'contacts.list')).contacts).length, st.wallpaper], before, 'the same');

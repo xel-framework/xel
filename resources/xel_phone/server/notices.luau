@@ -16,8 +16,21 @@ local draws = {} -- player number -> true: their game shows what comes by itself
 net.on("xel_phone:draws", function(source, on_)
 	draws[source] = on_ == true or nil
 end)
+-- The conversation they have before their eyes, as their game says: it only spares them words about what they see come.
+local reading = {} -- player number -> digits
+net.on("xel_phone:reading", function(source, number)
+	reading[source] = if type(number) == "string" and #number <= 40 then number:gsub("%D", "") else nil
+end)
+function Phone.reads(player, number: string): boolean
+	return player.source ~= nil and reading[player.source] == number:gsub("%D", "")
+end
 on("player_left", function(p)
-	draws[p.id] = nil
+	draws[p.id], reading[p.id] = nil, nil
+end)
+XEL.on("playerUnloaded", function(_, _, source)
+	if source then
+		reading[source] = nil
+	end
 end)
 
 function Phone.toast(player, text: string, kind: string?)

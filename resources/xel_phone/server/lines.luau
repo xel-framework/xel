@@ -148,7 +148,23 @@ end
 
 local lines = {} -- player number -> what they carried when last looked at: only to know whom to ask first
 
--- Waits. {item?, look?, model?, tint?, number?, sims, blocked, off} of what is in their pockets now, or nil and why. A card from a shop
+-- Waits. Whether the bag they wear has a card in it that could work: a full pocket sends what one buys there.
+local function in_bag(player): boolean
+	local bag = player:getBag()
+	for _, item in type(bag) == "table" and bag.items or {} do
+		if item.name == Config.sim.item and not (type(item.metadata) == "table" and item.metadata.blocked) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Why there is no number: a card in the bag is no use to the phone, one is told to move it.
+function Phone.whyNoNumber(line): string
+	return if line.inBag then "sim_in_bag" elseif line.blocked > 0 then "sim_blocked" else "no_sim"
+end
+
+-- Waits. {item?, look?, model?, tint?, number?, sims, inBag, blocked, off} of what is in their pockets now, or nil and why. A card from a shop
 -- or a command has no number yet: it gets one here.
 function Phone.look(player)
 	local p = person(player.citizenid)
@@ -187,6 +203,7 @@ function Phone.look(player)
 		end
 		if not blank then
 			line.number = if table.find(line.sims, p.number) then p.number else line.sims[1]
+			line.inBag = line.item ~= nil and not line.number and in_bag(player)
 			if player.source then
 				lines[player.source] = line
 			end
@@ -240,6 +257,7 @@ local function state_of(player, line)
 		number = line.number,
 		sims = line.sims,
 		blocked = line.blocked,
+		inBag = line.inBag == true,
 		holder = line.number ~= nil and Phone.holds(player.citizenid, line.number),
 		off = p.off == true,
 		wallpaper = p.wallpaper,
@@ -335,7 +353,7 @@ local function first_card(player)
 end
 
 local function same(a, b): boolean
-	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.blocked == b.blocked
+	return a ~= nil and b ~= nil and a.item == b.item and a.look == b.look and a.tint == b.tint and a.number == b.number and a.blocked == b.blocked and a.inBag == b.inBag
 		and table.concat(a.sims, " ") == table.concat(b.sims, " ")
 end
 
@@ -358,6 +376,9 @@ local function refresh(player)
 			told[source] = line
 			if Config.sim.first and line.item then
 				first_card(player)
+			end
+			if line.inBag and not (before and before.inBag) then
+				player:notify(Phone.why("sim_in_bag"), "warning")
 			end
 			if not same(before, line) then
 				Phone.sendState(player)
