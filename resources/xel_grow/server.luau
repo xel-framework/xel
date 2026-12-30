@@ -1176,6 +1176,9 @@ local sellers = table.clone(type(Config.sellers) == "table" and Config.sellers o
 for name, old in { grow_supplier = { stock = Config.supplier, label = "supplier", icon = "blip_store_flower" },
 	lab_supplier = { stock = Config.chemist, label = "chemist", blip = false } } do
 	if type(old.stock) == "table" then
+		if sellers[name] then
+			print(`config: {if name == "grow_supplier" then "Config.supplier" else "Config.chemist"} counts for {name}, not its line in Config.sellers`)
+		end
 		sellers[name] = { label = old.label, icon = old.icon, blip = old.blip, account = old.stock.account, items = old.stock.items }
 	end
 end

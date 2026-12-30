@@ -161,6 +161,9 @@ const SELLERS = {
   await test('a config from before the table: the old places sell at its prices, the new ones are not there', async () => {
     await change(t => t + `
 Config.sellers = nil
+for _, words in Config.text do
+	for _, key in { "garden", "seeds", "seedsPrompt", "hardware", "grocer", "stores", "noMoney" } do words[key] = nil end
+end
 Config.supplier = { account = "bank", items = { { name = "weed_seed", price = 77 } } }
 Config.chemist = { account = "cash", items = { { name = "honey", price = 9 } } }
 `);
@@ -170,6 +173,9 @@ Config.chemist = { account = "cash", items = { { name = "honey", price = 9 } } }
     same(bank - await cash(s, ann, 'bank'), 77, 'price');
     same(await look(ann, 'lab_supplier', 600), ['Honey'], 'chemist'); await close(ann);
     same((await s.run('t_shelf general', /t_shelf: (.*)/))[1].length, 2, 'nothing for the stores');
+    await s.run(`t_broke ${ann.id} 3`, /t_broke: true/);
+    const from = await buy(ann, 'lab_supplier', 600, 'Honey', 1);
+    await ann.told(/Not bought: That didn't work/, from); // it has no words for that
   });
 
   await test('the table and an old list together: the old list keeps its place', async () => {
@@ -177,6 +183,7 @@ Config.chemist = { account = "cash", items = { { name = "honey", price = 9 } } }
 Config.sellers = { grow_supplier = { label = "supplier", items = { { name = "weed_seed", price = 1 } } },
 	grow_garden = { label = "Green Corner", items = { { name = "weed_seed", price = 5 }, { name = "coca_paste", price = 6 }, { name = "cola", price = 2 } } } }
 `);
+    await s.line(/Config.supplier counts for grow_supplier/);
     await until('the new garden', () => ann.places.some(p => p.type === 'grow_garden' && p.label === 'Green Corner'));
     const ui = await (async () => { ann.move([500, 0, 10]); await sleep(300); await usePlace(ann, 'grow_supplier'); return menu(ann); })();
     if (!/77/.test(ui.def.items[0].right)) throw new Error('price: ' + ui.def.items[0].right);
