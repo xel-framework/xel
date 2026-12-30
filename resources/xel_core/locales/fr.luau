@@ -121,6 +121,7 @@ Locales.fr = {
 	["cityshop.electronics"] = "Magasins d'électronique",
 	["cityshop.fuel"] = "Stations-service",
 	["cityshop.repair"] = "Ateliers de réparation",
+	["cityshop.growing"] = "Jardinage, quincaillerie, graines, chimiste",
 	["admin.place_next"] = "{label} est posé. Ensuite : {next}. {about}. Allez-y, tournez-vous dans son sens, puis choisissez.",
 	["admin.place_here_for"] = "Il sera posé là où vous êtes, pour {job}.",
 	["admin.place_missing"] = "MANQUANT",

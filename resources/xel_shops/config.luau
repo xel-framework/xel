@@ -8,6 +8,8 @@ Config = {
 	accounts = { "cash", "bank" }, -- how one may pay, in the order shown
 	maxCount = 20, -- most of one item in one purchase, unless the item says otherwise
 	pause = 1, -- seconds between two purchases of the same player
+	-- Resources that put things of theirs on the shelves below, while they run (their `shopLines`). {}: none.
+	brought = { "xel_grow" },
 
 	dealership = {
 		-- Part of each sale that goes to a job's shared account, in percent (0: none).

@@ -410,14 +410,3 @@ provide("mixPreview", function(product: string, effects: string?, additive: stri
 	local set = stir(effects_of(product, effects and { mix = effects } or nil), add)
 	return table.concat(sorted(set), "+"), Grow.value(product, { mix = table.concat(sorted(set), "+") })
 end)
-
-XEL.registerPlaceType("lab_supplier", {
-	label = function() return say("chemist") end,
-	prompt = function() return say("supplierPrompt") end,
-	blip = false,
-	radius = 2,
-	group = "grow",
-	description = "Chemicals, additives, benches, stoves and mixers",
-}, function(player, place)
-	Grow.shop(player, place, Config.chemist)
-end)

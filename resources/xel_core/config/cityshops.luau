@@ -3,7 +3,9 @@
 -- like any other, to move, change or remove. Nothing is put down by itself.
 --
 -- type, data: the place each becomes, as `/place add` and `/place set` would make it. A kind whose type no resource has isn't offered.
--- at: { x, y, z }, where one stands. Its name in the menu is `cityshop.<id>` in locales/, else the id.
+-- at: { x, y, z }, where one stands; a fourth number is the way its person faces. `type` on a point: that one's, in a kind of several.
+-- person = true: whoever its type has stands there. Without it nobody of XEL's does: the city has its own people there.
+-- Its name in the menu is `cityshop.<id>` in locales/, else the id.
 
 Config.cityShops = {
 	-- Where a customer stands at each counter: 1.5 metres in front of whoever the game puts behind it.
@@ -95,5 +97,13 @@ Config.cityShops = {
 		{ -6622.4, -127.7, 8.4 }, { -6422.9, 2604.5, 19 }, { -6406.5, 2787.9, 10.7 }, { -6305.4, 4225.6, 24.3 }, { -5518.4, 6948.7, 5.2 },
 		{ -3089.2, -6606.4, 3.7 }, { -2248, 296.7, 4.7 }, { -2062.4, -2107.2, 5.7 }, { -1610.8, 385.4, 3.8 }, { -1157.9, -134.5, 2.2 },
 		{ -252.9, 1947.7, 3.7 },
+	} },
+	-- The sellers of xel_grow (Config.sellers there). The city has no such shops: these are doors of others, a proposal to
+	-- move as you like. Keep the seed dealers you want, and remove the rest.
+	{ id = "growing", person = true, at = {
+		{ -3224, 4260, 28.3, type = "grow_garden" }, { -3094.8, -6520, 4.4, type = "grow_garden" }, { -757.5, 1785.2, 4.2, type = "grow_garden" },
+		{ -6362.9, 3860.8, 17.5, type = "grow_hardware" }, { -1984.3, -2157.7, 4.8, type = "grow_hardware" }, { -821.4, -972, 2.7, type = "grow_hardware" },
+		{ -2453.5, 4218.2, 23.7, type = "grow_seeds" }, { -480.6, 1789.6, 2.9, type = "grow_seeds" }, { -1215.8, -124.3, 3.2, type = "grow_seeds" },
+		{ -3347.5, 5344, 45.1, type = "grow_chemist" }, { -2667.2, -4724.9, 2.7, type = "grow_chemist" },
 	} },
 }
