@@ -285,6 +285,15 @@ case("the camera's own shutter keeps it too: the mouse without a controller, the
 	shot(function() rt = 1 end, function() rt = 0 end)
 	shot(function() HOST.held_keys = { mouse1 = true } end, function() HOST.held_keys = nil end)
 	input.pad = nil
+	state_now = 9 HOST.wait(0.1) state_now = 13 HOST.wait(0.05) -- the camera again, and a click at once: the game takes its own
+	png = "AAAABBBBCC=="
+	HOST.held_keys = { mouse1 = true } HOST.wait(0.1) HOST.held_keys = nil HOST.wait(0.3)
+	eq(times("photos.start"), before, "not while the picture comes up from black")
+	HOST.wait(0.5)
+	eq(times("photos.start"), before + 1, "once") before += 1 refuse("photos.start", "slow_down") HOST.wait(1)
+	state_now = 9 HOST.wait(0.1) state_now = 13 HOST.wait(0.05)
+	HOST.keys.enter = true HOST.wait(0.02) HOST.keys.enter = nil HOST.wait(1)
+	eq(times("photos.start"), before, "our own button chose the camera: not at once")
 	HOST.keys.enter = true HOST.wait(0.02) HOST.keys.enter = nil png = "AAAABBBBCC==" HOST.wait(0.2)
 	eq(times("photos.start"), before + 1, "our own button, on the keyboard") refuse("photos.start", "slow_down")
 	eq(PHONE_TAKEN(), kept)

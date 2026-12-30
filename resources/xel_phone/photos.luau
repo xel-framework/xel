@@ -308,12 +308,18 @@ on("tick", function()
 	end
 	local ok, state = pcall(phone.state)
 	if ok and state == CAMERA and type(phone.photo) == "function" and XEL.isLoaded() then
-		since = since or now()
-		local kept = ask(PHONE_SAY(shooting and "wait" or "takePhoto"))
-		local shot = shutter() or kept
-		if shot and not shooting and now() - since > 1 then
+		local kept, shot = ask(PHONE_SAY(shooting and "wait" or "takePhoto")), shutter()
+		if not since then
+			since, shot = now(), false -- the press that opened the camera, still held
+		end
+		-- The game takes one as soon as the camera is there, and so does this. Our own button also chose the camera: not at once.
+		if (shot or (kept and now() - since > 1)) and not shooting then
 			shooting = true
+			local early = now() - since < 0.3 -- its picture still comes up from black
 			XEL.thread(function()
+				if early then
+					XEL.wait(600) -- past the flash of the game's own
+				end
 				pcall(take)
 				shooting = false
 			end)
