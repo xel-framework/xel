@@ -610,6 +610,23 @@ await test('more throwables in the game than in the pockets: their game is told 
   await p.leave();
 });
 
+// Seen in the game on build 215, once in five: the rounds go in before the grenade comes to the hand, and their game says 5 while
+// XEL still has the 2 of last time in mind. "Back to 2" cost the player the three picked up meanwhile.
+await test('more throwables picked up while it is put away: their game says so first, and none is lost', async () => {
+  const GRENADE = 'c24e18bf';
+  const p = await arrive('ivo', 'Ivo', [940, 0, 10]); await sleep(2100); await s.run(`giveitem ${p.id} grenade 2`, /./); await sleep(1500);
+  const mine = async () => list((await open(p)).player).filter(i => i.name === 'grenade').reduce((n, i) => n + i.count, 0);
+  const hold = what => { p.order({ do: 'hold', weapon: what }); p.holds = what; };
+  p.emit('xel:inv:use', list((await open(p)).player).find(i => i.name === 'grenade').slot); hold(GRENADE);
+  await p.next('xel:rounds:count', a => a[0] === GRENADE && a[1] === 2, 6000); await sleep(600);
+  hold(BARE); await sleep(1500); await s.run(`giveitem ${p.id} grenade 3`, /./); await sleep(600);
+  const from = p.events.length; hold(GRENADE); p.emit('xel:rounds:left', GRENADE, 5, 5);
+  await sleep(2500); const told = p.events.slice(from).filter(e => e.name === 'xel:rounds:count' && e.args[0] === GRENADE).map(e => e.args[1]);
+  if (!told.length || told.some(n => n !== 5)) throw new Error(`told ${told}`);
+  p.emit('xel:rounds:left', GRENADE, 4, 5); await sleep(700); if (await mine() !== 4) throw new Error(`${await mine()} left of 5, one thrown`);
+  await p.leave();
+});
+
 await test('a throwable that left the pockets while their game puts its rounds in: not in the hand', async () => {
   const GRENADE = 'c24e18bf';
   const p = await arrive('vic', 'Vic', [880, 0, 10]); await sleep(2100); p.emit('xel:hello:player', false, true); await sleep(300); await s.run(`giveitem ${p.id} grenade 1`, /./); await sleep(1500);

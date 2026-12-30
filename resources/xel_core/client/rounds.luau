@@ -4,6 +4,8 @@
 local can = type(ammo) == "table" and type(ammo.count) == "function" and type(ammo.fill) == "function"
 local exact = can and type(ammo.set) == "function" -- The platform after p11.201: fewer, too
 local counting = {} -- the guns the server asked about: number -> how many were last told
+local thrown = {} -- those of them one throws: number -> hash, as the server wrote it
+local latest = {} -- gun -> the number of its last request: an older one still waiting has nothing to say any more
 
 local function held(): number?
 	local hash = type(weapon) == "table" and type(weapon.current) == "function" and weapon.current()
@@ -21,12 +23,15 @@ local function count(): (number?, number?)
 	return nil
 end
 
--- `n`: so many in all from now on; false: as it is. Then what is left is told as it changes.
-net.on("xel:rounds:count", function(hash, n)
+-- `n`: so many in all from now on; false: as it is. Then what is left is told as it changes. `throws`: a throwable.
+net.on("xel:rounds:count", function(hash, n, throws)
 	local gun = type(hash) == "string" and tonumber(hash, 16)
 	if not gun or not can then
 		return
 	end
+	local turn = (latest[gun] or 0) + 1
+	latest[gun] = turn
+	thrown[gun] = throws == true and hash or nil
 	XEL.thread(function()
 		for _ = 1, 20 do
 			if held() == gun then
@@ -35,7 +40,7 @@ net.on("xel:rounds:count", function(hash, n)
 			XEL.wait(100)
 		end
 		local have, most = count()
-		if held() ~= gun or not have or not most then
+		if latest[gun] ~= turn or held() ~= gun or not have or not most then
 			return
 		end
 		if type(n) == "number" then
@@ -48,7 +53,7 @@ net.on("xel:rounds:count", function(hash, n)
 			XEL.wait(500) -- the game takes a moment
 			-- And may add some of its own to a weapon it has just given (seen once: 4 grenades for 2).
 			local after = count()
-			if exact and held() == gun and after and after > n then
+			if exact and latest[gun] == turn and held() == gun and after and after > n then
 				pcall(ammo.set, n)
 			end
 		end
@@ -95,8 +100,28 @@ net.on("xel:rounds:stock", function(hash, n)
 	end)
 end)
 
+-- The last throwable leaves the hand as it is thrown, and there is nothing left to count: seen here instead. One that is
+-- only put away is still carried.
+local missing = {} -- gun -> how many looks in a row it was nowhere
+local function gone(gun: number): boolean
+	if type(weapon) ~= "table" or type(weapon.carried) ~= "function" or Body.down or held() == gun then
+		return false
+	end
+	local called, list = pcall(weapon.carried)
+	local read, have = pcall(ammo.count, thrown[gun])
+	if not called or type(list) ~= "table" or not read or have ~= nil then
+		return false
+	end
+	for _, hash in list do
+		if tonumber(hash, 16) == gun then
+			return false
+		end
+	end
+	return true
+end
+
 net.on("xel:rounds:forget", function()
-	counting = {}
+	counting, missing = {}, {}
 end)
 
 net.on("xel:rounds:ask", function(id)
@@ -105,6 +130,15 @@ net.on("xel:rounds:ask", function(id)
 end)
 
 set_interval(1500, function()
+	for gun, last in counting do
+		if thrown[gun] and last > 0 then
+			missing[gun] = if gone(gun) then (missing[gun] or 0) + 1 else nil
+			if missing[gun] == 2 then
+				missing[gun], counting[gun] = nil, nil
+				net.emit("xel:rounds:left", thrown[gun], 0)
+			end
+		end
+	end
 	local gun = held()
 	local last = gun and counting[gun]
 	if not last then

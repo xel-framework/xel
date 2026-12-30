@@ -1,5 +1,6 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The rounds in the game (client/rounds.luau): filled up by platform p11.201, set exactly by the version after it.
+Body = { down = false }
 local passed, failed = 0, 0
 local function case(name, fn)
 	local ok, why = pcall(fn)
@@ -10,6 +11,7 @@ local function eq(a, b, what)
 end
 
 local ES9, BAT = "362c337e", "29e48687"
+local GRENADE = "c24e18bf"
 local function game(newer: boolean)
 	local g = { hand = "5595784f", have = 30, most = 100, sent = {}, calls = 0 }
 	local handlers, tick = {}, nil
@@ -67,5 +69,28 @@ case("another weapon, empty hands or a gun that came late", function()
 end)
 case("a platform build without ammo functions", function()
 	local g = game(false) ammo = nil net.on, g.hand = net.on, ES9 ROUNDS() g.server("xel:rounds:count", ES9, 85) g.tick() g.server("xel:rounds:ask", "c") eq(g.sent[#g.sent][3], false)
+end)
+-- Seen in the game on build 215: 2 in the pockets, 3 more picked up. "Back to 2" and "5 of them" were both still being
+-- looked after, and the older one won: 3 grenades taken for thrown.
+case("two requests at once: the last one wins", function()
+	local g = game(true) g.hand, g.have = ES9, 5
+	g.onWait = function() g.onWait = nil g.server("xel:rounds:count", ES9, 5) end
+	g.server("xel:rounds:count", ES9, 2) eq(g.have, 5, "the older one had the last word")
+end)
+-- Seen in the game on build 215: the last grenade stayed in the pockets, to be thrown again and again.
+case("the last throwable: told as it leaves, not when it is only put away, nor by an older platform", function()
+	local g = game(true) g.hand, g.have = GRENADE, 1
+	local there, carried = true, {}
+	ammo.count = function(hash) if (hash == nil and g.hand == GRENADE) or (hash == GRENADE and there) then return g.have, 5 end return nil end
+	weapon.carried = function() return carried end
+	g.server("xel:rounds:count", GRENADE, 1, true) g.tick() eq(#g.sent, 1) eq(g.sent[1][3], 1)
+	g.hand = "5595784f" g.tick() g.tick() g.tick() eq(#g.sent, 1, "put away")
+	there, carried = false, { GRENADE } g.tick() g.tick() g.tick() eq(#g.sent, 1, "still carried")
+	carried = {} Body.down = true g.tick() g.tick() g.tick() eq(#g.sent, 1, "down") Body.down = false
+	g.tick() eq(#g.sent, 1, "one look is not enough") g.tick() eq(#g.sent, 2) eq(g.sent[2][2], GRENADE) eq(g.sent[2][3], 0)
+	g.tick() g.tick() g.tick() eq(#g.sent, 2, "told again")
+	local old = game(true) old.hand, old.have = GRENADE, 1 there = true
+	ammo.count = function() if old.hand == GRENADE then return old.have, 5 end return nil end
+	old.server("xel:rounds:count", GRENADE, 1, true) old.tick() old.hand = "5595784f" old.tick() old.tick() old.tick() eq(#old.sent, 1, "without weapon.carried")
 end)
 print(`\n{passed} passed, {failed} failed`)

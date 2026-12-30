@@ -847,8 +847,9 @@ body:has(> #loading.clear:not([hidden])) :is(#characters, #person-coming) { opac
 #characters .rows.locked .row:not([aria-pressed="true"]) { cursor: progress; }
 #characters .rows:not(.locked) .row:not([aria-pressed="true"]):is(:focus, :hover) {
   background: color-mix(in srgb, var(--accent) 34%, transparent); }
-/* With a controller, an action that has no button on it isn't offered at all. */
-html[data-input="pad"] :is(.button, .hint, #menu footer button):has(> .cap.no-pad) { display: none; }
+/* With a controller, an action that has no button on it isn't offered at all. Not so for what can be done
+   with an item: its list is walked with the arrows. */
+html[data-input="pad"] :is(.button:not(.action), .hint, #menu footer button):has(> .cap.no-pad) { display: none; }
 #characters .primary { flex: 1; }
 #characters .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.125rem .75rem; padding: .25rem 1.875rem 1.625rem; }
 #characters .fields .wide { grid-column: 1 / -1; }
@@ -1078,7 +1079,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   html:not(#_) & :focus, input:focus { outline-color: #fff; outline-offset: .125rem; }
   .acts button:focus { outline: none; }
   .acts button:focus kbd { box-shadow: 0 0 0 .125rem var(--ink), 0 0 0 .3125rem #fff, 0 0 0 .4375rem var(--ink); }
-  .acts button:focus:not(:has(kbd)) { outline: .1875rem solid #fff; outline-offset: .375rem; }
+  .acts button:focus:not(:has(kbd)), &[data-input="pad"] .acts button:focus:has(> .no-pad) { outline: .1875rem solid #fff; outline-offset: .375rem; }
 
   /* Title bars. */
   .tray header::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; background: var(--bar); }

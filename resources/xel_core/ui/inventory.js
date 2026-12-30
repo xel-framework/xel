@@ -318,10 +318,11 @@
     });
     field.onAct = (act) => {
       const by = { left: -1, right: 1, page_up: 10, page_down: -10 }[act];
-      if (by) { set(read() + by); field.select(); } else if (act === 'accept' && UI.input !== 'pad') {
+      if (by) { set(read() + by); field.select(); } else if (act === 'accept') {
         set(read());
         UI.step(details, 'down');
-      } else return false;
+      } else if (act === 'secondary' && UI.input === 'pad') return UI.board(field);
+      else return false;
       return true;
     };
     const turn = (sign, label, by) => h('button', { class: 'turn', 'aria-label': label, tabindex: -1, onclick: () => { set(read() + by); UI.focus(field); } }, sign);

@@ -298,6 +298,36 @@ try {
     console.log(`FAIL the outfit line: ${e.message}`);
   }
   cases.push([]);
+  // An amount with a controller: A goes on from it, and never opens the platform's board (X does).
+  try {
+    await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=inventory&clean` });
+    await sleep(900);
+    await page(`window.boards = 0, window.SixMPad = { openKeyboard: () => { window.boards++; } }, 0`);
+    const press = async (key) => { await page(`UI.handlers.typed({ free: true, pad: true, keys: ['${key}'] }), 0`); await sleep(60); };
+    const field = `document.querySelector('.stepper input')`;
+    const [x, y] = await page(`(() => { const r = document.querySelector('.tray[data-side="player"] .count').closest('.tile').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    await sleep(60);
+    await page(`document.querySelector('#inventory [data-action="drop"]').click(), 0`);
+    await sleep(100);
+    if (!(await page(`document.activeElement === ${field}`))) await page(`${field}.focus(), 0`);
+    const was = Number(await page(`${field}.value`));
+    await press('left');
+    if (Number(await page(`${field}.value`)) !== was - 1) throw new Error(`left: ${await page(`${field}.value`)} after ${was}`);
+    await press('accept');
+    if (await page('window.boards')) throw new Error('A opens the board');
+    if (await page(`document.activeElement === ${field}`)) throw new Error('A stays on the amount');
+    await press('back');
+    const shown = await page(`[...document.querySelectorAll('#inventory .acts [data-action]')].filter((b) => b.offsetParent).map((b) => b.dataset.action).join(' ')`);
+    if (!/give.*drop.*destroy/.test(shown)) throw new Error(`with a controller only: ${shown}`);
+    await page(`document.querySelector('#inventory [data-action="give"]').focus(), 0`);
+    if (await page(`getComputedStyle(document.activeElement).outlineStyle`) === 'none') throw new Error('nothing shows which action is chosen');
+    console.log('ok   an amount with a controller: left and right change it, A goes on and opens no board; what has no button of its own is there too');
+  } catch (e) {
+    failed++;
+    console.log(`FAIL an amount with a controller: ${e.message}`);
+  }
+  cases.push([]);
   // The Map tab of /ui: a press is told at once, the list stays where it was scrolled to, Cancel takes it all back.
   try {
     await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=edit&scene=map&clean` });
