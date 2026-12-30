@@ -52,6 +52,8 @@ go("t_stash", function(w)
 	for _, i in inv and inv.items or {} do table.insert(out, i.name .. "=" .. i.count) end
 	return "[" .. table.concat(out, ",") .. "]"
 end)
+go("t_put", function(w) return XEL.call("inventory.add", table.concat(w, " ", 2), w[1], 1) end)
+go("t_empty", function(w) return XEL.call("inventory.clear", table.concat(w, " ")) end)
 `,
 });
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`); };
@@ -340,7 +342,21 @@ await test('sizes: a van is bigger, a bicycle has none, a model of its own', asy
   sit(bob, car); await sleep(600);
   await refused(bob, '/glovebox', /has no glovebox/);
   getOut(bob); await sleep(400);
-  await change(t => t.replace('tulip = { slots = 7, maxWeight = 9000, glovebox = false },', ''));
+  // A glovebox alone: no trunk, unless something was left in it, which can only be taken out.
+  await change(t => t.replace('tulip = { slots = 7, maxWeight = 9000, glovebox = false },', 'tulip = { trunk = false },'));
+  stand(bob, 0, -2.6); await sleep(400);
+  const before = await stash(`trunk:${car.plate}`);
+  if (before === '[]') await s.run(`t_put water trunk:${car.plate}`, /t_put: true/);
+  const left = await ask(bob, '/trunk', trunkLabel);
+  same([left.slots, left.maxWeight], [1, 1], 'only to be emptied');
+  await shut(bob);
+  await s.run(`t_empty trunk:${car.plate}`, /t_empty: true/);
+  await refused(bob, '/trunk', /has no trunk/);
+  sit(bob, car); await sleep(600);
+  await ask(bob, '/glovebox', /^Glovebox/);
+  await shut(bob);
+  getOut(bob); await sleep(400);
+  await change(t => t.replace('tulip = { trunk = false },', '-- stanier = { slots = 25, maxWeight = 70000 },'));
 });
 
 await test('a vehicle without papers: a trunk as long as it lasts, shut by the platform\'s lock', async () => {

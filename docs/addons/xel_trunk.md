@@ -76,10 +76,11 @@ are in grams. A vehicle that no list names is a `default` one.
 | `van` | 50 slots, 250 kg | yes | Vans, buses, trucks, ambulances |
 | `bike` | 4 slots, 8 kg | none | Motorbikes and quads |
 | `boat` | 10 slots, 40 kg | none | Boats |
+| `noboot` | none | yes | Cars whose boot never opens in the game: Emerus and Coquette 2 |
 | `bicycle`, `none` | none | none | Bicycles, aircraft, tractors and other machines |
 
 `Config.models` gives one model a size of its own. Made smaller, a trunk keeps what was beyond its new size: those things can
-be taken out, and nothing put in their place.
+be taken out, and nothing put in their place. The same goes for a model that has no trunk any more (`trunk = false`).
 
 ## Commands
 
@@ -124,7 +125,7 @@ Opens the glovebox of the vehicle they sit in, in front.
 | `glovebox.maxWeight` | number | `4000` | Grams in a glovebox |
 | `glovebox.seats` | list | `{ -1, 0 }` | Seats it is reached from: the driver's (`-1`) and the one beside it (`0`). On platform p11.201, which doesn't say who sits where, the driver's alone |
 | `default` | string | `"car"` | The kind of a vehicle that no list of `Config.classes` names |
-| `Config.sizes` | table | | Each kind: `{ slots, maxWeight }`, with `glovebox = false` for a trunk alone; `false` for neither |
+| `Config.sizes` | table | | Each kind: `{ slots, maxWeight }`, with `glovebox = false` for a trunk alone; `{ trunk = false }` for a glovebox alone; `false` for neither |
 | `Config.classes` | table | | Each kind: a list of vehicles, by name or by the model's hash in hex |
 | `Config.models` | table | | One model's own size, before its kind's: `tulip = { slots = 25, maxWeight = 70000 }`, or `false` |
 | `Config.text` | table | | Every text players read, by language |

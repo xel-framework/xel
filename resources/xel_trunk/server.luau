@@ -81,7 +81,9 @@ local function index()
 	end
 end
 
--- {slots, maxWeight, glovebox?} of a model, or nil when it has none.
+local LEFT = { slots = 1, maxWeight = 1 } -- of a trunk that is only there to be emptied
+
+-- {slots, maxWeight, glovebox?, trunk?} of a model, or nil when it has none.
 local function size_of(model: string?)
 	index()
 	model = hex(model)
@@ -90,6 +92,9 @@ local function size_of(model: string?)
 		size = own_sizes[model]
 	else
 		size = Config.sizes[(model and kinds and kinds[model]) or Config.default]
+	end
+	if type(size) == "table" and size.trunk == false then
+		return size
 	end
 	if type(size) ~= "table" or not XEL.int(size.slots, 1) or not XEL.int(size.maxWeight, 1) then
 		return nil
@@ -405,6 +410,13 @@ local function open(player, object: number, kind: string)
 	end
 	opening[source] = true
 	local v = papers_of(object)
+	local o = thing(object)
+	local model = (v and v.model) or (type(o) == "table" and o.model) or nil
+	local size = if kind == "trunk" then size_of(model) else glovebox_of(model)
+	if kind == "trunk" and size and size.trunk == false then
+		local inside = XEL.call("inventory.get", if v then `trunk:{v.plate}` else `trunk:tmp:{object}`)
+		size = if inside and next(inside.items or {}) then LEFT else nil
+	end
 	if player.source then
 		opening[source] = nil
 	end
@@ -422,9 +434,6 @@ local function open(player, object: number, kind: string)
 	if where then
 		return player:notify(say(where), "warning")
 	end
-	local o = thing(object)
-	local model = (v and v.model) or (type(o) == "table" and o.model) or nil
-	local size = if kind == "trunk" then size_of(model) else glovebox_of(model)
 	if not size or (not v and not Config.street) then
 		return player:notify(say(if kind == "trunk" then "noTrunk" else "noGlovebox"), "warning")
 	end
