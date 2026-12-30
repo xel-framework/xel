@@ -249,7 +249,7 @@ Config.sellers = {
 	},
 	grow_hardware = {
 		label = "hardware",
-		icon = "blip_ambient_toolbox",
+		icon = "blip_store_paint",
 		ped = "a_m_x_kl_genshopkeeper_00",
 		stores = "hardware",
 		items = {
