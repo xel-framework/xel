@@ -10,12 +10,13 @@ local function eq(a, b, what)
 end
 function call() return nil end
 local apps, texts, list, queue = {}, nil, nil, {}
+local held = 2 -- times the picture of the last run is still there
 if not OLD then
 	phone = {
 		available = function() return true end,
 		app_add = function(name, words, _, screen) apps[name] = { words = words, screen = screen } return "0badcafe" end,
 		app_remove = function(name) apps[name] = nil return true end,
-		picture = function(_, b64) assert(#b64 % 4 == 0 and b64:sub(1, 8) == "iVBORw0K", "not a PNG") return "00112233445566aa" end,
+		picture = function(_, b64) if held > 0 then held -= 1 error("the last one is still there") end assert(#b64 % 4 == 0 and b64:sub(1, 8) == "iVBORw0K", "not a PNG") return "00112233445566aa" end,
 		app_icon = function(name, key) apps[name].own = key end,
 		capture = function() return true end,
 		hide = function() return true end,
@@ -64,7 +65,7 @@ end
 case("the tile, and nothing to pay", function()
 	load("A1")
 	HOST.wait(2.1)
-	eq(apps.bills.words, "Bills") eq(apps.bills.own, "00112233445566aa", "its icon")
+	eq(apps.bills.words, "Bills") eq(apps.bills.own, nil, "refused") HOST.wait(4.1) eq(apps.bills.own, "00112233445566aa", "its icon")
 	eq(asks("bills"), 1)
 	answer({ owe = {}, wrote = {}, boss = false })
 	eq(texts["0C7108C0"], "$0") eq(texts["8C61189D"], "Nothing to pay") eq(list[1], "Nothing to pay") eq(#list, 1)
