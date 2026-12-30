@@ -120,6 +120,7 @@ await test('bank: lies in the form change nothing', async () => {
 await test('bank: walking away with the form open', async () => {
   await use(bob, 'bank');
   await bob.choose('^Deposit');
+  await until('the form', () => bob.ui.kind === 'dialog'); // leaving before it is there is another case: no form at all
   await go(bob, 'stand');
   const from = bob.events.length;
   await bob.fill({ amount: 100 });

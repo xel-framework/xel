@@ -78,6 +78,7 @@ await out(s, bob, car);
 await wear(car.object, FIRST);
 await drive(bob, car);
 bob.emit('xel_repair:glass', 0); // it was brand new once, with all its windows
+await sleep(600); // heard while he drives: getting out, just below, can overtake it on the way
 
 const press = (p, what, a, b) => p.emit('xel_mechanic:do', p.sheet?.id ?? p.old, what, a, b);
 const desk = async p => { await sleep(1400); await usePlace(p, 'repair_shop'); };
