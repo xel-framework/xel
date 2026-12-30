@@ -146,4 +146,9 @@ case("numbered: a game that won't take them out isn't asked over and over", func
 	local g = strict() ammo.set = function() g.calls += 1 return false, g.have end
 	g.server("xel:rounds:count", ES9, 10, false, 1, false) g.slow() g.slow() g.quick() eq(#g.sent, 0) g.have = 29 g.slow() eq(#g.sent, 1)
 end)
+case("numbered: shot and put away at once: told all the same, once", function()
+	local g = strict() g.server("xel:rounds:count", ES9, 30, false, 1, false) g.slow() g.quick() g.have = 27 g.quick()
+	g.hand = BAT g.quick() g.quick() g.quick() g.slow() eq(#g.sent, 2) eq(g.sent[2][2], ES9) eq(g.sent[2][3], 27) eq(g.sent[2][5], 1)
+	g.hand = ES9 g.quick() g.quick() g.slow() eq(#g.sent, 2)
+end)
 print(`\n{passed} passed, {failed} failed`)

@@ -11,6 +11,7 @@ local told_at = -10 -- when the server last heard a count: it takes one each hal
 local heard: number? = nil
 local settling = 0 -- requests the game is still busy with: a count read now may be from before
 local before = nil -- the last look at the gun in the hand: {gun, n}
+local owed = nil -- the same for one put away right after a shot: still to be told
 local latest = {} -- gun -> the number of its last request: an older one still waiting has nothing to say any more
 
 local function held(): number?
@@ -51,7 +52,7 @@ local function numbered(gun: number, hash: string, n, seq: number, least: boolea
 	local last = -1
 	if type(n) == "number" then
 		n = math.clamp(math.floor(n), 0, most)
-		before = nil
+		before, owed = nil, nil
 		if n ~= have and not (least and have > n) then
 			settling += 1
 			local called, took = pcall(ammo.set, n, hash)
@@ -168,7 +169,7 @@ local function gone(gun: number): boolean
 end
 
 net.on("xel:rounds:forget", function()
-	counting, missing, before = {}, {}, nil
+	counting, missing, before, owed = {}, {}, nil, nil
 end)
 
 -- The server wants to hear all of it once more: a payment came, or didn't.
@@ -202,6 +203,17 @@ set_interval(250, function()
 	local n, most = nil, nil
 	if gun and counting[gun] and not thrown[gun] then
 		n, most = count()
+	end
+	if before and before.gun ~= gun and before.n < (counting[before.gun] or 0) then
+		owed = before
+	end
+	if owed and owed.gun == gun then
+		owed = nil -- in the hand again: counted there
+	elseif owed and settling == 0 and now() - told_at >= 0.6 then
+		local last = owed
+		before, owed = nil, nil
+		counting[last.gun] = last.n
+		tell(string.format("%08x", last.gun), last.n)
 	end
 	if not n then
 		before = nil
