@@ -189,6 +189,10 @@ Config = {
 		-- The game's own interactions switched off in each player's game, on a platform build that can (`interaction.block`,
 		-- after build 196): picking up what lies in the world, and a weapon handed over. {} for none.
 		gameActions = { "pickup", "hand_over_weapon" },
+		-- Rounds of the game's own: walking over somebody it killed, or over what lies on the ground, fills the guns one carries.
+		-- false: they are taken out again at once, and only what comes from this server counts: its items, and what is paid at a
+		-- counter of the game's gun shops (with `money.game`). true: the game's rounds stay in the gun.
+		groundRounds = false,
 		-- Minutes a thrown melee weapon's item waits for whoever picks the game's one up, then lies there as an XEL pile.
 		thrownMinutes = 10,
 		-- A weapon of the game picked up in the world (lying in the map, dropped by someone the game moves). "xel": taken off,

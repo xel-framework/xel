@@ -6,8 +6,9 @@ import { Server, test, finish, until, sleep } from './harness.mjs';
 const BARE = '5595784f', ES9 = '362c337e', LAIRD = '13a8dc79', K17 = '5875b5dc';
 // `newer`: the server as it is, with `set_ammo` and `select_weapon`: every gun, and a wheel filled by giving only. Else both
 // are hidden from the core, as on p11.201 (build 196).
-const start = async (newer) => { const s = await new Server({
-  ours: ['xel_core', 'xel_shops'], config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.start.money = { cash = 500000, bank = 0, dirty = 0 }',
+// `kept`: the game's own rounds stay (`weapons.groundRounds`).
+const start = async (newer, kept = true) => { const s = await new Server({
+  ours: ['xel_core', 'xel_shops'], config: 'Config.debug = true\nConfig.weapons.wheel = true\nConfig.start.money = { cash = 500000, bank = 0, dirty = 0 }\nConfig.weapons.groundRounds = ' + kept,
   files: newer ? {} : {
     'xel_core/server/util.luau': t => { const n = t.replace('type(set_ammo) == "function"', 'false'); if (n === t) throw new Error('moreGuns'); return n; },
     'xel_core/server/weapons.luau': t => { const n = t.replace('type(select_weapon) == "function"', 'false'); if (n === t) throw new Error('ways'); return n; },
@@ -19,7 +20,10 @@ const wire = (p, newer) => {
   const take = p.take.bind(p), kind = h => (h === ES9 || h === K17 ? 'pistol' : h === LAIRD ? 'sniper' : h);
   p.rounds = () => p.gun[kind(p.holds)]; p.counting = new Set();
   p.hold = w => { p.holds = w; if (w !== BARE) p.gun[kind(w)] ??= 30; p.order({ do: 'hold', weapon: w }); };
-  p.shoot = n => { p.gun[kind(p.holds)] -= n; if (p.counting.has(p.holds)) p.emit('xel:rounds:left', p.holds, p.rounds()); };
+  p.seq = null; p.left = low => p.emit('xel:rounds:left', p.holds, p.rounds(), 100, ...(p.seq == null ? [] : low == null ? [p.seq] : [p.seq, low]));
+  p.shoot = n => { p.gun[kind(p.holds)] -= n; if (p.counting.has(p.holds)) p.left(); };
+  // The game puts some in by itself: off a dead person, off the ground.
+  p.finds = n => { const had = p.rounds(); p.gun[kind(p.holds)] += n; p.left(had); };
   p.take = e => {
     take(e); const a = e.args;
     // "give" puts it in the wheel and leaves the hand as it is.
@@ -28,7 +32,11 @@ const wire = (p, newer) => {
     if (e.name === 'xel:body:putaway' && p.holds === a[0]) p.hold(BARE);
     if (e.name === 'xel:rounds:ask') p.emit('xel:rounds:have', a[0], p.rounds() ?? false, p.rounds() == null ? false : 100);
     if (e.name === 'xel:rounds:forget') p.counting = new Set();
-    if (e.name === 'xel:rounds:count' && p.holds === a[0]) { if (typeof a[1] === 'number') p.gun[kind(a[0])] = newer ? a[1] : Math.max(p.rounds(), a[1]); p.counting.add(a[0]); setTimeout(() => p.emit('xel:rounds:left', a[0], p.rounds()), 600); }
+    if (e.name === 'xel:rounds:count' && a[3] != null) {
+      const k = kind(a[0]); if (p.holds !== a[0] && p.gun[k] == null) return;
+      p.seq = a[3]; if (typeof a[1] === 'number' && !(a[4] && p.gun[k] > a[1])) p.gun[k] = a[1];
+      p.counting.add(a[0]); setTimeout(() => { if (p.holds === a[0]) p.left(); }, 600);
+    } else if (e.name === 'xel:rounds:count' && p.holds === a[0]) { if (typeof a[1] === 'number') p.gun[kind(a[0])] = newer ? a[1] : Math.max(p.rounds(), a[1]); p.counting.add(a[0]); setTimeout(() => p.emit('xel:rounds:left', a[0], p.rounds()), 600); }
   };
   return p;
 };
@@ -166,5 +174,41 @@ await test('the shop asks for the sort first, and one step back leads to it agai
   await ann.choose('^Revolvers$'); ui = await until('them', () => ann.ui.kind === 'menu' && ann.ui.def.title === 'Revolvers' && ann.ui); if (ui.def.items.length !== 5 || !ui.def.items.some(i => i.label === 'Mustang .357 revolver')) throw new Error(JSON.stringify(ui.def.items)); await ann.shut();
 });
 await test('no script error there either', async () => { const bad = s.errors(); if (bad.length) throw new Error(bad.slice(0, 4).join('\n')); });
+await s.remove();
+
+// `weapons.groundRounds` off, as it comes.
+s = await start(true, false);
+const here = async (n, what) => { await until(what, () => ann.rounds() === n && (left(ann).pistol ?? 0) === n, 4000).catch(() => { throw new Error(`${what}: ${ann.rounds()} in the gun, ${left(ann).pistol} written down, not ${n}`); }); };
+await test("a gun comes empty: what the game puts in it isn't XEL's", async () => {
+  ann = await join(s, 'ida', true); await ann.create('Ida', 'Moss'); await s.run(`giveitem ${ann.id} pistol 1`, /./); await until('in the wheel', () => ann.given.includes(ES9) && ann.holds === BARE);
+  await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await here(0, 'empty'); await sleep(1000);
+});
+await test('off a dead person: out of the gun again, and the ones XEL gave stay', async () => {
+  ann.finds(6); await here(0, 'none of the six');
+  await s.run(`giveitem ${ann.id} ammo_pistol 90`, /./); await told(ann, /90 rounds loaded/, () => use(ann, 'ammo_pistol')); await here(90, 'ninety'); await sleep(1000);
+  ann.finds(6); await here(90, 'ninety again'); await sleep(1000);
+  ann.shoot(10); await here(80, 'ten shot'); await sleep(1000);
+  ann.gun.pistol -= 4; ann.finds(6); await here(76, 'four shot, then six found'); await sleep(1000);
+});
+await test('found and loaded in the same moment: only the loaded ones, all of them', async () => {
+  await s.run(`giveitem ${ann.id} ammo_pistol 10`, /./); const at = slot(await open(ann), 'ammo_pistol'); await sleep(400);
+  ann.gun.pistol += 6; ann.emit('xel:inv:use', at); await here(86, 'found first'); await sleep(1000);
+  ann.shoot(20); await here(66, 'shot'); await s.run(`giveitem ${ann.id} ammo_pistol 10`, /./); const next = slot(await open(ann), 'ammo_pistol'); await sleep(400);
+  ann.emit('xel:inv:use', next); ann.finds(6); await here(76, 'found while it loads'); await sleep(1000);
+});
+await test("a count read before XEL's last word takes nothing away", async () => {
+  const old = ann.seq; await s.run(`giveitem ${ann.id} ammo_pistol 10`, /./); await told(ann, /10 rounds loaded/, () => use(ann, 'ammo_pistol')); await here(86, 'loaded'); await sleep(1000);
+  ann.emit('xel:rounds:left', ES9, 75, 100, old); await sleep(1000); await here(86, 'still there');
+});
+await test('a changed game that claims more gets nothing, whatever it says with it', async () => {
+  for (const a of [[400], [400, 100], [400, 100, 1e6], [400, 100, ann.seq, 900], [400, 100, 'x', 'y'], [400, 100, -1, -5]]) { ann.emit('xel:rounds:left', ES9, ...a); await sleep(1000); }
+  await here(86, 'as before');
+});
+await test('in the wheel meanwhile, and after leaving: as many as before', async () => {
+  ann.hold(BARE); ann.gun.pistol += 6; await sleep(500); await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); ann.left(); await here(86, 'found with empty hands'); await sleep(1000);
+  await ann.leave(); ann = await join(s, 'ida', true); if (!ann.data) await ann.select(0); await until('empty hands', () => ann.given.includes(ES9) && ann.holds === BARE);
+  await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await here(86, 'back');
+});
+await test('no script error with the setting off', async () => { const bad = s.errors(); if (bad.length) throw new Error(bad.slice(0, 4).join('\n')); });
 await s.remove();
 finish();
