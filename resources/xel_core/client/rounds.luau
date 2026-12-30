@@ -46,6 +46,11 @@ net.on("xel:rounds:count", function(hash, n)
 				pcall(ammo.fill, n)
 			end
 			XEL.wait(500) -- the game takes a moment
+			-- And may add some of its own to a weapon it has just given (seen once: 4 grenades for 2).
+			local after = count()
+			if exact and held() == gun and after and after > n then
+				pcall(ammo.set, n)
+			end
 		end
 		counting[gun] = counting[gun] or -1
 	end)

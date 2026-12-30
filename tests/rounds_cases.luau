@@ -42,6 +42,16 @@ case("the next version: exactly as many", function()
 	g.server("xel:rounds:count", ES9, 2) eq(g.have, 2) g.tick() eq(g.sent[1][3], 2)
 	g.server("xel:rounds:count", ES9, 0) eq(g.have, 0)
 end)
+case("the game adds some of its own just after: back to as many as said, never up again", function()
+	local g = game(true) g.hand, g.have = ES9, 0
+	g.onWait = function() g.onWait = nil g.have += 2 end
+	g.server("xel:rounds:count", ES9, 2) eq(g.have, 2, "twice as many") g.tick() eq(g.sent[1][3], 2)
+	g.onWait = function() g.onWait = nil g.have -= 1 end
+	g.server("xel:rounds:count", ES9, 2) eq(g.have, 1, "one used meanwhile came back")
+	local old = game(false) old.hand, old.have = ES9, 0
+	old.onWait = function() old.onWait = nil old.have += 2 end
+	old.server("xel:rounds:count", ES9, 2) eq(old.have, 4) eq(old.calls, 1, "it can't take any out")
+end)
 case("only counted: nothing is put in, and what isn't asked about isn't told", function()
 	local g = game(true) g.hand = ES9 g.tick() eq(#g.sent, 0)
 	g.server("xel:rounds:count", ES9, false) eq(g.calls, 0) g.tick() eq(g.sent[1][3], 30)
