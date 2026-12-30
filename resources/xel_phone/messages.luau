@@ -14,6 +14,7 @@ local ROWS = 40 -- of a conversation, shown at most. Its lists: 24, a page of th
 local BYTES = 255 -- of one bubble; a longer message goes on in the next
 local LETTERS, NAME_LETTERS = 250, 40 -- until the server says
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
+local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
 local AGAIN = 1 -- seconds before the same is read again
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for
 
@@ -37,6 +38,7 @@ end
 local first = list_of("talks") -- the newest conversations, where one comes back to
 local view = first -- the list on the screen
 local turning = false -- another one is on its way
+local narrow = false -- only the first row of the list, for a moment: the finger goes to it
 local talk = nil -- the open conversation: {id, messages, menu?, photos?, photo?}
 local shown = {} -- the ids of the buttons under it, the lowest first, as the phone has them
 local stale, busy, last = false, false, -AGAIN
@@ -230,7 +232,7 @@ local function draw()
 			table.insert(above, { id = "blocked", name = say("blockedNumbers"), opens = false })
 		end
 		if view.page > 1 then
-			table.insert(list, { id = "newer", name = say("previous"), text = `{say("page")} {view.page - 1}`, opens = false })
+			table.insert(list, { id = "newer" .. view.page, name = say("previous"), text = `{say("page")} {view.page - 1}`, opens = false })
 		end
 		for _, one in view.rows do
 			local row = { id = one.number, name = name_of(one.number), avatar = face(one.number) }
@@ -244,8 +246,11 @@ local function draw()
 			table.insert(list, row)
 		end
 		if view.more then
-			table.insert(list, { id = "older", name = say("more"), text = `{say("page")} {view.page + 1}`, opens = false })
+			table.insert(list, { id = "older" .. view.page, name = say("more"), text = `{say("page")} {view.page + 1}`, opens = false })
 		end
+	end
+	if narrow then
+		list = { list[1] }
 	end
 	local ok, why = pcall(phone.screen_messages, NAME, { threads = list, suggested = above, conversation = talk and talk_of(talk) or nil })
 	if not ok then
@@ -419,6 +424,16 @@ local function turn(list): boolean
 		return false
 	end
 	view = list
+	if list.page > 1 then
+		-- The finger is on the last row and would stay down there: with one row left it has nowhere else to be.
+		narrow = true
+		draw()
+		XEL.wait(NARROW)
+		narrow = false
+		if who ~= loaded then
+			return false
+		end
+	end
 	draw()
 	XEL.thread(faces, list, who)
 	return true
@@ -460,8 +475,8 @@ local function choose(id: string)
 		back()
 	elseif id == "book" or id == "blocked" then
 		turn(list_of(id))
-	elseif id == "older" or id == "newer" then
-		page(if id == "older" then 1 else -1)
+	elseif id:match("^older%d") or id:match("^newer%d") then
+		page(if id:sub(1, 5) == "older" then 1 else -1)
 	elseif id == "find" then
 		local words = PHONE_WRITE(say("find"), limits.name or NAME_LETTERS)
 		if words and words ~= "" and turn(list_of("found", words)) and #view.rows == 0 then
