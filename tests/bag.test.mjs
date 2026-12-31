@@ -505,7 +505,7 @@ await test('a short press of the wheel changes the hand each time, also while th
   await s.run(`giveitem ${dee.id} pistol 1`, /./); await s.run(`giveitem ${dee.id} rifle 1`, /./);
   await until('both given', () => dee.given.includes('g' + PISTOL) && dee.given.includes('g' + RIFLE), 15000); await sleep(3500);
   let inv = await open(dee); dee.emit('xel:inv:use', slot(inv.player, 'rifle')); await until('the rifle', () => dee.holds === RIFLE); dee.emit('xel:inv:close'); await sleep(700);
-  dee.slow = 500; dee.refused = 0; let out = true;
+  dee.slow = 500; dee.refused = 0; dee.given.length = 0; let out = true;
   // Spaced: one press, one change.
   for (let i = 0; i < 6; i++) { dee.emit('xel:inv:hand'); out = !out; const want = out ? RIFLE : BARE; await until(`press ${i + 1}: ${out ? 'taken' : 'put away'}`, () => dee.holds === want, 2500); await sleep(300); }
   // Quick ones: the hand ends as the last of them says.
@@ -514,7 +514,9 @@ await test('a short press of the wheel changes the hand each time, also while th
     await sleep(3200); if (dee.holds !== (out ? RIFLE : BARE)) throw new Error(`${times} presses ${gap} ms apart: ${dee.holds}`);
   }
   if (dee.refused) throw new Error(`${dee.refused} asked while their game was busy`);
-  if (dee.given.some(w => w.startsWith('-'))) throw new Error('something was handed over to empty the hand: ' + dee.given);
+  // Only the rifle and bare hands were asked for. What a new character doesn't own is taken off for a while after it is made: not that.
+  const odd = dee.given.filter(w => w !== RIFLE && w !== 's' + BARE && !(w.startsWith('-') && !w.includes(RIFLE) && !w.includes(PISTOL)));
+  if (odd.length) throw new Error('something else was asked of the hand: ' + odd);
   await dee.leave();
 });
 

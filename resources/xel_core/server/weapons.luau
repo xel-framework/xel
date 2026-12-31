@@ -154,7 +154,6 @@ function Weapons.holding(source: number, hash: string): boolean
 	return p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(hash, 16)
 end
 
--- Puts a weapon in a player's hand. Their game says on screen how it went.
 -- What the hand was last asked to hold (`weapon`, nil: nothing), and when. Their game takes up to a second or two to do it, and the
 -- server hears of it a moment later.
 local TURN = 3 -- seconds it may take
@@ -181,6 +180,7 @@ local function turning(source: number, s)
 	return turn
 end
 
+-- Puts a weapon in a player's hand. Their game says on screen how it went.
 function Weapons.equip(source: number, weapon: string)
 	local w = Config.weaponHashes[weapon]
 	if not w then
