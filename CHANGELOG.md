@@ -24,7 +24,7 @@
 - Enter chooses and Backspace goes back in the phone's messages, contacts and calls. For the home screen and the other apps, see
   [The keys](docs/addons/xel_phone.md#the-keys).
 - Fixed: anybody could take the game's phone out without carrying one. It stays away now, and says why; one that is dropped, given, stolen or left in a trunk while it is out
-  can't be used any more. `needItem = false` in `xel_phone/config.luau` gives everybody a phone again
+  leaves the hand at once. `needItem = false` in `xel_phone/config.luau` gives everybody a phone again
   ([What a player has](docs/addons/xel_phone.md#what-a-player-has)).
 - Fixed: after a restart of `xel_phone`, **Network** and **Photos** could be missing from the phone. Their tiles come back at once now, before the posts
   and photos are read, and what the server couldn't answer is asked for again.

@@ -55,8 +55,9 @@ local function app_of(name: string, icon: string, home: string)
 		view = nil, -- the list on the screen
 		turning = false, -- another one is on its way
 		narrow = false, -- only the first row of the list, or a page's first choice, for a moment: the finger goes to it
-		talk = nil, -- the open conversation: {id, thread, messages, field?, out?, photos?, photo?, up?}. thread: the row it was opened by; out:
-		-- messages on their way; photos: they choose one; up: the finger is on a message
+		talk = nil, -- the open conversation: {id, thread, messages, field?, out?, photos?, photo?, up?, chatting?, refused?}. thread: the row it
+		-- was opened by; out: messages on their way; refused: words that came back while they write; photos: they choose one; up: the
+		-- finger is on a message
 		card = nil, -- whose page is in the place of the list: {id, sure, at}. sure: the row that deletes and was chosen once
 		under = nil, -- the row the finger is on, in its lists
 		where = {}, -- row -> 1 for the upper list, 2 for the lower
@@ -711,7 +712,7 @@ local function deliver(a, mine)
 		elseif not sent then
 			local back = table.concat(mine.out, " ")
 			mine.out = {}
-			if mine.busy then
+			if mine.chatting then
 				mine.refused = back -- they write: it joins what is in the bar then
 			else
 				drafts[mine.id] = if drafts[mine.id] then `{back} {drafts[mine.id]}` else back
@@ -736,7 +737,7 @@ end
 local function chat(a, mine)
 	local who, to, first = loaded, mine.id, true
 	-- The finger is up in the messages and stays there, with the page around it: so the last ones alone, and the bar is in sight.
-	mine.short = mine.up
+	mine.short, mine.chatting = mine.up, true
 	repeat
 		local text, left = PHONE_WRITE({
 			what = say("writingTo") .. " " .. name_of(to), verb = "send", over = "done", most = limits.message or LETTERS, text = drafts[to],
@@ -760,6 +761,7 @@ local function chat(a, mine)
 			draw(a)
 		end
 	until not more or a.talk ~= mine or PHONE_PAD()
+	mine.chatting = nil
 	if mine.short then
 		mine.short = nil
 		if a.talk == mine then

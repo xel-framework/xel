@@ -45,7 +45,7 @@ cash machine anywhere they stand. Set `gameAtms = false` if that matters to you,
 
 ### An app in the game's phone
 
-With `phoneApp = true`, as it comes, the phone the game gives every player has one more app: what they have at the bank and on
+With `phoneApp = true`, as it comes, the game's own phone has one more app (with [`xel_phone`](xel_phone.md), for whoever carries a phone): what they have at the bank and on
 them, the identifier others need to send them money, and their last movements (11 at most, as many as `history` if that is less).
 It is to read only: money moves at a bank or a cash machine.
 

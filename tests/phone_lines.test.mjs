@@ -530,7 +530,9 @@ await test('however the phone leaves them, their game is told without asking, an
   const slot = async () => JSON.parse(await run(`t_pockets ${bob.id}`)).find(i => i[1] === 'phone')[0];
   const gone = async from => { await told(false, from); for (const name of ['messages.threads', 'contacts.list', 'photos.list', 'settings.set', 'calls.start']) await no(bob, 'no_phone', name, {}); };
   await until('nothing', async () => !(await state(bob)).phone);
+  bob.move([60, 0, 10]); await sleep(800); // away from the shop: nothing is dropped there
   let from = await got(); await sleep(600); bob.emit('xel:inv:drop', await slot(), 1); await gone(from); // on the ground
+  bob.move([1, 0, 10]);
   from = await got(); await sleep(1100); await run(`t_give ${bob.id} ${ann.id} phone`); await gone(from); // given
   from = await got(); await sleep(600); await run(`t_stash ${bob.id}`); await until('the boot', () => bob.inventory?.other); // in a trunk
   bob.emit('xel:inv:move', 'player', await slot(), 'other', 1, 1); await gone(from); bob.emit('xel:inv:close');

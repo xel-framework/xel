@@ -42,7 +42,7 @@ cancel them. The boss sees and cancels those of the whole company.
 
 ## The app in the game's phone
 
-With `phoneApp = true`, as it comes, the phone the game gives every player has one more app, **Bills**:
+With `phoneApp = true`, as it comes, the game's own phone has one more app (with [`xel_phone`](xel_phone.md), for whoever carries a phone), **Bills**:
 
 - at the top, what they have to pay in all, and how many bills
 - **My bills**: each unpaid one. Choose it to see who wrote it and what for, then pay in cash or by bank

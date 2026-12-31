@@ -12,8 +12,8 @@ apps in the game's own phone, for whoever carries one, next to those of [`xel_ba
 | Account on the network, posts | The character: a new card changes nothing | They work, unless `Config.social.needSim` | Kept |
 
 - **No phone on them, no phone in the hand**: the key does nothing until the server has said that they carry one, and says **You have no phone on you**. Dropped, given,
-  stolen, thrown away or left in a trunk while it is out, nothing in it can be chosen any more, and the server refuses all that a phone asks for. A restart of
-  `xel_phone` changes nothing to it. `Config.needItem = false` gives everybody the game's phone, as before.
+  stolen, thrown away or left in a trunk while it is out, it leaves the hand at once, and the server refuses all that a phone asks for. To have it put away the script takes one point of
+  health and gives it back: nothing else makes the game do it. A restart of `xel_phone` changes nothing to all this. `Config.needItem = false` gives everybody the game's phone, as before.
 - **The phone** is an item: `phone`, `phone_classic`, `phone_blue`, `phone_slim`, `phone_edge` or `phone_pro`. Each has its look in the
   hand, a shape and [a colour](#the-colour-of-a-phone), always the same. With several, using one in the inventory makes it the one that comes out.
 - **The SIM card** is the item `simcard`. The number is written on the card: given, dropped, stolen or lost, the number goes with it, and
@@ -35,11 +35,11 @@ apps in the game's own phone, for whoever carries one, next to those of [`xel_ba
 In the game's phone, on its own screens:
 
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
-  the bubbles and photos of both and one thing to choose, the bar **Write a message**: Enter opens it, Enter sends, and it is ready for the next message. It lets go of the
+  the bubbles and photos of both and one thing to choose, the bar **Write a message**: Enter or a click opens it, Enter sends, and it is ready for the next message. It lets go of the
   keyboard with Escape, with Backspace when nothing is in it, or by itself 10 seconds after the last message. A message that comes in shows at once, without a line on the
   screen for the conversation one is reading.
 - **The phone's key for more**, R or X on a controller, has the rest. In a conversation it takes **a photo to send**: left and right for the others, Enter sends, going back
-  leaves it. In the list it opens the page of whoever the finger is on: call, send a photo, change the name, block, and **Delete the conversation** (it asks for a second press). A small line
+  leaves it. In the list it opens the page of whoever the finger is on: call, send a photo, change the name, block, and **Delete the conversation**. The same key closes that page. A small line
   says so in both.
 - **New message** asks for a part of a contact's name, or a number; when it can be
   several people, they are shown, to choose. **Contacts** above the conversations is the same list as in the app: there, choosing somebody opens the
@@ -47,7 +47,7 @@ In the game's phone, on its own screens:
 - **Contacts** is an app of its own: **New contact** at the top (the name, then the number: one that is refused stays there to be put right), a search,
   **Recent calls** with how many were missed, the player's own number, which can be given to somebody close by, **Blocked numbers**, and everybody by the alphabet.
 - **A contact's page**: their photo or the first letter of their name, the name and the number; then **Call**, **Message**, **Send a photo**, **Change the name**, **Change the
-  number**, **Block**, **Delete the conversation** when there is one, and **Delete the contact** (both ask for a second press). A name or a number is written in the page itself. A number that isn't saved
+  number**, **Block**, **Delete the conversation** when there is one, and **Delete the contact**. Both ask first, on a page of their own: once more, or **No, keep it**. A name or a number is written in the page itself. A number that isn't saved
   has the same page, with **Save the number**.
 - **Recent calls** has each number once a page, with its last call. A missed one from a stranger is saved from there.
 - **A search never ends on an empty page.** A whole number that isn't a contact can be written to, called or saved at once. For a name
