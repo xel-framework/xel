@@ -670,12 +670,23 @@ const UI = (() => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
   // A screen is open and this page isn't the one with the keyboard: the Luau side can ask for it again.
-  const unfocused = (pressed) => { if (front && !document.hasFocus()) post('unfocused', { pressed }); };
-  setInterval(() => unfocused(false), 700);
+  setInterval(() => { if (front && !document.hasFocus()) post('unfocused', { pressed: false }); }, 700);
+
+  // It can also be told that it has the keyboard and get no key: seen after xel_core was stopped and started. A page that has had one
+  // since it got the focus is believed. Until then, a key handed over that hasn't come by itself a moment later counts.
+  let heard = false;
+  window.addEventListener('keydown', ({ isTrusted }) => { if (isTrusted) heard = true; }, true);
+  window.addEventListener('focus', () => { heard = false; });
 
   handlers.typed = (message) => {
-    if ((document.hasFocus() && !message.free) || !front) return;
-    if (!message.free) unfocused(true);
+    if (!front) return;
+    if (message.free) { take(message); return; }
+    if (!text(message.text) && !list(message.keys).length) return;
+    const on = front;
+    const late = () => { if (front !== on || heard) return; post('unfocused', { pressed: true }); take(message); };
+    if (!document.hasFocus()) { post('unfocused', { pressed: true }); take(message); } else if (!heard) setTimeout(late, 250);
+  };
+  const take = (message) => {
     const field = () => [document.activeElement, wanted].find((el) => isTyping(el) && front?.el.contains(el) && isUsable(el));
     setInput(message.pad ? 'pad' : 'keys');
     for (const c of text(message.text)) {

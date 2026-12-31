@@ -127,6 +127,22 @@ try {
     same([await on(), await page('document.activeElement.dataset.index')], [[], '1'], 'back in front');
     await key('ArrowUp');
     same(await page('document.activeElement.dataset.index'), '0', 'its own keys go on from there');
+    // It believes it has the keyboard, and no key comes by itself: what the Luau side hands over counts, once. After a key of its own it doesn't.
+    await open('characters');
+    await page('document.hasFocus = () => true, 0');
+    await hand({ keys: ['down'] });
+    same(await page('document.activeElement.dataset.index'), '0', 'its own key is waited for first');
+    await sleep(300);
+    same(await page('document.activeElement.dataset.index'), '1', 'none came');
+    same(await page(`window.demo.posts.filter(([route]) => route === 'unfocused').length > 0`), true, 'the keyboard is asked for again');
+    await hand({ keys: ['up'] });
+    await key('ArrowUp');
+    await sleep(350);
+    same(await page('document.activeElement.dataset.index'), '0', 'its own and the same one handed over');
+    await key('ArrowDown');
+    await hand({ keys: ['down'] });
+    await sleep(350);
+    same(await page('document.activeElement.dataset.index'), '1', 'not twice');
     console.log('ok   opened behind another window: arrows, Tab and Enter work with the focus refused, and it lands on the same row later');
   } catch (e) { failed++; console.log(`FAIL opened behind another window: ${e.message}`); }
   cases.push([]);
