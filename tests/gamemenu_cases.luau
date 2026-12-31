@@ -254,6 +254,42 @@ if GAME and not OFF then
 		eq(button, nil, "still there")
 	end)
 
+	case("its key also gets into a vehicle: not while the button is in reach, nor just after a press", function()
+		local on_mark = nil -- what the platform finds straight down on the mark
+		world = world or {}
+		local real = world.raycast
+		world.raycast = function(from, to)
+			assert(from.x == 100 and to.x == 100 and from.z > to.z, "not on the mark")
+			return on_mark
+		end
+		HOST.server("xel:client:places", { PLACE })
+		HOST.pos = { x = 103.5, y = 0, z = 10 } HOST.wait(3)
+		eq(HOST.blocked.enter, nil, "in the place, out of the button's reach")
+		HOST.pos = { x = 101, y = 0, z = 10 } HOST.wait(0.5)
+		eq(HOST.blocked.enter, true, "in reach")
+		on_mark = { x = 100, y = 0, z = 10.5, entity = "00" } HOST.wait(0.5)
+		eq(HOST.blocked.enter, nil, "a vehicle stands on the mark: they could never get into it")
+		on_mark = { x = 100, y = 0, z = 9 } HOST.wait(0.5)
+		eq(HOST.blocked.enter, true, "the ground alone")
+		button_hit = true HOST.frame()
+		HOST.pos = { x = 0, y = 0, z = 0 } HOST.wait(0.5)
+		eq(button, nil, "still there")
+		eq(HOST.blocked.enter, true, "just after a press")
+		HOST.wait(2)
+		eq(HOST.blocked.enter, nil, "long after it")
+		-- One of another resource, in an open boot: nothing is asked of its mark.
+		HOST.pos = { x = 0, y = -1, z = 10 }
+		HOST.provided.prompt("xel_trunk", "Open the trunk", false, { x = 0, y = 0, z = 10, exact = true }) HOST.wait(0.5)
+		eq(HOST.blocked.enter, true, "at a boot")
+		HOST.provided.prompt("xel_trunk", false) HOST.wait(0.5)
+		eq(HOST.blocked.enter, nil, "the button gone")
+		-- In the corner of the screen it has another key.
+		HOST.provided.prompt("xel_delivery", "Knock") HOST.wait(0.5)
+		eq(HOST.blocked.enter, nil, "in the corner")
+		HOST.provided.prompt("xel_delivery", false) HOST.wait(0.5)
+		world.raycast = real
+	end)
+
 	case("in a vehicle it is in the corner, so that they can still get out; its key is the handbrake until they stand", function()
 		HOST.server("xel:client:places", { PLACE })
 		HOST.pos = { x = 101, y = 0, z = 10 } HOST.wait(0.5)

@@ -1559,6 +1559,7 @@ function Inventory.show(source: number)
 			player = for_screen(s.character.inventory, "pockets"),
 			other = s.looking.other and for_screen(s.looking.other, `other-{s.looking.n}`) or nil,
 			carried = s.looking.carried ~= nil or nil, -- `other` is the bag they wear
+			still = s.looking.on_foot or nil, -- `other` is in a vehicle they stand at: no walking meanwhile
 			bag = bag and for_screen(bag, `bag-{s.looking.n}`) or nil, -- the bag they wear, beside a container
 			nearby = people,
 			drop = Core.drops.enabled() or nil,
@@ -1590,7 +1591,10 @@ local function within(source: number, looking): boolean
 	end
 	if looking.object then
 		-- In a vehicle: it goes where that goes, and with it. Whoever sits in it is there, however fast it goes.
-		if type(me.car) == "table" and me.car.object == looking.object then
+		local inside = type(me.car) == "table"
+		if inside and looking.on_foot then
+			return false -- a boot isn't reached from the seats
+		elseif inside and me.car.object == looking.object then
 			return true
 		end
 		local it = object(looking.object)
@@ -1630,6 +1634,8 @@ function Inventory.open(source: number, other, far: boolean?, spot)
 		if spot then
 			looking.at, looking.zone, looking.reach = spot.at or me.pos, spot.zone or me.zone, spot.reach
 			looking.still, looking.carried, looking.object = spot.still, spot.carried, spot.object
+			local it = spot.object and type(me.car) ~= "table" and object(spot.object)
+			looking.on_foot = type(it) == "table" and it.kind == "vehicle" -- a boot, and not a chest somebody put down
 		end
 		if not far and not within(source, looking) then
 			return nil, "too_far"

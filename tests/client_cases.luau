@@ -1370,6 +1370,13 @@ case("another resource draws the inventory: it is shown there, acted on from the
 	-- The server closes it.
 	HOST.server("xel:client:inventory", view) HOST.server("xel:client:inventory", { open = false })
 	eq(calls[#calls], "closeInventory") eq(open(), false)
+	-- What is in the boot of a vehicle holds them where they stand, whoever closes it.
+	local function held() return HOST.blocked.INPUT_MOVE_UD == true and HOST.blocked.jump == true end
+	HOST.server("xel:client:inventory", view) eq(held(), false, "held by the pockets")
+	view.still = true HOST.server("xel:client:inventory", view) eq(held(), true, "walks away from the boot")
+	HOST.server("xel:client:inventory", { open = false }) eq(HOST.blocked.INPUT_MOVE_UD, nil, "the server closed it")
+	HOST.server("xel:client:inventory", view) act("my_inventory", "close") eq(HOST.blocked.INPUT_MOVE_UD, nil, "they closed it") eq(HOST.blocked.jump, nil)
+	view.still = nil
 	-- It can't show it: ours does.
 	takes = false HOST.server("xel:client:inventory", view)
 	eq(ours(), true, "ours") HOST.server("xel:client:inventory", { open = false })

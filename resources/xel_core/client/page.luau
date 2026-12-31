@@ -128,6 +128,7 @@ end
 -- after this, and must not open it again.
 local opening, closed_opening = 0, 0
 local function told_closed()
+	Body.still(false)
 	closed_opening = opening
 	net.emit("xel:inv:close")
 end
@@ -996,6 +997,7 @@ net.on("xel:client:inventory", function(message)
 		end
 		opening = message.n
 	end
+	Body.still(message.open == true and message.still == true)
 	-- With a gamepad only if it says so: this page knows how to be used with one, another may not.
 	if message.open and painting() and (painter_pad or not Page.onPad) then
 		message.pad = Page.onPad or nil

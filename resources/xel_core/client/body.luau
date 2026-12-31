@@ -1003,6 +1003,12 @@ function Body.block(why: string, controls, on_: boolean)
 	end
 end
 
+-- With both hands in the boot of a vehicle: they stay where they are, looking around is the page's affair.
+function Body.still(on_: boolean)
+	Body.block("boot", WALK, on_)
+	Body.block("boot", { "jump" }, on_)
+end
+
 -- What hands do, and nothing else: they go on walking, running and jumping.
 function Body.hands(why: string, on_: boolean)
 	Body.block(why, HANDS, on_)

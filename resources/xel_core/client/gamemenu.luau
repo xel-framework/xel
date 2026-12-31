@@ -263,6 +263,35 @@ function GameMenu.unprompt()
 	end
 end
 
+-- On a keyboard the key of the one in the world also gets into a vehicle, from any side of it and from metres away: one
+-- press did both. The game sees to that for its own buttons, not for ours. So nobody gets in while ours is in reach, nor
+-- just after a press, until what it opened has the keys. Not where a vehicle stands on the mark of a place, as one just
+-- taken out of a garage may: they would never get into it.
+local AFTER = 2 -- seconds
+local held_till, looked, covered = 0, 0, false
+
+-- Whether something that isn't the map stands on the mark.
+local function on_it(point, from): boolean
+	if now() - looked >= 0.3 then
+		looked = now()
+		local ok, hit
+		if type(world) == "table" and type(world.raycast) == "function" then
+			ok, hit = pcall(world.raycast, { x = point.x, y = point.y, z = from.z + 2.5 }, { x = point.x, y = point.y, z = from.z - 0.7 })
+		end
+		covered = ok == true and type(hit) == "table" and hit.entity ~= nil
+	end
+	return covered
+end
+
+on("tick", function()
+	local keep = now() < held_till
+	if not keep and up and up.point and not up.riding then
+		local from = position()
+		keep = from ~= nil and XEL.distance(up.point, from) <= REACH + 0.2 and not (mark(up.at) and on_it(up.point, from))
+	end
+	Body.block("prompt", { "enter" }, keep)
+end)
+
 -- In a vehicle its key is the handbrake too: it counts once the vehicle stands.
 function GameMenu.promptPressed(): boolean
 	if not up or ui.prompt_pressed() ~= true then
@@ -271,6 +300,9 @@ function GameMenu.promptPressed(): boolean
 	if up.riding and type(car.speed) == "function" then
 		local speed = car.speed() -- the first of two: whether its engine runs comes after it
 		return math.abs(speed or 0) <= STILL
+	end
+	if up.point then
+		held_till = now() + AFTER
 	end
 	return true
 end
