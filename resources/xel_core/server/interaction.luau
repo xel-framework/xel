@@ -26,6 +26,11 @@ local PROMPTS = {
 	sniper_rifles = { "e74a1d30" },
 	gun_finishes = { "81832aea" },
 	weapon_locker = { "06389a90", "4fb2e1ee", "f104c6d7", "456e294d", "aad66496", "42081a61", "37179f01", "type:e7298c29" },
+	-- "Take the ammunition", on the shelf where rounds are sold, once the seller of a gun shop was attacked. The one that sells
+	-- them has other words.
+	shop_ammo = { "47b0704e" },
+	-- "Take the outfit", in a clothes shop whose people were attacked: the same thing for nothing.
+	shop_outfits = { "9bc56c37" },
 }
 -- A garment's button has the garment's name, no id: those go by where they are, in the city's shops that sell some.
 local AROUND = { clothes = { kinds = { "clothes", "guns" }, r = 12 } }
@@ -53,7 +58,13 @@ function Interaction.hidden(): { any }
 	end
 	hidden = {}
 	local seen = {}
-	for _, name in if type(Config.hidePrompts) == "table" then Config.hidePrompts else {} do
+	local names = if type(Config.hidePrompts) == "table" then table.clone(Config.hidePrompts) else {}
+	-- Whatever the list says: nothing for free in the game's shops.
+	table.insert(names, "shop_outfits")
+	if Config.weapons.groundRounds ~= true then
+		table.insert(names, "shop_ammo")
+	end
+	for _, name in names do
 		local id = string.lower(tostring(name))
 		local ids: { any }? = PROMPTS[id] or around(id) or ((string.match(id, "^%x%x%x%x%x%x%x%x$") or string.match(id, "^type:%x%x%x%x%x%x%x%x$")) and { id })
 		if not ids then

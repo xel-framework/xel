@@ -468,6 +468,7 @@ Locales.fr = {
 	["weapon.counterRoom"] = "Vous n'avez pas la place de porter certaines armes vendues ici. Faites-en pour les acheter.",
 	["weapon.noRoom"] = "Pas de place dans vos poches pour cette arme. Les {amount} payés ne reviennent pas tout seuls : demandez au staff, c'est dans son journal.",
 	["weapon.mostGuns"] = "Vous portez déjà autant d'armes de ce genre que possible. Les {amount} payés ne reviennent pas tout seuls : demandez au staff, c'est dans son journal.",
+	["weapon.unpaidRounds"] = "Ces munitions n'ont pas été payées : elles ne sont plus dans votre arme.",
 	["meal.busy"] = "Finissez d'abord ce que vous avez en main.",
 	["meal.noRoom"] = "Plus de place dans vos poches : ça reste dans votre main.",
 	["meal.pocketed"] = "{what} : dans vos poches.",

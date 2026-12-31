@@ -221,8 +221,10 @@ The game's own buttons that nobody sees or can press. Needs a build of the platf
 | `"gun_finishes"` | The glass cases of the gun shops, with one gun in a finish of its own at up to three times the price. In the pockets it is the plain gun: the finish isn't kept |
 | `"clothes"` | The garments in the game's clothes shops and gun shops, with their changing rooms. A character made here can't wear them: `xel_clothing` sells its own there |
 | `"weapon_locker"` | The game's weapon lockers, such as the green one of the gun shops, which know nothing of the pockets, with the inventory key shown in front of them |
+| `"shop_outfits"` | "Take the outfit", in a clothes shop of the game's once its people were attacked: an outfit for nothing. Always hidden, in the list or not |
+| `"shop_ammo"` | "Take the ammunition", on the gun shops' shelf of rounds once their seller was attacked: free rounds of the game's own. Always hidden with [`weapons.groundRounds = false`](guns.md#rounds-of-the-games-own), in the list or not |
 
-Any other button goes by the id of its words, 8 hex digits, the same in every language. `"type:"` and 8 hex digits is a kind of hint the game draws by itself, everywhere it does. `{}` hides none.
+Any other button goes by the id of its words, 8 hex digits, the same in every language. `"type:"` and 8 hex digits is a kind of hint the game draws by itself, everywhere it does. `{}` hides only what is said above to be hidden always.
 
 ### keys
 

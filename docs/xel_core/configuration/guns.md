@@ -60,6 +60,10 @@ rounds of XEL's is empty.
 What stays is what the server knows of: rounds loaded from the pockets, and rounds paid at a counter of the game's gun shops. At such a shop, more
 rounds wait up to 20 seconds for their payment. With `money.game` off, the server hears of no payment, and rounds from those counters go too.
 
+Once the seller of a gun shop was attacked, the game offers its shelf of rounds for nothing ("Take the ammunition"). Nobody sees that button
+while the game's rounds don't stay, whatever [`hidePrompts`](main.md#hideprompts) says; buying them there goes on as before. On a build of the
+platform without `interaction.hide_prompts` it is there, the rounds taken go after those 20 seconds, and the player reads why.
+
 A whole gun lying there is another setting: [`weapons.worldPickup`](main.md#weapons), which by default takes it off again. The platform's
 `pickup` and `loot` switches (`weapons.gameActions`) don't stop the rounds: they come by walking over a gun of a kind one has, without a button.
 

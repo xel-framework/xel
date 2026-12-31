@@ -176,6 +176,8 @@ await test('the shop asks for the sort first, and one step back leads to it agai
 await test('no script error there either', async () => { const bad = s.errors(); if (bad.length) throw new Error(bad.slice(0, 4).join('\n')); });
 await s.remove();
 
+const FREE = '47b0704e', gone = p => p.events.findLast(e => e.name === 'xel:client:init').args[0].hidePrompts;
+await test("the game's rounds stay: its button that takes them off a shelf for nothing does too", async () => { if (gone(ann).includes(FREE)) throw new Error('hidden'); });
 // `weapons.groundRounds` off, as it comes.
 s = await start(true, false);
 const here = async (n, what) => { await until(what, () => ann.rounds() === n && (left(ann).pistol ?? 0) === n, 4000).catch(() => { throw new Error(`${what}: ${ann.rounds()} in the gun, ${left(ann).pistol} written down, not ${n}`); }); };
@@ -183,6 +185,7 @@ await test("a gun comes empty: what the game puts in it isn't XEL's", async () =
   ann = await join(s, 'ida', true); await ann.create('Ida', 'Moss'); await s.run(`giveitem ${ann.id} pistol 1`, /./); await until('in the wheel', () => ann.given.includes(ES9) && ann.holds === BARE);
   await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await here(0, 'empty'); await sleep(1000);
 });
+await test("nobody sees the game's button that takes rounds off a gun shop's shelf for nothing", async () => { if (!gone(ann).includes(FREE) || !gone(ann).includes('9bc56c37')) throw new Error(JSON.stringify(gone(ann)).slice(0, 300)); });
 await test('off a dead person: out of the gun again, and the ones XEL gave stay', async () => {
   ann.finds(6); await here(0, 'none of the six');
   await s.run(`giveitem ${ann.id} ammo_pistol 90`, /./); await told(ann, /90 rounds loaded/, () => use(ann, 'ammo_pistol')); await here(90, 'ninety'); await sleep(1000);

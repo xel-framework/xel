@@ -187,6 +187,9 @@ local function hear(source: number, s, c, weapon: string, kind: string, n: numbe
 		return
 	end
 	claims[kind] = nil
+	if claim then
+		Core.tell(source, "weapon.unpaidRounds", nil, "warning")
+	end
 	-- As many as we know of, less what was shot since: `low` is their game's word, and can only make it fewer.
 	local real = math.min(old, low or old)
 	if real ~= have then
