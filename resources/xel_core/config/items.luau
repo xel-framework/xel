@@ -8,6 +8,7 @@
 --   keep = true: not used up
 -- holds = { slots, maxWeight }: a bag. What is in it has its own room, opens beside the pockets, and goes where the bag
 -- goes. One for each person, and none inside another.
+-- image = "file.png": a picture of your own, a PNG or WebP file you put in resources/xel_images/images.
 -- For anything else, XEL.registerUsableItem("name", function(player, item) ... end).
 -- Another resource can add items with XEL.registerItem(name, {...}) in the same shape.
 

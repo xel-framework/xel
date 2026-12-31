@@ -28,6 +28,7 @@ local function tell(key: string)
 	end
 	changed[key] = true
 end
+Registry.tell = tell
 
 local function grades(list, with_salary: boolean)
 	if type(list) ~= "table" or #list == 0 then
@@ -117,6 +118,7 @@ function Registry.item(name: string, def)
 		description = Core.name(def.description),
 		stack = def.stack ~= false and holds == nil, -- each bag is its own
 		holds = holds,
+		image = Core.images.of(name, def.image), -- a picture of the owner's own, once it is known to be good
 		arms = def.arms == true or (use and (use.weapon or use.ammo) ~= nil) or nil, -- goes in a weapon locker
 		wear = type(def.wear) == "string" and name_ok(def.wear) and def.wear or nil, -- the part of a look it is worn as
 		usable = use ~= nil or (old ~= nil and old.usable) or false,

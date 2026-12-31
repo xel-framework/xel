@@ -98,7 +98,7 @@ local function pick_item(p, title: string?, only)
 	for name, def in Core.shared.items do
 		local count = only and only[name]
 		if not only or (count and count > 0) then
-			local line = { label = def.label, right = if count then `x{count}` else name, icon = name, value = name }
+			local line = { label = def.label, right = if count then `x{count}` else name, icon = name, item = name, value = name }
 			table.insert(sorts[sort_of(name, def)] or items, line)
 		end
 	end

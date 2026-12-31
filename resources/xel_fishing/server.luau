@@ -352,6 +352,7 @@ XEL.registerPlaceType("fish_market", {
 				description = say("each", { price = XEL.money(worth(line.name, 1)) }),
 				right = XEL.money(line.worth),
 				icon = "fish",
+				item = line.name,
 				value = line.name,
 				worth = line.worth,
 			})

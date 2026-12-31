@@ -409,7 +409,8 @@ const UI = (() => {
     if (drawn && document.documentElement.dataset.style === 'game') return art(drawn);
     return icon(known ? name : itemIcon(name));
   }
-  const itemPicture = (name) => (document.documentElement.dataset.style === 'game' && itemShot(name)) || picture(name);
+  const usualPicture = (name) => (document.documentElement.dataset.style === 'game' && itemShot(name)) || picture(name);
+  const itemPicture = (name) => OwnPictures.draw(name, () => usualPicture(name)); // the server's own first
   const hint = (action, label) => h('span', { class: 'hint' }, cap(action), label);
 
   // ---------------------------------------------------------------- the Luau side
@@ -453,6 +454,8 @@ const UI = (() => {
     }
     if (bad.length) post('files', { bad });
   };
+
+  handlers.pictures = () => OwnPictures.reset();
 
   // ---------------------------------------------------------------- layers and input
 

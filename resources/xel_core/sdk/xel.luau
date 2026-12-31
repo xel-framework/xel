@@ -1390,7 +1390,13 @@ end
 -- In an action's function the list it was chosen in is before its first menu, and the core shows that one again.
 -- `back`: true if there is something before this menu that the trail can't know of. False
 -- if there isn't: a new start, as the next question of a test is.
+-- An item's `item`: the name of the thing it is about. If the owner gave that a picture of their own, the row has it.
 local PAGE = 60
+
+local function own_picture(name)
+	local def = type(name) == "string" and XEL.shared.items and XEL.shared.items[name]
+	return def and def.image and name or nil
+end
 
 -- The rows from `first`, with a way to the rest: a page's message has a limit.
 local function page_of(def, first: number, at: number)
@@ -1445,6 +1451,7 @@ function Player:menu(def, cb)
 			right = item.right,
 			icon = item.icon,
 			blip = type(item.blip) == "string" and item.blip or nil, -- a map icon's picture, by its name
+			item = own_picture(item.item),
 			disabled = item.disabled,
 			short = def.game == true and item.short or nil,
 		}

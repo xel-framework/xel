@@ -78,6 +78,7 @@ export const RESOURCES = {
   xel_template: ['core'],
   xel_trunk: ['trunk'],
   xel_wheel: ['pockets'],
+  xel_images: ['pockets'],
   xel_vitals: ['core'],
 };
 

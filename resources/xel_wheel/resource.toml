@@ -9,6 +9,7 @@ files = [
     "ui/icons.js",
     "ui/items.js",
     "ui/items.webp",
+    "ui/pictures.js",
     "ui/fonts/barlow-condensed-600.woff2",
     "ui/fonts/barlow-condensed-600-ext.woff2",
     "ui/fonts/barlow-condensed-700.woff2",

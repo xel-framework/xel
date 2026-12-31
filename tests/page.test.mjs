@@ -1,7 +1,7 @@
 /* XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE. */
 // The page itself, in a browser without a window, on the made-up data of index.html?demo: keys and the mouse as a
 // player uses them. `CHROME=path/to/chrome node tests/page.test.mjs` (Chrome or Edge).
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -647,7 +647,7 @@ try {
     await mouse('mouseMoved', from); await mouse('mousePressed', from); await mouse('mouseMoved', to, { buttons: 1 }); await mouse('mouseMoved', to, { buttons: 1 }); await mouse('mouseReleased', to); await sleep(40);
   };
   const doing = async (label) => { await page(`([...document.querySelectorAll('.acts span')].find((s) => s.textContent === ${JSON.stringify(label)}).click(), 0)`); await sleep(40); };
-  const asked = () => page('posts.splice(0)');
+  const asked = () => page("posts.splice(0).filter(([route]) => !/^itemImage/.test(route))");
   const kinds = () => page('Object.fromEntries([...document.querySelectorAll(".kinds span")].map((s) => [s.childNodes[1].textContent, Number(s.querySelector("i").textContent)]))');
   const heads = () => page('[...document.querySelectorAll(".box")].map((b) => b.firstChild.textContent.trim())');
   for (const [name, run] of [
@@ -720,6 +720,114 @@ try {
     }],
   ]) {
     try { await run(); console.log(`ok    the wheel's grid: ${name}`); } catch (e) { failed++; console.log(`FAIL  the wheel's grid: ${name}: ${e.message}`); }
+    cases.push([]);
+  }
+  // The server's own pictures of items: drawn here, handed over in parts as client/images.luau does. In both skins of the page and on the wheel.
+  const FILES = { water: 'water.png', bread: 'long.webp', lockpick: 'long.webp', rifle: 'long.webp', phone: 'broken.png', coffee: 'gone.png', rope: '../rope.png', bandage: 'https://example.com/b.png', radio: 'radio.svg' };
+  const serve = (files) => page(`(() => {
+    const draw = (w, h, kind) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = '#ff2fd0'; g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, h / 4); g.fill();
+      g.fillStyle = '#20ff60'; g.fillRect(w / 4, h / 3, w / 2, h / 3);
+      return c.toDataURL(kind).split(',')[1];
+    };
+    window.own = { files: ${JSON.stringify(files)}, log: [], data: { 'water.png': draw(256, 256, 'image/png'), 'long.webp': draw(400, 100, 'image/webp'), 'other.png': draw(64, 64, 'image/png'), 'broken.png': 'QUJD'.repeat(50) } };
+    const before = window.fetch;
+    window.fetch = async (url, options) => {
+      const route = String(url).split('/').pop();
+      if (!route.startsWith('itemImage')) return before(url, options);
+      const body = JSON.parse(options.body), part = 1000;
+      own.log.push([route, body]);
+      const data = own.data[body.file];
+      const answer = route === 'itemImages' ? { files: Object.fromEntries(Object.entries(own.files).filter(([name]) => body.names.includes(name))) }
+        : route === 'itemImage' ? (data ? { text: data.slice((body.part - 1) * part, body.part * part), parts: Math.ceil(data.length / part) } : { text: false }) : { ok: true };
+      return { ok: true, json: async () => answer };
+    };
+    OwnPictures.reset();
+    return 0;
+  })()`);
+  const shot = async (name) => { if (process.env.SHOT) { const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${process.env.SHOT}-${name}.png`, data, 'base64'); } };
+  // {own, ratio, url} of what is drawn for an item somewhere.
+  const drawnFor = (within, name) => page(`(() => {
+    const el = document.querySelector(${JSON.stringify(within)} + ' [data-item="${name}"]'); if (!el) return null;
+    const look = getComputedStyle(el), url = /url\\("data:image\\/(\\w+);/.exec(look.backgroundImage)?.[1] ?? null;
+    return { own: el.classList.contains('own'), long: Number(el.style.getPropertyValue('--long')) || null, url, fit: look.backgroundSize };
+  })()`);
+  const inventory = async (style) => {
+    await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=inventory&clean&style=${style}` });
+    for (let i = 0; i < 50 && !(await page(`!!document.querySelector('.tray[data-side="player"] .tile .icon')`).catch(() => false)); i++) await sleep(100);
+  };
+  const WATER = { own: true, long: 1, url: 'png', fit: 'contain' };
+  for (const [name, run] of [
+    ...['game', 'glass'].map((style) => [`in the inventory, style ${style}: theirs show, the others are as they were`, async () => {
+      await inventory(style);
+      const others = `[...document.querySelectorAll('#inventory .tile .icon')].filter((e) => !['water', 'lockpick'].includes(e.dataset.item)).map((e) => e.outerHTML).join('')`;
+      const was = await page(others);
+      await serve(FILES); await sleep(500);
+      eq(await drawnFor('#inventory .tile', 'water'), WATER, 'water');
+      eq(await drawnFor('#inventory .tile', 'lockpick'), { own: true, long: 4, url: 'webp', fit: 'contain' }, 'a long one');
+      eq(await page(`(() => { const e = document.querySelector('#inventory .tile [data-item="lockpick"]'), a = e.closest('.tile').getBoundingClientRect(), b = e.getBoundingClientRect(); return b.left >= a.left && b.right <= a.right; })()`), true, 'within its place');
+      eq(await page(others) === was, true, 'the others untouched');
+      const log = await page('own.log');
+      const names = log.filter(([r]) => r === 'itemImages').flatMap(([, b]) => b.names);
+      eq(names.length, new Set(names).size, 'each item asked about once');
+      const parts = log.filter(([r]) => r === 'itemImage').map(([, b]) => `${b.file} ${b.part}`);
+      eq(parts.length, new Set(parts).size, 'each part of a file asked for once');
+      eq([...new Set(parts.map((p) => p.split(' ')[0]))].filter((f) => /\.\.|:|svg/.test(f)), [], 'nothing but names of files');
+      eq(log.filter(([r]) => r === 'itemImageBad').map(([, b]) => b.file).sort(), ['broken.png', 'gone.png'].filter((f) => parts.some((p) => p.startsWith(f))), 'what is no good is told');
+      // Opened again and drawn anew: nothing is asked again.
+      await page(`(own.log.length = 0, window.postMessage({ action: 'items', list: [{ name: 'water', label: 'Water', by: 2 }] }, '*'), 0)`); await sleep(200);
+      eq(await drawnFor('#news', 'water'), WATER, 'in the notice');
+      eq(await page('own.log'), [], 'asked again');
+      await page(`document.querySelector('#inventory [data-item="water"]').closest('.tile').click(), 0`); await sleep(100);
+      if (!(await page(`!!document.querySelector('.portrait')`))) throw new Error(await page(`document.querySelector('.details')?.outerHTML.slice(0, 300) ?? 'no details'`));
+      eq(await drawnFor('#inventory .portrait', 'water'), WATER, 'beside its name');
+      const [x, y] = await page(`(() => { const r = document.querySelector('#inventory .tile [data-item="water"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+      for (const by of [20, 60]) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + by, y: y + by, buttons: 1 });
+      await sleep(80);
+      eq(await drawnFor('.tile.lifted', 'water'), WATER, 'under the pointer');
+      await shot(`inventory-${style}`);
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + 60, y: y + 60, button: 'left', clickCount: 1 });
+      // Other pictures since: another file, then none.
+      await page(`(own.files = { water: 'other.png' }, window.postMessage({ action: 'pictures', version: 2 }, '*'), 0)`); await sleep(300);
+      eq(await page(`own.log.some(([r, b]) => r === 'itemImage' && b.file === 'other.png')`), true, 'the new file');
+      await page(`(own.files = {}, window.postMessage({ action: 'pictures', version: 3 }, '*'), 0)`); await sleep(300);
+      eq((await drawnFor('#inventory .tile', 'water')).own, false, 'back to the usual one');
+      eq(await page(`document.querySelectorAll('.own').length`), 0, 'none left');
+    }]),
+    ...['game', 'glass'].map((style) => [`in a menu, style ${style}: only the rows of an item that has one`, async () => {
+      await inventory(style); await serve(FILES);
+      const menu = (items) => page(`(window.postMessage({ action: 'inventory', open: false }, '*'), window.postMessage(${JSON.stringify({ action: 'menu', open: true, id: 'shop', title: 'Shop', items })}, '*'), 0)`);
+      await menu([{ label: 'Lemonade', right: '$2' }]); await sleep(100);
+      eq(await page(`document.querySelectorAll('#menu .picture').length`), 0, 'no room kept without pictures');
+      await menu([{ label: 'Water', right: '$2', item: 'water' }, { label: 'Long', right: '$9', item: 'rifle' }, { label: 'Lemonade', right: '$2' }, { label: 'Phone', icon: 'phone', item: 'phone' }]); await sleep(500);
+      eq(await drawnFor('#menu', 'water'), WATER, 'water');
+      eq((await drawnFor('#menu', 'rifle')).long, 4, 'a long one');
+      eq((await drawnFor('#menu', 'phone')).own, false, 'a broken file leaves the icon');
+      await shot(`menu-${style}`);
+    }]),
+    ['on the wheel and in its grid; a long one keeps its shape', async () => {
+      await wheel(); await serve(FILES); await sleep(500);
+      eq(await drawnFor(spot('player', 1), 'water'), WATER, 'water');
+      eq(await drawnFor(spot('other', 1), 'rifle'), { own: true, long: 4, url: 'webp', fit: 'contain' }, 'the rifle');
+      eq((await drawnFor(spot('player', 2001), 'pistol')).own, false, 'the pistol is as it was');
+      const box = await page(`(() => { const t = document.querySelector('${spot('other', 1)}'), a = t.getBoundingClientRect(), b = t.querySelector('.own').getBoundingClientRect(); return { inside: b.left >= a.left && b.right <= a.right, wide: b.width / a.width }; })()`);
+      if (!box.inside || box.wide < 0.6) throw new Error(JSON.stringify(box));
+      eq(await page(`own.log.filter(([r, b]) => r === 'itemImage' && b.file === 'long.webp' && b.part === 1).length`), 1, 'two items, one file, asked for once');
+      await shot('wheel-grid');
+      const long = [gun(2001, 'pistol', 'aa', 'handguns'), gun(2002, 'rifle', 'cc', 'longGuns'), thing(1, 'water'), thing(2, 'bread')];
+      const view = { player: { label: 'Pockets', slots: 6, weight: 100, maxWeight: 5000, rooms, items: long }, other: bagged, carried: true, nearby: [], drop: true };
+      await say({ open: true, tab: 1, view: JSON.stringify(view), first: true, last: true, rounds: { aa: { all: 18, clip: 6 }, cc: { all: 30, clip: 30 } }, pictures: 5 }); await sleep(200);
+      eq((await drawnFor('#stage', 'rifle')).own, true, 'on the wheel');
+      await shot('wheel');
+      await page('(own.log.length = 0)'); await say({ open: true, tab: 1, pictures: 5 }); await sleep(100);
+      eq(await page('own.log.length'), 0, 'opened again');
+      await say({ open: true, tab: 1, pictures: 6 }); await sleep(300);
+      eq(await page(`own.log.some(([r]) => r === 'itemImages')`), true, 'others since: asked again');
+    }],
+  ]) {
+    try { await run(); console.log(`ok    the server's own pictures: ${name}`); } catch (e) { failed++; console.log(`FAIL  the server's own pictures: ${name}: ${e.message}`); }
     cases.push([]);
   }
   console.log(`${cases.length - failed} passed, ${failed} failed`);

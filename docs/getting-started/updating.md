@@ -63,7 +63,7 @@ What changed is in `CHANGELOG.md`, in the repository. The console can say when a
 **Don't unzip a newer pack over a running server.** The pack is for a first install: it would put its own settings over
 yours, and the packs up to 1.1.0 also their empty database over your characters.
 
-**By hand:** put your own `config` files aside, copy the new `xel_...` folders over the old ones, then copy your
+**By hand:** keep `xel_images/images` (your pictures of items), put your own `config` files aside, copy the new `xel_...` folders over the old ones, then copy your
 changes into the new config files.
 
 ## Updating the platform
