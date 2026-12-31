@@ -339,6 +339,9 @@
   addEventListener('pointerup', () => before(false));
   addEventListener('blur', () => before(false));
   addEventListener('keydown', (e) => { if (open && e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+  // The browser can have the keyboard and this page not, mostly the first time it shows: no key comes then, and hasFocus() may
+  // say otherwise. The script asks for it again: once as the page opens (start), and while it is seen to be missing.
+  setInterval(() => { if (open && !document.hasFocus()) tell('unfocused', {}); }, 500);
   // Escape is the way out without a change, where there is one: a new character has to have a face first.
   addEventListener('keydown', (e) => { if (open && e.key === 'Escape') { e.preventDefault(); if (out && !e.repeat) tell('leave', {}); } });
 
@@ -446,6 +449,7 @@
     under = null;
     show(catalogue[0]);
     paint();
+    setTimeout(() => { if (open) tell('unfocused', {}); }, 400);
   }
 
   addEventListener('message', (e) => {

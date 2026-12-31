@@ -881,6 +881,21 @@ if can then
 			end
 		end)
 	end)
+	-- The page shows and hears no key: let go of for a moment and taken again, the focus goes to it. Asked less and less, as nobody may
+	-- be in front of the game.
+	hear("unfocused", function(e)
+		if now() < (e.retake or 0) then
+			return
+		end
+		e.patience = math.min((e.patience or 0.75) * 2, 24)
+		e.retake = now() + e.patience
+		SetNuiFocus(false, false)
+		set_timeout(100, function()
+			if editing == e then
+				SetNuiFocus(true, true)
+			end
+		end)
+	end)
 	hear("leave", function()
 		net.emit("xel_character:leave")
 	end)
