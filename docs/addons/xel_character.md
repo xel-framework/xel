@@ -21,7 +21,7 @@ It uses `skin.make`, `peds.place` with `pieces` and `ped.hide`, which no release
 - With [`everyone`](#settings), every new character makes their own face: Ready-made isn't offered, and a character that
   still has a ready-made look comes here the next time it plays, once.
 - The player is out of sight meanwhile, and someone stands in for them: made again at each choice, in about a second. The player is made once, at the end.
-- Drag to turn the person, use the wheel to zoom. **Before** shows who they were when the screen opened, **Undo** goes one step back, **Random** picks someone.
+- Drag to turn the person, use the wheel to zoom. **Before** shows who they were when the screen opened, **Undo** goes one step back, Escape leaves without a change (not when making a new character), **Random** picks someone.
 - The look stays with the character: after a death, after coming back, on every restart.
 - Nobody is ever undressed: underwear, a top, trousers and shoes are always there. A dress takes the place of the top and the trousers.
 - In the **Tattoos** and **Body** tabs the person wears light clothes, so that the skin shows, and turns to the side of the tattoo. Their own clothes are back in the other tabs.

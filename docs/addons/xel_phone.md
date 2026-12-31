@@ -94,6 +94,7 @@ maps them so, and the game shows those two beside the phone. A script can read E
 | Lists of Messages and Contacts, a contact's page, a call | They work with any mapping |
 | Writing | Enter sends, Backspace erases, and gives up when nothing is left; Escape gives up |
 | R in Messages | A photo to send, or the page of whoever the finger is on, with any mapping |
+| Escape, anywhere else in the phone | Puts it away, and the game's pause menu stays closed. On any mapping: the game puts it away at the least wound, so one point of health is taken and given back within half a second |
 | The home screen, opening an app or a conversation, leaving them | Only if the player's own key file gives them to the phone |
 
 Where that file has a section for the keys on foot, these two lines are enough, and the game then shows Enter and Backspace beside the phone. They do

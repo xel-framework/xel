@@ -51,6 +51,27 @@ resource, and say it again at least every three seconds: if your script stops, e
 
 Menus, forms and messages still show. The game's own mini-map does too: the platform has no way to hide it.
 
+## Escape
+
+While anything is open, Escape closes it or goes one step back, and the game's pause menu stays away until the key is up again. `xel_core` sees to
+it for every resource, in one place:
+
+- **A page that has the keyboard** (`SetNuiFocus(true, ...)`) **or keys taken with `input.capture`**: nothing to do but close it on Escape.
+- **What leaves the player their keys** (`SetNuiFocusKeepInput(true)`, something in their hands): read Escape yourself, and say while it is there that
+  the key is yours, at least every three seconds:
+
+```lua
+set_interval(1000, function()
+	if my_thing_is_open then
+		call("xel_core", "keepEscape", "my_resource", true)
+	end
+end)
+```
+
+Call it at once as it opens too, and with `false` as it closes. Nothing is remembered: when a page closes or crashes, or its resource stops, Escape is the
+game's again by itself. A key held down longer than ten seconds is let go of too. The Menu button of a controller closes nothing of XEL's, and does what it
+did. While the player lies on the ground all their keys are held, Escape's too, as before.
+
 ## A sound that goes on
 
 A phone that rings, or the tone of a call: XEL's page plays it over and over, with nothing on the screen. Only that player hears it. From a

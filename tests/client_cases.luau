@@ -1042,6 +1042,45 @@ case("a menu leaves the player free: no focus, no mouse, only its own keys", fun
 	eq(next(HOST.hidden), nil) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil) eq(HOST.blocked.INPUT_PHONE, nil) eq(HOST.blocked.INPUT_DUCK, nil)
 end)
 
+case("Escape closes what is open and never opens the game's menu, whoever opened it, and is given back every time", function()
+	local function kept() return HOST.blocked.INPUT_FRONTEND_PAUSE == true and HOST.blocked.INPUT_FRONTEND_PAUSE_ALTERNATE == true end
+	local function free(how) HOST.wait(0.6) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, how) eq(HOST.blocked.INPUT_FRONTEND_PAUSE_ALTERNATE, nil, how) end
+	HOST.press("w") free("nothing open")
+	-- Another resource's page or its own keys: the platform says so, and the script does nothing for it.
+	HOST.busy = true HOST.frame() assert(kept(), "a page of another resource")
+	HOST.busy = false HOST.frame() assert(kept(), "the key that closed it is still going up")
+	free("its page went, closed or crashed")
+	-- Held down: not until it is up, however long, and not for ever should the key be stuck.
+	HOST.busy = true HOST.frame()
+	HOST.held_keys = { escape = true } HOST.busy = false HOST.wait(5) assert(kept(), "held for five seconds")
+	HOST.held_keys = nil HOST.frame() eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "up")
+	HOST.busy = true HOST.frame() HOST.held_keys = { escape = true } HOST.busy = false HOST.wait(11) free("a stuck key") HOST.held_keys = nil
+	-- One that leaves the player their keys says so, again and again; forgotten once it stops saying it.
+	local keep = HOST.provided.keepEscape
+	eq(keep("my_page", true), true) HOST.frame() assert(kept(), "said so")
+	keep("my_page", false) free("took it back")
+	keep("my_page", true) HOST.wait(2) assert(kept()) HOST.wait(1.2) free("its resource stopped")
+	eq(keep(5, true), false) eq(keep("", true), false) eq(keep(string.rep("x", 65), true), false) free("a bad name")
+	-- The game's menu is up all the same: its keys are its own.
+	HOST.busy = true HOST.frame() HOST.map_open = true HOST.frame() eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "can't be left")
+	HOST.map_open, HOST.busy = false, false free("after the game's menu")
+	-- A controller's Menu button is the same action, and closes nothing here.
+	HOST.pad = "a" HOST.frame() HOST.pad = nil HOST.busy = true HOST.frame() eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "Menu on a controller")
+	HOST.busy = false HOST.press("w")
+	-- Every way a menu of ours goes.
+	HOST.server("xel:ui:menu", "e1", { title = "Held", hold = true, items = { { label = "x" } } }) HOST.frame() assert(kept())
+	HOST.route("menuClose", { id = "e1" }) free("closed")
+	HOST.server("xel:ui:dialog", "e2", { title = "Amount", fields = {} }) HOST.frame() assert(kept())
+	HOST.server("xel:ui:close", "e2") free("closed by the server")
+	-- The page itself fails with a form open: no key reaches it, so the game's menu is there; then it comes back, and the form with it.
+	HOST.server("xel:ui:dialog", "e3", { title = "Amount", fields = {} }) HOST.frame() assert(kept())
+	HOST.persistent = nil
+	emit("nui_unloaded") free("nobody hears Escape, and it is kept")
+	eq(HOST.focus, false) HOST.wait(1) eq(HOST.persistent, true, "not loaded again")
+	HOST.route("ready", {}) HOST.frame() eq(HOST.focus, true, "the form is lost") assert(kept())
+	HOST.server("xel:ui:close", "e3") free("closed after that")
+end)
+
 case("a step back: the script is told, and the menu stays up until the one before comes", function()
 	HOST.server("xel:ui:menu", "b1", FREE)
 	HOST.route("menuBack", { id = "b1" })
@@ -1183,6 +1222,7 @@ case("on the ground: lifted before the game does it, held there, and up when the
 	HOST.wait(2)
 	eq(HOST.revived, true, "lifted")
 	eq(HOST.anim.dict, "lying@male_a") eq(HOST.captured, true, "can walk away")
+	HOST.busy = true HOST.wait(0.5) eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "no pause menu for minutes, with nothing to close") HOST.busy = false
 	HOST.server("xel:body:anim", "eat")
 	eq(HOST.anim.clip, "base", "eats while down")
 	-- A form that closes meanwhile doesn't give the keys back.

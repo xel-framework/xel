@@ -195,12 +195,24 @@ local BUTTONS = { "up", "down", "left", "right", "a", "b", "y", "lb", "rb" }
 -- What LB, RB, A and B do in the game: taking cover, the weapons, a jump, crouching. Seen in the game: hiding the buttons isn't always enough.
 local ACTIONS = { "INPUT_COVER", "wheel", "attack", "jump", "INPUT_DUCK" }
 local hiding, let_go = false, -10
+-- Escape lets it go, and doesn't open the game's menu: the core sees to it, asked again at least every three seconds.
+local function keep_escape(on_: boolean)
+	if type(call) == "function" then
+		pcall(call, "xel_core", "keepEscape", "xel_housing", on_)
+	end
+end
+set_interval(1000, function()
+	if hiding then
+		keep_escape(true)
+	end
+end)
 -- To the game a keyboard is a controller: the arrows, Enter and Backspace are its buttons, and it would use them too.
 local function keep_keys(on_: boolean)
 	if on_ == hiding then
 		return
 	end
 	hiding = on_
+	keep_escape(on_)
 	if type(input.hide_pad) == "function" then
 		for _, button in BUTTONS do
 			input.hide_pad(button, on_)
@@ -351,7 +363,7 @@ on("tick", function()
 			hint()
 		end
 		if t - held.since > 0.4 then -- the key that chose it in the menu is still down
-			if hit("b", "backspace") then
+			if hit("b", "backspace") or input.pressed("escape") then
 				net.emit("xel_housing:put", false)
 				let()
 				return hint()

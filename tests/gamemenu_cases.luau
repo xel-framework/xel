@@ -133,6 +133,26 @@ if GAME and not OFF then
 		HOST.wait(0.5)
 	end)
 
+	case("Escape closes the game's list too, and the game's menu stays away until the key is up", function()
+		HOST.press("w") HOST.wait(0.6)
+		eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "nothing open")
+		ask("e", { title = "x", back = true, game = true, items = { { label = "One" }, { label = "Two" } } })
+		HOST.frame()
+		eq(HOST.blocked.INPUT_FRONTEND_PAUSE, true, "Escape opens the game's menu over the list")
+		HOST.held_keys = { escape = true }
+		HOST.press("escape")
+		eq(select(2, told()), false, "closed, all of it")
+		HOST.wait(1.5)
+		eq(list, nil, "still there") eq(HOST.blocked.INPUT_FRONTEND_PAUSE, true, "the key is still down")
+		HOST.held_keys = nil HOST.frame()
+		eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "never given back")
+		-- A controller's Menu button is the same action.
+		HOST.pad = "a" HOST.frame() HOST.pad = nil
+		ask("f", SHORT) HOST.frame()
+		eq(HOST.blocked.INPUT_FRONTEND_PAUSE, nil, "Menu on a controller")
+		key("back") HOST.press("w") HOST.wait(0.6)
+	end)
+
 	case("S held goes on by itself, and round", function()
 		ask("h", SHORT)
 		HOST.held_keys = { s = true }

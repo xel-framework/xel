@@ -102,6 +102,7 @@
       const all = [...screen.querySelectorAll('.answer')], now = all.indexOf(document.activeElement);
       if (k === 'arrowdown' || k === 'arrowup') { all[(now + (k === 'arrowdown' ? 1 : all.length - (now < 0 ? 0 : 1))) % all.length]?.focus(); return true; }
       if (pad && k === 'enter' && now >= 0) { answer(now); return true; }
+      if (!pad && k === 'escape') { post('leave'); return true; } // the test ends there
     } else if (result && (k === 'enter' || k === 'escape')) { post('leave'); return true; }
     return false;
   }

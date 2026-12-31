@@ -119,6 +119,11 @@ case("the game's own crouch, cover and jump wait while a piece is in hand, and a
 	take() HOST.press("backspace") HOST.wait(1) back("let go")
 	-- B is still down a second later: the game would crouch.
 	take() pad = { b = true } HOST.press("backspace") HOST.wait(1) eq(blocked.INPUT_DUCK, true, "given back under their thumb") pad = {} HOST.wait(0.2) back("B is up")
+	-- Escape lets go too, and the core keeps the game's menu away as long as it is asked to.
+	local asked, real = nil, call
+	call = function(r, name, who, on_, ...) if name == "keepEscape" then asked = on_ return true end return real(r, name, who, on_, ...) end
+	take() eq(asked, true, "Escape opens the game's menu") HOST.press("escape") eq(HOST.last("xel_housing:put")[1], false) HOST.wait(1) back("Escape") eq(asked, false, "not given back")
+	call = real
 	-- Dead, gone out, or no longer allowed: the server says that they are done.
 	take() HOST.server("xel_housing:work") HOST.wait(1) back("done") eq(count(made), 1, "what was in their hands stays")
 	HOST.server("xel_housing:work", WORK) input.block, input.pad = nil, nil

@@ -7,6 +7,10 @@
   While dragging, a dashed frame shows where the thing would land, and a long list scrolls near its edge
   ([The items](docs/addons/xel_wheel.md#the-items)).
 - Fixed: on that page, the weapons and clothes of somebody who is searched didn't show. They are under the pockets now, and can be taken.
+- Fixed: Escape opened the game's pause menu over what was open. It closes what is open, or goes one step back, and the pause menu stays away until the
+  key is up: in the menus in the game's own list too, on the screen of the creator, of the clothes shops and of the tattoo parlours, which had no key to leave,
+  in the theory test (it gives it up) and with a piece of furniture in one's hands. It puts the phone away. `xel_core` does it for every resource, others' included
+  ([Escape](docs/xel_core/client/functions.md#escape)).
 - Fixed: with `money.game`, whoever was killed by one of the game's people, or arrested by its police, lost all their cash and $15,000 from the
   bank: the game's own bill, which XEL took for a purchase. Dying costs `death.fee` and nothing else now, and nothing with `death.enabled = false`. What is bought just
   before or after is paid as always ([What the game takes by itself](docs/xel_core/configuration/main.md#what-the-game-takes-by-itself)).

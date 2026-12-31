@@ -294,6 +294,11 @@ function Page.isOpen(): boolean
 	return next(modal) ~= nil or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
 end
 
+-- Whether Escape has something of ours to close. A page that failed shows nothing and hears nothing: the key is the game's until it is back.
+function Page.hearsEscape(): boolean
+	return (Page.works and next(modal) ~= nil) or state.menu ~= nil or TextUI.isOpen() or GameMenu.menuOpen() ~= nil or painted
+end
+
 -- For other resources' own pages: whether a menu, a form or a page of XEL is on the player's screen now, so as not to
 -- draw over it (xel_dev's live panel hides meanwhile). `call("xel_core", "menuOpen")`.
 if type(provide) == "function" then
@@ -846,8 +851,18 @@ if has_page then
 	route("respawn", function()
 		net.emit("xel:respawn")
 	end)
+	-- It failed: this page is kept loaded otherwise. Loaded again by itself, a moment later should it fail over and over, and what
+	-- was open is there once more ("ready").
+	local again = 1
 	on("nui_unloaded", function()
 		Page.works = false
+		focus()
+		set_timeout(again * 1000, function()
+			if not Page.works then
+				SetNuiPersistent(true)
+			end
+		end)
+		again = math.min(again * 2, 60)
 	end)
 end
 
