@@ -476,6 +476,7 @@ const UI = (() => {
     if (next === front) return;
     front = next;
     wanted = null;
+    mark(null);
     if (front) front.land?.();
     else document.activeElement?.blur?.();
     insist();
@@ -491,6 +492,25 @@ const UI = (() => {
   let insisting = [];
   let returned = []; // when it was last put back: two sides pulling at it must not go on for ever
   const visited = new WeakSet(); // fields that had the focus, and so a caret to keep
+
+  // While the game is behind another window, or has only just come back, the browser turns every request for the focus
+  // down without a word. The keys still come then (the Luau side hands them over), and they need a place to
+  // start from: the control that should have had the focus is marked, looks and counts as if it had, until one really has.
+  let marked = null;
+  function mark(el) {
+    if (el === marked) return;
+    marked?.removeAttribute('data-at');
+    marked = el;
+    if (!el) return;
+    el.setAttribute('data-at', '');
+    el.dispatchEvent(new FocusEvent('focus'));
+  }
+  // The control the keys are on.
+  function current() {
+    const active = document.activeElement;
+    if (active && active !== document.body) return active;
+    return marked && front?.el.contains(marked) && isUsable(marked) ? marked : active;
+  }
 
   function insist() {
     for (const timer of insisting) clearTimeout(timer);
@@ -510,10 +530,12 @@ const UI = (() => {
     if (!el?.isConnected || !front.el.contains(el) || !isUsable(el)) { front.land?.(); return; }
     const caret = isTyping(el) && visited.has(el) ? [el.selectionStart, el.selectionEnd] : null;
     el.focus({ preventScroll: true });
+    if (document.activeElement === el) mark(null);
     if (caret) el.setSelectionRange(...caret);
   }
 
   document.addEventListener('focusin', ({ target }) => {
+    mark(null);
     if (!front?.el.contains(target)) return;
     wanted = target;
     visited.add(target);
@@ -536,6 +558,7 @@ const UI = (() => {
     if (!el) return false;
     if (front?.el.contains(el)) wanted = el;
     el.focus({ preventScroll: true });
+    mark(document.activeElement !== el && front?.el.contains(el) && isUsable(el) ? el : null);
     el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     return true;
   }
@@ -545,7 +568,7 @@ const UI = (() => {
   // equally near, the one that starts on the same line wins, so a form leads to its main button.
   function step(root, direction) {
     const all = stops(root);
-    const from = document.activeElement;
+    const from = current();
     if (!all.includes(from)) return focus(all[0]);
     const vertical = direction === 'up' || direction === 'down';
     const forward = direction === 'down' || direction === 'right';
@@ -582,7 +605,7 @@ const UI = (() => {
       if (action === 'erase') return false;
       if (action === 'escape') action = 'back';
     }
-    const active = document.activeElement;
+    const active = current();
     const el = active !== front.el && front.el.contains(active) ? active : null;
     // The field first: one for an amount goes on with A, else the board would come back each time it is closed.
     if (el?.onAct?.(action)) return true;
@@ -617,7 +640,7 @@ const UI = (() => {
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
     setInput('keys');
-    const el = document.activeElement;
+    const el = current();
     const typing = isTyping(el);
     const action = Object.hasOwn(KEYS, e.key) ? KEYS[e.key] : null;
     if (!action || (typing && TEXT_KEYS.includes(e.key))) {
@@ -1298,7 +1321,7 @@ const UI = (() => {
 
   return {
     t, has, list, number, text, count, money, weight, date, h, cap, picture, itemPicture, hint, post, errorText, handlers, onInit,
-    layer, focus, stops, step, board, choice, notify, setInput, svg, disc,
+    layer, focus, current, stops, step, board, choice, notify, setInput, svg, disc,
     redrawHud: drawHud, samples,
     get hudOff() { return hudMode === 'off'; },
     get hudMode() { return hudMode; },

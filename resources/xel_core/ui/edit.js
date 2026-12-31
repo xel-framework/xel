@@ -532,8 +532,8 @@
   function draw() {
     if (!editing) return;
     const scrolled = panel?.dataset.scene === scene ? panel.querySelector('.parts').scrollTop : 0;
-    const key = document.activeElement?.dataset?.key;
-    const onFrame = document.activeElement?.dataset?.piece;
+    const key = UI.current()?.dataset?.key;
+    const onFrame = UI.current()?.dataset?.piece;
     values = [];
     const all = of(scene).filter(there);
     frames = Object.fromEntries(all.map((id) => {

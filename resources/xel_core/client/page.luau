@@ -67,10 +67,12 @@ function Page.walks(): boolean
 	return true
 end
 
+local later = false -- something else had the keys: asked again on the next frame
 local function focus()
 	if not has_page then
 		return
 	end
+	later = false
 	local want = Page.works and next(modal) ~= nil and now() >= screen_until
 	local free = want and Page.walks()
 	local keys = want and not free
@@ -78,7 +80,8 @@ local function focus()
 	if want ~= focused or (want and keys ~= has_keys) then
 		set_typing(false)
 		if want and not focused and type(input.overlay_busy) == "function" and input.overlay_busy() then
-			return -- the console or a menu of the platform is open: later
+			later = true -- the console or a menu of the platform is open, or the loading screen let go of the keys only now
+			return
 		end
 		if want then
 			SetNuiFocusKeepInput(true) -- so that this side can read the keys
@@ -98,6 +101,9 @@ end
 
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
 on("tick", function()
+	if later then
+		focus()
+	end
 	if not typing then
 		return
 	end

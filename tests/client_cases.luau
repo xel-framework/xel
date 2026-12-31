@@ -1573,6 +1573,17 @@ case("a loading screen of another resource: the mouse is left to it while it say
 	-- Gone: back at once. A screen that stops saying so: back within a few seconds.
 	screen(false)
 	eq(HOST.focus, true, "not taken back when the screen went")
+	-- The platform still says "busy" for the frame in which the screen let go: the very next one takes them, not the next look
+	-- 0.7 seconds later.
+	HOST.focus = false
+	screen(true)
+	HOST.busy = true
+	screen(false)
+	eq(HOST.focus, false, "taken while the platform says something else has the keys")
+	HOST.busy = false
+	HOST.frame()
+	eq(HOST.focus, true, "not taken on the next frame")
+	eq(HOST.typing, true, "the keys are not read on this side")
 	HOST.focus = false
 	screen(true)
 	HOST.wait(4)
