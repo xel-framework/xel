@@ -380,7 +380,7 @@ Players are warned below 20, and at zero.
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill, and no call to the ambulance |
+| `death.enabled` | boolean | `true` | Someone who dies stays down until somebody helps, or until they give up. `false`: the game's own respawn. Then there is nobody to rescue, no bill of any kind, not even the game's own, and no call to the ambulance |
 | `death.seconds` | number | `180` | How long before they may give up and go to the hospital. 600 at most: after 10 minutes the platform gets people up by itself |
 | `death.fee` | number | `500` | What that costs. If they have less, all they have. Getting up without help in any other way costs the same: only a rescue, `/revive` or a script's revive is free |
 | `death.account` | string | `"bank"` | Where it is taken |
@@ -389,6 +389,9 @@ Players are warned below 20, and at zero.
 | `death.carry` | boolean | `true` | Anyone may pick up someone who is down and carry them on their shoulders, with the game's own key and gestures. `false`: nobody can |
 
 They wake up at the nearest [`hospital`](../places.md#hospital) place. Without one, where they lie.
+
+`death.fee` is all that dying costs. The game has a bill of its own: see
+[What the game takes by itself](#what-the-game-takes-by-itself).
 
 Someone down lies there as a body, for everyone, and the platform keeps them there. Whoever stands by them gets the game's own
 key to pick them up; the same one puts them down. They are still down wherever they are put. Someone in handcuffs carries nobody.
@@ -421,6 +424,17 @@ with the character's cash, at the price the game shows. **A gun bought at a coun
 it. Else it is taken off, and **the money doesn't come back by itself**: only the player's game says what was bought and that the gun is
 gone, and a changed game could keep both. The player is told to ask the staff, whose log (`/admin`, Server, Staff log, and the console) says who
 paid how much, for which gun and why it was refused, for each payment of $100 or more. `/addmoney` gives it back.
+
+#### What the game takes by itself
+
+Whoever is killed by one of the game's people, or arrested by its police, is billed by the game: all their cash, and $15,000 of the bank
+(seen in the game on build 215). That is no purchase. XEL doesn't book it, and gives the game its money back within about half a second, with
+`death.enabled` and without. Dying costs [`death.fee`](#death), an arrest by the game's police nothing. If you want one to cost something, do it in a
+script, with the platform's `player_busted`. Each time, the server's console says who, and how much.
+
+The platform says how much changed, not why, so XEL goes by the moment: what goes between a death, or an arrest, and the instant
+they are back is the bill, as nobody can buy anything then. What was bought just before is paid, even told late, and so is what they buy once they are up.
+It is done for a death or an arrest the platform tells of. Money the game would take in any other way can't be told from a purchase, and is booked as one.
 
 #### The game's gun shops
 

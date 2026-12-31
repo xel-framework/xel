@@ -24,6 +24,11 @@ if register_command then
 		end
 		print("has " .. n)
 	end)
+	register_command("t_busted", function(_, w) emit("player_busted", player(tonumber(w[1])), { wanted = 1 }) print("busted") end)
+	register_command("t_death", function(_, w)
+		Config.death.enabled, Config.death.seconds = w[1] == "on", tonumber(w[2])
+		print("death set")
+	end)
 	register_command("t_most", function(_, w)
 		Config.weapons.most = w[1] == "on" and { handguns = 2, longGuns = 2, thrown = 10 } or false
 		print("most set")
@@ -343,6 +348,68 @@ await test('at a gun shop: one gun too many of a kind, or no room for it, is not
   await run(`t_clear ${ann.id} revolver_wcr1`, /cleared/); await shows('room for one', M1922, hash(SHOTGUN));
   await run('t_room 12', /room set/); await run(`t_clear ${ann.id} pistol`, /cleared/); await run(`t_clear ${ann.id} duffelbag`, /cleared/);
   from = ann.events.length; ann.move(was ?? [0, 0, 10]); await until('gone', () => told(from).at(-1)?.[0] === false, 4000);
+});
+
+// Killed by one of its people, or arrested, the game takes all the cash and $15,000 of the bank, and its report is like a purchase's.
+const says = (what, cash, bank) => ann.emit(`xel:bill:${what}`, cash, bank);
+const die = async () => { ann.order({ do: 'died' }); await until('down', () => ann.data.metadata.isDead === true); await sleep(150); };
+const up = async () => { await s.run(`revive ${ann.id}`); await until('up', () => ann.data.metadata.isDead === false); ann.order({ do: 'respawned' }); await sleep(700); };
+const rich = async () => { await s.run(`setmoney ${ann.id} cash 4000`, /cash/); await s.run(`setmoney ${ann.id} bank 20000`, /bank/); await has(4000, 20000, 'the money'); };
+const quiet = () => sleep(1300); // no report of theirs just before
+
+await test('what the game takes for a death is put back, and what is bought before and after is paid', async () => {
+  await rich(); await game(-50, 0); await has(3950, 20000, 'just before');
+  await quiet(); await die();
+  await game(0, -1700); await has(3950, 18300, 'bought as they fell, told a moment later');
+  await quiet(); says('fell', 3950, 18300);
+  const back = await game(-3950, -15000);
+  if (back.cash !== 3950 || back.bank !== 18300) throw new Error(JSON.stringify(back));
+  says('back', 0, 3300); await sleep(300); await has(3950, 18300, 'nothing taken');
+  await up(); await game(-20, -300); await has(3930, 18000, 'bought as soon as they are up');
+});
+
+await test('a purchase told together with the bill is paid, the rest put back', async () => {
+  await rich(); await quiet(); await game(-50, 0); await die(); // the next one waits half a second in their game
+  says('fell', 3886, 20000); await game(-3950, -15000); await has(3886, 20000, 'the $64 they had just spent');
+  await game(-10, 0); await has(3886, 20000, 'still on the ground');
+  says('back', 0, 5000); await up(); await game(-100, 0); await has(3786, 20000, 'on their feet');
+});
+
+await test('the bill told after the life came back: that much and no more', async () => {
+  await rich(); await quiet(); await die(); says('fell', 4000, 20000); await sleep(200); says('back', 0, 5000);
+  await game(-4000, -15900); await has(4000, 19100, '$900 more than the bill');
+  await game(-100, 0); await has(3900, 19100, 'the bill counts once'); await up();
+});
+
+await test('dying without a bill refunds nothing, nor does saying so without dying', async () => {
+  await rich(); await quiet(); await die(); says('fell', 4000, 20000); await sleep(200); says('back', 4000, 20000);
+  await sleep(200); await up(); await game(-300, 0); await has(3700, 20000, 'bought at once');
+  await quiet(); says('fell', 3700, 20000); await game(-200, 0); says('back', 0, 0); await game(-100, 0); await has(3400, 20000, 'nobody died');
+  for (const bad of [[-5, 1], ['a', {}], [null], [1e12, 1e12]]) { says('fell', ...bad); says('back', ...bad); }
+});
+
+await test('a game that says nothing of it: known by its moment', async () => {
+  await rich(); await quiet(); await die(); await game(-30, 0); await has(3970, 20000, 'just bought');
+  await sleep(900); await game(-3970, -15000); await has(3970, 20000, 'the bill');
+  await up(); await sleep(1500); await game(-70, 0); await has(3900, 20000, 'later');
+});
+
+await test('an arrest costs nothing either', async () => {
+  await rich(); await quiet(); await s.run(`t_busted ${ann.id}`, /busted/); await game(-40, 0); await has(3960, 20000, 'just before');
+  await quiet(); says('fell', 3960, 20000); await game(-3960, -15000); await has(3960, 20000, 'the bill');
+  says('back', 3960, 20000); await sleep(200); await game(-60, 0); await has(3900, 20000, 'afterwards');
+});
+
+await test('giving up costs death.fee and nothing else; with death.enabled = false, nothing at all', async () => {
+  await s.run('t_death on 1', /death set/); await rich(); await quiet(); await die();
+  says('fell', 4000, 20000); await game(-4000, -15000); says('back', 0, 5000); await sleep(1200);
+  ann.emit('xel:respawn'); await until('up', () => ann.data.metadata.isDead === false); ann.order({ do: 'respawned' }); await has(4000, 19500, 'the fee');
+  await sleep(700); await s.run('t_death off 180', /death set/); await rich(); await quiet();
+  ann.order({ do: 'died' }); await sleep(700); says('fell', 4000, 20000); await sleep(300); ann.order({ do: 'respawned' });
+  await game(-4000, -15000); await has(4000, 20000, 'no bill'); says('back', 4000, 20000);
+  await sleep(200); await game(-25, 0); await has(3975, 20000, 'a purchase'); if (ann.data.metadata.isDead) throw new Error('down');
+  await s.run('t_death on 180', /death set/);
+  await s.run(`setmoney ${ann.id} cash 300`, /cash/); await s.run(`setmoney ${ann.id} bank 0`, /bank/); await has(300, 0, 'as before');
 });
 
 await test('nonsense changes nothing', async () => {
