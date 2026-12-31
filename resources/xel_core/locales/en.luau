@@ -473,6 +473,7 @@ Locales.en = {
 	["weapon.counterRoom"] = "You have no room on you for some of the guns sold here. Make some to buy them.",
 	["weapon.noRoom"] = "No room in your pockets for that gun. The {amount} paid doesn't come back by itself: ask the staff, it is in their log.",
 	["weapon.mostGuns"] = "You carry as many guns of that kind as you can. The {amount} paid doesn't come back by itself: ask the staff, it is in their log.",
+	["weapon.unpaidRounds"] = "Those rounds weren't paid for: they are out of your gun again.",
 	["meal.busy"] = "Finish what is in your hand first.",
 	["meal.noRoom"] = "No room in your pockets: it stays in your hand.",
 	["meal.pocketed"] = "{what}: in your pockets.",

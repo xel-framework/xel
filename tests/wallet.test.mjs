@@ -263,7 +263,7 @@ await test('at a gun shop: what is hidden, and the guns of the locker as items',
   await game(-30, 0); await until('asked again once paid', () => ann.events.slice(from2).some(e => e.name === 'xel:rounds:again')); await says(120, 120);
   await s.run(`addmoney ${ann.id} cash 30`, /cash/); await sleep(32000); from2 = ann.events.length;
   await says(150, 120); await sleep(21000); if (!ann.events.slice(from2).some(e => e.name === 'xel:rounds:again')) throw new Error('never asked again');
-  await says(150, 120); if (asked(from2).at(-1) !== 120) throw new Error('never paid, and still in the gun');
+  await says(150, 120); if (asked(from2).at(-1) !== 120) throw new Error('never paid, and still in the gun'); await ann.told(/weren't paid for/, from2);
   ann.order({ do: 'hold', weapon: '5595784f' });
   if (await count('pistol') !== 1) throw new Error('two pistols');
   // Two at once, paid in one report.

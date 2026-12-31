@@ -79,6 +79,8 @@
 - Rounds of the game's own no longer stay in a gun: walking over somebody the game killed, or over rounds on the ground, gave free ones. Only what
   comes from the server counts, a payment at a counter of the game's gun shops included, and a gun that never had rounds of XEL's is empty.
   `weapons.groundRounds = true` gives the game's rounds back ([Rounds of the game's own](docs/xel_core/configuration/guns.md#rounds-of-the-games-own)).
+- Fixed: with the seller of a gun shop attacked or dead, the game gave free rounds off its shelf, again and again. That button is gone. Where the
+  platform can't hide it, the rounds go as before, and the player now reads why.
 - New pictures for the items, in one style, in XEL's own inventory too.
 - For an inventory of your own look: `view.bag`, `other.only`, `inventoryNotice`, `call("xel_core", "glass", ...)`, and `{ pad = true }`
   for one that knows a controller.
