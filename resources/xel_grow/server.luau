@@ -1369,6 +1369,7 @@ XEL.registerPlaceType("grow_buyer", {
 			description = say("purityRow", { purity = line.purity }) .. effects_words(line.metadata) .. " · "
 				.. say("each", { price = XEL.money(worth(line.name, line.purity, 1, line.metadata)) }),
 			right = XEL.money(line.worth),
+			item = line.name,
 			value = i,
 			worth = line.worth,
 			short = `{line.count} × {label_of(line.name)}, {say("purityRow", { purity = line.purity })} ({XEL.money(line.worth)})`,

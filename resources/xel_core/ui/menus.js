@@ -42,14 +42,16 @@
     const drawn = (item) => Object.hasOwn(ICONS, text(item.icon)) || Object.hasOwn(ART, text(item.icon));
     const blipped = (item) => blipAt.has(text(item.blip));
     const blips = items.some(blipped);
-    const pictures = blips || items.some(drawn);
+    const pictures = blips || items.some((item) => drawn(item) || text(item.item));
+    // `item`: a thing the server has a picture of its own for. Until it is there, the row is as it would be without.
+    const plain = (item) => (drawn(item) ? UI.picture(text(item.icon)) : h('span', { class: 'icon', 'aria-hidden': 'true' }));
     shown.rows = items.map((item, i) => h('div', {
       class: 'row', role: 'option', id: `menu-${i}`, 'aria-disabled': String(item.disabled === true),
       onmousemove: () => moveTo(i),
       onclick: () => { if (isOpen(i)) { moveTo(i); choose(); } },
     },
       pictures ? h('span', { class: blips ? 'picture blips' : 'picture' },
-        blipped(item) ? blipPicture(text(item.blip)) : drawn(item) ? UI.picture(text(item.icon)) : null) : null,
+        blipped(item) ? blipPicture(text(item.blip)) : text(item.item) ? OwnPictures.draw(text(item.item), () => plain(item)) : drawn(item) ? plain(item) : null) : null,
       h('span', { class: 'words' }, h('span', { class: 'name' }, text(item.label)),
         text(item.description) ? h('span', { class: 'about' }, text(item.description)) : null),
       text(item.right) ? h('span', { class: 'right' }, text(item.right)) : null));

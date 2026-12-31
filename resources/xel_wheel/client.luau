@@ -188,8 +188,29 @@ local function show(more)
 	SendNUIMessage(more)
 end
 
+-- The server's own pictures of items (ui/pictures.js): xel_core has them, and says when they are others. An older one doesn't know.
+local function core(name: string, ...)
+	local ok, a, b = pcall(call, "xel_core", name, ...)
+	if ok then
+		return a, b
+	end
+	return nil, nil
+end
+RegisterNUICallback("itemImages", function(d, cb)
+	cb({ files = (core("itemImages", type(d) == "table" and d.names or {})) })
+end)
+RegisterNUICallback("itemImage", function(d, cb)
+	local text, parts = core("itemImage", type(d) == "table" and d.file, type(d) == "table" and d.part)
+	cb({ text = text, parts = parts })
+end)
+RegisterNUICallback("itemImageBad", function(d, cb)
+	cb({ ok = true })
+	core("itemImageBad", type(d) == "table" and d.file)
+end)
+
 local function opening(tab: number)
-	return { open = true, tab = tab, glass = glass(true), rounds = rounds(), text = words(), stats = Config.stats, pad = by_pad, keys = if by_pad then Config.pad else Config.keys }
+	local _, pictures = core("itemImages", {})
+	return { pictures = pictures, open = true, tab = tab, glass = glass(true), rounds = rounds(), text = words(), stats = Config.stats, pad = by_pad, keys = if by_pad then Config.pad else Config.keys }
 end
 
 -- Straight to the items: a boot, a storage, somebody's bag. The weapons' half isn't there meanwhile.

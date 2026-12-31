@@ -66,6 +66,8 @@ body.open.glass { background: none; }
 .shot { background: url(items.webp) 0 0 / 1300% 1200%; aspect-ratio: 1; pointer-events: none; filter: drop-shadow(0 1px 1px #0007); }
 /* A long thing is as wide as its place lets it be; its square is higher than the place, and empty there. */
 .tile .shot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(calc(var(--art) * 1.22 * var(--long, 1)), calc(var(--w) * .9)); }
+/* One of the server's own is cut close, where those of the sheet have air around them. */
+.tile .own { width: min(calc(var(--art) * var(--long, 1)), calc(var(--w) * .9)); }
 .tile.foot-on .shot { top: 38%; }
 .wheel .hand .shot { width: 74px; }
 .lift .shot { display: block; width: 74px; }

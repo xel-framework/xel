@@ -11,7 +11,7 @@ const el = (cls, text, style) => {
   if (style) for (const [k, v] of Object.entries(style)) e.style[k] = typeof v === 'number' ? `${v}px` : v;
   return e;
 };
-const drawing = (name) => itemShot(name) ?? (itemArt(name) ? art(itemArt(name)) : icon(itemIcon(name)));
+const drawing = (name) => OwnPictures.draw(name, () => itemShot(name) ?? (itemArt(name) ? art(itemArt(name)) : icon(itemIcon(name))));
 
 // The eight places of the game's wheel, from the top, clockwise: where their middle is on 1400 x 788.
 const PLACES = [[700, 186], [868, 266], [912, 384], [868, 502], [700, 582], [532, 502], [488, 384], [532, 266]];
@@ -412,6 +412,10 @@ addEventListener('message', ({ data: m }) => {
   if (m.text) S.text = m.text;
   if (m.keys) Object.assign(S, { keys: m.keys, pad: m.pad === true });
   if (m.stats) S.stats = m.stats;
+  if (m.pictures && m.pictures !== S.pictures) {
+    if (S.pictures) OwnPictures.reset();
+    S.pictures = m.pictures;
+  }
   if ('glass' in m) S.glass = m.glass;
   if (m.view) {
     told = m.first ? m.view : told + m.view;

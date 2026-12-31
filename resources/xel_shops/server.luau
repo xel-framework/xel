@@ -248,6 +248,7 @@ local function open(player, place)
 					description = licence and say("needsLicence", { licence = Shop.name("licences", licence) }) or item.description,
 					right = if line.service then item.right else XEL.money(line.price),
 					disabled = licence ~= nil,
+					item = not line.service and line.name or nil,
 					value = i,
 				})
 			end
