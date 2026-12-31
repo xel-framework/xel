@@ -3,6 +3,11 @@
 ## 1.2.1
 
 - Fixed: `xel_grow` no longer offers to sell to somebody sitting in a vehicle, and the sale stops if they get into one.
+- In the phone, a contact has a real page (photo or first letter, name, number, **Call**, **Message**, **Change the name**, **Change the number**, **Block**,
+  **Delete the contact**), and so does a call, for whoever calls and whoever is called: who, how it stands, how long, **Answer**, **Refuse**, **Hang up**. **Messages** only
+  writes: calling goes through the contact's page, which opens from a conversation too. An unknown number has the same page, with **Save the number**.
+- Enter chooses and Backspace goes back in the phone's messages, contacts and calls. For the home screen and the other apps, see
+  [The keys](docs/addons/xel_phone.md#the-keys).
 - Fixed: after a restart of `xel_phone`, **Network** and **Photos** could be missing from the phone. Their tiles come back at once now, before the posts
   and photos are read, and what the server couldn't answer is asked for again.
 - New: `xel_housing`. Houses, buildings with flats, hangars, shops and private areas that players buy and sell, with keys for others, a storage,

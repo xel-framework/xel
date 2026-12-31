@@ -15,6 +15,8 @@
 local FEED = "590c3b27" -- the stock screen it borrows
 local BYTES = 255 -- of one text
 local POSTS, THREAD = 100, 8 -- shown at most
+local LETTERS = 12 -- pictures of letters, at most
+local PLAIN = { A = "àáâãäåÀÁÂÃÄÅ", C = "çÇ", E = "èéêëÈÉÊË", I = "ìíîïÌÍÎÏ", N = "ñÑ", O = "òóôõöøÒÓÔÕÖØ", U = "ùúûüÙÚÛÜ", Y = "ýÿÝ" }
 
 local open = {} -- by name: {id, posts, on}
 
@@ -45,9 +47,17 @@ local function clean(value): string?
 end
 PHONE_CLEAN = clean
 
--- The picture of an app of Config.apps, by its resource (with or without "xel_") or its name in icons.luau: its key, or nil.
--- Made once: the game keeps it until it ends.
+-- A picture's key. Made once: the game keeps it until it ends.
 local icons = {}
+local function made(name: string, png: string): string?
+	if icons[name] == nil then
+		local ok, key = pcall(phone.picture, name, png)
+		icons[name] = ok and type(key) == "string" and key or nil -- asked again next time: a restart's old one may still be there
+	end
+	return icons[name]
+end
+
+-- The picture of an app of Config.apps, by its resource (with or without "xel_") or its name in icons.luau: its key, or nil.
 function PHONE_ICON(app): string?
 	local name = app
 	for _, one in Config.apps do
@@ -58,11 +68,30 @@ function PHONE_ICON(app): string?
 	if type(name) ~= "string" or not PHONE_ICONS[name] then
 		return nil
 	end
-	if icons[name] == nil then
-		local ok, key = pcall(phone.picture, name, PHONE_ICONS[name])
-		icons[name] = ok and type(key) == "string" and key or nil -- asked again next time: a restart's old one may still be there
+	return made(name, PHONE_ICONS[name])
+end
+
+-- One of the round pictures of faces.luau.
+function PHONE_FACE(name: string): string?
+	return PHONE_FACES[name] and made("face-" .. name, PHONE_FACES[name])
+end
+
+-- The first letter of a name, for who has no photo. The game holds a few pictures, for everybody's scripts: past LETTERS of
+-- them, and for a name that begins with no letter of those, a head and shoulders.
+local letters = 0
+function PHONE_LETTER(name: string?): string?
+	local one = tostring(name or ""):match("^%s*(" .. utf8.charpattern .. ")") or ""
+	for letter, accents in PLAIN do
+		if one ~= "" and accents:find(one, 1, true) then
+			one = letter
+		end
 	end
-	return icons[name]
+	one = one:upper()
+	if PHONE_LETTERS[one] and (icons["letter-" .. one] or letters < LETTERS) then
+		letters += if icons["letter-" .. one] then 0 else 1
+		return made("letter-" .. one, PHONE_LETTERS[one])
+	end
+	return PHONE_FACE("nobody")
 end
 
 -- Where a tile stands among the added ones, whoever's answer comes first: Config.order, then Config.apps.
@@ -155,6 +184,9 @@ function PHONE_SCREENS.event(e): boolean
 	for _, app in open do
 		if e.app == app.id then
 			local post = app.posts[tonumber(e.post) or 0]
+			if e.entered and not (post and post.button) then
+				return true -- what it opens is the game's to open
+			end
 			if app.on and e.kind == "focus" and e.action == nil then
 				app.on("tile")
 			elseif app.on and (e.kind == "back" or e.kind == "exit") then
