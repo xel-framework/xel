@@ -193,6 +193,20 @@ await test('driven away with the trunk open: closed, and nothing gets in from wh
   await park(bob, car.object, 0, 0, 0);
 });
 
+await test('open, and they get in: closed; standing at it they stay put', async () => {
+  stand(bob, 0, -2.6); await sleep(400);
+  await ask(bob, '/trunk', trunkLabel);
+  same(bob.inventory.still, true, 'held where they are');
+  const from = bob.events.length;
+  await sit(bob, car);
+  await bob.next('xel:client:inventory', a => a[0].open === false, 4000, from);
+  await getOut(bob); await sleep(400);
+  await shut(bob);
+  bob.emit('xel:inv:open');
+  same((await until('the pockets', () => bob.inventory)).still, undefined, 'the pockets alone');
+  await shut(bob);
+});
+
 await test('the glovebox: from the front seats only, small', async () => {
   stand(bob, 0, -2.6); await sleep(400);
   await refused(bob, '/glovebox', /Sit in a vehicle first/);

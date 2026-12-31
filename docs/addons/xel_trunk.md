@@ -14,6 +14,8 @@ have the same trunk open, each seeing what the other does. It closes once they a
 vehicle, or the vehicle is gone: when it drives off with the trunk open, nobody reaches in any more. A glovebox stays open
 on the road.
 
+While a trunk is open, whoever opened it stays where they stand. It closes by itself when they end up in a vehicle.
+
 ## Where it is offered
 
 | `Config.interaction` of `xel_core` | What players get |

@@ -2,6 +2,10 @@
 
 ## 1.2.1
 
+- Fixed: with a keyboard, **F** on XEL's button at an open boot opened the trunk and got into the vehicle too, at the back as in front, and the inventory
+  stayed open behind the wheel. It only opens the trunk now, and one stays where one stands while it is open. The same goes for every button of XEL near a
+  vehicle: a place, a delivery, a door. At a vehicle's door without such a button, the key gets in as before.
+- A trunk closes, and gives the mouse back, when whoever has it open gets into a vehicle anyway.
 - Fixed: `xel_grow` no longer offers to sell to somebody sitting in a vehicle, and the sale stops if they get into one.
 - Fixed: after a restart of `xel_phone`, **Network** and **Photos** could be missing from the phone. Their tiles come back at once now, before the posts
   and photos are read, and what the server couldn't answer is asked for again.
