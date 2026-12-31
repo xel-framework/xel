@@ -1273,6 +1273,13 @@ local function open()
 	if TALKS.tile then
 		pcall(phone.hide, SCREEN)
 	end
+	-- The round pictures, one at a time: a script is stopped when it works too long at once.
+	XEL.thread(function()
+		for name in PHONE_FACES do
+			PHONE_FACE(name)
+			XEL.wait(100)
+		end
+	end)
 end
 
 -- Nothing of the last card's, or of the last character's.
