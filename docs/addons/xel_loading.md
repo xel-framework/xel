@@ -46,6 +46,19 @@ When `xel_core` never says a word in their game, they are told after 30 seconds:
 the server and join again.** A computer that is very busy while the game loads can cause it, and joining again is then
 enough.
 
+## When the core fails to start
+
+The platform stops a script that takes more than half a second by the clock. A computer that stands still for a moment as
+the server starts can cost it `xel_core`, and then nobody gets in. The server half of `xel_loading` sees to it: about 5
+seconds after a core that isn't running, 30 after one that never got ready, it starts it again, three times at most:
+
+```text
+xel_loading: xel_core isn't running: starting it again (1 of 3).
+xel_loading: xel_core still doesn't start: nobody can play. Look above for its errors, then `restart xel_core`.
+```
+
+It does nothing when `xel_core` says it can't use its database, nor when you `stop xel_core` yourself.
+
 ## Your clip and song
 
 The platform sends players at most 6 MiB for a resource, and counts a video or a song a third more than its file: the clip
@@ -147,8 +160,9 @@ programs if they aren't on the path. Leave `video = ""` in `config.luau`: with p
 
 This screen is only the one XEL comes with. A server can have any other, made from nothing, as a resource of its own.
 
-Turn this one off first: in `resources/xel_loading/resource.toml`, `autostart = false`, then `stop xel_loading` in the
-server's window. Then make a folder, here `resources/my_loading/`, with three files. This is a whole loading screen:
+Turn this one's off first: in `resources/xel_loading/config.luau`, `Config.logo = ""`, without a clip or a song, then
+`restart xel_loading` in the server's window. Leave the resource itself running: it also
+[starts `xel_core` again](#when-the-core-fails-to-start) when it must. Then make a folder, here `resources/my_loading/`, with three files. This is a whole loading screen:
 
 ```toml
 description = "My loading screen"
