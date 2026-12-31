@@ -285,9 +285,23 @@ RegisterNUICallback("hello", function(_, cb)
 	cb({ ok = true })
 end)
 
-RegisterNUICallback("alive", function(_, cb)
+-- The browser can have the keyboard and this page not, after the player came back from another window: Enter does nothing
+-- then. Let go of for a moment and taken again, it is the page's.
+local retaken, patience = -math.huge, 3
+RegisterNUICallback("alive", function(data, cb)
 	silent = 0
 	cb({ ok = true })
+	if type(data) ~= "table" or data.focus ~= false then
+		patience = 3
+	elseif state == "on" and not leaving and now() - retaken > patience then
+		retaken, patience = now(), math.min(patience * 2, 24)
+		SetNuiFocus(false, false)
+		set_timeout(100, function()
+			if state == "on" then
+				take()
+			end
+		end)
+	end
 end)
 
 -- The player's own choices, kept for their next visit to this server.

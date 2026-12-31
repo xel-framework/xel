@@ -1597,6 +1597,48 @@ case("a loading screen of another resource: the mouse is left to it while it say
 	eq(screen(nil).joined, true, "after the world was shown")
 end)
 
+case("the browser has the keyboard and the page not: the focus is let go of and taken again, and Enter alone still comes", function()
+	HOST.server("xel:ui:dialog", "k", { title = "x", fields = {} })
+	HOST.wait(1)
+	eq(HOST.focus, true, "a form takes the keys")
+	HOST.route("unfocused", { pressed = true })
+	eq(HOST.focus, false, "not let go of")
+	eq(HOST.typing, true, "the keys go to the game meanwhile")
+	HOST.wait(0.05) HOST.frame()
+	eq(HOST.focus, false, "taken again before the browser saw it go")
+	HOST.wait(0.1) HOST.frame()
+	eq(HOST.focus, true, "not taken again")
+	-- Not over and over.
+	HOST.route("unfocused", { pressed = true })
+	eq(HOST.focus, true, "twice within a second")
+	-- Closed in between: not taken again.
+	HOST.wait(1.5)
+	HOST.route("unfocused", { pressed = true })
+	HOST.route("dialogClose", { id = "k" })
+	HOST.wait(1) HOST.frame()
+	eq(HOST.focus, false, "taken for a form that is gone")
+	-- Enter as a key alone is handed over once, and once too when it comes as text as well.
+	HOST.server("xel:ui:dialog", "k2", { title = "x", fields = {} })
+	HOST.wait(1)
+	local function enters(before, after)
+		local from = #HOST.page
+		HOST.typed = before HOST.press("enter") HOST.typed = after HOST.frame()
+		HOST.wait(0.2) HOST.frame() HOST.wait(0.2) HOST.frame()
+		local n = 0
+		for i = from + 1, #HOST.page do
+			local m = HOST.page[i]
+			if m.action == "typed" then n += select(2, string.gsub(m.text, "\r", "")) end
+		end
+		return n
+	end
+	eq(enters("", ""), 1, "the key alone")
+	eq(enters("\r", ""), 1, "with its text")
+	HOST.wait(0.3)
+	eq(enters("", "\r"), 1, "its text a frame later")
+	HOST.route("dialogClose", { id = "k2" })
+	HOST.wait(0.5)
+end)
+
 case("a loading screen asks for quiet: the camera high above its place meanwhile, back down before it goes", function()
 	local screen, cam = HOST.provided.loadingScreen, { held = false, sets = 0, clears = 0 }
 	camera = {

@@ -669,8 +669,13 @@ const UI = (() => {
     el.setRangeText(put, from, to, 'end');
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  // A screen is open and this page isn't the one with the keyboard: the Luau side can ask for it again.
+  const unfocused = (pressed) => { if (front && !document.hasFocus()) post('unfocused', { pressed }); };
+  setInterval(() => unfocused(false), 700);
+
   handlers.typed = (message) => {
     if ((document.hasFocus() && !message.free) || !front) return;
+    if (!message.free) unfocused(true);
     const field = () => [document.activeElement, wanted].find((el) => isTyping(el) && front?.el.contains(el) && isUsable(el));
     setInput(message.pad ? 'pad' : 'keys');
     for (const c of text(message.text)) {

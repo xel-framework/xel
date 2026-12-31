@@ -5,6 +5,9 @@
 - Fixed: `xel_grow` no longer offers to sell to somebody sitting in a vehicle, and the sale stops if they get into one.
 - Fixed: after a restart of `xel_phone`, **Network** and **Photos** could be missing from the phone. Their tiles come back at once now, before the posts
   and photos are read, and what the server couldn't answer is asked for again.
+- Fixed: after a player came back to the game from another window, the list of characters could show and take no key until Tab was pressed. It gets the
+  keyboard by itself now, and the arrows, Tab and Enter work meanwhile. The same goes for the other screens of `xel_core` and for Enter on the loading
+  screen. The list also takes the mouse and keyboard as soon as the loading screen is gone, not up to 0.7 seconds later.
 - New: `xel_housing`. Houses, buildings with flats, hangars, shops and private areas that players buy and sell, with keys for others, a storage,
   a wardrobe, a weapon locker, a garage and an inside of their own, among six furnished ones if need be. A real "for sale" sign stands in front of what nobody owns: it is bought there. The owner of a shop has a part of each sale. Staff make them in the game with `/property`.
 - Properties can be furnished: their owner, and those they allow, take out the game's own things, buy furniture, put it down, turn, move, put away and
