@@ -1917,8 +1917,8 @@ net.on("xel:inv:give", function(source, slot, count, target)
 	Core.tell(target, "item.got", { count = n, item = label, name = c.fullname }, "info")
 end)
 
--- What using an item does here, at once.
-local function use_item(source: number, s, c, slot: number, item, use)
+-- What using an item does here, at once. `out`: whether a weapon is in the hand, for who knows better than its game says yet.
+local function use_item(source: number, s, c, slot: number, item, use, out: boolean?)
 	if use then
 		if use.ammo then
 			XEL.thread(function()
@@ -1933,7 +1933,10 @@ local function use_item(source: number, s, c, slot: number, item, use)
 			return
 		end
 		if use.weapon then
-			if Core.weapons.held(c, use.weapon) then
+			if out == nil then
+				out = Core.weapons.held(c, use.weapon)
+			end
+			if out then
 				Core.weapons.putAway(source, use.weapon)
 				return
 			end
@@ -1987,14 +1990,17 @@ net.on("xel:inv:partoff", function(source)
 	end
 end)
 
--- The weapon in the hand is put away, or the last one comes back: a short press of a key.
+-- The weapon in the hand is put away, or the last one comes back: a short press of a key. Each press counts, quick ones too.
 net.on("xel:inv:hand", function(source)
 	local s, c = session(source)
-	local slot = s and XEL.cooldown(source, "use", 0.5) and Core.weapons.toggles(source, c)
+	if not s or not XEL.cooldown(source, "hand", 0.1) then
+		return
+	end
+	local slot, out = Core.weapons.toggles(source, c)
 	local item = slot and c.inventory.items[slot]
 	local def = item and definition(item.name)
 	if def and def.usable then
-		use_item(source, s, c, slot, item, Core.registry.uses[item.name])
+		use_item(source, s, c, slot, item, Core.registry.uses[item.name], out)
 	end
 end)
 

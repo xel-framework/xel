@@ -113,6 +113,14 @@ for (const [takes, photos] of [['true', true], ['false', true], ['false', false]
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// The wheel's key, the inventory's and the controller's stick, with a small stand-in of the game.
+{
+  const file = join(dir, 'wheel.luau'), text = f => readFileSync(join(root, 'resources/xel_wheel', f), 'utf8');
+  writeFileSync(file, `function CLIENT()\n${text('config.luau')}\n${text('stats.luau')}\n${text('client.luau')}\nend\n${readFileSync(join(root, 'tests/wheel_cases.luau'), 'utf8')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // The bag on the back and the badge: the server half of xel_character, with a small stand-in of its own. Anyone may wear a badge here.
 {
   const file = join(dir, 'back.luau');

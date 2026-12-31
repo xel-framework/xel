@@ -1,7 +1,8 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The game's own wheel is off, and this one is on its key. What is in it comes from XEL's server through xel_core's
 -- `inventoryScreen`, and what the player does goes back the same way: a weapon is taken out exactly as from the pockets.
--- XEL's own inventory stays on its own key.
+-- The key of XEL's inventory opens the items here. XEL's own page is left for the controller, which the grid doesn't know, and for a
+-- server without this resource.
 
 local ME = "xel_wheel"
 local can = type(SendNUIMessage) == "function" and type(SetNuiFocus) == "function" and type(input) == "table"
@@ -14,12 +15,16 @@ end
 -- While it is open: what its own keys and the mouse would do in the game. The view stays where it was.
 local STILL = { "attack", "aim", "punch", "grapple", "enter", "INPUT_DUCK", "INPUT_RELOAD", "INPUT_LOOK_LR", "INPUT_LOOK_UD" }
 local PAUSE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" } -- Escape closes this, and must not open the game's menu
+-- The same key, tapped, puts the weapon away or takes it out in the game by itself. With ours on it too, the two undid each other.
+local HOLSTER = "INPUT_TOGGLE_HOLSTER"
 local mode = nil -- "hold": the key is down, let go to choose; "stay": the grid, until it is closed
 local was, pointed = false, nil -- the button of the controller a frame ago; the place its stick last pointed at
 local down = nil -- since when the key is down, before the wheel opens
 local asked = -10 -- when the pockets were last asked for: only that answer is ours
 local again = -10 -- when they were asked for once more: that answer is ours too, though it comes after this has closed
 local painted = false -- XEL's side counts it as open
+local own = -10 -- when XEL's own page was asked for, with the controller: that answer isn't ours
+local half = 1 -- of the page: 1 the weapons, 2 the items
 local view, aim = nil, nil -- the pockets as last seen; the slot of the weapon aimed at, 0 for bare hands
 
 local PART = 24000 -- characters in one message: the page takes no message much longer
@@ -43,6 +48,7 @@ local function claim()
 	if mine ~= ours then
 		ours = mine
 		input.block("wheel", mine)
+		pcall(input.block, HOLSTER, mine)
 	end
 	if ok and yes == true and not mine and not told then
 		told = true
@@ -50,6 +56,9 @@ local function claim()
 	end
 end
 claim()
+if type(SetNuiPersistent) == "function" then
+	SetNuiPersistent(true) -- else the page is loaded at the first press, and shows seconds later
+end
 act("close") -- started again with it open: XEL would go on counting it as open, and open nothing any more
 glass(false)
 set_interval(1000, function()
@@ -219,8 +228,10 @@ local function box(message): boolean
 end
 
 provide("showInventory", function(message)
-	if not mode and now() - math.max(asked, again) > 3 and (message.pad or not box(message)) then
-		return false -- opened by its own key: XEL's page
+	local mine = now() - math.max(asked, again) <= 3 -- asked by our key, and closed before it came
+	if not mode and (now() - own < 3 or message.pad and not mine) then
+		own = -10
+		return false -- for the controller: XEL's page
 	end
 	if not mode then
 		again = -10
@@ -229,11 +240,12 @@ provide("showInventory", function(message)
 	if mode then
 		painted = true
 		if box(message) then
+			half = 2
 			mode = "stay"
 		end
 		show({ rounds = rounds() })
-	elseif box(message) then
-		mode, painted, aim, by_pad = "stay", true, nil, false
+	elseif box(message) or not mine then
+		mode, half, painted, aim, by_pad = "stay", 2, true, nil, false
 		hands(true)
 		pause(true)
 		show(opening(2))
@@ -257,6 +269,14 @@ provide("inventoryNotice", function(n)
 	end
 	return false
 end)
+-- The inventory's key while this is open: from the weapons to the items; there, it closes.
+provide("inventoryKey", function()
+	if mode and half == 1 and not by_pad then
+		SendNUIMessage({ switch = true })
+		return true
+	end
+	return false
+end)
 provide("closeInventory", function()
 	painted = false
 	away()
@@ -266,7 +286,7 @@ local function open(pad_: boolean)
 	if not act("open") then
 		return -- a menu, the map, someone down
 	end
-	asked, mode, aim, by_pad, pointed = now(), "hold", nil, pad_, nil
+	asked, mode, half, aim, by_pad, pointed = now(), "hold", 1, nil, pad_, nil
 	hands(true)
 	pause(true)
 	show(opening(1))
@@ -306,11 +326,12 @@ on("tick", function()
 		return away()
 	end
 	if by_pad and mode == "hold" then
-		if p and math.sqrt(p.rx * p.rx + p.ry * p.ry) > 0.5 then
-			local way = math.floor(math.atan2(p.rx, p.ry) / math.pi * 4 + 8.5) % 8
-			if way ~= pointed then
-				pointed = way
-				SendNUIMessage({ place = way })
+		if p and math.sqrt(p.rx * p.rx + p.ry * p.ry) > 0.4 then
+			-- As with the mouse (ui/aim.js): a little past the border before the place changes.
+			local turn = math.atan2(p.rx, p.ry) / math.pi * 4 -- in places, from the top
+			if not pointed or math.abs((turn - pointed + 4) % 8 - 4) > 0.5 + 4 / 45 then
+				pointed = math.floor(turn + 8.5) % 8
+				SendNUIMessage({ place = pointed })
 			end
 		end
 		for name, b in Config.pad do
@@ -319,8 +340,8 @@ on("tick", function()
 					away()
 					set_timeout(150, function()
 						if not mode then
-							asked, again = -10, -10
-							act("open") -- the answer isn't ours: XEL's own page
+							asked, again, own = -10, -10, now()
+							act("open")
 						end
 					end)
 					return
@@ -359,7 +380,7 @@ route("aim", function(d)
 end)
 -- The weapons go when the key does. The grid stays: there is more to do in it.
 route("tab", function(d)
-	aim = nil
+	aim, half = nil, if d.tab == 2 then 2 else 1
 	if d.tab == 2 then
 		mode = "stay"
 	elseif input.down(Config.key) then
@@ -381,6 +402,8 @@ route("act", function(d)
 		act("give", d.slot, d.count, d.to)
 	elseif d.what == "destroy" then
 		act("destroy", d.slot, d.count)
+	elseif d.what == "fold" or d.what == "partoff" then
+		act(d.what)
 	elseif d.what == "move" then
 		act("move", d.from, d.fromSlot, d.to, d.toSlot, d.count)
 	end

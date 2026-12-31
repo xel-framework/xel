@@ -722,6 +722,88 @@ try {
     try { await run(); console.log(`ok    the wheel's grid: ${name}`); } catch (e) { failed++; console.log(`FAIL  the wheel's grid: ${name}: ${e.message}`); }
     cases.push([]);
   }
+  // The mouse on the wheel: hands' movements played again, and the place each one ends on. A stroke goes one of the eight ways, not quite
+  // straight, in whole pixels, in few long moves (a fast hand, few pictures a second) or many short ones.
+  const STROKES = {
+    'a small one': { len: 30, step: 2, off: 5 }, 'a slow one': { len: 120, step: 1, off: 5 }, 'a fast one': { len: 200, step: 50, off: 6 },
+    'a very fast one': { len: 400, step: 130, off: 6 }, 'a hand that shakes': { len: 140, step: 6, off: 6, shake: 3 },
+  };
+  const strokes = (kind, from, times = 25) => page(`(() => {
+    const { len, step, off, shake = 0.7 } = ${JSON.stringify(STROKES[kind])};
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const about = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+    let at = [0, 0];
+    const to = (x, y) => { at = [Math.round(x), Math.round(y)]; dispatchEvent(new MouseEvent('mousemove', { clientX: at[0], clientY: at[1] })); };
+    const go = (deg, far, by, wild) => {
+      const [x, y] = at, a = (deg * Math.PI) / 180;
+      for (let d = by; d < far + by; d += by) { const n = Math.min(d, far); to(x + Math.sin(a) * n + about() * wild, y - Math.cos(a) * n + about() * wild); }
+    };
+    return Array.from({ length: 8 }, (_, way) => {
+      let hits = 0;
+      for (let i = 0; i < ${times}; i++) {
+        dispatchEvent(new MessageEvent('message', { data: { open: true, tab: 1 } }));
+        to(960, 540);
+        if (${from === 'elsewhere'}) go(((way + 2 + (i % 5)) % 8) * 45, 150, 5, 0.7);
+        go(way * 45 + about() * off, len, step, shake);
+        hits += place === way;
+      }
+      return Math.round((hits / ${times}) * 100);
+    });
+  })()`);
+  for (const [name, run] of [
+    ['each of the eight places is as easy to reach, however the hand moves', async () => {
+      await wheel({}, carried); await say({ open: true, tab: 1 });
+      for (const kind of Object.keys(STROKES)) {
+        for (const from of kind === 'a small one' ? ['the middle'] : ['the middle', 'elsewhere']) {
+          const hits = await strokes(kind, from);
+          if (process.env.VERBOSE) console.log(`      ${kind}, from ${from}: ${hits.join(' ')} %`);
+          if (Math.min(...hits) < (kind === 'a slow one' && from === 'elsewhere' ? 70 : 88)) throw new Error(`${kind}, from ${from}: ${hits.join(' ')} % from the top, clockwise`);
+        }
+      }
+    }],
+    ['with the browser\'s own mouse too, and what is aimed at is told once', async () => {
+      for (let way = 0; way < 8; way++) {
+        await wheel({}, carried); await say({ open: true, tab: 1 }); await page('(posts.length = 0)');
+        const a = (way * Math.PI) / 4;
+        for (let d = 0; d <= 60; d += 6) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 500 + Math.sin(a) * d, y: 400 - Math.cos(a) * d });
+        await sleep(40);
+        eq(await page('place'), way, 'the place');
+        if (way) eq((await asked()).filter(([route]) => route === 'aim').length, 1, 'told');
+      }
+    }],
+    ['on a border it doesn\'t flicker, and a hand that stays leaves it where it is', async () => {
+      await say({ open: true, tab: 1 });
+      const changes = await page(`(() => {
+        let n = 0, was, x = 500, y = 400;
+        const to = (a, b) => { x = a; y = b; dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y })); if (place !== was) n++; was = place; };
+        to(500, 400);
+        const a = (22.5 * Math.PI) / 180;
+        for (let d = 0; d <= 200; d += 5) to(500 + Math.round(Math.sin(a) * d), 400 - Math.round(Math.cos(a) * d));
+        n = 0;
+        for (let i = 0; i < 200; i++) to(x + (i % 2 ? 1 : -1), y + (i % 4 < 2 ? 1 : -1));
+        return n;
+      })()`);
+      if (changes > 1) throw new Error(`${changes} changes`);
+    }],
+    ['the inventory\'s key: from the weapons to the items', async () => {
+      await wheel({}, carried); await say({ open: true, tab: 1 }); await page('(posts.length = 0)');
+      await say({ switch: true });
+      eq(await asked(), [['tab', { tab: 2 }]], 'told'); eq((await heads()).length, 4, 'the grid');
+    }],
+    ['taking a part off a gun and folding the clothes are there, only when they can be done', async () => {
+      const acts = () => page("[...document.querySelectorAll('.acts span')].map((s) => s.textContent)");
+      const more = { ...words, partoff: 'Take a part off', fold: 'Fold my clothes' };
+      await wheel({}, carried); await say({ text: more }); await click(spot('player', 2001));
+      if ((await acts()).includes('Take a part off')) throw new Error('a plain gun');
+      await wheel({ wear: [{ part: 'hat' }, { part: 'clothes' }] }, carried.map((i) => (i.slot === 2001 ? { ...i, partoff: true } : i))); await say({ text: more });
+      await click(spot('player', 2001)); await doing('Take a part off'); await click(spot('player', 1001)); await doing('Fold my clothes');
+      eq(await asked(), [['act', { what: 'partoff' }], ['act', { what: 'fold' }]], 'asked');
+    }],
+  ]) {
+    try { await run(); console.log(`ok    the wheel: ${name}`); } catch (e) { failed++; console.log(`FAIL  the wheel: ${name}: ${e.message}`); }
+    cases.push([]);
+  }
   // The server's own pictures of items: drawn here, handed over in parts as client/images.luau does. In both skins of the page and on the wheel.
   const FILES = { water: 'water.png', bread: 'long.webp', lockpick: 'long.webp', rifle: 'long.webp', phone: 'broken.png', coffee: 'gone.png', rope: '../rope.png', bandage: 'https://example.com/b.png', radio: 'radio.svg' };
   const serve = (files) => page(`(() => {

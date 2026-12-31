@@ -126,6 +126,7 @@
 
   const root = document.getElementById('edit');
   let editing = false;
+  let elsewhere = false; // the inventory is on another resource's page: there is nothing of it to arrange here
   let scene = 'inventory';
   let chosen = 'pockets';
   let before = null; // what it was when they began
@@ -221,7 +222,8 @@
     if (message.open) {
       groups = UI.list(message.map).filter((g) => UI.list(g?.kinds).length);
       tabs = UI.list(message.options).filter((tab) => typeof tab?.owner === 'string' && UI.list(tab.fields).length);
-      begin(message.scene);
+      elsewhere = message.elsewhere === true;
+      begin(elsewhere && message.scene === 'inventory' ? 'hud' : message.scene);
     }
     else end(true); // closed from outside: they went down, or left. What they did so far isn't lost
   };
@@ -553,7 +555,7 @@
     panel = h('div', { class: 'sheet panel', role: 'group', 'aria-label': t('edit_title'), 'data-scene': scene },
       head,
       h('div', { class: 'parts' },
-        h('div', { class: 'segments tabs', role: 'radiogroup' }, tab('inventory'), tab('hud'), groups.length ? tab('map') : null, tabs.map(theirs)),
+        h('div', { class: 'segments tabs', role: 'radiogroup' }, elsewhere ? null : tab('inventory'), tab('hud'), groups.length ? tab('map') : null, tabs.map(theirs)),
         scene === 'map' ? groups.map(blipGroup) : null,
         current ? optionTab(current) : null,
         scene === 'inventory' ? h('div', { class: 'layouts', role: 'radiogroup', 'aria-label': t('edit_layout') }, LAYOUTS.map(layoutTile)) : null,

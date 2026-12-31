@@ -180,7 +180,7 @@ local function handle(what: string, ...)
 	net.emit("xel:inv:" .. what, ...)
 end
 
-local ACTS = { move = true, use = true, give = true, drop = true, destroy = true }
+local ACTS = { move = true, use = true, give = true, drop = true, destroy = true, fold = true, partoff = true }
 if type(provide) == "function" then
 	-- `more.pad`: its page can be used with a controller too.
 	provide("inventoryScreen", function(name, more)
@@ -230,6 +230,14 @@ end
 -- The inventory is on another resource's page.
 function Page.elsewhere(): boolean
 	return painted
+end
+
+-- The inventory's key while it is there: its page may have a use for it (`inventoryKey`, true: it stays open), else it goes.
+function Page.elsewhereKey()
+	local ok, kept = pcall(call, painter, "inventoryKey")
+	if not (ok and kept == true) then
+		unpaint()
+	end
 end
 
 function Page.isOpen(): boolean
@@ -978,7 +986,7 @@ function Page.edit(scene: any)
 		return ui.notify("This needs the interface, which can't open here.", 6000)
 	end
 	if XEL.player and not Body.down and not modal.edit and Page.settings and Page.settings.customize ~= false then
-		Page.show("edit", { open = true, scene = (scene == "hud" or scene == "map") and scene or "inventory", map = Places.kinds(), options = Options.list() }, true)
+		Page.show("edit", { open = true, scene = (scene == "hud" or scene == "map") and scene or "inventory", elsewhere = painting() or nil, map = Places.kinds(), options = Options.list() }, true)
 	end
 end
 net.on("xel:client:edit", function(scene)

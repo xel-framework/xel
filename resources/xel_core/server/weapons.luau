@@ -154,6 +154,32 @@ function Weapons.holding(source: number, hash: string): boolean
 	return p ~= nil and type(p.weapon) == "string" and tonumber(p.weapon, 16) == tonumber(hash, 16)
 end
 
+-- What the hand was last asked to hold (`weapon`, nil: nothing), and when. Their game takes up to a second or two to do it, and the
+-- server hears of it a moment later.
+local TURN = 3 -- seconds it may take
+local function asked_hand(source: number, weapon: string?)
+	local s = Core.sessions[source]
+	if s then
+		s.turn = { weapon = weapon, at = now() }
+	end
+end
+
+-- That, while their game hasn't said it is done; nil when there is nothing to wait for.
+local function turning(source: number, s)
+	local turn = s and s.turn
+	if not turn then
+		return nil
+	end
+	local p = player(source)
+	local held = p and type(p.weapon) == "string" and tonumber(p.weapon, 16)
+	local want = if turn.weapon then tonumber(Config.weaponHashes[turn.weapon].hash, 16) else BARE
+	if held == want or now() - turn.at > TURN then
+		s.turn = nil
+		return nil
+	end
+	return turn
+end
+
 -- Puts a weapon in a player's hand. Their game says on screen how it went.
 function Weapons.equip(source: number, weapon: string)
 	local w = Config.weaponHashes[weapon]
@@ -178,6 +204,7 @@ function Weapons.equip(source: number, weapon: string)
 			s.thrown[weapon] = now() + 120
 		end
 	end
+	asked_hand(source, weapon)
 	local falls = not wheel() and not w.thrown and only(source, weapon)
 	local queue = Weapons.filling(source)
 	local s0 = Core.sessions[source]
@@ -188,7 +215,7 @@ function Weapons.equip(source: number, weapon: string)
 		-- Already out, as XEL knows it: never a second one, even if the first fell to the ground.
 		return true
 	elseif queue then
-		queue.last = weapon -- their wheel is being filled, one weapon after the other: this one stays in the hand
+		queue.last, queue.bare = weapon, nil -- their wheel is being filled, one weapon after the other: this one stays in the hand
 	elseif falls or (wheel() and Weapons.letGoMelee(source, weapon)) then
 		-- A bat in the hand would fall to the ground as this one comes: it goes back to the pockets first.
 		set_timeout(800, function()
@@ -237,9 +264,17 @@ function Weapons.held(c, weapon: any): boolean
 	return w ~= nil and c ~= nil and c.source ~= nil and (w.thrown == true or Weapons.drawn(c, weapon)) and Weapons.holding(c.source, w.hash)
 end
 
--- The slot of the weapon in the hand, or else of the one to take: the last they had out, or the first of their pockets.
-function Weapons.toggles(source: number, c): number?
+-- The slot of the weapon in the hand, and true; or else of the one to take, and false: the last they had out, or the first of their
+-- pockets. A press while the hand still does what the one before asked goes by what it will hold: each press changes it.
+function Weapons.toggles(source: number, c): (number?, boolean?)
 	local s = Core.sessions[source]
+	local turn = turning(source, s)
+	local function out(weapon: string): boolean
+		if turn then
+			return turn.weapon == weapon
+		end
+		return Weapons.held(c, weapon)
+	end
 	local last, first = nil, nil
 	local slots = {} -- weapons have places of their own, past those of the pockets
 	for slot in c.inventory.items do
@@ -252,19 +287,19 @@ function Weapons.toggles(source: number, c): number?
 		local weapon = def and def.weapon
 		local w = weapon and Config.weaponHashes[weapon]
 		if w and w.thrown then
-			if Weapons.held(c, weapon) then
-				return slot -- put away; the key takes the last gun again, never a grenade
+			if out(weapon) then
+				return slot, true -- the key takes the last gun again, never a grenade
 			end
 		elseif w then
-			if Weapons.held(c, weapon) then
+			if out(weapon) then
 				s.lastWeapon = weapon -- it may have come from the game's own wheel
-				return slot
+				return slot, true
 			end
 			last = last or (weapon == s.lastWeapon and slot) or nil
 			first = first or slot
 		end
 	end
-	return last or first
+	return last or first, false
 end
 
 -- Whether the page marks it as drawn: what is in the hand, where the wheel has all of them.
@@ -594,6 +629,9 @@ function Weapons.fill(source: number)
 		end
 		local last = queue.last or melee or (gave and before and by_number[before]) or nil
 		local empty = gave
+		if queue.bare then
+			last, empty = nil, true -- put away meanwhile
+		end
 		-- What they used while this went on comes last; it may itself come while a melee one is handed back.
 		for _ = 1, 3 do
 			if not still() or not able(source, c) then
@@ -1139,15 +1177,29 @@ set_interval(200, strays)
 function Weapons.emptyHand(source: number)
 	local s = Core.sessions[source]
 	local c = s and s.character
-	if c and not filling[source] then
+	local turn = turning(source, s)
+	asked_hand(source, nil)
+	if c and filling[source] then
+		filling[source].last, filling[source].bare = nil, true -- what was to come to the hand after that doesn't
+	elseif c then
 		local queue = {}
 		filling[source] = queue
 		s.stocking = nil
 		XEL.thread(function()
+			if turn and turn.weapon then
+				-- Still on its way: their game takes one request at a time, and an empty hand now would be filled after.
+				for _ = 1, 20 do
+					if in_hand(source) == number_of(turn.weapon) or Core.sessions[source] ~= s then
+						break
+					end
+					XEL.wait(100)
+				end
+			end
 			empty_hand(source, c)
 			filling[source] = nil
 			local now_ = Core.sessions[source]
 			if queue.last and now_ and now_.character == c then
+				asked_hand(source, queue.last)
 				bring(source, queue.last) -- used while the hand was being emptied
 			end
 			Core.inventory.refresh(c.inventory)
@@ -1243,6 +1295,7 @@ function Weapons.putAway(source: number, weapon: string)
 	elseif wheel() and not is_melee(weapon) then
 		return Weapons.emptyHand(source) -- it stays in the wheel
 	end
+	asked_hand(source, nil)
 	local drawn = table.clone(c.metadata.weapons)
 	drawn[weapon] = nil
 	Core.characters.setMeta(c, "weapons", drawn)

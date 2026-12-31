@@ -27,7 +27,6 @@ const KIND_ICON = { all: 'bag', food: 'food', care: 'heart', gear: 'tool', arms:
 let S = { open: false, tab: 1, view: null, text: null, keys: {}, rounds: null };
 let place = HANDS; // aimed at on the wheel
 let turn = PLACES.map(() => 0); // which of the weapons of a place is in front
-let pull = [0, 0]; // where the mouse was moved to, from the middle
 let last = null;
 let moved = false; // since it opened: until then it stands on what is in the hand
 let kind = 'all';
@@ -37,10 +36,6 @@ let amount = 0; // of the thing chosen, for what is done with it; 0: all of it
 let asking = ''; // 'give': to whom; 'destroy': whether they mean it
 let scrolled = {}; // how far down each side is
 
-ART.fist = [['#e3a27f', 'M2.6 9.4Q2.4 6.6 5 6l5.6-1.2q3-.6 5 1.2l2.4 2H22v8.6h-4.6l-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
-  ['#c67d5d', 'M19.4 8H22v8.6h-3.4q1.4-4 .8-8.6zM3.4 14.6q1.4 2 4.4 2h5q2.6 0 4.2-1.6l.4 1.6-2.6 2.2q-1 .8-2.4.8H7.2q-3 0-3.6-2.8z'],
-  ['#8d4b38', 'M5.6 10.2h.8v5.4h-.8zM8.4 10.6h.8v5.6h-.8zM11.2 10.6h.8v5.4h-.8z'],
-  ['#f0b896', 'M4.4 8.2q4.4-1.8 9 .2 1.8.8 1.4 2.4-.4 1.2-2 .9l-7.6-1.3Q3.4 9.8 4.4 8.2z']];
 const picture = (item) => itemArt(item.name) || itemIcon(item.name);
 function weapons() {
   const out = PLACES.map(() => []);
@@ -103,7 +98,7 @@ function wheel() {
     if (ready) t.classList.add('held');
     if (on && ready) held = true;
     if (p === HANDS) {
-      t.append(art('fist'));
+      t.append(el('fist'));
       if (on) { name = S.text.none; sub = inHand ? S.text.away : S.text.hand; }
     } else if (item) {
       t.append(drawing(item.name));
@@ -345,6 +340,8 @@ function grid() {
     else {
       if (at.side !== 'player' || box || side) add(at.side === 'player' || (box && at.side === 'bag') ? T.store : T.take, () => across(at.side, item));
       if (at.side === 'player') {
+        if (item.partoff) add(T.partoff, () => act('partoff'));
+        if (item.wear && S.view.wear?.some((of) => of.part === 'clothes')) add(T.fold, () => act('fold'));
         if (item.usable) add(item.held ? T.away : item.worn ? T.off : item.wear ? T.put : T.use, () => act('use', { slot: item.slot }));
         if (near.length) add(T.give, () => { asking = 'give'; draw(); });
         if (S.view.drop) add(T.drop, () => act('drop', { slot: item.slot, count: many(item) }));
@@ -386,7 +383,7 @@ function draw() {
 }
 function go(tab) {
   S.tab = tab;
-  pull = [0, 0];
+  Aim.reset();
   post('tab', { tab });
   draw();
   aimed();
@@ -423,6 +420,7 @@ addEventListener('message', ({ data: m }) => {
     S.view = JSON.parse(told);
     // An empty list comes as {}.
     if (S.view) S.view.nearby = Object.values(S.view.nearby ?? {});
+    if (S.view) S.view.wear = Object.values(S.view.wear ?? {});
     for (const box of [S.view?.player, S.view?.other, S.view?.bag]) if (box) for (const k of ['items', 'rooms']) box[k] = Object.values(box[k] ?? {});
     if (itemAt(at)?.name !== chosen) { amount = 0; asking = ''; }
     chosen = itemAt(at)?.name;
@@ -430,7 +428,7 @@ addEventListener('message', ({ data: m }) => {
   if ('rounds' in m) S.rounds = m.rounds;
   if (m.open === true) {
     Object.assign(S, { open: true, tab: m.tab ?? 1 });
-    place = HANDS; pull = [0, 0]; last = null; at = null; drag = null; amount = 0; asking = ''; scrolled = {};
+    place = HANDS; Aim.reset(); last = null; at = null; drag = null; amount = 0; asking = ''; scrolled = {};
     kind = boxed() && S.view.other.only === 'weapons' ? 'arms' : 'all';
     turn = PLACES.map(() => 0);
     moved = false;
@@ -461,15 +459,11 @@ addEventListener('message', ({ data: m }) => {
 addEventListener('mousemove', (e) => {
   if (!S.open) return;
   // The first one only says where the pointer was put.
-  const by = last ? [e.movementX || e.clientX - last[0], e.movementY || e.clientY - last[1]] : [0, 0];
+  const by = last ? [e.clientX - last[0], e.clientY - last[1]] : [0, 0];
   last = [e.clientX, e.clientY];
   if (S.tab === 1) {
-    pull = [pull[0] + by[0], pull[1] + by[1]];
-    const far = Math.hypot(...pull);
-    if (far > 120) pull = pull.map((v) => (v / far) * 120);
-    if (far < 40) return;
-    moved = true;
-    const next = Math.round(((Math.atan2(pull[0], -pull[1]) / Math.PI) * 4 + 8)) % 8;
+    const next = Aim.move(...by, place);
+    moved ||= Aim.sure;
     if (next !== place) { place = next; draw(); aimed(); }
   } else if (drag) {
     if (!drag.el && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
