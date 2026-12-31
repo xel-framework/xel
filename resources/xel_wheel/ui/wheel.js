@@ -170,32 +170,6 @@ function card(item) {
 }
 
 const kilos = (g) => (g / 1000).toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 1 });
-// Some slots of the pockets or the bag, side by side. What isn't of the kind asked for fades.
-function tiles(side, slots, x, y, w, h, cols) {
-  const by = new Map(S.view[side].items.map((item) => [item.slot, item]));
-  return slots.map((slot, i) => {
-    const item = by.get(slot);
-    // The weapons and clothes close up when one goes: its free place is then somewhere else, and isn't what was chosen.
-    const on = at?.side === side && at.slot === slot && (item || side !== 'player' || !roomOf(slot));
-    const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}${item && kind !== 'all' && kindOf(item) !== kind ? ' faded' : ''}`, undefined,
-      { left: x + (i % cols) * (w + GAP), top: y + Math.floor(i / cols) * (h + GAP), width: w, height: h });
-    t.style.setProperty('--art', `${Math.min(52, h - 16)}px`);
-    t.style.setProperty('--w', `${w}px`);
-    t.dataset.side = side;
-    t.dataset.slot = slot;
-    if (item) {
-      t.append(drawing(item.name));
-      const left = side === 'player' && S.rounds?.[item.weapon];
-      if (item.held) t.classList.add('held'); // as on the wheel
-      if (left && left.clip !== undefined) t.append(shots(document.createElement('b'), left));
-      else if (left) t.append(Object.assign(document.createElement('b'), { textContent: left.all }));
-      else if (item.drawn || item.worn) t.append(el('tick', '✓'));
-      else if (item.count > 1) t.append(Object.assign(document.createElement('b'), { textContent: item.count }));
-    }
-    return t;
-  });
-}
-const GAP = 8;
 const kindOf = (item) => {
   if (item.wear) return 'wear';
   if (item.weaponKind) return 'arms';
@@ -203,20 +177,12 @@ const kindOf = (item) => {
   return Object.keys(KINDS_ON).find((k) => KINDS_ON[k].includes(of)) ?? 'other';
 };
 const upTo = (n, first = 1) => Array.from({ length: n }, (_, i) => first + i);
-function gauge(side, x, y, w) {
-  const inv = S.view[side];
-  const load = el('load', undefined, { left: x, top: y + 25, width: w });
-  const fill = document.createElement('div');
-  fill.style.width = `${Math.min(100, (inv.weight / Math.max(1, inv.maxWeight)) * 100)}%`;
-  load.append(fill);
-  return [el('kg', `${kilos(inv.weight)} / ${kilos(inv.maxWeight)} ${S.text.kg}`, { left: x, top: y, width: w }), load];
-}
 
 // Something is open beside them: a boot, a storage, a locker. Only the items then.
 const boxed = () => Boolean(S.view?.other && !S.view.carried);
 const bagSide = () => (boxed() ? S.view.bag && 'bag' : S.view?.carried && S.view.other && 'other');
 const itemAt = (spot) => spot && S.view?.[spot.side]?.items.find((item) => item.slot === spot.slot);
-const roomOf = (slot) => S.view.player.rooms.find((r) => slot >= r.first && slot < r.first + r.slots)?.name;
+const roomOf = (side, slot) => S.view[side].rooms.find((r) => slot >= r.first && slot < r.first + r.slots)?.name;
 const many = (item) => (amount ? Math.min(amount, item.count) : item.count);
 const act = (what, data) => { post('act', { what, ...data }); amount = 0; asking = ''; };
 // To the other side: into what is open; out of it into the bag first, and what is worn or carried onto them.
@@ -224,6 +190,78 @@ function across(side, item) {
   const onThem = item.wear || item.weaponKind || !bagSide();
   const to = side === 'player' ? (boxed() ? 'other' : bagSide()) : boxed() && side === 'other' && !onThem ? 'bag' : boxed() && side === 'bag' ? 'other' : 'player';
   if (to) act('move', { from: side, fromSlot: item.slot, to, toSlot: 0, count: many(item) });
+}
+
+// The grid is drawn on 1920 x 1080. What they have on them is a column of two cells, as large as the wheel's; what they look into has the rest.
+const GAP = 10;
+const CELL = [188, 118];
+const BAND = 42;
+const HEAD = BAND + 8; // from a band to its cells
+const APART = 18; // from cells to the next band
+const LEFT = 57;
+const RIGHT = 1863;
+const TOP = 222;
+const LOW = 858; // where the cells of the bag end
+const FLOOR = 1018; // and those of the column
+const COLUMN = 2 * CELL[0] + GAP;
+const rowsHigh = (rows, h) => rows * (h + GAP) - GAP;
+
+const spotted = (cls, side, zone, style) => { const z = el(cls, undefined, style); Object.assign(z.dataset, { side, zone, slot: 0 }); return z; };
+// The dark band over each place: how many things there are, and what they weigh.
+function band(label, side, zone, used, most, weighed) {
+  const b = spotted('band', side, zone);
+  b.append(el('what', label));
+  if (used !== undefined) b.append(el(most && used >= most ? 'many full' : 'many', most ? `${used} / ${most}` : used));
+  if (weighed) {
+    const { weight, maxWeight } = S.view[side];
+    const load = weight / Math.max(1, maxWeight);
+    b.append(el('kg', `${kilos(weight)} / ${kilos(maxWeight)} ${S.text.kg}`));
+    b.style.setProperty('--n', Math.min(1, load));
+    if (load >= 1) b.classList.add('full');
+  }
+  return b;
+}
+// Some places of the pockets or the bag, as cells of the wheel. What isn't of the kind asked for fades.
+function cells(side, slots, w, h) {
+  const by = new Map(S.view[side].items.map((item) => [item.slot, item]));
+  const foot = Math.round(Math.max(24, h * 0.25));
+  return slots.map((slot) => {
+    const item = by.get(slot);
+    // The weapons and clothes close up when one goes: its free place is then somewhere else, and isn't what was chosen.
+    const on = at?.side === side && at.slot === slot && (item || !roomOf(side, slot));
+    const t = el(`tile${item ? '' : ' none'}${on ? ' on' : ''}${item && kind !== 'all' && kindOf(item) !== kind ? ' faded' : ''}`, undefined, { width: w, height: h });
+    Object.assign(t.dataset, { side, slot });
+    if (!item) return t;
+    t.append(drawing(item.name));
+    if (item.held) t.classList.add('held'); // as on the wheel
+    if (drag?.el && drag.side === side && drag.slot === slot) t.classList.add('source');
+    const left = side === 'player' && S.rounds?.[item.weapon];
+    if (left && left.clip !== undefined) t.append(shots(el('foot'), left));
+    else if (left || item.count > 1) t.append(el('foot', left ? left.all : item.count));
+    const banded = t.lastChild.className === 'foot';
+    if (banded) t.classList.add('foot-on');
+    if (!left && (item.drawn || item.worn)) t.append(el('tick', '✓'));
+    for (const [k, v] of Object.entries({ '--w': w, '--foot': foot, '--art': Math.round((banded ? h - foot : h) * 0.74) })) t.style.setProperty(k, `${v}px`);
+    return t;
+  });
+}
+// Rows of cells, with bands between them or not. What there is no room for is further down: a bar beside it says so, with cells that
+// fade at the edge, or the bands, which never leave.
+function field(key, nodes, x, y, w, high, tall) {
+  const more = tall > high;
+  const banded = nodes[0]?.classList.contains('band');
+  const bands = nodes.filter((n) => n.classList.contains('band'));
+  const p = el(`field${more ? ' scroll' : ''}${more ? (bands.length ? ' bands' : ' fading') : ''}${banded ? ' banded' : ''}`, undefined,
+    { left: x - 7, top: banded ? y : y - 7, width: w + (more ? 24 : 14), height: Math.min(high, tall) + (banded ? 7 : 14) });
+  p.dataset.of = key;
+  if (more) bands.forEach((b, i) => { b.style.bottom = `${(bands.length - 1 - i) * HEAD}px`; });
+  p.append(...nodes);
+  p.onscroll = () => { scrolled[key] = p.scrollTop; edges(p); };
+  return p;
+}
+function edges(p) {
+  p.classList.toggle('up', p.scrollTop > 2);
+  p.classList.toggle('down', p.scrollTop < p.scrollHeight - p.clientHeight - 2);
 }
 
 function grid() {
@@ -241,100 +279,83 @@ function grid() {
     if (!count && id !== 'all' && id !== kind) continue;
     const s = Object.assign(document.createElement('span'), { className: id === kind ? 'on' : '' });
     s.append(icon(KIND_ICON[id]), T[id], Object.assign(document.createElement('i'), { textContent: count }));
-    s.onclick = () => { kind = id === kind ? 'all' : id; draw(); };
+    s.onclick = () => { kind = id === kind ? 'all' : id; draw(); toKind(); };
     kinds.append(s);
   }
   const out = [kinds];
-  const TOP = 206;
-  const LOW = 590;
-  // Anywhere in a column is a place to let something go.
-  const column = (of, x, w) => { const z = el('zone', undefined, { left: x - 14, top: TOP - 48, width: w + 28, height: LOW - TOP + 58 }); z.dataset.side = of; z.dataset.slot = 0; out.push(z); };
-  const head = (label, x, y, w, inv, used, most) => {
-    const h = el('box', `${label} `, { left: x, top: y, maxWidth: w });
-    if (most) h.append(Object.assign(document.createElement('i'), { textContent: `${used} / ${most}` }));
-    out.push(h);
-    if (inv) out.push(...gauge(inv, x + w - 130, y - 4, 130));
+  // Anywhere over a place is good to let something go. These lie under all the rest.
+  const zone = (of, name, x, y, w, h) => out.splice(1, 0, spotted('zone', of, name, { left: x - 7, top: y - 7, width: w + 14, height: h + 14 }));
+  const put = (node, x, y, w) => { Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${w}px` }); out.push(node); };
+
+  const inside = (of) => S.view[of].items.filter((item) => !roomOf(of, item.slot)).length;
+  // The weapons somebody carries, and what they wear: what is there comes first, then free places to the end of the row.
+  const rooms = (of, names, cols, w, h, least = 1) => {
+    const on = (name) => S.view[of].items.map((item) => item.slot).filter((slot) => roomOf(of, slot) === name).sort((a, b) => a - b);
+    const counted = Object.keys(names).some((name) => on(name).length > cols); // then not all of it is in sight
+    return Object.keys(names).flatMap((name) => S.view[of].rooms.filter((r) => r.name === name)).map((r) => {
+      const has = on(r.name);
+      const free = upTo(r.slots, r.first).filter((slot) => !has.includes(slot));
+      const lines = Math.max(least, Math.ceil(has.length / cols));
+      return { tall: HEAD + rowsHigh(lines, h), nodes: [band(names[r.name], of, r.name, counted ? has.length : undefined), ...cells(of, [...has, ...free].slice(0, lines * cols), w, h)] };
+    });
   };
 
-  // Many things: they go on further down.
-  const pane = (of, x, y, w, h) => {
-    const p = el('scroll', undefined, { left: x - 4, top: y - 4, width: w + 16, height: h + 8 });
-    p.dataset.of = of;
-    p.onscroll = () => { scrolled[of] = p.scrollTop; };
-    out.push(p);
-    return p;
-  };
-
-  const [x1, w1] = box && bag ? [70, 324] : [152, 352];
-  const [x2, w2] = box ? [440, 390] : [560, 688];
-  const [x3, w3] = bag ? [876, 454] : [560, 688];
-
-  // On them, under the pockets: the weapons they carry, then what they wear and the bag. What is there comes first, then free places to
-  // the end of the row.
-  const names = { weapons: T.arms, wear: T.on };
-  const mine = Object.keys(names).flatMap((name) => player.rooms.filter((r) => r.name === name)).map((r, _, both) => {
-    const has = player.items.map((item) => item.slot).filter((slot) => roomOf(slot) === r.name).sort((a, b) => a - b);
-    const free = upTo(r.slots, r.first).filter((slot) => !has.includes(slot));
-    const lines = Math.max(both.length > 1 ? 1 : 2, Math.ceil(has.length / 4));
-    return { label: names[r.name], slots: [...has, ...free].slice(0, lines * 4), lines };
-  });
-  const under = mine.reduce((sum, r) => sum + r.lines, 0);
-
-  // The pockets, few and large; more of them, on a server that has more, get smaller in the same place.
-  column('player', x1, w1);
-  const n = player.slots;
-  const cols = n <= 6 ? 3 : 5;
-  const rows = Math.ceil(n / cols);
-  const tall = Math.min(box || under > 2 ? 66 : 84, Math.floor((mine.length ? 184 : 400) / rows) - GAP);
-  head(T.pockets, x1, TOP - 38, w1, 'player', player.items.filter((item) => item.slot <= n).length, n);
-  out.push(...tiles('player', upTo(n), x1, TOP, Math.floor((w1 + GAP) / cols) - GAP, tall, cols));
-
+  // The pockets are few. On a server that has more, they are smaller, and go on further down when even that isn't enough.
+  const apart = player.rooms.filter((r) => r.name === 'weapons' || r.name === 'wear').length;
+  const slots = upTo(player.slots);
+  const most = apart ? rowsHigh(3, CELL[1]) : FLOOR - TOP - HEAD;
+  const large = rowsHigh(Math.ceil(slots.length / 2), CELL[1]) <= most;
+  const [w, h, cols] = large ? [...CELL, 2] : [122, 86, 3];
+  const tall = rowsHigh(Math.ceil(slots.length / cols), h);
+  zone('player', 'pockets', LEFT, TOP, COLUMN, HEAD + Math.min(most, tall));
+  put(band(T.pockets, 'player', 'pockets', inside('player'), player.slots, true), LEFT, TOP, COLUMN);
+  out.push(field('pockets', cells('player', slots, w, h), LEFT, TOP + HEAD, COLUMN, most, tall));
+  const mine = rooms('player', { weapons: T.arms, wear: T.on }, 2, ...CELL, apart > 1 ? 1 : 2);
   if (mine.length) {
-    const HEAD = 40;
-    const LEAST = 46;
-    const from = TOP + rows * (tall + GAP);
-    const each = Math.min(62, Math.floor((LOW + GAP - from - mine.length * HEAD) / under) - GAP);
-    const more = each < LEAST && pane('player', x1, from, w1, LOW - from);
-    const x = more ? 4 : x1;
-    let y = more ? 4 : from;
-    for (const { label, slots, lines } of mine) {
-      const made = [el('box', label, { left: x, top: y + HEAD - 34, maxWidth: w1 }),
-        ...tiles('player', slots, x, y + HEAD, Math.floor((w1 + GAP) / 4) - GAP, Math.max(LEAST, each), 4)];
-      if (more) more.append(...made); else out.push(...made);
-      y += HEAD + lines * (Math.max(LEAST, each) + GAP);
-    }
+    const from = TOP + HEAD + Math.min(most, tall) + APART;
+    zone('player', 'on', LEFT, from, COLUMN, FLOOR - from);
+    out.push(field('player', mine.flatMap((r) => r.nodes), LEFT, from, COLUMN, FLOOR - from, mine.reduce((sum, r) => sum + r.tall + APART, -APART)));
   }
 
-  // Many places: as many as fit, and the rest further down.
-  const room = (of, label, x, w, across_) => {
-    const inv = S.view[of];
-    const lines = Math.ceil(inv.slots / across_);
-    const h = Math.max(54, Math.min(88, Math.floor((LOW + GAP - TOP) / lines) - GAP));
-    column(of, x, w);
-    head(label, x, TOP - 38, w, of, inv.items.length, inv.slots);
-    const wide = Math.floor((w + GAP) / across_) - GAP;
-    if (lines * (h + GAP) - GAP <= LOW - TOP) return out.push(...tiles(of, upTo(inv.slots), x, TOP, wide, h, across_));
-    pane(of, x, TOP, w, LOW - TOP).append(...tiles(of, upTo(inv.slots), 4, 4, wide, h, across_));
+  const container = (of, label, x, wide, across_, high) => {
+    const theirs = S.view[of].rooms.length > 0; // somebody's pockets: with them, what they carry and wear
+    const tile = theirs ? Math.min(high, 104) : high;
+    const each = Math.floor(((wide + GAP) / across_ - GAP) * 100) / 100;
+    const places = upTo(S.view[of].slots);
+    const on = rooms(of, { weapons: T.arms, wear: T.wear }, across_, each, tile);
+    zone(of, 'pockets', x, TOP, wide, LOW - TOP);
+    put(band(label, of, 'pockets', inside(of), S.view[of].slots, true), x, TOP, wide);
+    out.push(field(of, [...cells(of, places, each, tile), ...on.flatMap((r) => r.nodes)], x, TOP + HEAD, wide, LOW - TOP - HEAD,
+      on.reduce((sum, r) => sum + APART + r.tall, rowsHigh(Math.ceil(places.length / across_), tile))));
   };
-  if (bag) room(side, T.bag, x2, w2, box ? 4 : bag.slots <= 24 ? 6 : 8);
-  else if (!box) {
-    head(T.bag, x2, TOP - 38, w2);
-    const none = el('nobag', undefined, { left: x2, top: TOP, width: w2, height: 376 });
+  const x = LEFT + COLUMN + 40;
+  const wide = RIGHT - x;
+  const alone = (of) => (S.view[of].slots <= 24 && !S.view[of].rooms.length ? [6, 139] : [7, 116]);
+  const name = box && String(S.view.other.label ?? '').split(/\s*:\s/)[0]; // the whole of it is the title
+  if (box && bag) {
+    const seventh = (wide - 44 - 5 * GAP) / 7;
+    const w2 = 3 * seventh + 2 * GAP;
+    container(side, T.bag, x, w2, 3, 116);
+    container('other', name, x + w2 + 44, wide - w2 - 44, 4, 116);
+  } else if (box) container('other', name, x, wide, ...alone('other'));
+  else if (bag) container(side, T.bag, x, wide, ...alone(side));
+  else {
+    put(band(T.bag, 'player', 'none'), x, TOP, wide);
+    const none = el('nobag', undefined, { left: x, top: TOP + HEAD, width: wide, height: LOW - TOP - HEAD });
     none.append(icon('bag'), T.nobag);
     out.push(none);
   }
-  if (box) room('other', S.view.other.label, x3, w3, bag ? 5 : 7);
 
   const item = itemAt(at);
   if (item) {
-    const name = el('name', item.label, { left: x1, top: 622, maxWidth: 560 });
+    const under = el('under', undefined, { left: x, top: 900, width: wide });
+    const about = el('name');
     const more = [`${kilos(item.weight)} ${T.kg}`, item.count > 1 ? `x${item.count}` : '', item.description].filter(Boolean).join(' · ');
-    name.append(Object.assign(document.createElement('small'), { textContent: more }));
-    // With something to throw in the hand, the game writes how to let go of it down there.
-    const acts = el(player.items.some((i) => i.held && i.weaponKind === 'thrown') ? 'acts higher' : 'acts');
+    about.append(el('label', item.label), Object.assign(document.createElement('small'), { textContent: more }));
+    const acts = el('acts');
     const add = (label, run, cls = '') => { const s = Object.assign(document.createElement('span'), { textContent: label, className: cls }); s.onclick = run; acts.append(s); };
     const set = (by) => () => { amount = Math.max(1, Math.min(item.count, many(item) + by)); draw(); };
-    if (item.count > 1) { add('−', set(-1), 'step'); add(String(many(item)), () => { amount = 0; draw(); }, 'step'); add('+', set(1), 'step'); }
+    if (item.count > 1) { add('−', set(-1), 'step'); add(String(many(item)), () => { amount = 0; draw(); }, 'n'); add('+', set(1), 'step'); }
     const near = S.view.nearby;
     if (asking === 'give') near.forEach((who) => add(who.name, () => act('give', { slot: item.slot, count: many(item), to: who.id })));
     else {
@@ -348,9 +369,19 @@ function grid() {
         else add(asking === 'destroy' ? T.sure : T.destroy, () => { if (asking === 'destroy') act('destroy', { slot: item.slot, count: many(item) }); else { asking = 'destroy'; draw(); } });
       }
     }
-    out.push(name, acts);
+    under.append(about, acts);
+    out.push(under);
   }
   return out;
+}
+// A kind was asked for: a place that shows nothing of it goes to the first there is.
+function toKind() {
+  if (kind === 'all') return;
+  for (const p of stage.querySelectorAll('.scroll')) {
+    const found = [...p.querySelectorAll('.tile:not(.none, .faded)')];
+    const seen = (t) => t.offsetTop + t.offsetHeight / 2 > p.scrollTop && t.offsetTop + t.offsetHeight / 2 < p.scrollTop + p.clientHeight;
+    if (found.length && !found.some(seen)) p.scrollTop = found[0].offsetTop - (p.classList.contains('banded') ? HEAD : 7);
+  }
 }
 
 // The button that changes halves, as the game's wheel shows it. The key does it too.
@@ -371,6 +402,7 @@ function draw() {
   if (boxed()) S.tab = 2;
   fit();
   stage.className = S.tab === 1 ? 'wheel' : boxed() ? 'grid boxed' : 'grid';
+  document.body.classList.toggle('items', S.tab === 2);
   const halves = [S.text.weapons, S.text.items].map((label, i) => {
     const h = el('half', label);
     h.classList.toggle('on', S.tab === i + 1);
@@ -379,7 +411,14 @@ function draw() {
   });
   if (boxed()) stage.replaceChildren(el('title', S.view.other.label), ...grid());
   else stage.replaceChildren(...halves, S.pad ? key(label(S.keys.switch), 687, 40) : mouse(), ...(S.tab === 1 ? wheel() : grid()));
-  for (const down of stage.querySelectorAll('.scroll')) down.scrollTop = scrolled[down.dataset.of] ?? 0;
+  for (const p of stage.querySelectorAll('.scroll')) {
+    p.scrollTop = scrolled[p.dataset.of] ?? 0;
+    edges(p);
+  }
+  // Under a name of two lines there is room for one more.
+  const label_ = stage.querySelector('.under .label');
+  if (label_?.offsetHeight > 50) label_.parentNode.classList.add('long');
+  frame();
 }
 function go(tab) {
   S.tab = tab;
@@ -390,9 +429,11 @@ function go(tab) {
 }
 
 // The wheel is as high as the window, like the game's. The grid is wide: in a narrow window it is made smaller, so that both its ends are there.
-function fit() { stage.style.transform = `translate(-50%, -50%) scale(${Math.min(innerHeight / 788, S.tab === 2 ? innerWidth / 1360 : Infinity)})`; }
+const scale = () => (S.tab === 2 ? Math.min(innerHeight / 1080, innerWidth / 1865) : innerHeight / 788);
+function fit() { stage.style.transform = `translate(-50%, -50%) scale(${scale()})`; }
 addEventListener('resize', fit);
 fit();
+document.fonts.load('600 20px B'); // else the first opening is in another font for a moment
 
 let note = null;
 let told = ''; // the parts of what is open, until the last one
@@ -467,15 +508,70 @@ addEventListener('mousemove', (e) => {
     if (next !== place) { place = next; draw(); aimed(); }
   } else if (drag) {
     if (!drag.el && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
-      drag.el = el('lift');
+      drag.el = el('lift', undefined, { transform: `scale(${scale()})` });
       drag.el.append(drawing(drag.item.name));
+      if (drag.count > 1) drag.el.append(el('count', drag.count));
       document.body.append(drag.el);
-      drag.el.style.position = 'fixed';
+      stage.querySelector(`.tile[data-side="${drag.side}"][data-slot="${drag.slot}"]`)?.classList.add('source');
+      requestAnimationFrame(roll);
     }
-    if (drag.el) Object.assign(drag.el.style, { left: `${e.clientX - 30}px`, top: `${e.clientY - 30}px` });
+    drag.now = [e.clientX, e.clientY];
+    if (drag.el) Object.assign(drag.el.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
+    frame();
   }
 });
-function drop() { drag?.el?.remove(); drag = null; }
+function drop() {
+  drag?.el?.remove();
+  drag = null;
+  for (const e of stage.querySelectorAll('.source, .over')) e.classList.remove('source', 'over');
+}
+
+// Where what is dragged would go if it was let go here: {to, slot, zone}, slot 0 for wherever there is room. Nothing where it can't.
+function landing(x, y) {
+  const there = document.elementsFromPoint(x, y).find((e) => e.matches('.tile, .band, .zone'));
+  if (!there || there.dataset.zone === 'none') return null;
+  const { side, item } = drag;
+  const to = there.dataset.side;
+  let slot = Number(there.dataset.slot);
+  // From the pockets to the weapons or the clothes, or back: each has its own places, and there is nothing to ask.
+  if (to === side && (slot === drag.slot || !slot || roomOf(to, slot) !== roomOf(side, drag.slot))) return null;
+  // What is worn or carried has its own places on somebody: found by the server, wherever it is let go.
+  const { rooms } = S.view[to];
+  const own = item.wear ? 'wear' : item.weaponKind ? 'weapons' : '';
+  if (rooms.length && to !== side && (own || roomOf(to, slot))) slot = 0;
+  return { to, slot, zone: rooms.some((r) => r.name === own) ? own : 'pockets' };
+}
+// The dashed frame on it.
+function frame() {
+  const to = drag?.el && drag.now && landing(...drag.now);
+  const at_ = to && `[data-side="${to.to}"]`;
+  const on = to && stage.querySelector(to.slot ? `.tile${at_}[data-slot="${to.slot}"]` : `${to.zone === 'pockets' ? '.zone' : '.band'}${at_}[data-zone="${to.zone}"]`);
+  for (const e of stage.querySelectorAll('.over')) if (e !== on) e.classList.remove('over');
+  on?.classList.add('over');
+}
+// Held a moment near the edge of a place that goes on: it scrolls that way, faster closer to it.
+const EDGE = 60;
+let rolling = null; // {p, since, last}
+function roll(time) {
+  if (!drag?.el) { rolling = null; return; }
+  requestAnimationFrame(roll);
+  const [x, y] = drag.now;
+  let by = 0;
+  const p = [...stage.querySelectorAll('.scroll')].find((s) => {
+    const r = s.getBoundingClientRect();
+    const near = EDGE * scale();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom + near / 2) return false;
+    by = y < r.top + near ? (y - r.top) / near - 1 : Math.max(0, 1 - (r.bottom - y) / near);
+    return by !== 0;
+  });
+  if (!p) { rolling = null; return; }
+  if (rolling?.of !== p.dataset.of) rolling = { of: p.dataset.of, since: time, last: time };
+  if (time - rolling.since > 250) {
+    p.scrollTop += Math.max(-1, Math.min(1, by)) * Math.min(100, time - rolling.last) * 0.9;
+    frame();
+  }
+  rolling.last = time;
+}
 
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousedown', (e) => {
@@ -506,7 +602,7 @@ addEventListener('mousedown', (e) => {
 });
 // How many of it, with the wheel of the mouse over what was chosen.
 addEventListener('wheel', (e) => {
-  const item = S.open && S.tab === 2 && itemAt(at);
+  const item = S.open && S.tab === 2 && !drag?.el && itemAt(at); // while dragging, it scrolls
   const on = e.target.closest('.tile');
   if (!item || item.count < 2 || !on?.classList.contains('on')) return;
   e.preventDefault();
@@ -515,17 +611,9 @@ addEventListener('wheel', (e) => {
 }, { passive: false });
 addEventListener('mouseup', (e) => {
   const from = drag;
-  const lifted = drag?.el;
+  const to = drag?.el && landing(e.clientX, e.clientY);
   drop();
-  if (!lifted) return;
-  const there = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.matches('.tile, .zone'));
-  if (!there) return;
-  const to = there.dataset.side;
-  let slot = Number(there.dataset.slot);
-  // From the pockets to the weapons or the clothes, or back: each has its own places, and there is nothing to ask.
-  if (to === from.side && (slot === from.slot || !slot || (to === 'player' && roomOf(slot) !== roomOf(from.slot)))) return;
-  // What is worn or carried has its own places on them: found by the server, wherever it is let go.
-  if (to === 'player' && to !== from.side && (from.item.wear || from.item.weaponKind || slot > S.view.player.slots)) slot = 0;
-  at = slot ? { side: to, slot } : null;
-  act('move', { from: from.side, fromSlot: from.slot, to, toSlot: slot, count: from.count });
+  if (!to) return;
+  at = to.slot ? { side: to.to, slot: to.slot } : null;
+  act('move', { from: from.side, fromSlot: from.slot, to: to.to, toSlot: to.slot, count: from.count });
 });

@@ -27,13 +27,21 @@ handling and range, as the game's own does.
 
 ## The items
 
-A grid: the pockets on one side, the [bag](../xel_core/inventory.md#bags) on the other, and categories above. A drag moves a thing, and a click
-opens its card, to use, give, drop or destroy it, or to put it in the bag or take it out. With a boot or a storage open, a right click sends it
-across. The player walks on meanwhile. On a gun with parts there is **Take a part off**, and on what they wear **Fold my clothes**.
+The same cells as the wheel's, over the frosted game. On the left is what the player has on them: the pockets, the weapons they carry, grenades
+included, then what they wear and the bag. The rest is the [bag](../xel_core/inventory.md#bags), and categories are above. The dark band over each
+place says how many things are in it and what they weigh: it turns red when nothing more can go in.
 
-Under the pockets are the weapons they carry, grenades included, then what they wear and the bag. The one in the hand is marked as on the wheel, a gun
-shows its rounds, and a grenade how many there are. All of it can be done with them too. Rounds in a gun stay with the player, not with the gun: put
-in the bag, dropped or given, it goes with its parts and its number, and without them. With many weapons and clothes, that part scrolls.
+A click chooses a thing, and what can be done with it is below: use, give, drop or destroy it, put it in the bag or take it out. **−** and **+**, or
+the wheel of the mouse over it, say how many. A drag moves it, and a dashed frame shows where it would land: a cell, or a whole place when it goes
+wherever there is room. With a boot or a storage open, a right click sends it across. The player walks on meanwhile. On a gun with parts there is
+**Take a part off**, and on what they wear **Fold my clothes**.
+
+A place with more in it than there is room for scrolls: it has a bar beside it and fades at the edge. That is the case for a large boot, and for more
+than two weapons or two things worn: the band then says how many, and stays in sight. Near an edge, a drag scrolls it too. Choosing a category goes to
+the first thing of it.
+
+The weapon in the hand is marked as on the wheel, a gun shows its rounds, and a grenade how many there are. Rounds in a gun stay with the player, not
+with the gun: put in the bag, dropped or given, it goes with its parts and its number, and without them.
 
 ## With a controller
 
@@ -43,7 +51,7 @@ XEL's own inventory rather than the grid, and so do boots and storages: the grid
 ## Boots, storages and lockers
 
 The same grid opens for every [stash](../xel_core/inventory.md#stashes): the boot of a vehicle, the storage of a house, somebody's bag. It opens
-on the items at once. The pockets and the bag are both beside it. A stash with [`only = "weapons"`](../xel_core/server/player.md#openstash) opens on
+on the items at once. The pockets and the bag are both beside it. For somebody who is searched, the weapons they carry and what they wear are under their pockets. A stash with [`only = "weapons"`](../xel_core/server/player.md#openstash) opens on
 the weapons: that is a weapon locker.
 
 What the server refuses is said over the grid.

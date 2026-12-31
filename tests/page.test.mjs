@@ -710,13 +710,13 @@ try {
   const doing = async (label) => { await page(`([...document.querySelectorAll('.acts span')].find((s) => s.textContent === ${JSON.stringify(label)}).click(), 0)`); await sleep(40); };
   const asked = () => page("posts.splice(0).filter(([route]) => !/^itemImage/.test(route))");
   const kinds = () => page('Object.fromEntries([...document.querySelectorAll(".kinds span")].map((s) => [s.childNodes[1].textContent, Number(s.querySelector("i").textContent)]))');
-  const heads = () => page('[...document.querySelectorAll(".box")].map((b) => b.firstChild.textContent.trim())');
+  const heads = () => page('[...document.querySelectorAll(".band")].map((b) => b.firstChild.textContent.trim())');
   for (const [name, run] of [
     ['the weapons they carry have a place of their own, with their rounds, and are counted', async () => {
       await wheel();
       eq(await heads(), ['Pockets', 'Weapons', 'On me', 'Bag'], 'the places');
       const all = await kinds(); eq([all.All, all.Weapons], [7, 3], 'how many');
-      eq(await page(`[2001, 2002].map((n) => document.querySelector('.tile[data-side="player"][data-slot="' + n + '"] b').textContent)`), ['6 12', '4'], 'rounds and count');
+      eq(await page(`[2001, 2002].map((n) => document.querySelector('.tile[data-side="player"][data-slot="' + n + '"] .foot').textContent)`), ['6 12', '4'], 'rounds and count');
       eq(await page('document.querySelectorAll(".tile.held").length'), 1, 'one in the hand');
       eq(await page(`document.querySelectorAll('${spot('other', 1)} .shot, ${spot('other', 1)} svg').length`), 1, 'the one in the bag');
     }],
@@ -736,7 +736,7 @@ try {
     }],
     ['a drag between the pockets, the weapons and the clothes asks nothing', async () => {
       await wheel();
-      await dragTo(spot('player', 2001), spot('player', 3)); await dragTo(spot('player', 1), spot('player', 2003)); await dragTo(spot('player', 2001), spot('player', 1001));
+      await dragTo(spot('player', 2001), spot('player', 3)); await dragTo(spot('player', 1), spot('player', 2002)); await dragTo(spot('player', 2001), spot('player', 1001));
       eq(await asked(), [], 'nothing asked');
       await dragTo(spot('player', 1), spot('player', 3)); eq((await asked()).length, 1, 'within the pockets');
     }],
@@ -758,16 +758,54 @@ try {
       await wheel({}, carried.filter((i) => !i.weapon), rooms.slice(0, 1));
       eq(await heads(), ['Pockets', 'On me', 'Bag'], 'the places');
     }],
-    ['a weapon that is gone leaves no empty place chosen, and the buttons keep clear of what the game writes for a grenade in the hand', async () => {
+    ['a weapon that is gone leaves no empty place chosen, and the buttons keep clear of what the game writes at the bottom for a grenade in the hand', async () => {
       const lit = () => page("document.querySelectorAll('.tile.on').length");
-      const low = () => page("Math.round(document.querySelector('.acts').getBoundingClientRect().bottom)");
+      const low = () => page("document.querySelector('.acts').getBoundingClientRect().bottom / innerHeight");
       await wheel();
       await click(spot('player', 2001)); eq(await lit(), 1, 'chosen');
-      const usual = await low();
       await wheel({}, carried.filter((i) => i.slot !== 2001)); await click(spot('player', 2001)); eq(await lit(), 0, 'an empty place of the weapons');
       await click(spot('player', 5)); eq(await lit(), 1, 'an empty pocket');
       await wheel({}, carried.map((i) => ({ ...i, held: i.weaponKind === 'thrown' }))); await click(spot('player', 2001));
-      if (!(await low() < usual - 25)) throw new Error(`the buttons: ${await low()}, ${usual} without a grenade`);
+      if (!(await low() < 0.93)) throw new Error(`the buttons end at ${await low()} of the height`);
+    }],
+    ['somebody searched: what they carry and wear is there too, and what is put on them finds its own place', async () => {
+      const theirs = { label: 'Pockets: Ann Lee', slots: 6, weight: 100, maxWeight: 5000, rooms, items: [thing(2, 'bread'), gun(2001, 'rifle', 'cc', 'longGuns'), thing(1001, 'hat', { wear: 'hat' })] };
+      await wheel({ other: theirs, carried: undefined, bag: { ...bagged, items: [thing(2, 'bread')] } });
+      eq(await heads(), ['Pockets', 'Weapons', 'On me', 'Bag', 'Pockets', 'Weapons', 'Clothes'], 'the places');
+      await dragTo(spot('other', 2001), spot('player', 2)); await dragTo(spot('player', 2001), spot('other', 3)); await dragTo(spot('player', 1), spot('other', 2002)); await dragTo(spot('other', 2001), spot('other', 3));
+      eq((await asked()).map(([, a]) => [a.from, a.fromSlot, a.to, a.toSlot]), [['other', 2001, 'player', 0], ['player', 2001, 'other', 0], ['player', 1, 'other', 0]], 'moved');
+    }],
+    ['a dashed frame says where it lands, and none is there where it can\'t', async () => {
+      const framed = () => page("[...document.querySelectorAll('.over')].map((e) => [e.classList[0], e.dataset.side, e.dataset.zone ?? Number(e.dataset.slot)])");
+      await wheel();
+      await mouse('mouseMoved', spot('player', 1)); await mouse('mousePressed', spot('player', 1));
+      await mouse('mouseMoved', spot('other', 9), { buttons: 1 }); eq(await framed(), [['tile', 'other', 9]], 'a free place');
+      await mouse('mouseMoved', '.band[data-side="other"]', { buttons: 1 }); eq(await framed(), [['zone', 'other', 'pockets']], 'wherever there is room');
+      await mouse('mouseMoved', spot('player', 2002), { buttons: 1 }); eq(await framed(), [], 'among the weapons');
+      await mouse('mouseReleased', spot('player', 2002)); eq(await asked(), [], 'nothing asked');
+      await mouse('mouseMoved', spot('other', 1)); await mouse('mousePressed', spot('other', 1));
+      await mouse('mouseMoved', spot('player', 3), { buttons: 1 }); eq(await framed(), [['band', 'player', 'weapons']], 'a gun goes with the weapons');
+      await mouse('mouseReleased', spot('other', 1)); eq(await framed(), [], 'let go');
+    }],
+    ['a large boot goes on further down: with the wheel, and near its edge while dragging', async () => {
+      await wheel({ other: { label: 'Boot: Van', slots: 60, weight: 0, maxWeight: 9000, items: [thing(59, 'bread')] }, carried: undefined, bag: bagged });
+      const top = () => page("document.querySelector('.scroll[data-of=\"other\"]').scrollTop");
+      eq(await page("(() => { const p = document.querySelector('.scroll[data-of=\"other\"]'); return [p.classList.contains('down'), p.classList.contains('up')]; })()"), [true, false], 'the fading edge');
+      const [x, y] = await page("(() => { const r = document.querySelector('.scroll[data-of=\"other\"]').getBoundingClientRect(); return [r.x + 60, r.bottom - 8]; })()");
+      await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y: y - 200, deltaX: 0, deltaY: 100 }); await sleep(300);
+      const turned = await top(); if (!(turned > 0)) throw new Error('the wheel does nothing');
+      await mouse('mouseMoved', spot('player', 1)); await mouse('mousePressed', spot('player', 1));
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'left', buttons: 1 }); await sleep(3000);
+      if (!(await top() > turned + 200)) throw new Error(`near the edge: ${turned}, then ${await top()}`);
+      await dragTo(spot('player', 1), spot('other', 57)); eq((await asked()).at(-1)?.[1].toSlot, 57, 'let go in the last row');
+      await page("([...document.querySelectorAll('.kinds span')].find((s) => s.textContent.startsWith('Weapons')).click(), 0)");
+      await page("(document.querySelector('.scroll[data-of=\"other\"]').scrollTop = 0, 0)"); await sleep(60);
+      await page("([...document.querySelectorAll('.kinds span')].find((s) => s.textContent.startsWith('Food')).click(), 0)"); await sleep(60);
+      if (!(await top() > 200)) throw new Error('the only thing of a kind stays out of sight');
+    }],
+    ['no text is under 16 pixels on 1080 lines', async () => {
+      await wheel({ other: { label: 'Boot', slots: 60, weight: 0, maxWeight: 9000, items: bagged.items }, carried: undefined, bag: bagged }); await click(spot('player', 2002));
+      eq(await page(`[...document.querySelectorAll('#stage *')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) * scale() * 1080 / innerHeight < 16).map((e) => e.className)`), [], 'too small');
     }],
     ['a narrow window: the grid is there from end to end', async () => {
       await wheel();
