@@ -127,6 +127,17 @@ case("a call: the first row, which answers, then hangs up; the notices stay unde
 	eq(notices[1].title, "Line 12")
 end)
 
+case("the photos' tile waits for no answer, and one that fails is asked for again", function()
+	eq(apps.photos, 3) eq(#albums, 1) eq(albums[1].title, "One moment...")
+	local before = times("photos.list")
+	HOST.server("xel:cbr:xel_phone", asked("photos.list")[1], false, "unable")
+	HOST.wait(3.2)
+	eq(times("photos.list"), before + 1)
+	answer("photos.list", { photos = {} })
+	eq(albums[1].title, "No photos yet")
+	HOST.server("xel_phone:changed", "photos")
+end)
+
 case("their photos, in two albums", function()
 	answer("photos.list", { photos = { { id = "aa" }, { id = "bb" } } })
 	answer("photos.get", { data = "AAAA", parts = 1 })
