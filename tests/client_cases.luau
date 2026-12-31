@@ -1072,6 +1072,13 @@ case("Escape closes what is open and never opens the game's menu, whoever opened
 	HOST.route("menuClose", { id = "e1" }) free("closed")
 	HOST.server("xel:ui:dialog", "e2", { title = "Amount", fields = {} }) HOST.frame() assert(kept())
 	HOST.server("xel:ui:close", "e2") free("closed by the server")
+	-- The page itself fails with a form open: no key reaches it, so the game's menu is there; then it comes back, and the form with it.
+	HOST.server("xel:ui:dialog", "e3", { title = "Amount", fields = {} }) HOST.frame() assert(kept())
+	HOST.persistent = nil
+	emit("nui_unloaded") free("nobody hears Escape, and it is kept")
+	eq(HOST.focus, false) HOST.wait(1) eq(HOST.persistent, true, "not loaded again")
+	HOST.route("ready", {}) HOST.frame() eq(HOST.focus, true, "the form is lost") assert(kept())
+	HOST.server("xel:ui:close", "e3") free("closed after that")
 end)
 
 case("a step back: the script is told, and the menu stays up until the one before comes", function()

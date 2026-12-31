@@ -834,8 +834,9 @@ end)
 
 -- Away without a change.
 net.on("xel_character:leave", function(source)
-	local c, player = choosing[source], XEL.getPlayer(source)
-	if c and player and player:getMeta("look") then
+	local player = XEL.getPlayer(source)
+	-- Also when this resource was started again with the screen open: their game wasn't, and still shows it.
+	if player and player:getMeta("look") then
 		choosing[source] = nil
 		shut(source)
 		change(player)

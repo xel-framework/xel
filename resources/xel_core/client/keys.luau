@@ -115,7 +115,7 @@ local function wants_escape(): boolean
 			keepers[name] = nil
 		end
 	end
-	if asked or Page.isOpen() then
+	if asked or Page.hearsEscape() then
 		return true
 	end
 	-- On the ground the keys are held too, for minutes, and there is nothing to close: the pause menu stays theirs.
