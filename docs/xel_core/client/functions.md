@@ -70,7 +70,7 @@ end)
 
 Call it at once as it opens too, and with `false` as it closes. Nothing is remembered: when a page closes or crashes, or its resource stops, Escape is the
 game's again by itself. A key held down longer than ten seconds is let go of too. The Menu button of a controller closes nothing of XEL's, and does what it
-did. Someone lying on the ground always has the pause menu.
+did. While the player lies on the ground all their keys are held, Escape's too, as before.
 
 ## A sound that goes on
 

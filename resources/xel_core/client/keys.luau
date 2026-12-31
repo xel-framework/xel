@@ -118,7 +118,7 @@ local function wants_escape(): boolean
 	if asked or Page.hearsEscape() then
 		return true
 	end
-	-- On the ground the keys are held too, for minutes, and there is nothing to close: the pause menu stays theirs.
+	-- On the ground the keys are held too, for minutes, and there is nothing to close: that stays as it is without us.
 	return not holding.down and type(input.overlay_busy) == "function" and input.overlay_busy() == true
 end
 
