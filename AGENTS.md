@@ -173,7 +173,7 @@ Screen
 Body
   player:revive(position?)   player:heal()   player:teleport({x, y, z})
 Registering
-  XEL.registerItem(name, {label, weight, description?, stack?})      XEL.registerUsableItem(name, fn(player, item))
+  XEL.registerItem(name, {label, weight, description?, stack?, image?})      XEL.registerUsableItem(name, fn(player, item))
   XEL.registerPlaceType(type, {label, prompt, radius?, icon?, blip?, hidden?, mapOnly?, fields?}, fn(player, place))
   XEL.zones.named(name, {onEnter = fn(player, zone), onLeave = fn(player, zone, why)})   -- an area staff drew with /zone
   XEL.zones.poly({points, bottom?, top?, onEnter?, onLeave?})   XEL.zones.box({from, to, ...})   XEL.zones.sphere({x, y, z, radius, ...})

@@ -546,7 +546,8 @@ Adds an item.
 **Parameters**
 
 - `name`: `string`. Letters, digits, `-` and `_`, up to 40
-- `def`: `table`. `label`, `weight`, `description`, `stack`, `use`: see [items](../configuration/items.md)
+- `def`: `table`. `label`, `weight`, `description`, `stack`, `use`, `image`: see [items](../configuration/items.md). `image` is a file of
+  `resources/xel_images/images`, as for the owner's [own pictures](../configuration/items.md#your-own-picture)
 
 **Example**
 

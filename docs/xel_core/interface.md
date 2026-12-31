@@ -155,6 +155,7 @@ Waits. A list to choose from.
 | `right` | string | At the end of the row: a price, a count |
 | `icon` | string | One of the [icons](#icons) |
 | `blip` | string | An icon of the game's map, by its [name](blips.md#all-of-them): its picture, at the start of the row |
+| `item` | string | The name of the item the row is about: if the server has [a picture of its own](configuration/items.md#your-own-picture) for it, the row shows that, else its `icon` if it has one |
 | `disabled` | boolean | Shown, can't be chosen |
 | `onSelect` | function | `function(player, item)`, called first when it is chosen |
 | `short` | string | What its row says in the game's own list, instead of `label` and `right` in brackets |
