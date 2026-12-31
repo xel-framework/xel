@@ -70,6 +70,14 @@
 - The trunk of a vehicle that has its boot in front opens from there, not from the back: `Config.front` of `xel_trunk`
   ([Boots in front](docs/addons/xel_trunk.md#boots-in-front)).
 - Emerus and Coquette 2, whose boot never opens, have a glovebox and no trunk. What is in the trunk of one already can be taken out.
+- On the wheel, the eight places are as easy to reach one as the other. A move used to add up with all those before it, so a short one ended on the
+  place it came from or beside it. Now the way the mouse goes is what counts, at any speed, and the choice doesn't flicker between two places. The
+  same for the stick of a controller.
+- A short press of the wheel's key puts the weapon away or takes the last one, every time. The game did the same by itself with that key, and undid it;
+  and a press while the one before was still under way was lost.
+- The inventory key (**I**, `keys.inventory`) opens and closes the items of `xel_wheel` while it runs, and every container opens there. The older page of
+  `xel_core` stays for the controller and for a server without `xel_wheel`. **Take a part off** and **Fold my clothes** are in the new one too.
+- The page of the wheel is loaded beforehand: it no longer comes seconds late the first time. The bare hand has a picture painted like the others.
 - Behind the wheel, the game is blurred by its own effect where the platform has it: it moves as smoothly as without the wheel. Before, and on
   other builds still, it is a few pictures a second.
 - Drawing or putting away a weapon no longer shows a line of the platform in English, on builds that can keep it quiet.

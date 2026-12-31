@@ -66,6 +66,11 @@ const wire = (p) => {
     take(e);
     // `p.mute`: weapons whose coming to the hand their game doesn't tell the server (slow, or never), as may happen.
     const hold = w => { p.holds = w; if (!p.mute?.has(w)) p.order({ do: 'hold', weapon: w }); };
+    // `p.slow`: a game that takes as long to do one thing, and refuses whatever is asked meanwhile, as the real one does.
+    if (p.slow && e.name === 'weapons:apply' && e.args[2] !== 'give') {
+      if (p.busy) return void (p.refused += 1);
+      p.busy = true; p.wheel.add(e.args[0]); setTimeout(() => { p.busy = false; hold(e.args[0]); }, p.slow); return;
+    }
     // The platform after p11.201: "give" only fills the wheel, "select" only puts one in the hand (or bare hands).
     if (e.name === 'weapons:apply' && e.args[2] === 'give') { p.given.push('g' + e.args[0]); p.wheel.add(e.args[0]); }
     else if (e.name === 'weapons:apply' && e.args[2] === 'select') { p.given.push('s' + e.args[0]); setTimeout(() => hold(e.args[0]), 60); }
@@ -492,6 +497,25 @@ await test('a platform build that gives without drawing: the wheel fills and the
   await until('bare hands, the new way', () => cat.holds === BARE && cat.given.includes('s' + BARE));
   if (cat.given.some(w => w.startsWith('-')) || !cat.wheel.has(RIFLE)) throw new Error('it left the wheel: ' + cat.given);
   await cat.leave();
+});
+
+await test('a short press of the wheel changes the hand each time, also while the one before is still under way', async () => {
+  const dee = wire(await s.join('dee', [250, 0, 10])); dee.emit('xel:hello:player', false, true);
+  await until("dee's characters", () => dee.characters || dee.data); await dee.create('Dee', 'Moss'); await sleep(1500);
+  await s.run(`giveitem ${dee.id} pistol 1`, /./); await s.run(`giveitem ${dee.id} rifle 1`, /./);
+  await until('both given', () => dee.given.includes('g' + PISTOL) && dee.given.includes('g' + RIFLE), 15000); await sleep(3500);
+  let inv = await open(dee); dee.emit('xel:inv:use', slot(inv.player, 'rifle')); await until('the rifle', () => dee.holds === RIFLE); dee.emit('xel:inv:close'); await sleep(700);
+  dee.slow = 500; dee.refused = 0; let out = true;
+  // Spaced: one press, one change.
+  for (let i = 0; i < 6; i++) { dee.emit('xel:inv:hand'); out = !out; const want = out ? RIFLE : BARE; await until(`press ${i + 1}: ${out ? 'taken' : 'put away'}`, () => dee.holds === want, 2500); await sleep(300); }
+  // Quick ones: the hand ends as the last of them says.
+  for (const [times, gap] of [[2, 150], [3, 150], [2, 300], [3, 300], [4, 250], [5, 400], [2, 600], [3, 700]]) {
+    for (let i = 0; i < times; i++) { dee.emit('xel:inv:hand'); out = !out; await sleep(gap); }
+    await sleep(3200); if (dee.holds !== (out ? RIFLE : BARE)) throw new Error(`${times} presses ${gap} ms apart: ${dee.holds}`);
+  }
+  if (dee.refused) throw new Error(`${dee.refused} asked while their game was busy`);
+  if (dee.given.some(w => w.startsWith('-'))) throw new Error('something was handed over to empty the hand: ' + dee.given);
+  await dee.leave();
 });
 
 await test('another character: the weapons of the one before are taken off, also when the game hands them to the new body', async () => {
