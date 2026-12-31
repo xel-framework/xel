@@ -289,12 +289,16 @@ function grid() {
 
   const inside = (of) => S.view[of].items.filter((item) => !roomOf(of, item.slot)).length;
   // The weapons somebody carries, and what they wear: what is there comes first, then free places to the end of the row.
-  const rooms = (of, names, cols, w, h, least = 1) => Object.keys(names).flatMap((name) => S.view[of].rooms.filter((r) => r.name === name)).map((r) => {
-    const has = S.view[of].items.map((item) => item.slot).filter((slot) => roomOf(of, slot) === r.name).sort((a, b) => a - b);
-    const free = upTo(r.slots, r.first).filter((slot) => !has.includes(slot));
-    const lines = Math.max(least, Math.ceil(has.length / cols));
-    return { tall: HEAD + rowsHigh(lines, h), nodes: [band(names[r.name], of, r.name, has.length > cols ? has.length : undefined), ...cells(of, [...has, ...free].slice(0, lines * cols), w, h)] };
-  });
+  const rooms = (of, names, cols, w, h, least = 1) => {
+    const on = (name) => S.view[of].items.map((item) => item.slot).filter((slot) => roomOf(of, slot) === name).sort((a, b) => a - b);
+    const counted = Object.keys(names).some((name) => on(name).length > cols); // then not all of it is in sight
+    return Object.keys(names).flatMap((name) => S.view[of].rooms.filter((r) => r.name === name)).map((r) => {
+      const has = on(r.name);
+      const free = upTo(r.slots, r.first).filter((slot) => !has.includes(slot));
+      const lines = Math.max(least, Math.ceil(has.length / cols));
+      return { tall: HEAD + rowsHigh(lines, h), nodes: [band(names[r.name], of, r.name, counted ? has.length : undefined), ...cells(of, [...has, ...free].slice(0, lines * cols), w, h)] };
+    });
+  };
 
   // The pockets are few. On a server that has more, they are smaller, and go on further down when even that isn't enough.
   const apart = player.rooms.filter((r) => r.name === 'weapons' || r.name === 'wear').length;
@@ -429,6 +433,7 @@ const scale = () => (S.tab === 2 ? Math.min(innerHeight / 1080, innerWidth / 186
 function fit() { stage.style.transform = `translate(-50%, -50%) scale(${scale()})`; }
 addEventListener('resize', fit);
 fit();
+document.fonts.load('600 20px B'); // else the first opening is in another font for a moment
 
 let note = null;
 let told = ''; // the parts of what is open, until the last one
