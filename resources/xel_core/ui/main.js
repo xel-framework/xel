@@ -509,7 +509,7 @@ const UI = (() => {
   function current() {
     const active = document.activeElement;
     if (active && active !== document.body) return active;
-    return marked && front?.el.contains(marked) && isUsable(marked) ? marked : active;
+    return [marked, wanted].find((el) => el && front?.el.contains(el) && isUsable(el)) ?? active;
   }
 
   function insist() {
@@ -530,7 +530,7 @@ const UI = (() => {
     if (!el?.isConnected || !front.el.contains(el) || !isUsable(el)) { front.land?.(); return; }
     const caret = isTyping(el) && visited.has(el) ? [el.selectionStart, el.selectionEnd] : null;
     el.focus({ preventScroll: true });
-    if (document.activeElement === el) mark(null);
+    mark(document.activeElement === el ? null : el);
     if (caret) el.setSelectionRange(...caret);
   }
 

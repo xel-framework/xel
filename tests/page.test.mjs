@@ -127,6 +127,12 @@ try {
     same([await on(), await page('document.activeElement.dataset.index')], [[], '1'], 'back in front');
     await key('ArrowUp');
     same(await page('document.activeElement.dataset.index'), '0', 'its own keys go on from there');
+    // Let go of for a moment, to be taken again: a key that falls in there goes on from the same row.
+    await open('characters');
+    await key('ArrowDown');
+    await page(`document.hasFocus = () => false, HTMLElement.prototype.focus = () => {}, document.activeElement.blur(), 0`);
+    await hand({ keys: ['down'] });
+    same(await on(), ['2'], 'a key while the focus is away');
     // It believes it has the keyboard, and no key comes by itself: what the Luau side hands over counts, once. After a key of its own it doesn't.
     await open('characters');
     await page('document.hasFocus = () => true, 0');
