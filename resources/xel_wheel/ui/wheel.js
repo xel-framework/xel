@@ -249,7 +249,7 @@ function cells(side, slots, w, h) {
 // fade at the edge, or the bands, which never leave.
 function field(key, nodes, x, y, w, high, tall) {
   const more = tall > high;
-  const banded = nodes[0].classList.contains('band');
+  const banded = nodes[0]?.classList.contains('band');
   const bands = nodes.filter((n) => n.classList.contains('band'));
   const p = el(`field${more ? ' scroll' : ''}${more ? (bands.length ? ' bands' : ' fading') : ''}${banded ? ' banded' : ''}`, undefined,
     { left: x - 7, top: banded ? y : y - 7, width: w + (more ? 24 : 14), height: Math.min(high, tall) + (banded ? 7 : 14) });
@@ -327,7 +327,7 @@ function grid() {
   const x = LEFT + COLUMN + 40;
   const wide = RIGHT - x;
   const alone = (of) => (S.view[of].slots <= 24 && !S.view[of].rooms.length ? [6, 139] : [7, 116]);
-  const name = box && S.view.other.label.split(/\s*:\s/)[0]; // the whole of it is the title
+  const name = box && String(S.view.other.label ?? '').split(/\s*:\s/)[0]; // the whole of it is the title
   if (box && bag) {
     const seventh = (wide - 44 - 5 * GAP) / 7;
     const w2 = 3 * seventh + 2 * GAP;
