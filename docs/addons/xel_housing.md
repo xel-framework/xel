@@ -91,7 +91,7 @@ A piece chosen is shown in the room, where one looks, before anything is paid:
 | Up, down | Up, down | Raise it, as onto a table, and lower it. It stops at the floor |
 | Page up, page down | LB, RB | Another model of the same category |
 | Enter | A | Put it down. A new one is paid for now, from the bank, else in cash |
-| Backspace | B | Cancel |
+| Backspace, Escape | B | Cancel |
 
 - Pictures and clocks go on the wall one looks at.
 - Everybody who comes in sees the same. In the rooms of the map, so does whoever is within 45 m.

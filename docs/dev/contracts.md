@@ -271,4 +271,4 @@ keys of `typed` are lost.
 A menu that isn't held has no focus: `client/keys.luau` reads its keys, and keeps from the game only what they would do
 there. To the game Enter is A, Backspace is B and the arrows are the D-pad, so `input.hide_pad` hides those. Escape is
 the button of the game's own menu, which can't be hidden: `input.block` blocks what it does. Without these two
-functions, on an old version of the platform, every menu is held.
+functions, on an old version of the platform, every menu is held. The same file keeps the pause menu away from Escape for whatever any resource has open.

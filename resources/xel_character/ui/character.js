@@ -339,6 +339,8 @@
   addEventListener('pointerup', () => before(false));
   addEventListener('blur', () => before(false));
   addEventListener('keydown', (e) => { if (open && e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+  // Escape is the way out without a change, where there is one: a new character has to have a face first.
+  addEventListener('keydown', (e) => { if (open && e.key === 'Escape') { e.preventDefault(); if (out && !e.repeat) tell('leave', {}); } });
 
   // ---------------------------------------------------------------- a controller
 

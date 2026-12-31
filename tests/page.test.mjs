@@ -500,6 +500,12 @@ try {
     if (!picked.length || picked.some((id) => !/^a/.test(id))) throw new Error(`random: ${picked}`);
     await page(`document.querySelectorAll('#scroll .tile')[2].click(), 0`);
     if (await page(`window.told.at(-1).body.look.top`) !== 'bbbbbbb1') throw new Error('the third is not chosen');
+    // Escape leaves without a change, once, and only where one may leave.
+    const left = async () => { await page(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', repeat: true })), 0`); return page(`window.told.filter((t) => t.name === 'leave').length`); };
+    if (await left() !== 0) throw new Error('left without a face');
+    await says({ action: 'open', leave: 'Leave', look: { top: 'aaaaaaa1' }, catalogue: [{ id: 'outfit', label: 'Outfit', icon: 'outfit', parts: [{ id: 'top', label: 'Top', kind: 'tiles', options: [{ id: 'a' }] }] }] });
+    await sleep(100);
+    if (await left() !== 1) throw new Error('Escape does not leave, or twice');
     console.log('ok   the character screen: choices in several messages, an icon without a picture, random among the usual ones');
   } catch (e) {
     failed++;
@@ -650,6 +656,8 @@ try {
       eq(await page('document.querySelectorAll(".answer:disabled").length'), 0, 'A with nothing chosen');
       await say({ pad: 'down' }); await say({ pad: 'down' }); await say({ pad: 'a' });
       eq(await page('posts'), [['answer', { id: 9, at: 2 }]], 'answered');
+      await page('(dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })), 0)');
+      eq(await page('posts.pop()[0]'), 'leave', 'Escape gives the test up');
       await say({ result: { right: 3, count: 3, passed: true, wrong: [], words: {} } }); await say({ pad: 'b' });
       eq(await page('posts.at(-1)[0]'), 'leave', 'B at the end');
     }],

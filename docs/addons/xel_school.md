@@ -2,7 +2,7 @@
 
 A driving school. A player passes the theory test once, then a driving test for each licence: car, motorbike, truck.
 
-- The theory test, on a tablet: 10 questions at random, 8 right answers needed, 30 seconds for each. At the end it shows what to look
+- The theory test, on a tablet: 10 questions at random, 8 right answers needed, 30 seconds for each. Escape gives it up, and it has to be paid again. At the end it shows what to look
   at again. A game without the page gets the questions as menus.
 - A question of your own goes in `questions.luau`, with one of the signs of `ui/pictures.js` as its `picture`.
 - The driving test: a vehicle of the school, check points to follow, a speed limit. Driving too fast or a knock is a fault.

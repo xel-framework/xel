@@ -97,6 +97,54 @@ on("tick", function()
 	end
 end)
 
+-- Escape closes what is open, and the game's pause menu stays away: one place for everything, whoever opened it. The platform says
+-- when any resource has the keys or a page with the keyboard. What leaves the player their keys says so itself (`keepEscape`).
+-- Never remembered, only looked at: what goes away without a word, its page or its resource with it, gives Escape back too.
+local ESCAPE = { "INPUT_FRONTEND_PAUSE", "INPUT_FRONTEND_PAUSE_ALTERNATE" }
+local AFTER, MOST = 0.35, 10 -- seconds after it closed; and with the key still held
+local LEASE = 3
+local keepers = {} -- name -> until when
+local kept, seen = false, -10
+
+local function wants_escape(): boolean
+	local t, asked = now(), false
+	for name, till in keepers do
+		if till > t then
+			asked = true
+		else
+			keepers[name] = nil
+		end
+	end
+	if asked or Page.isOpen() then
+		return true
+	end
+	-- On the ground the keys are held too, for minutes, and there is nothing to close: the pause menu stays theirs.
+	return not holding.down and type(input.overlay_busy) == "function" and input.overlay_busy() == true
+end
+
+on("tick", function()
+	local t = now()
+	if type(IsTitleOverlayOpen) == "function" and IsTitleOverlayOpen() == true then
+		kept = false -- the game's menu or map is up: its keys are its own
+	elseif wants_escape() then
+		kept, seen = true, t
+	elseif kept then
+		kept = t - seen < AFTER or (t - seen < MOST and input.down("escape"))
+	end
+	-- The same action is a controller's Menu button, which closes nothing of ours: it goes on opening the game's menu.
+	Body.block("escape", ESCAPE, kept and not Page.onPad)
+end)
+
+if type(provide) == "function" then
+	provide("keepEscape", function(name, on_)
+		if type(name) ~= "string" or name == "" or #name > 64 then
+			return false
+		end
+		keepers[name] = on_ == true and now() + LEASE or nil
+		return true
+	end)
+end
+
 local DELAY, EVERY = 0.4, 0.08 -- an arrow held down goes on by itself
 local due = {}
 local PLAIN = { home = "home", ["end"] = "end", pageup = "page_up", pagedown = "page_down" }

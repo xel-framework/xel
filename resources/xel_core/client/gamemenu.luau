@@ -144,6 +144,9 @@ on("tick", function()
 	if not open or open.done then
 		return
 	end
+	if input.pressed("escape") then
+		return finish(false) -- closes it all, as in the page's menus; the game's list doesn't know this key
+	end
 	local b, lean = ui.list_menu_pressed(), if lit() then 0 else leaning()
 	if b == "gone" then
 		-- At once: this build can't show it after all (it says no from then on). Later: another resource's list took its place.

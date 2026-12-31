@@ -100,7 +100,7 @@ erases in a form; Escape cancels it.
 Needs platform build 193. On build 192 every menu holds the player.
 
 A menu [in the game's own list](#in-the-games-own-list) has the game's keys instead: the arrows, or W and S; Enter or the key shown beside
-the row; and the key shown for going back. The player stands still meanwhile, as with the game's own.
+the row; and the key shown for going back. Escape closes it, all of it. The player stands still meanwhile, as with the game's own.
 
 ## Asking something
 
