@@ -175,6 +175,7 @@ export class Player {
     if (e.event !== 'script') return;
     const [a, b] = e.args;
     if (e.name === 'xel:client:load') this.data = a, this.shared = b;
+    else if (e.name === 'xel:client:shared' && this.shared) this.shared[a] = b;
     else if (e.name === 'xel:client:update' && this.data) this.data[a] = b;
     else if (e.name === 'xel:client:unload') this.data = null;
     else if (e.name === 'xel:client:characters') this.characters = a.open ? a : null;

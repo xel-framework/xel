@@ -61,6 +61,7 @@ for (const [head, cases, resource, only, settings, extra = ''] of [
   ['', 'passers_sale_cases.luau', 'xel_grow'], ['OLD = true', 'passers_sale_cases.luau', 'xel_grow'],
   ['', 'trunk_cases.luau', 'xel_trunk'], ['OLD = true', 'trunk_cases.luau', 'xel_trunk'],
   ['', 'sdk_cases.luau', 'xel_core', ['sdk/xel.luau']],
+  ['', 'images_cases.luau', 'xel_core', undefined, '', `function IMAGES(env)\nlocal GetCurrentResourceName, LoadResourceFile, exports, CreateThread, Wait = env.GetCurrentResourceName, env.LoadResourceFile, env.exports, env.CreateThread, env.Wait\n${readFileSync(join(root, 'resources/xel_images/client.lua'), 'utf8')}\nend`],
   ['', 'gamerows_cases.luau', 'xel_core', ['sdk/xel.luau']], ['OLD = true', 'gamerows_cases.luau', 'xel_core', ['sdk/xel.luau']],
   ['', 'repair_cases.luau', 'xel_repair'], ['OLD = true', 'repair_cases.luau', 'xel_repair'],
 ]) {

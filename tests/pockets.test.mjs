@@ -2,7 +2,8 @@
 // The pockets: few places and little weight, what is worn and carried weapons apart from them, the bag for the rest, and somebody
 // who had more from before.
 // `node tests/pockets.test.mjs [part of a name]`.
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { Server, test, finish, until, sleep } from './harness.mjs';
 
@@ -143,9 +144,51 @@ ask("fresh", function(p)
 end)
 `;
 
-const s = await new Server({
-  ours: ['xel_core', 'xel_bag'], config: 'Config.debug = true\nConfig.weapons.wheel = true', files: { 'xel_bag/server.luau': t => t + ASK },
-}).start();
+// A see-through picture of that size, as a program would save it.
+function png(w, h) {
+  const part = (kind, data) => {
+    const body = Buffer.concat([Buffer.from(kind), data]), out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(w); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 6;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), part('IHDR', head), part('IDAT', deflateSync(Buffer.alloc((w * 4 + 1) * h))), part('IEND', Buffer.alloc(0))]);
+}
+// Only what comes first in a WebP: its sizes. The server looks no further.
+function webp(w, h) {
+  const out = Buffer.alloc(40);
+  out.write('RIFF'); out.writeUInt32LE(32, 4); out.write('WEBPVP8X', 8); out.writeUInt32LE(10, 16); out.writeUIntLE(w - 1, 24, 3); out.writeUIntLE(h - 1, 27, 3);
+  return out;
+}
+const IMAGES = `
+Config.items.bread.image = "bread.png"
+Config.items.water.image = "Water.of-mine_2.webp"
+Config.items.cola.image = "gone.png"
+Config.items.beer.image = "https://example.com/beer.png"
+Config.items.apple.image = "../fxmanifest.png"
+Config.items.donut.image = "donut.svg"
+Config.items.coffee.image = "wide.png"
+Config.items.chips.image = "heavy.png"
+Config.items.burger.image = "not.png"
+Config.items.hotdog.image = "cut.png"
+Config.items.soda.image = 7
+Config.items.sandwich.image = "bread.png"
+Config.itemImages = { pistol_k17 = "bread.png", sandwich = false, t_shell = "shell.png", nothing_such = "bread.png" }
+`;
+const s = new Server({
+  ours: ['xel_core', 'xel_bag', 'xel_images'], config: 'Config.debug = true\nConfig.weapons.wheel = true',
+  files: { 'xel_core/config/guns.luau': t => t + IMAGES, 'xel_bag/server.luau': t => `${t}${ASK}
+XEL.registerItem("t_shell", { label = "Shell" })
+XEL.registerItem("t_pearl", { label = "Pearl", image = "bread.png" })
+XEL.registerItem("t_sand", { label = "Sand", image = "C:/sand.png" })
+` },
+});
+const picture = (name, data) => writeFileSync(join(s.dir, 'resources/xel_images/images', name), data);
+picture('bread.png', png(64, 64)); picture('Water.of-mine_2.webp', webp(300, 100)); picture('shell.png', png(8, 8));
+picture('wide.png', png(1025, 10)); picture('heavy.png', Buffer.concat([png(8, 8), Buffer.alloc(256 * 1024)])); picture('not.png', 'a letter'); picture('cut.png', png(64, 64).subarray(0, 60));
+picture('with space.png', png(8, 8)); picture('notes.psd', Buffer.from([0xff, 0xfe, 0]));
+await s.start();
 await s.line(/XEL .* ready/);
 const ann = await s.join('ann', [0, 0, 10]);
 await ann.hello();
@@ -155,6 +198,37 @@ ann.emit('xel:hello:player', false, true);
 const mine = () => ann.inventory?.player.items ?? [];
 const all = name => mine().filter(i => i.name === name);
 const give = (name, n = 1) => s.run(`giveitem ${ann.id} ${name} ${n}`, new RegExp(`\\+${n} ${name}|Too heavy|No room|full`, 'i'));
+
+await test('pictures of the owner\'s own: the good ones are told to the games, the others said once with the item and the file', async () => {
+  const image = () => Object.fromEntries(Object.entries(ann.shared.items).filter(([, i]) => i.image !== undefined).map(([name, i]) => [name, i.image]));
+  const want = { bread: 'bread.png', pistol_k17: 'bread.png', t_pearl: 'bread.png', t_shell: 'shell.png', water: 'Water.of-mine_2.webp' };
+  if (JSON.stringify(Object.entries(image()).sort()) !== JSON.stringify(Object.entries(want))) throw new Error(JSON.stringify(image()));
+  const said = name => s.lines.filter(l => l.includes(`the item ${name} keeps its usual picture`));
+  for (const [name, why] of Object.entries({ cola: /gone\.png: it isn't in/, beer: /is the name of a/, apple: /is the name of a/, donut: /is the name of a/, soda: /is the name of a/, t_sand: /is the name of a/,
+    coffee: /wide\.png: 1025 x 10 pixels, more than 1024/, chips: /heavy\.png: 257 KB, more than 256/, burger: /not\.png: not a whole/, hotdog: /cut\.png: not a whole/ })) {
+    if (said(name).length !== 1 || !why.test(said(name)[0])) throw new Error(`${name}: ${JSON.stringify(said(name))}`);
+  }
+  if (said('sandwich').length || said('bread').length) throw new Error('said of one that is as they want it');
+  // Nothing of it goes with the pockets.
+  const opened = JSON.stringify(ann.data ?? {});
+  if (/bread\.png/.test(opened)) throw new Error('a picture in what a player carries');
+});
+
+await test('a picture that doesn\'t show in a game is said once, and only one that is in use', async () => {
+  const from = s.lines.length;
+  for (const file of ['bread.png', 'bread.png', 'gone.png', '../x', 5]) ann.emit('xel:page:image', file);
+  await s.line(/images\/bread\.png doesn't show in a player's game/, 4000, from);
+  await sleep(300);
+  if (s.lines.slice(from).filter(l => /doesn't show/.test(l)).length !== 1) throw new Error(s.lines.slice(from).join('\n'));
+});
+
+await test('a file put right: xel_images alone started again is enough', async () => {
+  picture('gone.png', png(32, 32)); picture('bread.png', 'broken');
+  const from = s.lines.length;
+  await s.run('refresh'); await s.run('restart xel_images');
+  await until('the new one', () => ann.shared.items.cola.image === 'gone.png' && !ann.shared.items.bread.image);
+  await s.line(/the item bread keeps its usual picture: bread\.png: not a whole/, 4000, from);
+});
 
 await test('six places and five kilos, and the page is told of the two rooms apart', async () => {
   ann.emit('xel:inv:open');
@@ -411,6 +485,13 @@ register_command("t_locker", function(_, w) XEL.thread(function() print("t_locke
   if (there() !== 'ammo_pistol,machete') throw new Error(`from the bag: ${there()}`);
   ann.emit('xel:inv:move', 'other', Object.values(ann.inventory.other.items).find(i => i.name === 'machete').slot, 'player', 0, 1);
   await until('the machete back', () => all('machete').length === 1 && there() === 'ammo_pistol');
+});
+await test('a picture for no item, and no xel_images: both are said', async () => {
+  await s.run('stop xel_images');
+  const from = s.lines.length;
+  await s.run('restart xel_core', /XEL .* ready/);
+  await s.line(/\d+ items have a picture of their own, but the resource xel_images isn't running/, 20000, from);
+  await s.line(/Config\.itemImages: there is no item called nothing_such/, 1000, from);
 });
 await s.remove();
 finish();
