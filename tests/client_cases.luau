@@ -1362,6 +1362,16 @@ case("another resource draws the inventory: it is shown there, acted on from the
 	eq(HOST.count("xel:inv:open"), opened) eq(HOST.count("xel:inv:use"), used)
 	eq(act("my_inventory", "use", 3), true, "a key of its own") eq(HOST.last("xel:inv:use")[1], 3) eq(HOST.count("xel:inv:close"), closed + 2)
 	eq(act("my_inventory", "hand"), true, "the last weapon") eq(HOST.count("xel:inv:hand"), 1)
+	-- Our key while it is there: that page may have a use for it, else it closes.
+	local keeps, before = true, call
+	call = function(to, name, ...) if name == "inventoryKey" then table.insert(calls, name) return keeps end return before(to, name, ...) end
+	local function key() HOST.keys.f2 = true HOST.frame() HOST.keys.f2 = nil HOST.wait(0.3) end
+	local asks = HOST.count("xel:inv:open")
+	screen("my_inventory") HOST.server("xel:client:inventory", view)
+	key() eq(calls[#calls], "inventoryKey") eq(open(), true, "it had a use for it")
+	keeps = false key() eq(calls[#calls], "closeInventory") eq(open(), false, "closed") eq(HOST.count("xel:inv:open"), asks, "opened again by the same press")
+	key() eq(HOST.count("xel:inv:open"), asks + 1, "the next press")
+	call = before
 	-- What the server had sent before it heard of the closing opens nothing: on that page, nor on ours. The next opening does.
 	local shown = #calls view.n = 7
 	screen("my_inventory") HOST.server("xel:client:inventory", view) eq(open(), true) act("my_inventory", "use", 3) act("my_inventory", "close")

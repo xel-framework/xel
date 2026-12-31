@@ -228,7 +228,7 @@ Any other button goes by the id of its words, 8 hex digits, the same in every la
 
 | Setting | Type | Default | What it does |
 |---|---|---|---|
-| `keys.inventory` | string | `"i"` | Opens the inventory |
+| `keys.inventory` | string | `"i"` | Opens the inventory, and closes it. With [`xel_wheel`](../../addons/xel_wheel.md), its items |
 | `keys.interact` | string | `"e"` | Uses a place, and goes to the hospital when the wait is over |
 | `keys.hud` | string | `"u"` | While held: shows money, job, hunger and thirst |
 | `keys.cancel` | string | `"x"` | Stops a progress bar that may be stopped |

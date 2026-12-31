@@ -146,5 +146,7 @@ on("tick", function()
 		and not overlay()
 	then
 		net.emit("xel:inv:open")
+	elseif Page.elsewhere() and Page.pressed("inventory") then
+		Page.elsewhereKey()
 	end
 end)

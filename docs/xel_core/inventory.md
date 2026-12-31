@@ -30,6 +30,7 @@ the chosen item.
 Which items exist, and what using one does, is in [items](configuration/items.md).
 
 [`xel_wheel`](../addons/xel_wheel.md) shows all of this another way: the weapons on a wheel, as in the game, and everything they carry in a grid.
+While it runs, the inventory key and every container open there; the page described here is what players with a controller get.
 
 ## What they wear
 

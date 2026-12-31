@@ -118,6 +118,7 @@ where they play).
 In the player's game, `call("xel_core", "inventoryScreen", name)` says that the resource `name` draws the inventory, for 3
 seconds; `{ pad = true }` after it, that it knows a controller too. `xel:client:inventory` then goes to it with `call(name, "showInventory", view)`, and comes to the core's own page if
 that doesn't answer `true`. `inventoryAct` brings back what the player did, and `call(name, "closeInventory")` takes its page off.
+The key of the inventory, while that page is up, asks `call(name, "inventoryKey")`: `true` keeps it open, anything else closes it.
 A notice goes to `call(name, "inventoryNotice", {text, type, title})` while its page is up, and to the core's own when that doesn't answer `true`.
 A page of your own that shows items can have the server's own pictures: `call("xel_core", "itemImages", names)` gives
 `{name = file}` and a number that changes when they do, `call("xel_core", "itemImage", file, part)` a part of a file in base64 and how many

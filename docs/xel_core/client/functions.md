@@ -115,8 +115,11 @@ What the player does on your page goes back with `call("xel_core", "inventoryAct
 | `"hand"` | with nothing open: puts the weapon in the hand away, or takes the last one again |
 | `"give"` | `slot, count, player` |
 | `"drop"`, `"destroy"` | `slot, count` |
+| `"fold"`, `"partoff"` | folds the clothes they have on, takes a part off the gun in the hand (`partoff` of its item says there is one) |
 
 `true`: it was sent. The server decides, and the next `view` shows what became of it.
+
+The inventory key closes your page. If it has a use for that key, provide `inventoryKey`, and return `true` to stay open.
 
 Your page lies over XEL's notices. To show them on it, provide `inventoryNotice`: it gets `{ text, type, title }`, and `true` says that you
 showed it. Anything else, and XEL shows it as usual.

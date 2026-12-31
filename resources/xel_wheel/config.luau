@@ -14,14 +14,14 @@ Config.text = {
 	en = {
 		weapons = "Weapons", items = "Items", none = "None", empty = "Empty", hand = "In hand", pockets = "Pockets", bag = "Bag",
 		all = "All", on = "On me", arms = "Weapons", wear = "Clothes", nobag = "No bag: one carries far more than the pockets", off = "Take off", put = "Put on",
-		food = "Food", care = "Care", gear = "Gear", other = "Other", use = "Use", drop = "Drop", away = "Put away", kg = "kg", give = "Give", destroy = "Destroy", sure = "Really?", take = "Take", store = "Put in", let = "Let go",
+		food = "Food", care = "Care", gear = "Gear", other = "Other", use = "Use", drop = "Drop", away = "Put away", kg = "kg", give = "Give", destroy = "Destroy", sure = "Really?", take = "Take", store = "Put in", let = "Let go", partoff = "Take a part off", fold = "Fold my clothes",
 		stats = { "Damage", "Accuracy", "Handling", "Range" },
 		slots = { "Handgun", "Handgun", "In hand", "Equipment", "Shoulder weapon", "Melee", "Shoulder weapon", "Explosives" },
 	},
 	fr = {
 		weapons = "Armes", items = "Objets", none = "Aucune", empty = "Vide", hand = "En main", pockets = "Poches", bag = "Sac",
 		all = "Tout", on = "Sur moi", arms = "Armes", wear = "Tenue", nobag = "Pas de sac : on y met bien plus que dans les poches", off = "Enlever", put = "Mettre",
-		food = "Nourriture", care = "Soins", gear = "Outils", other = "Divers", use = "Utiliser", drop = "Jeter", away = "Ranger", kg = "kg", give = "Donner", destroy = "Détruire", sure = "Vraiment ?", take = "Prendre", store = "Mettre dedans", let = "Lâcher",
+		food = "Nourriture", care = "Soins", gear = "Outils", other = "Divers", use = "Utiliser", drop = "Jeter", away = "Ranger", kg = "kg", give = "Donner", destroy = "Détruire", sure = "Vraiment ?", take = "Prendre", store = "Mettre dedans", let = "Lâcher", partoff = "Enlever une pièce", fold = "Plier mes vêtements",
 		stats = { "Dégâts", "Précision", "Maniabilité", "Portée" },
 		slots = { "Arme de poing", "Arme de poing", "En main", "Équipement", "Arme d'épaule", "Corps à corps", "Arme d'épaule", "Explosifs" },
 	},
