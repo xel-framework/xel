@@ -80,6 +80,7 @@ go("t_exact", function(w)
 		end
 	end
 end)
+go("t_stash", function(w) return XEL.getPlayer(tonumber(w[1])):openStash("t_boot", { label = "Boot", slots = 10, weight = 50000 }) end)
 go("t_shop", function() return XEL.addPlace({ type = "shop", name = "corner", x = 0, y = 0, z = 10, data = { stock = "electronics" } }) ~= nil end)
 register_command("t_ask", function(_, w) call("xel_phone", "t_replace", tonumber(w[1]), w[2], tonumber(w[3])) end)
 register_command("t_away", function(_, w) call("xel_phone", "t_far", tonumber(w[1]), w[2]) end)
@@ -519,6 +520,26 @@ await test('hands up is enough; the setting off: nothing happens at all', async 
   writeFileSync(file, was + '\nConfig.theft.sims = false\n'); await again();
   pick(ann, bob); await ann.told(/You took: Phone/, from);
   same(list((await state(bob)).sims).includes(A), true, 'his card');
+});
+
+await test('however the phone leaves them, their game is told without asking, and nothing answers any more', async () => {
+  await sleep(1100);
+  for (const p of [ann, bob]) { if (p.data.items.duffelbag) await run(`t_take ${p.id} duffelbag`); while (await run(`t_take ${p.id} phone`) === 'true'); while (await run(`t_take ${p.id} phone_blue`) === 'true'); }
+  const got = async () => { const from = bob.events.length; await run(`t_item ${bob.id} phone`); await told(true, from); return bob.events.length; };
+  const told = (has, from) => until(`a phone: ${has}`, () => bob.events.slice(from).findLast(e => e.name === 'xel_phone:state')?.args[0].phone === has);
+  const slot = async () => JSON.parse(await run(`t_pockets ${bob.id}`)).find(i => i[1] === 'phone')[0];
+  const gone = async from => { await told(false, from); for (const name of ['messages.threads', 'contacts.list', 'photos.list', 'settings.set', 'calls.start']) await no(bob, 'no_phone', name, {}); };
+  await until('nothing', async () => !(await state(bob)).phone);
+  bob.move([60, 0, 10]); await sleep(800); // away from the shop: nothing is dropped there
+  let from = await got(); await sleep(600); bob.emit('xel:inv:drop', await slot(), 1); await gone(from); // on the ground
+  bob.move([1, 0, 10]);
+  from = await got(); await sleep(1100); await run(`t_give ${bob.id} ${ann.id} phone`); await gone(from); // given
+  from = await got(); await sleep(600); await run(`t_stash ${bob.id}`); await until('the boot', () => bob.inventory?.other); // in a trunk
+  bob.emit('xel:inv:move', 'player', await slot(), 'other', 1, 1); await gone(from); bob.emit('xel:inv:close');
+  from = await got(); await run(`t_take ${bob.id} phone`); await run(`t_item ${bob.id} duffelbag`); await run(`t_stow ${bob.id} phone`); await sleep(500); // in their bag it works
+  same((await state(bob)).phone, true, 'in the bag they carry'); from = bob.events.length; await run(`t_give ${bob.id} ${cat.id} duffelbag`).catch(() => {}); await run(`t_take ${bob.id} duffelbag`).catch(() => {});
+  if (!bob.data.items.duffelbag) await gone(from); else throw new Error('still has the bag');
+  await again(); same((await state(bob)).phone, false, 'after a restart'); await no(bob, 'no_phone', 'messages.threads');
 });
 
 await test('no error in the log', async () => same(s.errors().filter(l => !/player .*left/.test(l)), [], 'errors'));

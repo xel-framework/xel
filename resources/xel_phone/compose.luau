@@ -14,7 +14,11 @@
 --        text     what is in it already: a draft
 --        next     a question right after another one, not opened by a button
 --        keep     another one may follow: the field stays, saying to wait, until the page is drawn otherwise
+--        over     a key of Config.text for what giving up does; "cancel" without it
+--        idle     seconds after which the field closes by itself when nothing is in it: they walk again without a key to press
+-- PHONE_STOP()                         gives up what they write, if there is nothing in it
 -- PHONE_WRITING(): boolean
+-- PHONE_KEY(key, verb): string         a key and what it does, both keys of Config.text: "Enter: send"
 -- PHONE_WROTE(): number                seconds since the last time they wrote: the press that ended it is no other one
 -- PHONE_BUTTONED(): boolean            a button of ours stands beside the phone: Enter is for that one
 -- PHONE_AWAY(): boolean                the phone was put away, or never came out
@@ -30,7 +34,7 @@ local CURSOR = "|"
 local PAD_BUTTONS = { "a", "b", "x", "y", "up", "down", "left", "right", "lb", "rb" }
 local ACTIONS = { "INPUT_GAME_MENU_CANCEL", "INPUT_GAME_MENU_ACCEPT", "INPUT_GAME_MENU_UP", "INPUT_GAME_MENU_DOWN", "INPUT_GAME_MENU_LEFT", "INPUT_GAME_MENU_RIGHT",
 	"INPUT_FRONTEND_CANCEL", "INPUT_FRONTEND_ACCEPT", "INPUT_FRONTEND_RRIGHT", "INPUT_FRONTEND_RDOWN" } -- the phone's own
-local KEYS = { "w", "a", "s", "d", "e", "f", "space", "shift", "enter", "escape", "up", "down", "left", "right" }
+local KEYS = { "w", "a", "s", "d", "e", "f", "r", "space", "shift", "enter", "escape", "up", "down", "left", "right" }
 
 local now_writing -- what was asked, and {letters, done, from, till, draw}
 local ended = -AGAIN
@@ -45,6 +49,7 @@ end
 local function key_words(key: string, verb: string): string
 	return pair(PHONE_SAY(key), PHONE_SAY(verb))
 end
+PHONE_KEY = key_words
 
 -- The end of what is written, where they type: so many letters, and no more bytes than fit.
 local function tail(letters, most: number, bytes: number): string
@@ -59,7 +64,8 @@ end
 local function draw(line)
 	line.draw = nil
 	line.drawn = now()
-	-- The button beside the phone: the game draws its key, which on a keyboard isn't the one that sends.
+	-- The button beside the phone: the game draws its key, which on a keyboard isn't the one that sends. So there is none then, when the
+	-- page says it.
 	local words = PHONE_SAY(line.verb)
 	if not on_pad then
 		words = `{words} ({PHONE_SAY("keySend")})`
@@ -67,9 +73,10 @@ local function draw(line)
 	if not line.show then
 		words = pair(words, tail(line.letters, 40, BUTTON - #pair(words, "") - 4) .. CURSOR) -- 4: the cursor, and what says there is more before
 	end
-	if words ~= line.button then
-		line.button = words
-		pcall(ui.prompt, words)
+	local beside = if line.show and not on_pad then nil else words
+	if beside ~= line.button then
+		line.button = beside
+		pcall(ui.prompt, beside)
 	end
 	if line.show then
 		local empty = #line.letters == 0
@@ -77,7 +84,7 @@ local function draw(line)
 			what = line.what,
 			text = if empty then `{CURSOR} {if on_pad then PHONE_SAY("typeOnKeyboard") else line.hint or PHONE_SAY("typeHere")}` else tail(line.letters, line.fits or 140, BYTES) .. CURSOR,
 			send = key_words(if on_pad then "padSend" else "keySend", line.verb),
-			stop = key_words(if on_pad then "padStop" else "keyStop", "cancel"),
+			stop = key_words(if on_pad then "padStop" else "keyStop", line.over or "cancel"),
 		})
 	end
 end
@@ -123,6 +130,12 @@ function PHONE_WRITING(): boolean
 	return now_writing ~= nil
 end
 
+function PHONE_STOP()
+	if now_writing and #now_writing.letters == 0 then
+		finish(false)
+	end
+end
+
 function PHONE_WROTE(): number
 	return now() - ended
 end
@@ -165,7 +178,7 @@ function PHONE_WRITE(ask): (string?, string)
 	end
 	local co = coroutine.running()
 	local line = table.clone(ask)
-	line.letters, line.from, line.till = {}, now(), now() + SECONDS
+	line.letters, line.from, line.till, line.erased = {}, now(), now() + (ask.idle or SECONDS), now()
 	for _, code in utf8.codes(utf8.len(ask.text or "") and ask.text or "") do
 		table.insert(line.letters, utf8.char(code))
 	end
@@ -224,21 +237,25 @@ on("tick", function()
 	local open = now() - line.from >= AGAIN
 	for _, code in utf8.codes(utf8.len(text) and text or "") do
 		if code == 13 or code == 10 then
-			if open then
+			if open or line.typed then
 				return finish(true)
 			end
 		elseif code == 27 then
 			return finish(false)
 		elseif code == 8 then
-			table.remove(line.letters)
+			if not table.remove(line.letters) and now() - line.erased >= AGAIN then
+				return finish(false) -- it goes back, as everywhere in the phone; not at the end of what it erased, held down
+			end
+			line.erased = now()
 		elseif code == 32 and #line.letters == 0 then
 			continue -- the space bar opens it too, held or not
 		elseif code >= 32 and code ~= 127 and #line.letters < line.most then
 			table.insert(line.letters, utf8.char(code))
+			line.typed = true
 		end
 	end
 	if text ~= "" then -- a key can come with the text or without it, as the platform has it
-		line.till = now() + SECONDS
+		line.till = now() + (if #line.letters == 0 and line.idle then line.idle else SECONDS)
 		again(line)
 	elseif open and (input.pad_pressed("a") or input.pressed("enter")) then
 		return finish(true)

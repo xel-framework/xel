@@ -16,11 +16,16 @@
   vehicle: a place, a delivery, a door. At a vehicle's door without such a button, the key gets in as before.
 - A trunk closes, and gives the mouse back, when whoever has it open gets into a vehicle anyway.
 - Fixed: `xel_grow` no longer offers to sell to somebody sitting in a vehicle, and the sale stops if they get into one.
-- In the phone, a contact has a real page (photo or first letter, name, number, **Call**, **Message**, **Change the name**, **Change the number**, **Block**,
-  **Delete the contact**), and so does a call, for whoever calls and whoever is called: who, how it stands, how long, **Answer**, **Refuse**, **Hang up**. **Messages** only
-  writes: calling goes through the contact's page, which opens from a conversation too. An unknown number has the same page, with **Save the number**.
+- In the phone, a contact has a real page (photo or first letter, name, number, **Call**, **Message**, **Send a photo**, **Change the name**, **Change the number**, **Block**,
+  **Delete the conversation**, **Delete the contact**), and so does a call, for whoever calls and whoever is called: who, how it stands, how long, **Answer**, **Refuse**,
+  **Hang up**. An unknown number has the same page, with **Save the number**.
+- A conversation of the phone has one bar to write in, and no other button: Enter opens it, Enter sends, and it is ready for the next message. R, or X on a controller, has
+  the rest: a photo to send there, and in the list the page of whoever the finger is on.
 - Enter chooses and Backspace goes back in the phone's messages, contacts and calls. For the home screen and the other apps, see
   [The keys](docs/addons/xel_phone.md#the-keys).
+- Fixed: anybody could take the game's phone out without carrying one. It stays away now, and says why; one that is dropped, given, stolen or left in a trunk while it is out
+  leaves the hand at once. `needItem = false` in `xel_phone/config.luau` gives everybody a phone again
+  ([What a player has](docs/addons/xel_phone.md#what-a-player-has)).
 - Fixed: after a restart of `xel_phone`, **Network** and **Photos** could be missing from the phone. Their tiles come back at once now, before the posts
   and photos are read, and what the server couldn't answer is asked for again.
 - Fixed: after a player came back to the game from another window, the list of characters could show and take no key until Tab was pressed. It gets the

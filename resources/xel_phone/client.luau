@@ -18,6 +18,7 @@ local FOLLOW = 90 -- seconds a screen is kept up to date after a row did somethi
 
 local apps = {} -- {resource, picture, id, asked, shown, listed, page, deep, follow, tried, tries, waiting, screen}, one a line of Config.apps
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
+local without = false -- they carry no phone
 
 local say = PHONE_SAY
 
@@ -171,7 +172,7 @@ end
 -- Each resource once a character: one that has no app, or isn't there, says so by its answer.
 local function start()
 	local ok, there = pcall(phone.available)
-	if not ok or not there or not XEL.isLoaded() then
+	if not ok or not there or without or not XEL.isLoaded() then
 		return
 	end
 	local who = loaded
@@ -212,6 +213,17 @@ end
 
 XEL.on("playerLoaded", start)
 XEL.on("playerUnloaded", stop)
+table.insert(PHONE_STATES, function(got)
+	local none = Config.needItem and got ~= nil and not got.phone
+	if none ~= without then
+		without = none
+		if none then
+			stop() -- no tile stays in a phone they don't have
+		else
+			start()
+		end
+	end
+end)
 set_interval(2000, start) -- the phone's own screens may not be there yet when they arrive
 
 local function event(app, e)
