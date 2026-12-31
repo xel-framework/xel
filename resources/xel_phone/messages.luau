@@ -22,6 +22,7 @@ local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
 local AGAIN = 1 -- seconds before the same is read again
+local TRIES = 5 -- times a photo to send is asked for
 local SHORT = 2 -- rows of a conversation shown above the bar while they write with the finger up in it
 local IDLE = 10 -- seconds the bar waits for the next message before it lets them walk
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for
@@ -225,12 +226,18 @@ local function card_page(a)
 	local id = a.card.id
 	local contact = is_contact(id)
 	local name = if contact then name_of(id) else nil
+	local sure = a.card.sure
 	local rows = { { id = "who", name = name or id, text = if contact then id else say("notContact"),
 		avatar = face_or_letter(id, name), opens = false } }
 	local function row(what: string, words: string, icon: string, under: string?)
 		table.insert(rows, { id = what, name = say(words), text = under, avatar = PHONE_FACE(icon), opens = false })
 	end
-	if PHONE_CALL() then
+	if sure then
+		-- A page of its own: the finger was seen to be on none when the words of its row alone changed.
+		row(sure, "sure", "delete", say(if sure == "noTalk" then "noTalk" else "noContact"))
+		row("keep", "keep", "block")
+		return rows
+	elseif PHONE_CALL() then
 		table.insert(rows, call_row("oncall"))
 	elseif own then
 		row("call", "call", "call")
@@ -251,10 +258,10 @@ local function card_page(a)
 	end
 	row("block", if is_blocked(id) then "unblock" else "block", "block", if is_blocked(id) then say("isBlocked") else nil)
 	if has_talk(id) then
-		row("noTalk", if a.card.sure == "noTalk" then "sure" else "noTalk", "delete")
+		row("noTalk", "noTalk", "delete")
 	end
 	if contact then
-		row("delete", if a.card.sure == "delete" then "sure" else "noContact", "delete")
+		row("delete", "noContact", "delete")
 	end
 	return rows
 end
@@ -924,13 +931,17 @@ end
 local function sure(a, card, what: string): boolean
 	if card.sure ~= what then
 		card.sure, card.at = what, now()
-		draw(a)
-		return false
-	elseif now() - card.at < 0.8 then
+		turn_page(a)
 		return false
 	end
+	return now() - card.at >= 0.8
+end
+
+local function unsure(a, card)
 	card.sure = nil
-	return true
+	if a.card == card then
+		turn_page(a)
+	end
 end
 
 -- Waits. The rows of a contact's page.
@@ -995,7 +1006,7 @@ local CARD = {
 				return close_card(a)
 			end
 		end
-		draw(a)
+		unsure(a, card)
 	end,
 	noTalk = function(a, card)
 		if not sure(a, card, "noTalk") then
@@ -1016,14 +1027,13 @@ local CARD = {
 				end
 			end
 		end
-		if not gone or a.card ~= card then
-			draw(a)
-		elseif a == TALKS then
+		if gone and a == TALKS and a.card == card then
 			close_card(a)
 		else
-			turn_page(a) -- its row went from under the finger
+			unsure(a, card)
 		end
 	end,
+	keep = unsure,
 }
 
 -- Nobody by these words: why, and what to do about it.
@@ -1166,11 +1176,15 @@ local function turn_photo(a, mine, by: number)
 	mine.photo = (mine.photo - 1 + by) % count + 1
 	draw(a)
 	local one = mine.photos[mine.photo]
-	if not one.key then
-		one.key = PHONE_PICTURE(one.id)
-		if a.talk == mine then
-			draw(a)
+	for _ = 1, TRIES do
+		if one.key or a.talk ~= mine or not mine.photos or mine.photos[mine.photo] ~= one then
+			return
 		end
+		one.key = PHONE_PICTURE(one.id)
+		if one.key then
+			return draw(a)
+		end
+		XEL.wait(2000) -- just after a restart the game still holds the picture of before
 	end
 end
 
@@ -1290,6 +1304,9 @@ local function step_back(a)
 		else
 			leave_page(a)
 		end
+	elseif a.card and a.card.sure then
+		a.card.sure = nil -- not that one after all
+		turn_page(a)
 	elseif a.card then
 		close_card(a)
 	else
@@ -1371,6 +1388,8 @@ on("tick", function()
 		XEL.thread(pick_photo, a, mine)
 	elseif mine and mine.up and (input.pressed("enter") or input.pressed("space") or input.pad_pressed("a")) then
 		XEL.thread(press, a)
+	elseif not mine and more and a.card and not a.card.busy and not a.typing and not on_call(a) then
+		close_card(a) -- the key that opened it
 	elseif not mine and more and a.under and not a.card and not a.typing and not on_call(a) and a.where[a.under] == 2 then
 		local id = a.under:match("^[%d%-]+$")
 		if id then
@@ -1385,10 +1404,11 @@ local function reset(a)
 	a.card, a.aside = nil, nil
 end
 
--- The titles of its two lists. Above the conversations, the key that opens the page of whoever the finger is on.
+-- The titles of its two lists. Above the conversations, the key that opens the page of whoever the finger is on: for a keyboard and
+-- a controller at once, as the phone reads a title when the app opens and never again.
 local function titles(a)
 	if type(phone.screen_texts) == "function" then
-		pcall(phone.screen_texts, a.name, { [HEADS[1]] = say(a.name), [HEADS[2]] = if a == TALKS and own then key_for("cardVerb") else "\u{a0}" })
+		pcall(phone.screen_texts, a.name, { [HEADS[1]] = say(a.name), [HEADS[2]] = if a == TALKS and own then say("moreHint") else "\u{a0}" })
 	end
 end
 
@@ -1414,10 +1434,6 @@ table.insert(PHONE_HEARS, function(e): boolean
 		a.under = e.thread
 	elseif e.kind == "row" and a.talk then
 		a.talk.up = e.action == "message" or nil
-	end
-	if e.kind == "row" and a.card and a.card.sure and e.thread ~= a.card.sure then
-		a.card.sure = nil -- they went elsewhere: asked again the next time
-		draw(a)
 	end
 	if e.kind == "focus" and e.action == nil then
 		reset(a)

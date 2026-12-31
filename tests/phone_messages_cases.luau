@@ -249,7 +249,7 @@ local function lower(given) local out = {} for _, one in given.threads do table.
 local function talk_close() event({ app = "0badf0de", kind = "back", thread = LEA_, action = "close" }) end
 
 case("the page of whoever the finger is on in the list: one key, and calling is there", function()
-	talk_close() eq(shown.conversation, nil) eq(texts.messages["f32d9425"], "R: contact page and options", "said above the conversations")
+	talk_close() eq(shown.conversation, nil) eq(texts.messages["f32d9425"], "R or X: options", "said above the conversations")
 	HOST.wait(0.6) HOST.press("r") HOST.wait(0.1) eq(shown.suggested[1].id, "new", "the finger is on nobody")
 	say({ kind = "row", thread = LEA, action = "person" }) HOST.press("r") HOST.wait(0.1)
 	eq(#shown.suggested, 0) eq(lower(shown), "Call", "alone, for the finger to go to it")
@@ -257,6 +257,8 @@ case("the page of whoever the finger is on in the list: one key, and calling is 
 	eq(shown.suggested[1].name, "Lea") eq(shown.suggested[1].text, LEA) eq(type(shown.suggested[1].avatar), "string", "a letter")
 	eq(lower(shown), "Call,Message,Send a photo,Change the name,Change the number,Block,Delete the conversation,Delete the contact")
 	eq(HOST.blocked.INPUT_GAME_MENU_CANCEL, true, "the game would leave the app")
+	HOST.press("r") HOST.wait(0.8) eq(shown.suggested[1].id, "new", "and closes it") say({ kind = "row", thread = LEA, action = "person" }) HOST.press("r") HOST.wait(0.8)
+	eq(shown.suggested[1].name, "Lea")
 end)
 
 case("a call has a page: it rings, lasts, and says why it ended; the row that called hangs up", function()
@@ -317,8 +319,8 @@ end)
 case("a conversation goes from their page, after a second press, and the list is there without it", function()
 	talk_close() say({ kind = "row", thread = LEA, action = "person" }) HOST.wait(0.6) press("x") HOST.wait(0.8)
 	say({ kind = "row", thread = "noTalk", action = "person" }) say({ kind = "select", thread = "noTalk", action = "pick" })
-	eq(times("messages.delete"), 0, "asked first") eq(shown.threads[7].name, "Sure? Press again") eq(shown.threads[8].name, "Delete the contact")
-	say({ kind = "select", thread = "delete", action = "pick" }) eq(shown.threads[7].name, "Delete the conversation", "one answer for each") eq(times("contacts.remove"), 0)
+	eq(times("messages.delete"), 0, "asked first") eq(lower(shown), "Sure? Press again", "alone, for the finger to go to it") HOST.wait(0.8) eq(lower(shown), "Sure? Press again,No, keep it") eq(shown.threads[1].text, "Delete the conversation")
+	press("b") HOST.wait(0.8) eq(shown.threads[7].name, "Delete the conversation", "not that one after all") eq(shown.suggested[1].name, "Lea")
 	HOST.wait(1) say({ kind = "select", thread = "noTalk", action = "pick" }) eq(times("messages.delete"), 0)
 	say({ kind = "select", thread = "noTalk", action = "pick" }) eq(times("messages.delete"), 0, "a press too many") HOST.wait(1)
 	say({ kind = "select", thread = "noTalk", action = "pick" })
@@ -463,9 +465,9 @@ case("a contact's own page: who, and what can be done with them; what waits ther
 	HOST.wait(0.8) eq(book.threads[6].name, "Unblock") eq(book.threads[6].text, "Blocked")
 	touch("block") eq(asked("contacts.block")[4], false) answer("contacts.block", true) eq(card(), KNOWN)
 	local gone = times("contacts.remove")
-	touch("delete") eq(times("contacts.remove"), gone) eq(book.threads[7].name, "Sure? Press again")
+	touch("delete") eq(times("contacts.remove"), gone) eq(card(), "Sure? Press again,No, keep it") touch("keep") eq(card(), KNOWN) touch("delete")
 	event({ app = BOOK_, kind = "select", thread = "delete", action = "pick" }) eq(times("contacts.remove"), gone, "a press too many")
-	event({ app = BOOK_, kind = "row", thread = "block", action = "person" }) eq(book.threads[7].name, "Delete the contact", "asked again")
+	press("b") eq(card(), KNOWN, "asked again the next time")
 end)
 
 case("writing to a contact from their page: the game opens the conversation, and back is their page", function()
@@ -478,6 +480,7 @@ case("writing to a contact from their page: the game opens the conversation, and
 end)
 
 case("a search never ends on an empty page: a number is written to, called or saved, a name says what to do", function()
+	pcall(answer, "contacts.person", false) -- what was asked of the last page
 	settle("contacts.list", { people = PEOPLE, more = false })
 	local function find(words) touch("find") type_in(words) press("a") eq(asked("contacts.find")[3], words) end
 	find("512 9999") answer("contacts.find", { people = {}, more = false, exact = "512-9999" })
@@ -486,7 +489,7 @@ case("a search never ends on an empty page: a number is written to, called or sa
 	press("b") HOST.wait(0.8) eq(rows(book), "n:512-9999,find,back")
 	touch("n:512-9999") HOST.wait(0.8) eq(rows(book), "who,call,m:512-9999,p:512-9999,rename,block")
 	touch("rename") type_in("Kim") press("a") eq(asked("contacts.save")[3].number, "512-9999") eq(asked("contacts.save")[3].name, "Kim") answer("contacts.save", { id = "k" })
-	HOST.wait(1.6) answer("contacts.person", { id = "k", name = "Kim", number = "512-9999", blocked = false }) HOST.wait(0.8) eq(book.suggested[1].name, "Kim") press("b") HOST.wait(1.1) answer("contacts.find", { people = { { id = "k", name = "Kim", number = "512-9999" } }, more = false, exact = "512-9999" })
+	settle("contacts.person", { id = "k", name = "Kim", number = "512-9999", blocked = false }) eq(book.suggested[1].name, "Kim") press("b") HOST.wait(1.1) answer("contacts.find", { people = { { id = "k", name = "Kim", number = "512-9999" } }, more = false, exact = "512-9999" })
 	eq(rows(book), "find,back") eq(book.threads[1].name, "Kim", "a contact now")
 	find("Zed") answer("contacts.find", { people = {}, more = false }) eq(rows(book), "nobody,add,find,back")
 	touch("add") HOST.wait(0.7) eq(book.suggested[1].text, "Zed|", "the name is written already") press("b")
