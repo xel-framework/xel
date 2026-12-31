@@ -2,6 +2,11 @@
 
 ## 1.2.1
 
+- New look for the items of `xel_wheel`: cells as large as the wheel's, over the game and nothing else. The pockets, the weapons and what is worn stand
+  in a column on the left, the bag has the rest, and a boot or a storage is beside it. More than two weapons or things worn scroll, with their number in sight.
+  While dragging, a dashed frame shows where the thing would land, and a long list scrolls near its edge
+  ([The items](docs/addons/xel_wheel.md#the-items)).
+- Fixed: on that page, the weapons and clothes of somebody who is searched didn't show. They are under the pockets now, and can be taken.
 - Fixed: with `money.game`, whoever was killed by one of the game's people, or arrested by its police, lost all their cash and $15,000 from the
   bank: the game's own bill, which XEL took for a purchase. Dying costs `death.fee` and nothing else now, and nothing with `death.enabled = false`. What is bought just
   before or after is paid as always ([What the game takes by itself](docs/xel_core/configuration/main.md#what-the-game-takes-by-itself)).
