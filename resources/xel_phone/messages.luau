@@ -22,6 +22,7 @@ local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
 local AGAIN = 1 -- seconds before the same is read again
+local SHORT = 2 -- rows of a conversation shown above the bar while they write with the finger up in it
 local IDLE = 10 -- seconds the bar waits for the next message before it lets them walk
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for
 
@@ -313,7 +314,7 @@ local function talk_of(a, mine)
 		if one then
 			rows = { if one.key then { picture = one.key, mine = true } else { line = say("wait") } }
 		end
-	elseif not mine.alone then
+	else
 		rows = rows_of(mine.messages)
 		for _, text in mine.out or {} do
 			for _, part in split(text) do
@@ -323,9 +324,12 @@ local function talk_of(a, mine)
 		if mine.out and #mine.out > 0 then
 			table.insert(rows, { line = say("sending") })
 		end
+		while mine.short and #rows > SHORT do
+			table.remove(rows, 1)
+		end
 	end
 	local hint = PHONE_CLEAN(hint_of(a, mine) or "")
-	if hint and not mine.alone then
+	if hint then
 		table.insert(rows, { line = hint })
 	end
 	while #rows > ROWS do
@@ -724,16 +728,8 @@ end
 -- With a controller it closes each time: the words come from the keyboard, and A is in the hand to open it again.
 local function chat(a, mine)
 	local who, to, first = loaded, mine.id, true
-	if mine.up then
-		-- The finger is up in the messages, where the bar isn't in sight: with nothing else there for a moment, it comes down.
-		mine.up, mine.alone = nil, true
-		set_timeout(NARROW, function()
-			mine.alone = nil
-			if a.talk == mine then
-				draw(a)
-			end
-		end)
-	end
+	-- The finger is up in the messages and stays there, with the page around it: so the last ones alone, and the bar is in sight.
+	mine.short = mine.up
 	repeat
 		local text, left = PHONE_WRITE({
 			what = say("writingTo") .. " " .. name_of(to), verb = "send", over = "done", most = limits.message or LETTERS, text = drafts[to],
@@ -757,6 +753,12 @@ local function chat(a, mine)
 			draw(a)
 		end
 	until not more or a.talk ~= mine or PHONE_PAD()
+	if mine.short then
+		mine.short = nil
+		if a.talk == mine then
+			draw(a)
+		end
+	end
 end
 
 -- Waits. A message to somebody whose conversation isn't open, written in the row `id` of the list, after another question.

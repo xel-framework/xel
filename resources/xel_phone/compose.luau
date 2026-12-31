@@ -64,7 +64,8 @@ end
 local function draw(line)
 	line.draw = nil
 	line.drawn = now()
-	-- The button beside the phone: the game draws its key, which on a keyboard isn't the one that sends.
+	-- The button beside the phone: the game draws its key, which on a keyboard isn't the one that sends. So there is none then, when the
+	-- page says it.
 	local words = PHONE_SAY(line.verb)
 	if not on_pad then
 		words = `{words} ({PHONE_SAY("keySend")})`
@@ -72,9 +73,10 @@ local function draw(line)
 	if not line.show then
 		words = pair(words, tail(line.letters, 40, BUTTON - #pair(words, "") - 4) .. CURSOR) -- 4: the cursor, and what says there is more before
 	end
-	if words ~= line.button then
-		line.button = words
-		pcall(ui.prompt, words)
+	local beside = if line.show and not on_pad then nil else words
+	if beside ~= line.button then
+		line.button = beside
+		pcall(ui.prompt, beside)
 	end
 	if line.show then
 		local empty = #line.letters == 0

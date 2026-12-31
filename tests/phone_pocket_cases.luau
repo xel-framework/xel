@@ -15,6 +15,8 @@ players = function() return {} end
 ui.prompt = function() end
 ui.prompt_pressed = function() return false end
 text = { set = function() return true end }
+local health, lowest = 200, 200
+ped = { health = function() return health end, set_health = function(n) health = n lowest = math.min(lowest, n) end, aiming = function() return false end }
 phone = {
 	available = function() return true end, state = function() return held, "home" end,
 	app_add = function(name) apps[name] = true return string.format("%08x", #name * 7 + name:byte(5)) end, app_remove = function(name) apps[name] = nil return true end,
@@ -64,7 +66,9 @@ case("it goes while it is in the hand: said at once, nothing in it can be chosen
 	held = 9 HOST.wait(0.1) told = {}
 	state(false) eq(told[1], "You have no phone on you.") eq(next(apps), nil)
 	eq(HOST.blocked.INPUT_PHONE, true) eq(HOST.blocked.INPUT_GAME_MENU_ACCEPT, true) eq(HOST.blocked.INPUT_GAME_MENU_CANCEL, nil)
-	held = -1 HOST.wait(0.1) eq(HOST.blocked.INPUT_GAME_MENU_ACCEPT, nil, "for everything else")
+	HOST.wait(0.1) eq(lowest, 199, "a scratch: the game puts it away") held = -1 HOST.wait(1) eq(health, 200, "given back")
+	eq(HOST.blocked.INPUT_GAME_MENU_ACCEPT, nil, "for everything else")
+	HOST.wait(5) eq(lowest, 199, "once") health, lowest = 8, 8 held = 9 HOST.wait(3) eq(lowest, 8, "never from who has few") health, held = 200, -1
 	state(true) HOST.wait(0.1) eq(HOST.blocked.INPUT_PHONE, nil, "another one") eq(apps.messages, true)
 end)
 
