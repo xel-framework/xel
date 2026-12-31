@@ -4,6 +4,9 @@
 -- by the alphabet. Each list is read a page at a time. Two pages take the place of the list, in its own rows: a contact's (their
 -- picture and number, then calling, writing and what else can be done), and that of a call (who, how it stands, answering, hanging
 -- up). The game knows of one page only there: going back from those is done here. The server keeps it all, and decides what is sent.
+--
+-- A conversation has one thing to choose: the bar they write in. Everything else has the phone's own key for more, R or X: in a
+-- conversation it takes a photo to send, in the list it opens the page of whoever the finger is on.
 
 local SCREEN = "de4c1007" -- the stock screen they borrow, which goes from the phone while ours are there
 
@@ -19,6 +22,7 @@ local WIDE = 24 -- letters a row of the list shows of its second line, whole
 local APART = 3600000 -- milliseconds between two messages: the hour is written again
 local NARROW = 700 -- milliseconds: the phone changes no row until the press is over, then takes a few frames
 local AGAIN = 1 -- seconds before the same is read again
+local IDLE = 10 -- seconds the bar waits for the next message before it lets them walk
 local LATER = { not_ready = true, slow_down = true, timeout = true, database = true } -- worth asking again for
 
 local say = PHONE_SAY
@@ -49,15 +53,17 @@ local function app_of(name: string, icon: string, home: string)
 		view = nil, -- the list on the screen
 		turning = false, -- another one is on its way
 		narrow = false, -- only the first row of the list, or a page's first choice, for a moment: the finger goes to it
-		talk = nil, -- the open conversation: {id, thread, messages, menu?, photos?, photo?}. thread: the row it was opened by
-		card = nil, -- whose page is in the place of the list: {id, sure}. sure: deleting was asked once
+		talk = nil, -- the open conversation: {id, thread, messages, field?, out?, photos?, photo?, up?}. thread: the row it was opened by; out:
+		-- messages on their way; photos: they choose one; up: the finger is on a message
+		card = nil, -- whose page is in the place of the list: {id, sure, at}. sure: the row that deletes and was chosen once
+		under = nil, -- the row the finger is on, in its lists
 		where = {}, -- row -> 1 for the upper list, 2 for the lower
 		finger = 1, -- which of them it is in
 		below = false, -- what can be done on a page is in the lower list
 		called = nil, -- the id of the last call its page was made for
 		aside = nil, -- the id of the call whose page they left: a row on top of the list goes back to it
 		typing = nil, -- what they write in a row of the list: {id, field}
-		shown = {}, -- the ids of the buttons under it, the lowest first, as the phone has them
+		shown = nil, -- what its bar is, as the phone has it: a key of BAR
 		stale = false, busy = false, last = -AGAIN,
 	}
 end
@@ -201,7 +207,19 @@ local function call_page()
 	return rows
 end
 
--- What can be done with somebody. What can't be undone is the last one.
+-- Whether there is a conversation with them, as far as the lists that were read say.
+local function has_talk(id: string): boolean
+	for _, list in { TALKS.first, TALKS.view } do
+		for _, one in if list.kind == "talks" then list.rows else {} do
+			if one.number == id then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- What can be done with somebody. What can't be undone comes last.
 local function card_page(a)
 	local id = a.card.id
 	local contact = is_contact(id)
@@ -218,6 +236,10 @@ local function card_page(a)
 	end
 	row("m:" .. id, "message", "message")
 	rows[#rows].opens = true -- the game itself goes to the conversation
+	if own then
+		row("p:" .. id, "sendPhoto", "photo")
+		rows[#rows].opens = true
+	end
 	if not own then
 		row("none", "readOnly", "block", say("readOnlyHint"))
 		return rows
@@ -227,8 +249,11 @@ local function card_page(a)
 		row("renumber", "renumber", "number")
 	end
 	row("block", if is_blocked(id) then "unblock" else "block", "block", if is_blocked(id) then say("isBlocked") else nil)
+	if has_talk(id) then
+		row("noTalk", if a.card.sure == "noTalk" then "sure" else "noTalk", "delete")
+	end
 	if contact then
-		row("delete", if a.card.sure then "sure" else "noContact", "delete")
+		row("delete", if a.card.sure == "delete" then "sure" else "noContact", "delete")
 	end
 	return rows
 end
@@ -239,65 +264,75 @@ local function write_words(id: string): string
 	return if left then `{say("draft")} {left}` else say("writeMessage")
 end
 
--- The buttons under a conversation, the lowest first: {id, words}. The finger stays on the same place when they change.
-local function buttons_of(a, mine)
-	if not own then
-		return { { "readOnly", say("readOnly") } } -- says why, and does nothing else
-	elseif mine.menu == "photo" then
-		return { { "less", say("back") }, { "sendPhoto", say("sendThis") }, { "nextPhoto", say("nextPhoto") } }
+-- The key for more, in words: the phone's own, as its home screen shows it.
+local function key_for(what: string): string
+	return PHONE_KEY(if PHONE_PAD() then "padMore" else "keyMore", what)
+end
+
+-- The one thing that can be chosen: the bar, or what stands in its place. The finger is on it, and stays when its words change.
+local function bar_of(mine): (string, string)
+	if mine.field then
+		return "field", mine.field.text
+	elseif not own then
+		return "readOnly", say("readOnly") -- says why, and does nothing else
+	elseif mine.photos then
+		return "sendPhoto", say("sendThis")
 	end
-	return {
-		{ "write", write_words(mine.id) }, { "photo", say("sendPhoto") }, { "card", say("card") },
-		-- Asked in its own place: with two buttons that changed at once, the phone showed the finger on none.
-		if mine.menu == "noTalk" then { "noTalkYes", say("sure") } else { "noTalk", say("noTalk") },
-	}
+	return "write", write_words(mine.id)
+end
+
+-- One small line above the bar, never a button.
+local function hint_of(a, mine): string?
+	local call, field = PHONE_CALL(), mine.field
+	if field then
+		return if field.stop then `{field.send} \u{b7} {field.stop}` else field.send
+	elseif mine.photos then
+		return if #mine.photos == 0 then say("wait") else `\u{2039}  {mine.photo}/{#mine.photos}  \u{203a}`
+	elseif call and on_call(a) then
+		return say(if call.state == "incoming" then "backToAnswer" else "backToCall")
+	elseif own then
+		return key_for("photoVerb")
+	end
+	return nil
 end
 
 local function talk_of(a, mine)
-	local call, words = PHONE_CALL(), {}
-	local field = mine.field
-	a.shown = {}
-	-- A field takes the place of the lowest button, alone: another one that goes takes the finger with it, and it was seen to be
-	-- lost on a line of words.
-	local under = if field then { { "field", field.text } } else buttons_of(a, mine)
-	for i, button in under do
-		a.shown[i], words[i] = button[1], PHONE_CLEAN(button[2])
-	end
+	local call, field = PHONE_CALL(), mine.field
+	local bar, words = bar_of(mine)
+	a.shown = bar
 	local name = name_of(mine.id)
 	if call and (call.state == "incoming" or call.number == mine.id and not field) then
 		local known = names[call.number]
 		name = PHONE_CLEAN(PHONE_CALL_WORDS(if known and known.name then name_of(call.number) else call.name or call.number))
-	elseif field then
-		name = PHONE_CLEAN(field.what)
 	elseif is_blocked(mine.id) then
 		name = PHONE_CLEAN(`{name} ({say("blocked")})`)
 	end
-	local rows
-	if mine.menu == "photo" then
-		local one = mine.photos and mine.photos[mine.photo]
-		local line = if not mine.photos then say("wait") elseif one then `{mine.photo}/{#mine.photos}` else say("noPhotos")
-		rows = { { line = line } }
-		if one and one.key then
-			table.insert(rows, { picture = one.key, mine = true })
+	local rows = {}
+	if mine.photos then
+		local one = mine.photos[mine.photo]
+		if one then
+			rows = { if one.key then { picture = one.key, mine = true } else { line = say("wait") } }
 		end
-	else
+	elseif not mine.alone then
 		rows = rows_of(mine.messages)
-		if mine.sending then
-			table.insert(rows, { text = PHONE_CLEAN(mine.sending) or "?", mine = true })
+		for _, text in mine.out or {} do
+			for _, part in split(text) do
+				table.insert(rows, { text = part, mine = true })
+			end
+		end
+		if mine.out and #mine.out > 0 then
 			table.insert(rows, { line = say("sending") })
 		end
-		if field then
-			table.insert(rows, { line = PHONE_CLEAN(if field.stop then `{field.send} \u{b7} {field.stop}` else field.send) })
-		elseif call and on_call(a) then
-			table.insert(rows, { line = say(if call.state == "incoming" then "backToAnswer" else "backToCall") })
-		elseif a.card then
-			table.insert(rows, { line = say("backToCard") }) -- a script can't leave the conversation for them
-		end
-		while #rows > ROWS do
-			table.remove(rows, 1)
-		end
 	end
-	return { id = mine.thread, name = name, avatar = face(mine.id), write = words[1], buttons = words, messages = rows }
+	local hint = PHONE_CLEAN(hint_of(a, mine) or "")
+	if hint and not mine.alone then
+		table.insert(rows, { line = hint })
+	end
+	while #rows > ROWS do
+		table.remove(rows, 1)
+	end
+	words = PHONE_CLEAN(words) or "?"
+	return { id = mine.thread, name = name, avatar = face_or_letter(mine.id, if is_contact(mine.id) then name else nil), write = words, buttons = { words }, messages = rows }
 end
 
 local function is_number(words): boolean
@@ -636,7 +671,7 @@ end
 -- What they choose. These wait.
 ---------------------------------------------------------------------------
 
--- Where a field shows: in the conversation, in the place of its buttons, or in a row of the list.
+-- Where a field shows: in the conversation, in the place of its bar, or in a row of the list.
 local function in_talk(a, mine)
 	return function(field)
 		mine.field = field
@@ -653,49 +688,100 @@ local function in_list(a, id: string)
 	end
 end
 
--- Waits. A message to somebody; whether it went. `mine`: their conversation, when it is open; else it is written in the list's row `id`, after another question.
-local function send(a, to: string, mine, id: string?): boolean
+-- Waits. The messages they wrote go one after the other, while they write the next one. One that is refused stops those behind it:
+-- they are in the bar again, as not sent.
+local function deliver(a, mine)
 	local who = loaded
-	local show = if mine then in_talk(a, mine) else in_list(a, id :: string)
-	local text, left = PHONE_WRITE({
-		what = say("writingTo") .. " " .. name_of(to), verb = "send", most = limits.message or LETTERS, text = drafts[to],
-		show = show, fits = if mine then nil else WIDE, every = if mine then CALM else nil, next = mine == nil, keep = mine == nil,
-	})
-	if who ~= loaded then
-		return false
+	while #mine.out > 0 do
+		local text = mine.out[1]
+		local sent, why = XEL.callback("messages.send", { to = mine.id, text = text })
+		if who ~= loaded then
+			return
+		elseif not sent then
+			local back = table.concat(mine.out, " ")
+			mine.out = {}
+			if mine.busy then
+				mine.refused = back -- they write: it joins what is in the bar then
+			else
+				drafts[mine.id] = if drafts[mine.id] then `{back} {drafts[mine.id]}` else back
+			end
+			tell(why)
+			if a.talk == mine then
+				PHONE_STOP() -- to show it, unless they are in the middle of the next one
+			end
+			break
+		end
+		table.remove(mine.out, 1)
+		-- There until the server's own list has it.
+		table.insert(mine.messages, 1, { text = text, mine = true, at = if mine.messages[1] then mine.messages[1].at else tonumber(sent.at) or 0 })
+		draw(a)
 	end
-	local went = false
-	drafts[to] = left ~= "" and left or nil
-	if text and text ~= "" then
-		if mine then
-			drafts[to], mine.sending = nil, text
+	draw(a)
+	refresh(a)
+end
+
+-- Waits. The bar: what they write is sent with Enter, and the bar is there for the next one, until they give up or leave it alone.
+-- With a controller it closes each time: the words come from the keyboard, and A is in the hand to open it again.
+local function chat(a, mine)
+	local who, to, first = loaded, mine.id, true
+	if mine.up then
+		-- The finger is up in the messages, where the bar isn't in sight: with nothing else there for a moment, it comes down.
+		mine.up, mine.alone = nil, true
+		set_timeout(NARROW, function()
+			mine.alone = nil
+			if a.talk == mine then
+				draw(a)
+			end
+		end)
+	end
+	repeat
+		local text, left = PHONE_WRITE({
+			what = say("writingTo") .. " " .. name_of(to), verb = "send", over = "done", most = limits.message or LETTERS, text = drafts[to],
+			show = in_talk(a, mine), every = CALM, next = not first, idle = if first then nil else IDLE,
+		})
+		if who ~= loaded then
+			return
+		end
+		local more = text ~= nil and text ~= ""
+		local kept = XEL.trim((mine.refused or "") .. " " .. (if more then "" else left))
+		drafts[to], mine.refused = if kept ~= "" then kept else nil, nil
+		if more then
+			mine.out = mine.out or {}
+			table.insert(mine.out, text)
+			if #mine.out == 1 then
+				XEL.thread(deliver, a, mine)
+			end
+		end
+		first = false
+		if a.talk == mine then
 			draw(a)
 		end
+	until not more or a.talk ~= mine or PHONE_PAD()
+end
+
+-- Waits. A message to somebody whose conversation isn't open, written in the row `id` of the list, after another question.
+local function send(a, to: string, id: string)
+	local who, show = loaded, in_list(a, id)
+	local text, left = PHONE_WRITE({
+		what = say("writingTo") .. " " .. name_of(to), verb = "send", most = limits.message or LETTERS, text = drafts[to], show = show, fits = WIDE,
+		next = true, keep = true,
+	})
+	if who ~= loaded then
+		return
+	end
+	drafts[to] = left ~= "" and left or nil
+	if text and text ~= "" then
 		local sent, why = XEL.callback("messages.send", { to = to, text = text })
 		if who ~= loaded then
-			return false
-		end
-		if mine then
-			mine.sending = nil
-		end
-		went = sent ~= nil
-		if sent then
+			return
+		elseif sent then
 			drafts[to] = nil
-			if mine then -- there until the server's own list has it
-				table.insert(mine.messages, 1, { text = text, mine = true, at = if mine.messages[1] then mine.messages[1].at else tonumber(sent.at) or 0 })
-			end
 		else
-			drafts[to] = text -- they don't write it twice
-			tell(why)
+			tell(why) -- and it is kept: they don't write it twice
 		end
 		refresh(a)
 	end
-	if mine then
-		draw(a)
-	else
-		show(nil)
-	end
-	return went
+	show(nil)
 end
 
 -- What the server answered about keeping somebody, in words that fit.
@@ -832,6 +918,19 @@ local function close_card(a)
 	refresh(a)
 end
 
+-- What can't be undone is asked: true at the second press, and not one that came by itself with the first.
+local function sure(a, card, what: string): boolean
+	if card.sure ~= what then
+		card.sure, card.at = what, now()
+		draw(a)
+		return false
+	elseif now() - card.at < 0.8 then
+		return false
+	end
+	card.sure = nil
+	return true
+end
+
 -- Waits. The rows of a contact's page.
 local CARD = {
 	rename = function(a, card)
@@ -879,14 +978,10 @@ local CARD = {
 		end
 	end,
 	delete = function(a, card)
-		if not card.sure then
-			card.sure = now()
-			return draw(a)
-		elseif now() - card.sure < 0.8 then
-			return -- the next press is for good: not by one too many
+		if not sure(a, card, "delete") then
+			return
 		end
 		local contact, who = names[card.id], loaded
-		card.sure = nil
 		if contact and contact.id then
 			local gone, why = XEL.callback("contacts.remove", contact.id)
 			if who ~= loaded then
@@ -899,6 +994,33 @@ local CARD = {
 			end
 		end
 		draw(a)
+	end,
+	noTalk = function(a, card)
+		if not sure(a, card, "noTalk") then
+			return
+		end
+		local who = loaded
+		local gone, why = XEL.callback("messages.delete", card.id)
+		if who ~= loaded then
+			return
+		end
+		done_(a, "talkGone", gone, why)
+		if gone then
+			for _, list in { TALKS.first, TALKS.view } do -- gone at once: the list comes back before the server's
+				for i = #list.rows, 1, -1 do
+					if list.kind == "talks" and list.rows[i].number == card.id then
+						table.remove(list.rows, i)
+					end
+				end
+			end
+		end
+		if not gone or a.card ~= card then
+			draw(a)
+		elseif a == TALKS then
+			close_card(a)
+		else
+			turn_page(a) -- its row went from under the finger
+		end
 	end,
 }
 
@@ -989,7 +1111,7 @@ local function choose(a, id: string)
 	elseif id == "say" then
 		local other = stranger(a.view)
 		if other then
-			send(a, other, nil, id)
+			send(a, other, id)
 		end
 	elseif id == "new" then
 		-- Someone by their name or number. When it can be several people, they are shown, to choose.
@@ -1005,7 +1127,7 @@ local function choose(a, id: string)
 		if who ~= loaded then
 			return
 		elseif there and list.exact then
-			return send(a, list.exact, nil, id)
+			return send(a, list.exact, id)
 		elseif not there then
 			tell(why)
 		else
@@ -1029,28 +1151,50 @@ local function choose(a, id: string)
 	end
 end
 
--- The next photo of theirs to send, the first one the first time.
-local function next_photo(a, mine)
-	if not mine.photos then
-		local got, why = XEL.callback("photos.list")
-		if a.talk ~= mine or mine.menu ~= "photo" then
-			return
-		elseif type(got) ~= "table" or type(got.photos) ~= "table" then
-			mine.menu = nil
-			draw(a)
-			return tell(why)
-		end
-		mine.photos, mine.photo = got.photos, 0
+---------------------------------------------------------------------------
+-- A photo to send: the picture in the place of the messages, left and right for the others, and the bar sends it.
+---------------------------------------------------------------------------
+
+-- Waits. `by`: 1 the next one, -1 the one before, 0 the one that is there.
+local function turn_photo(a, mine, by: number)
+	local count = #mine.photos
+	if count == 0 then
+		return
 	end
-	mine.photo = if mine.photo >= #mine.photos then 1 else mine.photo + 1
-	local one = mine.photos[mine.photo]
+	mine.photo = (mine.photo - 1 + by) % count + 1
 	draw(a)
-	if one and not one.key then
+	local one = mine.photos[mine.photo]
+	if not one.key then
 		one.key = PHONE_PICTURE(one.id)
 		if a.talk == mine then
 			draw(a)
 		end
 	end
+end
+
+local function no_photo(a, mine)
+	mine.photos = nil
+	if a.talk == mine then
+		draw(a)
+	end
+end
+
+-- Waits.
+local function pick_photo(a, mine)
+	mine.photos, mine.photo = {}, 1
+	draw(a)
+	local got, why = XEL.callback("photos.list")
+	if a.talk ~= mine or not mine.photos then
+		return
+	elseif type(got) ~= "table" or type(got.photos) ~= "table" then
+		no_photo(a, mine)
+		return tell(why)
+	elseif #got.photos == 0 then
+		no_photo(a, mine)
+		return XEL.notify(say("noPhotosYet"))
+	end
+	mine.photos = got.photos
+	turn_photo(a, mine, 0)
 end
 
 -- The server shows no words on the screen for a message they have before their eyes.
@@ -1068,58 +1212,47 @@ local function reading()
 	end
 end
 
-local BUTTONS = {
+local BAR = {
 	readOnly = function() tell("not_yours") end,
-	write = function(a, mine) send(a, mine.id, mine) end,
-	card = function(a, mine)
-		a.card = { id = mine.id, fresh = true }
-		draw(a)
-	end,
-	photo = function(a, mine)
-		mine.photos = nil
-		next_photo(a, mine)
-	end,
-	nextPhoto = next_photo,
+	write = chat,
 	sendPhoto = function(a, mine)
-		local one = mine.photos and mine.photos[mine.photo]
+		local one = mine.photos[mine.photo]
 		if not one then
-			return
+			return -- not there yet
 		end
-		mine.menu = nil
-		draw(a)
-		done_(a, "photoSent", XEL.callback("messages.send", { to = mine.id, photo = one.id }))
+		no_photo(a, mine)
+		local sent, why = XEL.callback("messages.send", { to = mine.id, photo = one.id })
+		if sent then
+			table.insert(mine.messages, 1, { text = "", photo = one.id, key = one.key, mine = true, at = tonumber(sent.at) or 0 })
+			draw(a)
+		end
+		done_(a, "photoSent", sent, why)
 	end,
-	noTalkYes = function(a, mine) done_(a, "talkGone", XEL.callback("messages.delete", mine.id)) end,
 }
-local PAGES = { photo = "photo", nextPhoto = "photo", noTalk = "noTalk" } -- what is under the conversation after one; the rest: the first buttons
 
-local function press(a, n: number)
-	local mine, id = a.talk, a.shown[n]
-	if not mine or not id or mine.busy or now() - (mine.pressed or 0) < 0.5 then -- the press that sent a text is no other one
+-- The bar was chosen.
+local function press(a)
+	local mine, what = a.talk, a.shown
+	if not mine or not BAR[what] or mine.busy or now() - (mine.pressed or 0) < 0.5 then -- the press that ended a text is no other one
 		return
 	end
-	if id ~= "sendPhoto" then
-		mine.menu = PAGES[id]
-		draw(a)
-	end
-	if id == "noTalk" then
-		mine.pressed = now() + 0.5 -- the next one is for good: not by a press too many
-	end
-	if BUTTONS[id] then
-		mine.busy = true -- one at a time: an answer can take a while
-		local ok, why = pcall(BUTTONS[id], a, mine)
-		mine.busy, mine.pressed = nil, now()
-		if not ok then
-			print("xel_phone: " .. tostring(why))
-		end
+	mine.busy = true -- one at a time: an answer can take a while
+	local ok, why = pcall(BAR[what], a, mine)
+	mine.busy, mine.pressed = nil, now()
+	if not ok then
+		print("xel_phone: " .. tostring(why))
 	end
 end
 
 local function open_talk(a, id: string)
-	a.talk = { id = id:match("^%a:(.+)") or id, thread = id, messages = {} }
+	local mine = { id = id:match("^%a:(.+)") or id, thread = id, messages = {} }
+	a.talk = mine
 	reading()
-	draw(a) -- its page and the way to write, before what is in it
+	draw(a) -- its page and the bar, before what is in it
 	refresh(a)
+	if id:sub(1, 2) == "p:" and own then -- "Send a photo", on their page
+		XEL.thread(pick_photo, a, mine)
+	end
 end
 
 local function left(a)
@@ -1139,11 +1272,16 @@ local front = nil -- the app on the screen
 local stopped, until_ = false, 0
 
 local function deep(a): boolean
-	return a ~= nil and not a.talk and not a.typing and (on_call(a) or a.view ~= a.first or a.card ~= nil and number ~= nil)
+	if a ~= nil and a.talk then
+		return a.talk.photos ~= nil
+	end
+	return a ~= nil and not a.typing and (on_call(a) or a.view ~= a.first or a.card ~= nil and number ~= nil)
 end
 
 local function step_back(a)
-	if on_call(a) then
+	if a.talk then
+		no_photo(a, a.talk)
+	elseif on_call(a) then
 		a.aside = (PHONE_CALL() or PHONE_CALL_LAST()).id
 		if a.card then
 			turn_page(a)
@@ -1183,10 +1321,73 @@ if type(input.block) == "function" then
 	end)
 end
 
+---------------------------------------------------------------------------
+-- The key for more, left and right, and choosing with the finger up in the messages, where the game has nothing to choose.
+---------------------------------------------------------------------------
+
+local pad_was = false
+local side_was = 0
+
+-- -1 or 1 when left or right was just pressed, on the keyboard, the cross or the left stick.
+local function side(): number
+	local pad = type(input.pad) == "function" and input.pad() or nil
+	local x = pad and tonumber(pad.lx) or 0
+	local stick = if x > 0.6 then 1 elseif x < -0.6 then -1 else 0
+	local moved = if stick ~= side_was then stick else 0
+	side_was = stick
+	if input.pressed("left") or input.pad_pressed("left") then
+		return -1
+	elseif input.pressed("right") or input.pad_pressed("right") then
+		return 1
+	end
+	return moved
+end
+
+on("tick", function()
+	local a = front
+	if not a or not own then
+		return
+	end
+	local mine, by = a.talk, side()
+	if PHONE_WRITING() or PHONE_WROTE() < HELD or PHONE_AWAY() or input.overlay_busy() then
+		return
+	end
+	if pad_was ~= PHONE_PAD() then
+		pad_was = PHONE_PAD()
+		if mine then
+			draw(a) -- the key it names
+		end
+	end
+	local more = input.pressed("r") or input.pad_pressed("x")
+	if mine and mine.photos then
+		if more then
+			no_photo(a, mine)
+		elseif by ~= 0 and not mine.busy then
+			XEL.thread(turn_photo, a, mine, by)
+		end
+	elseif mine and more and not mine.busy then
+		XEL.thread(pick_photo, a, mine)
+	elseif mine and mine.up and (input.pressed("enter") or input.pressed("space") or input.pad_pressed("a")) then
+		XEL.thread(press, a)
+	elseif not mine and more and a.under and not a.card and not a.typing and not on_call(a) and a.where[a.under] == 2 then
+		local id = a.under:match("^[%d%-]+$")
+		if id then
+			open_card(a, id)
+		end
+	end
+end)
+
 local function reset(a)
 	left(a)
-	a.finger = 1
+	a.finger, a.under = 1, nil
 	a.card, a.aside = nil, nil
+end
+
+-- The titles of its two lists. Above the conversations, the key that opens the page of whoever the finger is on.
+local function titles(a)
+	if type(phone.screen_texts) == "function" then
+		pcall(phone.screen_texts, a.name, { [HEADS[1]] = say(a.name), [HEADS[2]] = if a == TALKS and own then key_for("cardVerb") else "\u{a0}" })
+	end
 end
 
 table.insert(PHONE_HEARS, function(e): boolean
@@ -1208,31 +1409,30 @@ table.insert(PHONE_HEARS, function(e): boolean
 	front = if e.kind == "focus" and e.action == nil or e.kind == "back" and e.action ~= "close" then nil else a
 	if e.action == "person" or e.action == "pick" or e.action == "open" then
 		a.finger = a.where[e.thread] or a.finger
+		a.under = e.thread
+	elseif e.kind == "row" and a.talk then
+		a.talk.up = e.action == "message" or nil
 	end
-	if e.kind == "row" and a.card and a.card.sure and e.thread ~= "delete" then
+	if e.kind == "row" and a.card and a.card.sure and e.thread ~= a.card.sure then
 		a.card.sure = nil -- they went elsewhere: asked again the next time
 		draw(a)
 	end
 	if e.kind == "focus" and e.action == nil then
 		reset(a)
+		titles(a) -- it reads them as it opens
 		back(a) -- on the tile: there when it opens
 	elseif e.action == "open" then
 		open_talk(a, e.thread)
 	elseif e.action == "close" then
 		left(a)
-		if a.card and a.card.fresh then
-			a.card.fresh = nil
-			turn_page(a)
-		else
-			draw(a)
-		end
+		draw(a)
 		if a.card or a == BOOK then
 			refresh(a)
 		end
 	elseif e.action == "pick" then
 		XEL.thread(choose, a, e.thread)
 	elseif e.action == "write" and a.talk then
-		XEL.thread(press, a, tonumber(e.button) or 1)
+		XEL.thread(press, a)
 	end
 	return true
 end)
@@ -1262,9 +1462,7 @@ local function open()
 			local fine, id = pcall(phone.app_add, a.name, say(a.name), a.icon, SCREEN, PHONE_PLACE(a.name))
 			if fine and type(id) == "string" then
 				a.tile = id
-				if type(phone.screen_texts) == "function" then
-					pcall(phone.screen_texts, a.name, { [HEADS[1]] = say(a.name), [HEADS[2]] = "\u{a0}" })
-				end
+				titles(a)
 				draw(a)
 				refresh(a)
 			end
@@ -1361,6 +1559,9 @@ set_interval(500, function()
 end)
 
 table.insert(PHONE_CALL_HEARS, function()
+	if PHONE_CALL() and PHONE_CALL().state == "incoming" then
+		PHONE_STOP() -- an empty bar gives its keys back: they may want to answer
+	end
 	for _, a in APPS do
 		local call = PHONE_CALL()
 		if call and a.called ~= call.id then

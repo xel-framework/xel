@@ -309,8 +309,9 @@ local function state_of(player, line)
 	}
 end
 
+local RETRY = 2000 -- milliseconds
 local sending = {}
--- Soon, and once for all that changes together.
+-- Soon, and once for all that changes together. Until it is said: a game that heard nothing goes on with the phone it had.
 function Phone.sendState(player)
 	local source = player.source
 	if not source or sending[source] or not Phone.ready then
@@ -322,8 +323,10 @@ function Phone.sendState(player)
 		XEL.thread(function()
 			local line = player:isStillHere() and Phone.look(player)
 			local state = line and state_of(player, line)
-			if not state or not player:isStillHere() then
+			if not player:isStillHere() or player.source ~= source then
 				return
+			elseif not state then
+				return set_timeout(RETRY, function() Phone.sendState(player) end)
 			end
 			-- Every game shows the same phone in this hand. The model stays a text of its own, for a game that knows no
 			-- tint; the tint goes first, so that it is there when the model comes.
@@ -386,7 +389,8 @@ end
 
 local waiting = {}
 local told = {} -- player number -> what they carried when it was last found to change
-local function refresh(player)
+local refresh
+function refresh(player)
 	local source = player.source
 	if not source or waiting[source] or not Phone.ready then
 		return
@@ -396,8 +400,10 @@ local function refresh(player)
 		waiting[source] = nil
 		XEL.thread(function()
 			local line = player:isStillHere() and Phone.look(player)
-			if not line or player.source ~= source then
+			if not player:isStillHere() or player.source ~= source then
 				return
+			elseif not line then
+				return set_timeout(RETRY, function() refresh(player) end) -- the database was busy
 			end
 			local before = told[source]
 			told[source] = line
