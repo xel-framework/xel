@@ -23,6 +23,11 @@ provide("isReady", function()
 	return Core.ready == true
 end)
 
+-- For xel_loading's server.luau: false once it is up, or can't be and has said why.
+provide("starting", function()
+	return not Core.started and not Core.broken
+end)
+
 provide("getPlayer", function(source)
 	return mirror(Core.sessions[source])
 end)

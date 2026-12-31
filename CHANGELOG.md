@@ -2,6 +2,9 @@
 
 ## 1.2.1
 
+- Fixed: a computer that stood still for half a second while the server started could leave it without `xel_core`, and nobody got in until a
+  restart. The core starts all the same now, and `xel_loading` starts it again when it was stopped half way: three times at most, with a line in
+  the console ([When the core fails to start](docs/addons/xel_loading.md#when-the-core-fails-to-start)).
 - New: items can have a picture of your own. Put a PNG or WebP in `resources/xel_images/images`, write `image = "file.png"` on the item, restart: it shows
   in the inventory, on the wheel and in XEL's menus, and an update leaves it alone. `Config.itemImages` does it for guns and the items of other
   resources ([Your own picture](docs/xel_core/configuration/items.md#your-own-picture)).

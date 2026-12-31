@@ -71,6 +71,7 @@ local function start()
 	for _, p in players() do
 		net.emit(p.id, "xel:client:again")
 	end
+	Core.started = true
 	print(`XEL {Core.version} ready: {#Core.places.list()} places`)
 end
 
@@ -79,6 +80,13 @@ on("resource_started", function()
 	Core.versions.start()
 	Core.images.start()
 	Platform.start()
+end)
+
+-- Not above: the platform stops all of that when it takes half a second by the clock, and a computer that stands still for a
+-- moment is enough. The core starts all the same then. What stops `start` itself half way is for xel_loading's server.luau.
+local opening
+opening = set_interval(50, function()
+	clear_timer(opening)
 	db.thread(start)
 end)
 

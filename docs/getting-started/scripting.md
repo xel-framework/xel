@@ -79,8 +79,8 @@ end
 
 The others only read, but for `gesture` and `placeOffers`. To give money, take an item or change anything, use the SDK: those calls may wait for the core, and a direct call can't wait.
 
-These are the core's only names for other resources. The SDK uses two more, `rpc` and `rpc.resend`, which belong to
-it: their arguments and answers may change with any version.
+These are the core's only names for other resources. The SDK uses two more, `rpc` and `rpc.resend`, and
+`xel_loading` one, `starting`, which belong to them: their arguments and answers may change with any version.
 
 ### Icons and decors for /place
 

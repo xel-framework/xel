@@ -26,3 +26,44 @@ end)
 on("player_left", function(p)
 	said[p.id] = nil
 end)
+
+-- The platform stops a script that takes half a second by the clock. A computer that stands still for a moment while the
+-- server starts is enough to leave it without xel_core, or with one stopped half way, and nobody gets in. xel_core can't see
+-- to that itself, so it is done here, a few times at most.
+local TRIES = 3
+local PATIENCE = 30 -- seconds a core that runs has to be ready: a big database takes its time
+local watching, tries, waited = true, 0, 0
+
+set_interval(5000, function()
+	if not watching or type(call) ~= "function" then
+		return
+	end
+	local _, starting, why = pcall(call, "xel_core", "starting")
+	local gone = type(why) == "string" and string.find(why, "is not running", 1, true) ~= nil
+	waited += 5
+	if not gone and starting ~= true then
+		watching, tries = false, 0
+	elseif gone or waited >= PATIENCE then
+		if tries == TRIES then
+			watching, tries = false, 0
+			print("xel_loading: xel_core still doesn't start: nobody can play. Look above for its errors, then `restart xel_core`.")
+			return
+		end
+		tries += 1
+		waited = 0
+		print(`xel_loading: xel_core {if gone then "isn't running" else "didn't start"}: starting it again ({tries} of {TRIES}).`)
+		execute("restart xel_core")
+	end
+end)
+
+-- Stopped by hand, it stays stopped.
+on("other_resource_stopping", function(name)
+	if name == "xel_core" then
+		watching = false
+	end
+end)
+on("other_resource_started", function(name)
+	if name == "xel_core" then
+		watching, waited = true, 0
+	end
+end)
