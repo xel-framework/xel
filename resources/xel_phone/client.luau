@@ -250,7 +250,9 @@ end)
 
 on("tick", function()
 	local ok, events = pcall(phone.events)
-	for _, e in ok and type(events) == "table" and events or {} do
+	events = ok and type(events) == "table" and events or {}
+	table.insert(events, PHONE_ENTERED(events))
+	for _, e in events do
 		local heard = PHONE_SCREENS.event(e)
 		for _, hears in PHONE_HEARS do
 			heard = heard or hears(e)

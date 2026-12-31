@@ -32,26 +32,30 @@ apps in the phone the game gives every player, next to those of [`xel_banking`](
 In the game's phone, on its own screens:
 
 - **Messages** has every conversation with its last line, by the contact's name, and a red dot on what wasn't read. Choosing one opens it, with
-  the bubbles and photos of both, and four buttons at the bottom: **Write a message**, **Call**, **Options** and **Contact page**. One that comes in shows at once, without a
+  the bubbles and photos of both. It is for messages alone: at the bottom one can **Write a message**, **Send a photo** (looked at first, one after the other),
+  open the **Contact page**, which is there on going back, and **Delete the conversation** (it asks for a second press). One that comes in shows at once, without a
   line on the screen for the conversation one is reading. **New message** asks for a part of a contact's name, or a number; when it can be
   several people, they are shown, to choose. **Contacts** above the conversations is the same list as in the app: there, choosing somebody opens the
-  conversation with them. With a number that isn't in the contacts, **Save the number** is there instead of **Contact page**.
+  conversation with them.
 - **Contacts** is an app of its own: **New contact** at the top (the name, then the number: one that is refused stays there to be put right), a search,
   **Recent calls** with how many were missed, the player's own number, which can be given to somebody close by, **Blocked numbers**, and everybody by the alphabet.
-  Choosing somebody opens their page: the number, and **Write a message**, **Call**, **Change the name**, **Delete the contact** (it asks for a second press), **Change the
-  number** and **Block**. A name or a number is written in the place of its button. For a number that isn't saved: write, call, save, block.
+- **A contact's page**: their photo or the first letter of their name, the name and the number; then **Call**, **Message**, **Change the name**, **Change the
+  number**, **Block** and **Delete the contact** (it asks for a second press). A name or a number is written in the page itself. A number that isn't saved
+  has the same page, with **Save the number**.
 - **Recent calls** has each number once a page, with its last call. A missed one from a stranger is saved from there.
 - **A search never ends on an empty page.** A whole number that isn't a contact can be written to, called or saved at once. For a name
   nobody has in the contacts, it says so, and to ask for the number or have it given from close by. **Whether somebody has a number is never told**: one
   nobody was given is found, written to and rung like any other, and can't be reached. Else trying them all would tell who has a phone.
 - **Long lists** come 22 at a time: **More** at the end goes on, **Before** at the top goes back. **Find someone** takes a part of a name, accents or
   not, or of a number, and shows the contacts and conversations that have it.
-- **Options**, in a conversation: send a photo of their gallery (looked at first, one after the other), add or delete the contact, block or
-  unblock, delete the conversation. What can't be undone is asked twice. A blocked number shows as such.
-- **A call**: the phone rings, and a line on the screen says who calls. The first press of the phone's key takes it out, with the call on the card of
-  the home screen; the second opens **Messages**, where the first row answers and the second refuses. During the call that first
-  row shows its length and hangs up; so do the card and the button in a conversation. Whoever calls hears a tone until there is an answer.
+- **A call has a page of its own**: who it is, how it stands (it rings, it comes in, how long it has lasted, why it ended), and **Answer** and **Refuse**, or
+  **Hang up**. Calling opens it. For whoever is called the phone rings, and a line on the screen says who it is: the first press of the phone's key takes it
+  out, with the call on the card of the home screen; the second opens that page, with the finger on who calls. Choosing them answers. Going back leaves the page and
+  not the call: a row leads back to it from the list and from a contact's page. In a conversation, which a script can't leave for the player, a line says
+  that the call is one step back. Whoever calls hears a tone until there is an answer.
   XEL's own page plays both sounds, with nothing on the screen: players are asked nothing as they join.
+- **Enter chooses and Backspace goes back** in the lists, a contact's page and that of a call, as the arrows, the mouse and a controller do. See [The keys](#the-keys) for the rest of
+  the phone.
 - **Notices** are on the card at the top of the home screen, the newest first. Its button opens the list; choosing one opens it, and **Clear all**
   is the last row. It shows 11: when there are more, that row says how many, clears those shown alone, and the next ones come. With none,
   there is no card.
@@ -70,8 +74,27 @@ with a controller (the words themselves are typed on the keyboard). The rest of 
 message, a post or a comment given up, or refused by the server, is still there the next time, as **Not sent**, until the player leaves. Only the words for a photo of the
 gallery show beside the phone, in the button that posts it: the game's photo viewer has no place for them.
 
-The phone shows up to 40 bubbles of a conversation: the last ones. The game has no call screen a script can open:
-that is why calls are on the messages screen. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+The phone shows up to 40 bubbles of a conversation: the last ones. The game has no call screen a script can open, and its own contacts
+stop the game: that is why the pages of a call and of a contact are made of the rows of its lists. The phone in the hand has the shape and colour of the item, in their game and on them in everyone else's.
+
+## The keys
+
+The phone is the game's own, and what gives it a keyboard decides which keys it hears. The space bar chooses and Ctrl goes back where a launcher
+maps them so, and the game shows those two beside the phone. A script can read Enter and Backspace, but can't press the game's buttons:
+
+| | Enter, Backspace |
+|---|---|
+| Lists of Messages and Contacts, a contact's page, a call | They work with any mapping |
+| Writing | Enter sends, Backspace erases, Escape gives up |
+| The home screen, opening an app or a conversation, leaving them | Only if the player's own key file gives them to the phone |
+
+Where that file has a section for the keys on foot, these two lines are enough, and the game then shows Enter and Backspace beside the phone. They do
+nothing without it:
+
+```ini
+Enter = GAME_MENU_ACCEPT
+Backspace = GAME_MENU_CANCEL
+```
 
 ## Lines
 

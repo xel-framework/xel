@@ -15,6 +15,8 @@
 --        next     a question right after another one, not opened by a button
 --        keep     another one may follow: the field stays, saying to wait, until the page is drawn otherwise
 -- PHONE_WRITING(): boolean
+-- PHONE_WROTE(): number                seconds since the last time they wrote: the press that ended it is no other one
+-- PHONE_BUTTONED(): boolean            a button of ours stands beside the phone: Enter is for that one
 -- PHONE_AWAY(): boolean                the phone was put away, or never came out
 -- PHONE_PAD(): boolean                 a controller was the last thing they used
 -- PHONE_BUTTON(who, words?, click?): boolean   each tick: a button of ours beside the phone, or none; whether it was just pressed.
@@ -119,6 +121,14 @@ end
 
 function PHONE_WRITING(): boolean
 	return now_writing ~= nil
+end
+
+function PHONE_WROTE(): number
+	return now() - ended
+end
+
+function PHONE_BUTTONED(): boolean
+	return button ~= nil
 end
 
 function PHONE_AWAY(): boolean
