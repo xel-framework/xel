@@ -112,7 +112,7 @@
       // The mouse off the list: back to the chosen one's details (or, with keys or a
       // controller, the row they have in focus).
       h('div', { class: locked() ? 'rows locked' : 'rows', onmouseleave: () => {
-        const el = document.activeElement;
+        const el = UI.current();
         const keys = document.documentElement.dataset.input !== 'mouse';
         point(keys && el?.closest?.('#characters .row') ? Number(el.dataset.index) : current);
       } },
@@ -392,7 +392,7 @@
         return true;
       };
       const random = h('button', { class: 'button', onclick: roll }, UI.cap('secondary'), t('outfit_random'));
-      const had = outfit.contains(document.activeElement);
+      const had = outfit.contains(UI.current());
       outfit.replaceChildren(h('span', { class: 'label' }, t('character_outfit')), h('div', { class: 'pair' }, box, random));
       if (had) box.focus();
     };

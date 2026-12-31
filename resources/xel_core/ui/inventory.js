@@ -732,12 +732,12 @@
     if (!data) return;
     for (const side of Object.keys(trays)) drawTray(side);
     drawMarks();
-    const typing = details.contains(document.activeElement);
-    const key = document.activeElement?.dataset?.action ?? document.activeElement?.dataset?.step;
+    const typing = details.contains(UI.current());
+    const key = UI.current()?.dataset?.action ?? UI.current()?.dataset?.step;
     drawDetails();
     // Redrawing the details removes the focused button: put the focus back, or on the slot it was about.
     if (typing && layer.open) UI.focus((key && details.querySelector(`[data-action="${key}"], [data-step="${key}"]`)) || trays[at.side].slots[at.slot - 1]);
-    else if (layer.open && UI.isFront(layer) && document.activeElement?.dataset.slot !== undefined) focusSlot();
+    else if (layer.open && UI.isFront(layer) && UI.current()?.dataset.slot !== undefined) focusSlot();
   }
 
   function read(box) {

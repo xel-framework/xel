@@ -326,7 +326,7 @@
     },
     // client.luau asks if this page is still there: told nothing, it lets the player go. One that
     // never got as far as showing isn't there.
-    alive() { if (!screen.hidden) post('alive'); },
+    alive() { if (!screen.hidden) post('alive', { focus: document.hasFocus() }); },
     stop() {
       stopCountdown();
       clip.pause();

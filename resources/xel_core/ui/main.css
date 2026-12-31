@@ -193,7 +193,7 @@ button:disabled { cursor: default; }
 .shot { display: inline-block; background: url(items.webp) 0 0 / 1300% 1200%; }
 
 :focus { outline: none; }
-html:not([data-input="mouse"]) :focus { outline: .1875rem solid var(--accent-ink); outline-offset: .1875rem; }
+html:not([data-input="mouse"]) :is(:focus, [data-at]) { outline: .1875rem solid var(--accent-ink); outline-offset: .1875rem; }
 
 .label, dt, .aside, .say, .about { color: var(--muted); }
 .error { color: var(--danger-ink); font-weight: 600; }
@@ -741,7 +741,7 @@ input, .choose, .segments {
 }
 input { padding: 0 1rem; font-weight: 600; user-select: text; cursor: text; }
 input::placeholder { color: color-mix(in srgb, var(--text) 58%, transparent); font-weight: 500; }
-html:not([data-input="mouse"]) :is(input, .choose, .segments):focus, input:focus { outline: .125rem solid var(--accent-ink); outline-offset: 0; }
+html:not([data-input="mouse"]) :is(input, .choose, .segments):is(:focus, [data-at]), input:focus { outline: .125rem solid var(--accent-ink); outline-offset: 0; }
 [aria-invalid="true"] { box-shadow: inset 0 0 0 .125rem var(--danger-ink); }
 .problem { color: var(--danger-ink); font-size: var(--small); font-weight: 600; }
 
@@ -843,9 +843,9 @@ body:has(> #loading.clear:not([hidden])) :is(#characters, #person-coming) { opac
    and pressing it does nothing. After: the rows that can be chosen light up when in focus. */
 #characters .row .name { display: inline-flex; align-items: center; gap: .625rem; }
 #characters .row-wait { display: none; }
-#characters .rows.locked .row:not([aria-pressed="true"]):is(:focus, :hover) .row-wait { display: inline-block; }
+#characters .rows.locked .row:not([aria-pressed="true"]):is(:focus, [data-at], :hover) .row-wait { display: inline-block; }
 #characters .rows.locked .row:not([aria-pressed="true"]) { cursor: progress; }
-#characters .rows:not(.locked) .row:not([aria-pressed="true"]):is(:focus, :hover) {
+#characters .rows:not(.locked) .row:not([aria-pressed="true"]):is(:focus, [data-at], :hover) {
   background: color-mix(in srgb, var(--accent) 34%, transparent); }
 /* With a controller, an action that has no button on it isn't offered at all. Not so for what can be done
    with an item: its list is walked with the arrows. */
@@ -1033,7 +1033,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   /* Panels: the text's outline, switched off again on anything solid. */
   .panel, .frame > .body, #progress { color: #fff; text-shadow: var(--outline); }
   :is(header, .brand, footer, h1, .tab, .what h2, .kind, .tile .name, .count, input, .choose, .choices, .segment, .note, .clock b),
-  .row:is([data-cur], [aria-pressed="true"], .action:focus) { text-shadow: none; }
+  .row:is([data-cur], [aria-pressed="true"], .action:focus, .action[data-at]) { text-shadow: none; }
   .panel :is(.about, .say, .aside, .right), .frame :is(.about, .say, .aside, .right, .label, dt, p) { color: #fff; }
   .error, .problem { color: #ffb3ae; }
 
@@ -1076,10 +1076,10 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   }
   .cap .on-pad { padding: 0; border-radius: 50%; }
   &[data-input="mouse"] :is(.cap, .on-keys) { display: inline-grid; }
-  html:not(#_) & :focus, input:focus { outline-color: #fff; outline-offset: .125rem; }
-  .acts button:focus { outline: none; }
-  .acts button:focus kbd { box-shadow: 0 0 0 .125rem var(--ink), 0 0 0 .3125rem #fff, 0 0 0 .4375rem var(--ink); }
-  .acts button:focus:not(:has(kbd)), &[data-input="pad"] .acts button:focus:has(> .no-pad) { outline: .1875rem solid #fff; outline-offset: .375rem; }
+  html:not(#_) & :is(:focus, [data-at]), input:focus { outline-color: #fff; outline-offset: .125rem; }
+  .acts button:is(:focus, [data-at]) { outline: none; }
+  .acts button:is(:focus, [data-at]) kbd { box-shadow: 0 0 0 .125rem var(--ink), 0 0 0 .3125rem #fff, 0 0 0 .4375rem var(--ink); }
+  .acts button:is(:focus, [data-at]):not(:has(kbd)), &[data-input="pad"] .acts button:is(:focus, [data-at]):has(> .no-pad) { outline: .1875rem solid #fff; outline-offset: .375rem; }
 
   /* Title bars. */
   .tray header::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; background: var(--bar); }
@@ -1155,7 +1155,7 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   }
   .tile:has(> .lifted) { overflow: visible; }
   .tile.lifted { background: var(--light), linear-gradient(180deg, #a6a3a8, #4c4650); }
-  html:not(#_) & .tile:focus { outline: none; }
+  html:not(#_) & .tile:is(:focus, [data-at]) { outline: none; }
 
   /* ---- inventory */
   #inventory { background: linear-gradient(90deg, rgb(18 16 26 / .5), rgb(18 16 26 / .12) 38%, rgb(18 16 26 / .12) 62%, rgb(18 16 26 / .5)); }
@@ -1207,9 +1207,9 @@ html:not([data-input="mouse"]) .minor > * ~ .last { display: none; }
   .row .name { font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
   .row :is(.about, .aside) { font-size: 1.125rem; }
   .row .icon { color: #fff; }
-  .row:is([data-cur], [aria-pressed="true"], .action:focus) { background: var(--paper); color: var(--dark); }
-  .row:is([data-cur], [aria-pressed="true"], .action:focus) :is(.about, .right, .aside, .icon) { color: inherit; }
-  html:not(#_) & .row:focus { outline: none; }
+  .row:is([data-cur], [aria-pressed="true"], .action:focus, .action[data-at]) { background: var(--paper); color: var(--dark); }
+  .row:is([data-cur], [aria-pressed="true"], .action:focus, .action[data-at]) :is(.about, .right, .aside, .icon) { color: inherit; }
+  html:not(#_) & .row:is(:focus, [data-at]) { outline: none; }
   #characters .row:hover:not([aria-pressed="true"], [disabled]) { background: rgb(255 255 255 / .17); }
 
   /* ---- list menu */

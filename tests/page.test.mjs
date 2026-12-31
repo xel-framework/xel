@@ -91,6 +91,67 @@ try {
       console.log(`FAIL ${name}: ${e.message}`);
     }
   }
+  // A list that opened while the game was behind another window: the browser turns every request for the focus down, and
+  // the keys come from the Luau side alone. They work at once all the same, and what they are on shows.
+  try {
+    const same = (got, want, what) => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
+    const behind = async (screen) => {
+      const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+        document.hasFocus = () => false;
+        window.refused = true;
+        const focus = HTMLElement.prototype.focus;
+        HTMLElement.prototype.focus = function (...a) { if (!window.refused) focus.apply(this, a); };` });
+      await send('Page.navigate', { url: `${pathToFileURL(join(root, 'resources/xel_core/ui/index.html'))}?demo=${screen}&clean` });
+      await sleep(900);
+      await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      same(await page('document.activeElement === document.body'), true, 'the focus is on nothing');
+    };
+    const hand = async (message) => { await page(`UI.handlers.typed(${JSON.stringify(message)}), 0`); await sleep(60); };
+    const on = () => page(`[...document.querySelectorAll('[data-at]')].map((el) => el.dataset.index ?? el.textContent)`);
+    await behind('characters');
+    const ids = await people();
+    same(await on(), ['0'], 'where the keys are as it opens');
+    await hand({ keys: ['down'] });
+    same(await on(), ['1'], 'down');
+    if (await page(`getComputedStyle(document.querySelector('[data-at]')).backgroundColor === getComputedStyle(document.querySelector('.row[data-index="2"]')).backgroundColor`)) throw new Error('nothing shows which row the keys are on');
+    await hand({ keys: ['tab'] });
+    same(await on(), ['2'], 'tab');
+    await hand({ keys: ['up'] });
+    await hand({ text: '\r' });
+    same(await played(), [ids[1]], 'Enter plays that one');
+    // The game is in front again: the focus is real, on the same row, and nothing is marked any more.
+    await behind('characters');
+    await hand({ keys: ['down'] });
+    await page(`window.refused = false, window.dispatchEvent(new Event('focus')), 0`);
+    await sleep(60);
+    same([await on(), await page('document.activeElement.dataset.index')], [[], '1'], 'back in front');
+    await key('ArrowUp');
+    same(await page('document.activeElement.dataset.index'), '0', 'its own keys go on from there');
+    // Let go of for a moment, to be taken again: a key that falls in there goes on from the same row.
+    await open('characters');
+    await key('ArrowDown');
+    await page(`document.hasFocus = () => false, HTMLElement.prototype.focus = () => {}, document.activeElement.blur(), 0`);
+    await hand({ keys: ['down'] });
+    same(await on(), ['2'], 'a key while the focus is away');
+    // It believes it has the keyboard, and no key comes by itself: what the Luau side hands over counts, once. After a key of its own it doesn't.
+    await open('characters');
+    await page('document.hasFocus = () => true, 0');
+    await hand({ keys: ['down'] });
+    same(await page('document.activeElement.dataset.index'), '0', 'its own key is waited for first');
+    await sleep(300);
+    same(await page('document.activeElement.dataset.index'), '1', 'none came');
+    same(await page(`window.demo.posts.filter(([route]) => route === 'unfocused').length > 0`), true, 'the keyboard is asked for again');
+    await hand({ keys: ['up'] });
+    await key('ArrowUp');
+    await sleep(350);
+    same(await page('document.activeElement.dataset.index'), '0', 'its own and the same one handed over');
+    await key('ArrowDown');
+    await hand({ keys: ['down'] });
+    await sleep(350);
+    same(await page('document.activeElement.dataset.index'), '1', 'not twice');
+    console.log('ok   opened behind another window: arrows, Tab and Enter work with the focus refused, and it lands on the same row later');
+  } catch (e) { failed++; console.log(`FAIL opened behind another window: ${e.message}`); }
+  cases.push([]);
   // A sound that goes on: played over and over with nothing shown, until it is told to stop, or nobody says it any more.
   try {
     await open('characters');

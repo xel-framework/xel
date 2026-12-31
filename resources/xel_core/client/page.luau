@@ -67,9 +67,40 @@ function Page.walks(): boolean
 	return true
 end
 
+-- The browser can have the keyboard and this page not: seen after a player came back to the game from another window. Then
+-- neither the page nor this side hears Enter or letters, and Tab alone gets out of it. The page says so (ui/main.js,
+-- "unfocused"): the focus is let go of for a moment and taken again, which gives it to the page. The keys stay held meanwhile.
+local RETAKE = 0.1
+local retaking, retaken, patience = nil, -math.huge, 3
+local function retake(pressed: boolean)
+	if not typing or retaking or now() - typing_since < 0.5 or now() - retaken < (if pressed then 1 else patience) then
+		return
+	end
+	-- Nobody may be in front of the game for minutes: asked less and less, and at once with a key.
+	patience = if pressed then 3 else math.min(patience * 2, 24)
+	retaken, retaking = now(), now() + RETAKE
+	SetNuiFocus(false, false)
+end
+
+local later = false -- something else had the keys: asked again on the next frame
 local function focus()
 	if not has_page then
 		return
+	end
+	later = false
+	local wants = next(modal) ~= nil
+	if retaking then
+		if wants and now() < retaking then
+			return
+		end
+		retaking = nil
+		if wants and typing then
+			SetNuiFocusKeepInput(true)
+			SetNuiFocus(has_keys, true)
+		end
+	end
+	if not wants then
+		retaken, patience = -math.huge, 3
 	end
 	local want = Page.works and next(modal) ~= nil and now() >= screen_until
 	local free = want and Page.walks()
@@ -78,7 +109,8 @@ local function focus()
 	if want ~= focused or (want and keys ~= has_keys) then
 		set_typing(false)
 		if want and not focused and type(input.overlay_busy) == "function" and input.overlay_busy() then
-			return -- the console or a menu of the platform is open: later
+			later = true -- the console or a menu of the platform is open, or the loading screen let go of the keys only now
+			return
 		end
 		if want then
 			SetNuiFocusKeepInput(true) -- so that this side can read the keys
@@ -96,14 +128,32 @@ local function focus()
 	Body.block("inventory view", VIEW, free)
 end
 
+-- These come as text. When the text goes to the browser instead, the key itself stands for them, a moment later.
+local LETTERS = { enter = "\r", escape = "\27", backspace = "\b" }
+local WAIT = 0.08
+local written, due = {}, {} -- key -> when it last came as text; until when that is waited for
 local HANDED = { "left", "right", "up", "down", "home", "end", "delete", "tab" }
 on("tick", function()
+	if later or retaking then
+		focus()
+	end
 	if not typing then
 		return
 	end
 	local text, pressed = input.typed(), {}
 	if now() - typing_since < 0.15 then
+		table.clear(due)
 		return -- the key that opened the screen, and its letter a moment later
+	end
+	for key, letter in LETTERS do
+		if string.find(text, letter, 1, true) then
+			written[key], due[key] = now(), nil
+		elseif input.pressed(key) and now() - (written[key] or -1) > WAIT then
+			due[key] = now() + WAIT
+		elseif due[key] and now() >= due[key] then
+			due[key] = nil
+			text ..= letter
+		end
 	end
 	for _, key in HANDED do
 		if input.pressed(key) then
@@ -670,6 +720,9 @@ if has_page then
 		end
 	end)
 	-- Those that came missing or short: said in their F9 console, and once to the server.
+	route("unfocused", function(d)
+		retake(d.pressed == true)
+	end)
 	route("files", function(d)
 		if files_told or type(d.bad) ~= "table" or #d.bad == 0 then
 			return
