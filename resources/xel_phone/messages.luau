@@ -1341,7 +1341,8 @@ if type(input.block) == "function" then
 end
 
 ---------------------------------------------------------------------------
--- The key for more, left and right, and choosing with the finger up in the messages, where the game has nothing to choose.
+-- The key for more, left and right, a click anywhere, and choosing with the finger up in the messages, where the game has nothing to
+-- choose.
 ---------------------------------------------------------------------------
 
 local pad_was = false
@@ -1386,7 +1387,7 @@ on("tick", function()
 		end
 	elseif mine and more and not mine.busy then
 		XEL.thread(pick_photo, a, mine)
-	elseif mine and mine.up and (input.pressed("enter") or input.pressed("space") or input.pad_pressed("a")) then
+	elseif mine and (input.pressed("mouse1") or mine.up and (input.pressed("enter") or input.pressed("space") or input.pad_pressed("a"))) then
 		XEL.thread(press, a)
 	elseif not mine and more and a.card and not a.card.busy and not a.typing and not on_call(a) then
 		close_card(a) -- the key that opened it
