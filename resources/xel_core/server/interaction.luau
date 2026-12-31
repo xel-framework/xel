@@ -29,6 +29,8 @@ local PROMPTS = {
 	-- "Take the ammunition", on the shelf where rounds are sold, once the seller of a gun shop was attacked. The one that sells
 	-- them has other words.
 	shop_ammo = { "47b0704e" },
+	-- "Take the outfit", in a clothes shop whose people were attacked: the same thing for nothing.
+	shop_outfits = { "9bc56c37" },
 }
 -- A garment's button has the garment's name, no id: those go by where they are, in the city's shops that sell some.
 local AROUND = { clothes = { kinds = { "clothes", "guns" }, r = 12 } }
@@ -57,8 +59,10 @@ function Interaction.hidden(): { any }
 	hidden = {}
 	local seen = {}
 	local names = if type(Config.hidePrompts) == "table" then table.clone(Config.hidePrompts) else {}
+	-- Whatever the list says: nothing for free in the game's shops.
+	table.insert(names, "shop_outfits")
 	if Config.weapons.groundRounds ~= true then
-		table.insert(names, "shop_ammo") -- whatever the list says: free rounds of the game's own
+		table.insert(names, "shop_ammo")
 	end
 	for _, name in names do
 		local id = string.lower(tostring(name))

@@ -185,7 +185,7 @@ await test("a gun comes empty: what the game puts in it isn't XEL's", async () =
   ann = await join(s, 'ida', true); await ann.create('Ida', 'Moss'); await s.run(`giveitem ${ann.id} pistol 1`, /./); await until('in the wheel', () => ann.given.includes(ES9) && ann.holds === BARE);
   await use(ann, 'pistol'); await until('in the hand', () => ann.holds === ES9); await here(0, 'empty'); await sleep(1000);
 });
-await test("nobody sees the game's button that takes rounds off a gun shop's shelf for nothing", async () => { if (!gone(ann).includes(FREE)) throw new Error(JSON.stringify(gone(ann)).slice(0, 300)); });
+await test("nobody sees the game's button that takes rounds off a gun shop's shelf for nothing", async () => { if (!gone(ann).includes(FREE) || !gone(ann).includes('9bc56c37')) throw new Error(JSON.stringify(gone(ann)).slice(0, 300)); });
 await test('off a dead person: out of the gun again, and the ones XEL gave stay', async () => {
   ann.finds(6); await here(0, 'none of the six');
   await s.run(`giveitem ${ann.id} ammo_pistol 90`, /./); await told(ann, /90 rounds loaded/, () => use(ann, 'ammo_pistol')); await here(90, 'ninety'); await sleep(1000);
