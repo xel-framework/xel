@@ -25,7 +25,7 @@ local pictures, order = {}, {} -- photo id -> key; the last used at the end
 local tile, list = nil, {} -- our app's id, and the photos in it
 local level, album, photo = nil, 1, 1 -- where they are in it: "albums", "grid", "photo"
 local reading, stale = false, false
-local late = false -- they have photos, and none could be had yet
+local late = true -- not read yet, or they have photos and none could be had
 local taken, taken_at = nil, 0
 local since, shooting = nil, false -- since when the camera is open
 
@@ -189,12 +189,26 @@ end
 local tries = 0 -- for photos that couldn't be had: just after a restart the game still holds the pictures of before
 local refresh
 
+local function again(missed: boolean)
+	local who = loaded
+	tries = if missed then tries + 1 else 0
+	if missed and tries <= 20 then
+		set_timeout(math.min(3000 * tries, 30000), function()
+			if who == loaded and tile then
+				refresh()
+			end
+		end)
+	end
+end
+
 -- Waits.
 local function read()
 	local who = loaded
 	local got = XEL.callback("photos.list")
-	if who ~= loaded or type(got) ~= "table" or type(got.photos) ~= "table" then
+	if who ~= loaded then
 		return
+	elseif type(got) ~= "table" or type(got.photos) ~= "table" then
+		return again(true)
 	end
 	local fresh, missed = {}, false
 	for _, one in got.photos do
@@ -213,14 +227,7 @@ local function read()
 	if none and not PHONE_ICON("photos") then
 		missed = true -- the picture of an empty gallery is one too
 	end
-	tries = if missed then tries + 1 else 0
-	if missed and tries <= 20 then
-		set_timeout(math.min(3000 * tries, 30000), function()
-			if who == loaded then
-				refresh()
-			end
-		end)
-	end
+	again(missed)
 	if level then
 		stale = true -- not under their fingers: what they choose is a photo's number
 		return
@@ -228,8 +235,6 @@ local function read()
 	list, late = fresh, none and #got.photos > 0
 	if tile then
 		fill()
-	else
-		open()
 	end
 end
 
@@ -352,13 +357,13 @@ end)
 
 table.insert(PHONE_STATES, function(got)
 	if got and got.phone then
-		if not tile and not reading then
+		if not tile and open() then -- at once: the home screen only takes new tiles as the phone comes out
 			refresh()
 		end
 	else
 		if not got then
 			loaded += 1
-			taken, list = nil, {}
+			taken, list, late, tries = nil, {}, true, 0
 		end
 		close()
 		ask(nil)

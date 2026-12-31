@@ -1,7 +1,7 @@
 -- XEL framework (https://github.com/xel-framework/xel). Copyright (c) the XEL authors. LGPL-3.0-or-later: see LICENSE.
 -- The players' network on the phone's own feed: the last posts, their pictures and comments. Read before it opens, since the
--- screen keeps what it opened with: as they arrive, and again on its tile. The first
--- one is an entry to write a post, and so is the first comment under each: they become the field, on the page of comments, which
+-- screen keeps what it opened with: as they arrive, and again on its tile. The tile itself waits for none of them: the home screen
+-- only takes new ones as the phone comes out. The first post is an entry to write a post, and so is the first comment under each: they become the field, on the page of comments, which
 -- is the one page of the feed whose words change while it is open. The server decides who sees, likes and writes what.
 
 local NAME = "network"
@@ -12,10 +12,14 @@ local COMMENTS = { "422779b5", "ad155836" } -- the button that opens a post's pa
 local STOCK = "590c3b27" -- the feed ours takes the place of
 local LETTERS, COMMENT, HANDLE = 300, 150, 20 -- of a post, a comment and a name, unless the server says less
 
+local WAIT = 5 -- seconds before the phone's state is asked for again, when no answer came
+
 local loaded = 0 -- counts the characters: an answer for the last one is dropped
 local list = {} -- the posts on the screen
 local open, busy, stale, last = false, false, false, 0
 local limits = {}
+local told = false -- the server said what they carry
+local early = nil -- what it said before the phone's own screens were there
 local under, since = nil, 0 -- the post whose comments they are on
 local ENTRY = "new" -- the entry's key among the drafts; a post's is its hour
 local drafts = {} -- what they gave up or what wasn't sent
@@ -167,6 +171,27 @@ local function chosen(action: string, post)
 	end
 end
 
+local function entry()
+	local post = { name = say("newPost"), caption = say("newPostHint"), comments = 0 }
+	lay(post)
+	return post
+end
+
+local function show()
+	list = { entry() }
+	if type(text) == "table" and type(text.set) == "function" then
+		for _, label in COMMENTS do
+			pcall(text.set, label, say("comments"))
+		end
+	end
+	open = PHONE_SCREENS.feed(NAME, say("network"), list, function(action, post)
+		XEL.thread(chosen, action, post)
+	end)
+	if open then
+		pcall(phone.hide, STOCK)
+	end
+end
+
 local function read()
 	local who = loaded
 	local got, why = XEL.callback("social.feed", { kind = "all" })
@@ -176,8 +201,8 @@ local function read()
 		stale = LATER[why] == true
 		return
 	end
-	local posts = { { name = say("newPost"), caption = say("newPostHint"), comments = 0, picture = PHONE_PICTURE(PHONE_TAKEN()) } }
-	lay(posts[1])
+	local posts = { entry() }
+	posts[1].picture = PHONE_PICTURE(PHONE_TAKEN())
 	for i, post in got.posts do
 		if i > POSTS then
 			break
@@ -198,20 +223,8 @@ local function read()
 		return
 	end
 	list = posts
-	if type(text) == "table" and type(text.set) == "function" then
-		for _, label in COMMENTS do
-			pcall(text.set, label, say("comments"))
-		end
-	end
 	if open then
 		PHONE_SCREENS.posts(NAME, list)
-	else
-		open = PHONE_SCREENS.feed(NAME, say("network"), list, function(action, post)
-			XEL.thread(chosen, action, post)
-		end)
-		if open then
-			pcall(phone.hide, STOCK)
-		end
 	end
 end
 
@@ -231,6 +244,7 @@ local function state(got)
 	if type(got) ~= "table" then
 		return
 	end
+	told, early = true, not PHONE_THERE() and got or nil
 	PHONE_WORDS = type(got.words) == "table" and got.words or PHONE_WORDS
 	limits = type(got.limits) == "table" and got.limits or limits
 	if PHONE_HANDSET then
@@ -239,7 +253,8 @@ local function state(got)
 	for _, hears in PHONE_STATES do
 		hears(got)
 	end
-	if Config.network and got.phone and not open then
+	if Config.network and got.network ~= false and got.phone and not open then
+		show()
 		refresh()
 	elseif not got.phone and open then
 		open, stale = false, false
@@ -267,17 +282,27 @@ net.on("xel_phone:changed", function(what)
 	end
 end)
 
-XEL.on("playerLoaded", function()
+local function ask()
 	local who = loaded
 	XEL.callback("state", function(got)
-		if who == loaded then
+		if who ~= loaded then
+			return
+		elseif type(got) == "table" then
 			state(got)
+		elseif not told then
+			set_timeout(WAIT * 1000, function()
+				if who == loaded and not told then
+					ask()
+				end
+			end)
 		end
 	end)
-end)
+end
+XEL.on("playerLoaded", ask)
 
 XEL.on("playerUnloaded", function()
 	loaded += 1
+	told, early = false, nil
 	under, field, field_at, drafts = nil, nil, nil, {}
 	if open then
 		pcall(phone.hide, STOCK, false)
@@ -293,6 +318,9 @@ XEL.on("playerUnloaded", function()
 end)
 
 set_interval(1000, function()
+	if early and PHONE_THERE() then
+		state(early)
+	end
 	if stale and not busy and now() - last >= AGAIN then
 		refresh()
 	end

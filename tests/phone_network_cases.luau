@@ -9,12 +9,13 @@ local function eq(a, b, what)
 	if a ~= b then error(`{what or "value"}: {tostring(a)} instead of {tostring(b)}`, 2) end
 end
 function call() return nil end
+local there = true
 local apps, lists, queue, dropped, given, held, copies, data = {}, {}, {}, {}, {}, nil, {}, {}
 me = function() return { id = 7 } end
 players = function() return { { id = 7 }, { id = 8 } } end
 player_data = { get = function(id, key) return data[id .. key] end }
 phone = {
-	available = function() return true end,
+	available = function() return there end,
 	app_add = function(name, words) apps[name] = words return "0badfeed" end,
 	app_remove = function(name) apps[name] = nil return true end,
 	picture = function(name, b64) table.insert(given, b64) return string.format("%016x", #given) end,
@@ -71,11 +72,11 @@ case("others hold theirs: told, or already there when they came close", function
 end)
 
 case("the posts, with their photos put back together, are there before it opens", function()
-	eq(apps.network, nil, "not before they are read")
+	eq(apps.network, "Network", "its tile waits for none of them") eq(#lists.network, 1) eq(lists.network[1].name, "New post")
 	answer("social.feed", { posts = { post(20, { photo = "aaaa", comments = 2 }), post(10, { avatar = "bbbb" }) }, more = false })
 	eq(asked("photos.get")[3], "aaaa") answer("photos.get", { data = "AAA", parts = 2 })
 	eq(asked("photos.get")[4], 2) answer("photos.get", { data = "BBB", parts = 2 })
-	eq(asked("social.comments")[3], 20) eq(apps.network, nil, "not before its comments") answer("social.comments", { comments = { { handle = "marco", text = "Hi" } } })
+	eq(asked("social.comments")[3], 20) eq(#lists.network, 1, "not before its comments") answer("social.comments", { comments = { { handle = "marco", text = "Hi" } } })
 	eq(asked("photos.get")[3], "bbbb") answer("photos.get", nil)
 	eq(given[#given], "AAABBB") eq(apps.network, "Network")
 	eq(#lists.network, 3) eq(lists.network[1].button, false, "a page to write on") eq(lists.network[1].name, "New post")
@@ -128,6 +129,55 @@ case("without a phone, or as another character, nothing stays", function()
 	HOST.server("xel:client:unload")
 	answer("social.feed", { posts = { post(40) } })
 	eq(apps.network, nil, "a late answer")
+end)
+
+local function refuse(name, why) HOST.server("xel:cbr:xel_phone", asked(name)[1], false, why) end
+
+case("after a restart the tile is there whatever comes of the posts", function()
+	HOST.wait(5.1)
+	load("A2")
+	answer("state", state())
+	eq(apps.network, "Network")
+	HOST.wait(5.1)
+	refuse("social.feed", "unable")
+	HOST.wait(20)
+	eq(apps.network, "Network")
+	table.insert(queue, { kind = "focus", app = "0badfeed" })
+	HOST.wait(0.1)
+	answer("social.feed", { posts = { post(50) } })
+	eq(#lists.network, 2, "read again on the tile")
+	HOST.server("xel:client:unload")
+	eq(apps.network, nil)
+end)
+
+case("no answer about the phone: asked for again, until there is one", function()
+	load("A3")
+	local before = times("state")
+	refuse("state", "failed")
+	HOST.wait(5.1)
+	eq(times("state"), before + 1) eq(apps.network, nil)
+	answer("state", state())
+	eq(apps.network, "Network")
+	HOST.wait(11)
+	eq(times("state"), before + 1, "and no more")
+	HOST.server("xel:client:unload")
+end)
+
+case("the phone's own screens come later than the answer", function()
+	there = false
+	load("A4")
+	answer("state", state())
+	eq(apps.network, nil)
+	there = true
+	HOST.wait(1.1)
+	eq(apps.network, "Network")
+	HOST.server("xel:client:unload")
+end)
+
+case("a server without the network has no tile of it", function()
+	load("A5")
+	answer("state", state({ network = false }))
+	eq(apps.network, nil)
 end)
 
 HOST.print(`\n{passed} passed, {failed} failed`)

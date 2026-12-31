@@ -106,12 +106,17 @@ local function ready(posts)
 	return out
 end
 
-local function able(): boolean
-	if type(phone) ~= "table" or type(phone.screen_feed) ~= "function" then
+-- Whether the phone takes apps: not yet when the game has just started.
+function PHONE_THERE(): boolean
+	if type(phone) ~= "table" or type(phone.available) ~= "function" then
 		return false
 	end
 	local ok, there = pcall(phone.available)
 	return ok and there == true
+end
+
+local function able(): boolean
+	return PHONE_THERE() and type(phone.screen_feed) == "function"
 end
 
 function PHONE_SCREENS.posts(name: string, posts): boolean

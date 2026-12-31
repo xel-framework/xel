@@ -278,6 +278,7 @@ local function state_of(player, line)
 	local account = Config.social.enabled and Phone.account and Phone.account(player.citizenid)
 	return {
 		phone = line.item ~= nil,
+		network = Config.social.enabled,
 		item = line.item,
 		look = line.look,
 		model = line.model,
