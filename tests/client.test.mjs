@@ -189,6 +189,14 @@ for (const [takes, photos] of [['true', true], ['false', true], ['false', false]
   process.stdout.write(r.stdout); process.stderr.write(r.stderr);
   if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
 }
+// What the game takes after a death or an arrest.
+{
+  const file = join(dir, 'bill.luau'), text = f => readFileSync(join(root, f), 'utf8');
+  writeFileSync(file, `function BILL()\n${text('resources/xel_core/client/bill.luau')}\nend\n${text('tests/bill_cases.luau')}`);
+  const r = spawnSync(luau, [file], { encoding: 'utf8' });
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status || !/ 0 failed/.test(r.stdout)) bad++;
+}
 // At a counter of the game's gun shops, the same way.
 for (const head of ['', 'OLD = true\n']) {
   const file = join(dir, 'counter.luau'), text = f => readFileSync(join(root, f), 'utf8');

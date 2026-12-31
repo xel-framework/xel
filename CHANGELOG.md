@@ -2,6 +2,9 @@
 
 ## 1.2.1
 
+- Fixed: with `money.game`, whoever was killed by one of the game's people, or arrested by its police, lost all their cash and $15,000 from the
+  bank: the game's own bill, which XEL took for a purchase. Dying costs `death.fee` and nothing else now, and nothing with `death.enabled = false`. What is bought just
+  before or after is paid as always ([What the game takes by itself](docs/xel_core/configuration/main.md#what-the-game-takes-by-itself)).
 - Fixed: a computer that stood still for half a second while the server started could leave it without `xel_core`, and nobody got in until a
   restart. The core starts all the same now, and `xel_loading` starts it again when it was stopped half way: three times at most, with a line in
   the console ([When the core fails to start](docs/addons/xel_loading.md#when-the-core-fails-to-start)).

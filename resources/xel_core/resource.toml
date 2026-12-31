@@ -72,6 +72,7 @@ client_scripts = [
     "client/body.luau",
     "client/rounds.luau",
     "client/counter.luau",
+    "client/bill.luau",
     "client/meals.luau",
     "client/view.luau",
     "client/walls.luau",
